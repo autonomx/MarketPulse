@@ -12,6 +12,7 @@ import {
 } from './live-voice-playback-contract';
 import { LIVE_VOICE_PCM_WORKLET_NAME, LIVE_VOICE_PCM_WORKLET_URL } from './live-voice-pcm-worklet';
 import { pcmControlEventSchema } from './live-voice-messages';
+import { connectRefusableSocket, WEBSOCKET_OPEN } from './live-voice-session-socket';
 import { parseJson } from '../../../api/schemas/streams';
 import { CHARACTER_AVATAR_PCM_EVENT, emitOmnixEvent } from '../../../events/bus';
 
@@ -23,7 +24,8 @@ const TRANSITION_FADE_SECONDS = 0.008;
 const TTS_LIVE_CALL_WEBSOCKET_PATH = '/api/tts/live-call/websocket';
 const TTS_CHUNK_SIZE = 8;
 const DRAIN_TIMEOUT_MS = 120_000;
-const WEBSOCKET_OPEN = 1;
+// A turn's start waits for its first portrait frames, at most 250 ms (D-5), unless the call's engine says otherwise.
+const PORTRAIT_START_RULE: PortraitStartRule = { holdMs: 250, leadMs: 0 };
 
 export type LiveOutputOwnership = {
   outputId: string;
@@ -31,10 +33,22 @@ export type LiveOutputOwnership = {
   outputOrder: number;
 };
 
+/** A live portrait's view of the session (docs/architecture/OMNIX_LIVE_PORTRAIT_ROADMAP.md, Phase 3). */
+export type LiveVoicePortraitHooks = {
+  /** The TTS websocket's hello: the call key and the token the avatar websocket presents. */
+  onHello: (hello: { callKey: string; avatarToken: string }) => void;
+  /** Every worklet event, including `portrait_clock` (which is not recorded in diagnostics). */
+  onWorkletEvent: (event: Record<string, unknown>) => void;
+  /** A phrase's TTS sample rate: frame offsets count its samples. */
+  onSegmentRate: (segmentId: string, sampleRate: number) => void;
+};
+
 export type LiveVoicePcmSessionOptions = {
   sessionScoped?: boolean;
   affinityKey?: string;
   onWorkletEvent?: (event: Record<string, unknown>) => void;
+  /** Ask the gateway for a portrait (`?portrait=1`): a hello, then the hooks see the call's playback. */
+  portrait?: LiveVoicePortraitHooks;
 };
 
 type StreamingAudioWindow = Window & typeof globalThis & {
@@ -60,6 +74,8 @@ export type PcmControlEvent = {
   last_frame_index?: number;
   generated_through_frame?: number;
   reason?: string;
+  call_key?: string;
+  avatar_token?: string;
 };
 
 type WorkletEvent = {
@@ -119,8 +135,20 @@ type QueuedOutput = {
   cancelled: boolean;
 };
 
+/** How a turn's start waits for the portrait (D-5, revised 2026-11-21): until its frames cover `leadMs` of the first
+ * phrase (all of a shorter one; 0: its first frame), at most `holdMs`. The gateway's `ready` names the engine's. */
+export type PortraitStartRule = { holdMs: number; leadMs: number };
+
 export type LiveVoicePcmSession = {
   readonly sampleRate: number;
+  /** The playback context: the portrait reads its time and output latency. */
+  readonly audioContext: AudioContext;
+  /** Turn the portrait on or off in the worklet: its 20 ms clock and the start hold (`start`, else D-5's 250 ms). */
+  setPortraitClock: (enabled: boolean, start?: PortraitStartRule) => void;
+  /** A segment's portrait frames now cover its first `coveredMs` (absent: its first frame is here). */
+  portraitFramesReady: (segmentId: string, coveredMs?: number) => void;
+  /** The turn's last phrase is queued: the portrait commits its held frames. */
+  sendOutputEnd: (outputId: string, generationEpoch: number) => void;
   enqueuePhrase: (
     text: string,
     phraseIndex: number,
@@ -151,6 +179,8 @@ export type LiveVoicePcmSession = {
   finish: () => Promise<void>;
   stop: (reason?: string) => Promise<void>;
   isClosed: () => boolean;
+  /** The websocket failed (never opened, or lost): no phrase can play, so the session is replaced, never reused. */
+  hasFailed: () => boolean;
 };
 
 type OutputTimestampSource = {
@@ -185,6 +215,16 @@ export function resolveWorkletPlaybackPerformanceTimeMs(
   } catch {
     return null;
   }
+}
+
+/** When a segment's playback began (performance time), and the output latency before it is heard. */
+function segmentStartTiming(event: WorkletEvent, audioContext: AudioContext): Record<string, number> {
+  const playbackPerformanceTimeMs = resolveWorkletPlaybackPerformanceTimeMs(event, audioContext);
+  const latency = (audioContext as AudioContext & { outputLatency?: number }).outputLatency ?? audioContext.baseLatency;
+  return {
+    ...(playbackPerformanceTimeMs === null ? {} : { playback_performance_time_ms: playbackPerformanceTimeMs }),
+    ...(typeof latency === 'number' && Number.isFinite(latency) ? { output_latency_ms: latency * 1000 } : {}),
+  };
 }
 
 export async function createLiveVoicePcmSession(
@@ -286,18 +326,13 @@ export async function createLiveVoicePcmSession(
   });
 
   node.port.onmessage = (event: MessageEvent<WorkletEvent>) => {
-    if (closed) return;
+    if (closed || forwardToPortrait(options.portrait, event.data, audioContext.sampleRate)) return;
     const eventType = event.data?.type ?? 'unknown';
     if (eventType === 'underrun') underruns += 1;
     if (eventType === 'resumed') resumes += 1;
-    const playbackPerformanceTimeMs = eventType === 'segment_started'
-      ? resolveWorkletPlaybackPerformanceTimeMs(event.data, audioContext)
-      : null;
     const details = {
       ...event.data,
-      ...(playbackPerformanceTimeMs === null
-        ? {}
-        : { playback_performance_time_ms: playbackPerformanceTimeMs }),
+      ...(eventType === 'segment_started' ? segmentStartTiming(event.data, audioContext) : {}),
       sample_rate: event.data?.sample_rate ?? audioContext.sampleRate,
       audio_context_state: audioContext.state,
       total_frames: totalFrames,
@@ -339,8 +374,47 @@ export async function createLiveVoicePcmSession(
     socketReadyResolve = resolve;
     socketReadyReject = reject;
   });
-  const socket = new WebSocketCtor(ttsWebSocketUrl());
-  socket.binaryType = 'arraybuffer';
+  // A phrase awaiting it sees the rejection; a session nobody spoke on must not report it as unhandled.
+  socketReady.catch(() => undefined);
+  const failSocket = (error: Error): void => {
+    socketFailure = error;
+    if (!socketOpened) socketReadyReject?.(error);
+    failActivePhrase(error);
+  };
+  const connection = connectRefusableSocket(() => {
+    const created = new WebSocketCtor(ttsWebSocketUrl(Boolean(options.portrait)));
+    created.binaryType = 'arraybuffer';
+    return created;
+  }, {
+    isClosed: () => closed,
+    opened: (attempt) => {
+      socketOpened = true;
+      reporter.record('session_websocket_opened', {
+        websocket_path: TTS_LIVE_CALL_WEBSOCKET_PATH,
+        turn_elapsed_ms: performance.now() - startedAtMs,
+        attempt,
+      }, 'pcm_session');
+      socketReadyResolve?.();
+    },
+    message: (event) => {
+      if (event.data instanceof ArrayBuffer) {
+        handleBinaryFrame(event.data);
+        return;
+      }
+      const message = parseControlEvent(event.data);
+      if (message && !forwardPortraitHello(options.portrait, message)) handleControlMessage(message);
+    },
+    closed: (event, attempt) => reporter.record('session_websocket_closed', {
+      close_code: event.code,
+      close_reason: event.reason,
+      clean: event.wasClean,
+      opened: socketOpened,
+      session_closed: closed,
+      attempt,
+    }, 'pcm_session'),
+    retrying: (attempt, delayMs) => reporter.record('session_websocket_retry', { attempt, delay_ms: delayMs }, 'pcm_session'),
+    failed: failSocket,
+  });
   reporter.record('session_websocket_created', {
     websocket_path: TTS_LIVE_CALL_WEBSOCKET_PATH,
     websocket_scope: options.sessionScoped ? 'live_session' : 'turn',
@@ -490,6 +564,7 @@ export async function createLiveVoicePcmSession(
     if (message.type === 'start' || message.type === 'format') {
       if (typeof message.sample_rate === 'number' && message.sample_rate > 0) {
         phrase.stats.sampleRate = message.sample_rate;
+        options.portrait?.onSegmentRate(phrase.segmentId, message.sample_rate);
       }
       return;
     }
@@ -532,7 +607,7 @@ export async function createLiveVoicePcmSession(
         : phrase.stats.firstFrameAtMs - phrase.startedAtMs,
     }, 'pcm_session');
     try {
-      socket.send(JSON.stringify({
+      connection.socket().send(JSON.stringify({
         type: 'diagnostic',
         stream_id: phrase.phraseStreamId,
         event: 'playback_finished',
@@ -557,51 +632,6 @@ export async function createLiveVoicePcmSession(
     phrase.resolve();
   };
 
-  socket.addEventListener('open', () => {
-    if (closed) {
-      socket.close(1000, 'session-closed');
-      return;
-    }
-    socketOpened = true;
-    reporter.record('session_websocket_opened', {
-      websocket_path: TTS_LIVE_CALL_WEBSOCKET_PATH,
-      turn_elapsed_ms: performance.now() - startedAtMs,
-    }, 'pcm_session');
-    socketReadyResolve?.();
-  }, { once: true });
-
-  socket.addEventListener('message', (event: MessageEvent<string | ArrayBuffer>) => {
-    if (closed) return;
-    if (event.data instanceof ArrayBuffer) {
-      handleBinaryFrame(event.data);
-      return;
-    }
-    const message = parseControlEvent(event.data);
-    if (message) handleControlMessage(message);
-  });
-
-  socket.addEventListener('error', () => {
-    const error = new Error('Live voice session WebSocket failed.');
-    socketFailure = error;
-    if (!socketOpened) socketReadyReject?.(error);
-    failActivePhrase(error);
-  });
-
-  socket.addEventListener('close', (event: CloseEvent) => {
-    reporter.record('session_websocket_closed', {
-      close_code: event.code,
-      close_reason: event.reason,
-      clean: event.wasClean,
-      opened: socketOpened,
-      session_closed: closed,
-    }, 'pcm_session');
-    if (closed) return;
-    const error = new Error('Live voice session WebSocket closed before completion.');
-    socketFailure = error;
-    if (!socketOpened) socketReadyReject?.(error);
-    failActivePhrase(error);
-  });
-
   const streamPhrase = async (
     text: string,
     phraseIndex: number,
@@ -612,7 +642,7 @@ export async function createLiveVoicePcmSession(
     await socketReady;
     if (closed) throw new Error('Live voice PCM session is closed.');
     if (socketFailure) throw socketFailure;
-    if (socket.readyState !== WEBSOCKET_OPEN) throw new Error('Live voice session WebSocket is not open.');
+    if (connection.socket().readyState !== WEBSOCKET_OPEN) throw new Error('Live voice session WebSocket is not open.');
     if (activePhrase) throw new Error('Live voice phrase generation is already active.');
     if (ownership && cancelledOutputKeys.has(outputKey(ownership.outputId, ownership.generationEpoch))) return;
 
@@ -655,7 +685,7 @@ export async function createLiveVoicePcmSession(
         websocket_reused: true,
       }, 'pcm_session');
       try {
-        socket.send(JSON.stringify({
+        connection.socket().send(JSON.stringify({
           type: 'synthesize',
           request_id: phraseStreamId,
           phrase_index: phraseIndex,
@@ -852,8 +882,8 @@ export async function createLiveVoicePcmSession(
     const queued = queuedOutputs.get(key);
     if (queued) queued.cancelled = true;
     node.port.postMessage({ type: 'cancel_output', outputId, generationEpoch, reason });
-    if (socket.readyState === WEBSOCKET_OPEN) {
-      socket.send(JSON.stringify({
+    if (connection.socket().readyState === WEBSOCKET_OPEN) {
+      connection.socket().send(JSON.stringify({
         type: 'cancel',
         output_id: outputId,
         generation_epoch: generationEpoch,
@@ -876,8 +906,8 @@ export async function createLiveVoicePcmSession(
       if (queued.ownership.outputOrder <= outputOrder) continue;
       queued.cancelled = true;
       cancelledOutputKeys.add(key);
-      if (socket.readyState === WEBSOCKET_OPEN) {
-        socket.send(JSON.stringify({
+      if (connection.socket().readyState === WEBSOCKET_OPEN) {
+        connection.socket().send(JSON.stringify({
           type: 'cancel',
           output_id: queued.ownership.outputId,
           generation_epoch: queued.ownership.generationEpoch,
@@ -926,6 +956,8 @@ export async function createLiveVoicePcmSession(
   const terminateSession = async (reason: string, workletAlreadyDrained = false): Promise<void> => {
     if (closed) return;
     closed = true;
+    // Stopped while connecting or between retries: phrases waiting for the socket end now instead of never.
+    if (!socketOpened) socketReadyReject?.(new Error('Live voice PCM session is closed.'));
     [...outputWaiters.keys()].forEach(settleOutput);
     document.removeEventListener('visibilitychange', handlePlaybackResumeSignal);
     window.removeEventListener('focus', handlePlaybackResumeSignal);
@@ -933,12 +965,7 @@ export async function createLiveVoicePcmSession(
     if (!workletAlreadyDrained) node.port.postMessage({ type: 'stop', reason });
     node.port.onmessage = null;
     node.disconnect();
-    if (socket.readyState === WEBSOCKET_OPEN) {
-      try { socket.send(JSON.stringify({ type: 'close', reason })); } catch { /* ignore close send */ }
-      socket.close(1000, reason);
-    } else {
-      try { socket.close(); } catch { /* ignore close failures */ }
-    }
+    connection.close(reason);
     clearCallAffinityCookie(options.affinityKey, affinityCookieValue);
     await audioContext.close().catch((error: unknown) => {
       reporter.record('audio_context_close_failed', {
@@ -984,6 +1011,7 @@ export async function createLiveVoicePcmSession(
 
   return {
     sampleRate: audioContext.sampleRate,
+    ...portraitControls(audioContext, node, connection.socket, () => closed),
     enqueuePhrase,
     enqueueOutputPhrase,
     enqueueSilence,
@@ -996,12 +1024,62 @@ export async function createLiveVoicePcmSession(
     finish,
     stop,
     isClosed: () => closed,
+    hasFailed: () => socketFailure !== null,
   };
 }
 
-function ttsWebSocketUrl(): string {
+/** Worklet events for the portrait; true for its 20 ms clock, which goes nowhere else (not the diagnostics log). */
+function forwardToPortrait(
+  portrait: LiveVoicePortraitHooks | undefined,
+  data: WorkletEvent | undefined,
+  contextRate: number,
+): boolean {
+  if (!data) return false;
+  portrait?.onWorkletEvent({ ...data, sample_rate: data.sample_rate ?? contextRate });
+  return data.type === 'portrait_clock';
+}
+
+/** The TTS websocket's hello (sent only when a portrait asked for it); true when the message was one. */
+function forwardPortraitHello(portrait: LiveVoicePortraitHooks | undefined, message: PcmControlEvent): boolean {
+  if (message.type !== 'hello') return false;
+  if (message.call_key && message.avatar_token) {
+    portrait?.onHello({ callKey: message.call_key, avatarToken: message.avatar_token });
+  }
+  return true;
+}
+
+function portraitControls(
+  audioContext: AudioContext,
+  node: AudioWorkletNode,
+  currentSocket: () => WebSocket,
+  isClosed: () => boolean,
+): Pick<LiveVoicePcmSession, 'audioContext' | 'setPortraitClock' | 'portraitFramesReady' | 'sendOutputEnd'> {
+  const samples = (ms: number) => Math.round(audioContext.sampleRate * Math.max(0, ms) / 1000);
+  return {
+    audioContext,
+    setPortraitClock: (enabled, start = PORTRAIT_START_RULE) => {
+      if (isClosed()) return;
+      node.port.postMessage({
+        type: 'set_portrait_clock', enabled, startHoldSamples: samples(start.holdMs), startLeadSamples: samples(start.leadMs),
+      });
+    },
+    portraitFramesReady: (segmentId, coveredMs) => {
+      if (isClosed()) return;
+      node.port.postMessage({
+        type: 'portrait_frames_ready', segmentId, ...(coveredMs === undefined ? {} : { coveredSamples: samples(coveredMs) }),
+      });
+    },
+    sendOutputEnd: (outputId, generationEpoch) => {
+      const socket = currentSocket();
+      if (isClosed() || socket.readyState !== WEBSOCKET_OPEN) return;
+      socket.send(JSON.stringify({ type: 'output_end', output_id: outputId, generation_epoch: generationEpoch }));
+    },
+  };
+}
+
+function ttsWebSocketUrl(portrait = false): string {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${protocol}//${window.location.host}${TTS_LIVE_CALL_WEBSOCKET_PATH}`;
+  return `${protocol}//${window.location.host}${TTS_LIVE_CALL_WEBSOCKET_PATH}${portrait ? '?portrait=1' : ''}`;
 }
 
 function setCallAffinityCookie(affinityKey: string | undefined): string | null {

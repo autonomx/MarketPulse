@@ -19,6 +19,7 @@ from statistics import mean, stdev
 from types import SimpleNamespace
 from typing import Any, Iterable, Mapping, Sequence, cast
 
+from .canonical import require_utc
 from . import strategy_dynamic_discovery as dd
 from .strategy_repository import StrategyEvent, TradingStrategyRepository, default_strategy_repository
 from app.apps.trading.us_equity_calendar import EASTERN as _ET
@@ -28,6 +29,13 @@ EVENT_CAUSALITY_VIOLATION = "interday_discovery_causality_violation"
 EVENT_COHORT = "interday_discovery_cohort"
 EVENT_PARENT_EXPOSURE = "interday_parent_exposure"
 EVENT_EXECUTION_ECONOMICS = "interday_discovery_execution_economics"
+# The live top-gainers board. A stock seen on it in the current scan stays
+# active: membership is market attention even when the scored features are thin.
+LIVE_LEADERBOARD_SOURCE = "finviz_live_leaders"
+_LEADERBOARD_RETAINED_ARMS = {
+    dd.DiscoveryExperimentArm.MARKET_ONLY,
+    dd.DiscoveryExperimentArm.COMBINED,
+}
 
 _MARKET_TRIGGERS = {
     dd.DiscoveryTriggerType.MARKET_ANOMALY,
@@ -35,12 +43,6 @@ _MARKET_TRIGGERS = {
     dd.DiscoveryTriggerType.UNEXPLAINED_ATTENTION_SPIKE,
 }
 _ARM_TOP_K = 10
-
-
-def _utc(value: datetime) -> datetime:
-    if value.tzinfo is None:
-        raise ValueError("timestamp_must_be_timezone_aware")
-    return value.astimezone(timezone.utc)
 
 
 def _float(value: Any, default: float = 0.0) -> float:
@@ -128,8 +130,9 @@ def _update_experiment_state(
     current_priority: float,
     config: dd.DynamicDiscoveryConfig,
     admitted: bool = False,
+    retained: bool = False,
 ) -> dd.ExperimentCandidateState:
-    now = _utc(observed_at)
+    now = require_utc(observed_at)
     priority = _clip(current_priority)
     if state is None:
         return dd.ExperimentCandidateState(
@@ -145,7 +148,7 @@ def _update_experiment_state(
     below = state.below_retention_since
     lifecycle = state.lifecycle
     expired_at = state.expired_at
-    if priority >= config.retention_score:
+    if priority >= config.retention_score or retained:
         lifecycle = dd.CandidateLifecycleState.ACTIVE
         below = None
         expired_at = None
@@ -396,7 +399,7 @@ def _decayed_catalyst(
         return 0.0
     elapsed = max(
         0.0,
-        (_utc(at) - candidate.catalyst_last_seen_at).total_seconds() / 60.0,
+        (require_utc(at) - candidate.catalyst_last_seen_at).total_seconds() / 60.0,
     )
     multiplier = dd.catalyst_decay_multiplier(
         candidate.catalyst_expected_attention_duration,
@@ -413,8 +416,9 @@ def _advance_complete_candidate(
     observed_at: datetime,
     current_market_priority: float | None,
     config: dd.DynamicDiscoveryConfig,
+    on_leaderboard: bool = False,
 ) -> dd.DynamicCandidate:
-    now = _utc(observed_at)
+    now = require_utc(observed_at)
     current_market = (
         candidate.attention_score
         if current_market_priority is None
@@ -438,7 +442,7 @@ def _advance_complete_candidate(
     lifecycle = candidate.lifecycle
     cooling_since = candidate.cooling_since
     expired_at = candidate.expired_at
-    if common >= config.retention_score:
+    if common >= config.retention_score or on_leaderboard:
         lifecycle = dd.CandidateLifecycleState.ACTIVE
         below = None
         cooling_since = None
@@ -468,6 +472,7 @@ def _advance_complete_candidate(
             observed_at=now,
             current_priority=priority,
             config=config,
+            retained=on_leaderboard and arm in _LEADERBOARD_RETAINED_ARMS,
         )
     return candidate.model_copy(
         update={
@@ -574,7 +579,7 @@ def _tier_complete_candidates(
 def _leader_fallback_event(observation, *, config: dd.DynamicDiscoveryConfig):
     if (
         observation.market is None
-        or observation.source != "finviz_live_leaders"
+        or observation.source != LIVE_LEADERBOARD_SOURCE
         or abs(observation.market.gap_pct) < 5.0
     ):
         return None
@@ -665,7 +670,7 @@ def apply_discovery_scan(
 ) -> dd.DiscoveryScanResult:
     """One deterministic state transition used by live discovery and replay."""
 
-    now = _utc(watermark)
+    now = require_utc(watermark)
     state = {
         symbol: _current_candidate(candidate)
         for symbol, candidate in previous_state.items()
@@ -673,6 +678,7 @@ def apply_discovery_scan(
     emitted: list[dd.DiscoveryEvent] = []
     violations: list[dd.DiscoveryScanViolation] = []
     latest: dict[str, Any] = {}
+    on_leaderboard: set[str] = set()
 
     ordered = sorted(
         observations,
@@ -702,6 +708,8 @@ def apply_discovery_scan(
             )
             continue
         latest[observation.instrument_id] = observation
+        if observation.source == LIVE_LEADERBOARD_SOURCE:
+            on_leaderboard.add(observation.instrument_id)
         events = _events_from_observation(observation, config=config)
         for event in events:
             if event.causal_as_of > now or event.discovered_at > now:
@@ -748,6 +756,7 @@ def apply_discovery_scan(
             observed_at=now,
             current_market_priority=market_priority,
             config=config,
+            on_leaderboard=symbol in on_leaderboard,
         )
 
     tiered = _tier_complete_candidates(tuple(state.values()), config=config)
@@ -1131,7 +1140,7 @@ def _persist_observation(
 ) -> bool:
     payload = {
         "observation": observation.model_dump(mode="json"),
-        "scan_watermark": _utc(watermark).isoformat(),
+        "scan_watermark": require_utc(watermark).isoformat(),
     }
     fingerprint = _key(
         observation.instrument_id,
@@ -1143,7 +1152,7 @@ def _persist_observation(
         repository,
         event_type=EVENT_OBSERVATION,
         session_date=observation.session_date,
-        observed_at=min(observation.observed_at, _utc(watermark)),
+        observed_at=min(observation.observed_at, require_utc(watermark)),
         instrument_id=observation.instrument_id,
         state="captured",
         payload=payload,
@@ -1224,7 +1233,7 @@ async def _run_dynamic_discovery_once_complete(
     from .strategy_shadow_universe import resolve_v2_evidence_archive_for_session
     from .service import default_market_data_service
 
-    scan_started = _utc(now or datetime.now(timezone.utc))
+    scan_started = require_utc(now or datetime.now(timezone.utc))
     repo = repository or default_strategy_repository()
     try:
         parent = await asyncio.to_thread(
@@ -1980,6 +1989,8 @@ async def _run_interday_learning_once_complete(
     repository: TradingStrategyRepository | None = None,
     market_service=None,
 ):
+    import asyncio
+
     # First run the original monitor for bridging/outcomes/report persistence.
     from .strategy_interday_learning_monitor import (
         _run_interday_learning_once_core,
@@ -1990,14 +2001,19 @@ async def _run_interday_learning_once_complete(
         repository=repository,
         market_service=market_service,
     )
-    observed_at = _utc(now or datetime.now(timezone.utc))
+    observed_at = require_utc(now or datetime.now(timezone.utc))
     if observed_at.astimezone(_ET).time().replace(tzinfo=None) < time(16, 10):
         return result
-    repo = repository or default_strategy_repository()
+    # Database reads and market data fetches: on the event loop they freeze everything this gateway process serves.
+    await asyncio.to_thread(_persist_post_close_evidence, repository or default_strategy_repository(), observed_at)
+    return result
+
+
+def _persist_post_close_evidence(repo: TradingStrategyRepository, observed_at: datetime) -> None:
     try:
         parent = repo.get_config(dd.INTERDAY_TRADING_STRATEGY_ID)
     except ValueError:
-        return result
+        return
     from .strategy_interday_postclose import session_outcomes
 
     session_date = observed_at.astimezone(_ET).date()
@@ -2043,7 +2059,6 @@ async def _run_interday_learning_once_complete(
         payload=evidence.model_dump(mode="json"),
         identity=(session_date.isoformat(), "v2"),
     )
-    return result
 
 
 def _union_complete(config, repository, frozen, *, session_date, observed_at=None):
@@ -2057,7 +2072,7 @@ def _union_complete(config, repository, frozen, *, session_date, observed_at=Non
     ):
         return frozen
     from .strategy_dynamic_discovery_repository import DynamicDiscoveryEventRepository
-    from .gapper_dataset import GapperCandidate, freeze_gapper_universe
+    from .gapper_dataset import GapperCandidate, freeze_gapper_universe, live_shadow_universe_id
 
     event_repo = DynamicDiscoveryEventRepository(repository)
     latest = event_repo.latest_candidates(session_date)
@@ -2109,10 +2124,7 @@ def _union_complete(config, repository, frozen, *, session_date, observed_at=Non
         ]
     )
     return freeze_gapper_universe(
-        universe_id=(
-            f"{frozen.universe_id}-live-shadow-"
-            f"{evaluation_time.astimezone(timezone.utc).strftime('%H%M%S')}"
-        ),
+        universe_id=live_shadow_universe_id(frozen.universe_id, evaluation_time),
         session_date=session_date,
         evaluation_time=evaluation_time,
         discovery_source="import",

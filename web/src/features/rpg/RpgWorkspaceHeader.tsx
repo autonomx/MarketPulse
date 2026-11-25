@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { rpgCampaignLoreClient } from './api/rpgCampaignLoreClient';
 import { rpgWorldLibraryClient } from './api/rpgWorldLibraryClient';
+import { RpgHeaderMoreMenu } from './RpgHeaderMoreMenu';
 import { RpgLorePanel } from './RpgLorePanel';
 import { RpgStarterBubblePromotionPanel } from './RpgStarterBubblePromotionPanel';
 import { RpgWorldAuthoringWorkspace } from './RpgWorldAuthoringWorkspace';
@@ -11,16 +12,20 @@ import { RpgWorldBundleTransfer } from './RpgWorldBundleTransfer';
 import { pushWorldEditorRoute } from './RpgWorldCompletionModels';
 import { RpgWorldEditorShell } from './RpgWorldEditorShell';
 import { requestRpgLauncherHome, useRpgLauncherSlots } from './rpgLauncherSlots';
-import type { RpgSessionSummaryPreview } from './rpgUiState';
+import type { RpgSessionSummaryPreview } from './rpgUiTypes';
 import './RpgLoreOverlay.css';
 import './RpgPlayFocus.css';
 import './RpgWorldLibraryOverlay.css';
+import './RpgWorkspaceHeader.css';
 
 interface RpgWorkspaceHeaderProps {
+  developerTools?: boolean;
   isLiveDataExpanded: boolean;
   isPlayerRailCollapsed: boolean;
   isWorldRailCollapsed: boolean;
   module: OmnixModuleDefinition;
+  onOpenVoices?: () => void;
+  onToggleDeveloperTools?: () => void;
   onToggleLiveData: () => void;
   onTogglePlayerRail: () => void;
   onToggleWorldRail: () => void;
@@ -34,9 +39,12 @@ const RPG_WORLD_LIBRARY_DIALOG_CLASS = 'rpg-launcher-dialog-world-library';
 
 export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
   const {
+    developerTools = false,
     isLiveDataExpanded,
     isPlayerRailCollapsed,
     isWorldRailCollapsed,
+    onOpenVoices,
+    onToggleDeveloperTools,
     onToggleLiveData,
     onTogglePlayerRail,
     onToggleWorldRail,
@@ -131,20 +139,37 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
     <>
       <div className="rpg-workspace-header-content">
         <button
-          className="rpg-secondary-button rpg-lore-entry-control"
-          type="button"
-          onClick={() => setIsLoreOpen(true)}
-        >
-          World Lore
-        </button>
-        <button
           className="rpg-secondary-button rpg-world-library-entry-control"
           type="button"
           onClick={openWorldLibrary}
         >
           Worlds &amp; Campaigns
         </button>
-        <div role="group" className="rpg-unified-header-controls" aria-label="Workspace layout controls">
+        <RpgHeaderMoreMenu>
+          {(closeMenu) => (
+            <>
+          <button
+            className="rpg-secondary-button rpg-lore-entry-control"
+            type="button"
+            onClick={() => {
+              closeMenu();
+              setIsLoreOpen(true);
+            }}
+          >
+            World Lore
+          </button>
+          {onOpenVoices ? (
+            <button
+              className="rpg-secondary-button"
+              type="button"
+              onClick={() => {
+                closeMenu();
+                onOpenVoices();
+              }}
+            >
+              Voices
+            </button>
+          ) : null}
           <button className="rpg-secondary-button rpg-header-toggle" type="button" onClick={() => setIsHidden((value) => !value)}>
             {isHidden ? 'Show header' : 'Hide header'}
           </button>
@@ -173,7 +198,19 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
           >
             {isLiveDataExpanded ? 'Collapse live data' : 'Expand live data'}
           </button>
-        </div>
+          {onToggleDeveloperTools ? (
+            <button
+              className="rpg-secondary-button"
+              type="button"
+              aria-pressed={developerTools}
+              onClick={onToggleDeveloperTools}
+            >
+              Developer tools
+            </button>
+          ) : null}
+            </>
+          )}
+        </RpgHeaderMoreMenu>
       </div>
 
       {campaignLauncherHomeGrid ? createPortal(

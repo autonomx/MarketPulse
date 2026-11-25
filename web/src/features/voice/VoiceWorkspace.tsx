@@ -1,67 +1,60 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- baseline WP-9.x */
-/* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
-/* eslint-disable react-hooks/rules-of-hooks -- baseline WP-9.x */
-import { Button, Group, Text, Title } from '@mantine/core';
+import { Button, Text, Title } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { omnixApiClient, type AssetListResponse, type JobRecord, type ProviderFacadePayload } from '../../api/client';
+import { omnixApiClient, type JobRecord } from '../../api/client';
 import type { OmnixModuleDefinition } from '../../app/modules';
-import { OmnixStatusPill, WorkspacePanel } from '../../design/primitives';
-import { voiceStudioDefaults } from '../settings';
-import { loadSettingsProfile } from '../settings';
+import { WorkspacePanel } from '../../design/primitives';
+import { DubbingTool } from '../dubbing';
+import { loadSettingsProfile, voiceStudioDefaults } from '../settings';
 import { FeatureSubmitFeedback, FeatureValidationMessage } from '../../shared/FeatureSubmitFeedback';
-import { DEFAULT_OUTPUT_SETTINGS } from './outputDefaults';
-import { firstResultAsset } from './resultList';
-import { parseScriptSegments, parseScriptSpeakers, type ScriptSegmentRow, type ScriptSpeakerRow } from './scriptLines';
-import './VoiceStudioWorkspace.css';
-import { jobProgressPercent } from '../../api/jobProgress';
-import { isFallbackOutputRef, jobOutputRefs, type JobOutputRef } from '../../api/schemas/streams';
-import { downloadUrl } from '../../shared/download';
+import { effectIds, type AudioEffectId } from './audioEffects';
 import { voiceApiClient } from './api/voiceClient';
+import { AudioToolsTool } from './AudioToolsTool';
+import { BatchTool } from './BatchTool';
+import { PushToTalkButton } from './PushToTalkButton';
+import { CloneVoicePanel, type CloneSeed } from './CloneVoicePanel';
+import { DesignTool } from './DesignTool';
+import { JobsTray } from './JobsTray';
+import { firstResultAsset } from './resultList';
+import { RenderCheckPanel } from './RenderCheckPanel';
+import { RenderProgress } from './RenderProgress';
+import { ScriptCast } from './ScriptCast';
+import { parseScriptSegments, parseScriptSpeakers, type ScriptSegmentRow, type ScriptSpeakerRow } from './scriptLines';
+import { rememberTool, rememberedTool, shippedTools, type StudioToolId } from './studioTools';
+import { TranscribeTool } from './TranscribeTool';
+import { TransportBar } from './TransportBar';
 import { ENGINES_QUERY_KEY, TtsEnginePicker } from './TtsEnginePicker';
-
-interface VoiceFormValues {
-  text: string;
-  providerId: string;
-  speaker: string;
-  voiceId: string;
-}
-
-interface VoiceCloneFormValues {
-  providerId: string;
-  profileName: string;
-  language: string;
-  quality: string;
-  notes: string;
-  referenceText: string;
-  generateTranscript: boolean;
-}
-
-
-interface PlayableVoiceOutput {
-  dataUrl: string;
-  duration: number;
-  jobId: string;
-  key: string;
-  title: string;
-}
-
-type VoiceAsset = AssetListResponse['assets'][number];
-type CloneSourceKind = 'upload' | 'record';
-type OutputSettingName = keyof typeof DEFAULT_OUTPUT_SETTINGS;
-type JobQueueFilter = 'active' | 'recent' | 'failed';
+import {
+  findMatchingVoice,
+  findVoiceByReference,
+  voiceAssetId,
+  voiceAssetName,
+  voiceReference,
+  type VoiceAsset,
+} from './voiceAssets';
+import { VoiceInspector, type ExportChoice, type OutputSettingName } from './VoiceInspector';
+import { VoiceLibraryGrid } from './VoiceLibraryGrid';
+import { extractPlayableOutputs, mergeVoiceJobs, voiceJobErrorMessage, type PlayableVoiceOutput } from './voiceOutputs';
+import { VoiceScriptEditor } from './VoiceScriptEditor';
+import { SpeechModelsPanel } from './SpeechModelsPanel';
+import { useSavedScript } from './useSavedScript';
+import { useTakePlayback } from './useTakePlayback';
+import { CapabilityNotice } from '../setup';
+import './VoiceStudioWorkspace.css';
+import { jobKeys } from '../../api/jobs';
+import { useJob } from '../../shared/useJob';
 
 const DEFAULT_SCRIPT = 'dave: hello there\nbob: how do you do\nmarry: i am doing fine\ndave: now lets get to the topic\nmarry: agreed.';
-const STYLE_OPTIONS = ['Confident, Conversational', 'Calm', 'Enthusiastic', 'Warm', 'Deep, Authoritative', 'Narrator, Clear'];
-const AUDIO_EFFECTS = ['Equalizer', 'Reverb', 'Compression', 'De-esser', 'Noise Reduction'];
+const SCRIPT_STORAGE_KEY = 'omnix.voice.lastScript';
 
+/**
+ * Voice Studio: a tool rail on the left, the active tool's canvas in the centre, the
+ * voice-and-output inspector on the right, and the transport and jobs tray along the bottom.
+ */
 export function VoiceWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const queryClient = useQueryClient();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const appliedSettingsRevision = useRef('');
-  const providersQuery = useQuery({ queryKey: ['platform', 'providers'], queryFn: () => omnixApiClient.listProviders() });
-  // Under ['platform', 'jobs'] so job invalidations refresh it; bounded to voice jobs.
   const jobsQuery = useQuery({ queryKey: ['platform', 'jobs', 'voice-summaries'], queryFn: () => voiceApiClient.listVoiceJobSummaries() });
   const assetsQuery = useQuery({ queryKey: ['platform', 'assets'], queryFn: () => omnixApiClient.listAssets() });
   const settingsQuery = useQuery({ queryKey: ['settings', 'profile'], queryFn: () => loadSettingsProfile() });
@@ -76,120 +69,111 @@ export function VoiceWorkspace({ module }: { module: OmnixModuleDefinition }) {
     pitch: moduleDefaults.pitch,
     volume: moduleDefaults.volume,
   }), [moduleDefaults.pitch, moduleDefaults.similarity, moduleDefaults.speed, moduleDefaults.stability, moduleDefaults.style, moduleDefaults.volume]);
-  const [cloneSource, setCloneSource] = useState<CloneSourceKind>('upload');
-  const [sampleFile, setSampleFile] = useState<File | null>(null);
-  const [recordedSample, setRecordedSample] = useState<Blob | null>(null);
-  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingStatus, setRecordingStatus] = useState('');
-  const [voiceSearch, setVoiceSearch] = useState('');
-  const [saveMessage, setSaveMessage] = useState('');
-  const [showAllVoices, setShowAllVoices] = useState(false);
-  const [jobQueueFilter, setJobQueueFilter] = useState<JobQueueFilter>('active');
-  const [selectedOutputKey, setSelectedOutputKey] = useState('');
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [playbackTime, setPlaybackTime] = useState(0);
-  const [playbackDuration, setPlaybackDuration] = useState(0);
+  const centralEffects = useMemo(() => effectIds(moduleDefaults.effects), [moduleDefaults.effects]);
+
+  const [tool, setTool] = useState<StudioToolId>(rememberedTool);
+  const [scriptText, setScriptText] = useState(DEFAULT_SCRIPT);
+  const [scriptTitle, setScriptTitle] = useState('');
+  const [message, setMessage] = useState('');
+  // A clone sample handed over by Transcribe's "Make a voice".
+  const [cloneSeed, setCloneSeed] = useState<CloneSeed | null>(null);
   const [speakerVoiceAssignments, setSpeakerVoiceAssignments] = useState<Record<string, string>>({});
-  const [speakerStyleAssignments, setSpeakerStyleAssignments] = useState<Record<string, string>>({});
-  const [outputSettings, setOutputSettings] = useState(centralOutputSettings);
-  const [enabledEffects, setEnabledEffects] = useState<string[]>(moduleDefaults.effects);
+  const [lastCastVoice, setLastCastVoice] = useState('');
+  const [speakerDelivery, setSpeakerDelivery] = useState<Record<string, string>>({});
+  const [outputSettings, setOutputSettings] = useState<Record<OutputSettingName, number>>(centralOutputSettings);
+  const [effects, setEffects] = useState<AudioEffectId[]>(centralEffects);
   const [tuningDirty, setTuningDirty] = useState(false);
   const [effectsDirty, setEffectsDirty] = useState(false);
+  const [selectedOutputKey, setSelectedOutputKey] = useState('');
   const [pendingPlaybackJobId, setPendingPlaybackJobId] = useState('');
   const [completedPlaybackJob, setCompletedPlaybackJob] = useState<JobRecord | null>(null);
-  const pendingPlaybackJobQuery = useQuery({
-    queryKey: ['platform', 'jobs', pendingPlaybackJobId],
-    queryFn: () => omnixApiClient.getJob(pendingPlaybackJobId),
-    enabled: Boolean(pendingPlaybackJobId),
-    refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      return status === 'queued' || status === 'running' || status === 'leased' ? 1000 : false;
-    },
-  });
+  const pendingPlaybackJobQuery = useJob(pendingPlaybackJobId);
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    reset,
-    getValues,
-    watch,
-    formState: { errors, isDirty: voiceFormDirty },
-  } = useForm<VoiceFormValues>({
-    defaultValues: { text: DEFAULT_SCRIPT, providerId: moduleDefaults.providerId, speaker: '', voiceId: '' },
-  });
-  const {
-    register: registerClone,
-    handleSubmit: handleCloneSubmit,
-    reset: resetClone,
-    getValues: getCloneValues,
-    setValue: setCloneValue,
-    formState: { errors: cloneErrors, isDirty: cloneFormDirty },
-  } = useForm<VoiceCloneFormValues>({
-    defaultValues: { providerId: moduleDefaults.voiceCloningProviderId, profileName: '', language: moduleDefaults.cloningLanguage, quality: moduleDefaults.cloningQuality, notes: '', referenceText: '', generateTranscript: true },
-  });
-
+  // Central settings apply until the user changes the studio's own copy.
   useEffect(() => {
     const revision = settingsQuery.data?.profile.revision;
     if (!revision || appliedSettingsRevision.current === revision) return;
-    if (!voiceFormDirty) reset({ ...getValues(), providerId: moduleDefaults.providerId });
-    if (!cloneFormDirty) resetClone({ providerId: moduleDefaults.voiceCloningProviderId, profileName: '', language: moduleDefaults.cloningLanguage, quality: moduleDefaults.cloningQuality, notes: '', referenceText: '', generateTranscript: true });
     if (!tuningDirty) setOutputSettings(centralOutputSettings);
-    if (!effectsDirty) setEnabledEffects([...moduleDefaults.effects]);
+    if (!effectsDirty) setEffects(centralEffects);
     appliedSettingsRevision.current = revision;
-  }, [centralOutputSettings, cloneFormDirty, effectsDirty, getValues, moduleDefaults.cloningLanguage, moduleDefaults.cloningQuality, moduleDefaults.effects, moduleDefaults.providerId, moduleDefaults.voiceCloningProviderId, reset, resetClone, settingsQuery.data?.profile.revision, tuningDirty, voiceFormDirty]);
+  }, [centralEffects, centralOutputSettings, effectsDirty, settingsQuery.data?.profile.revision, tuningDirty]);
 
-  const scriptText = watch('text') ?? '';
   const scriptSegments = useMemo(() => parseScriptSegments(scriptText), [scriptText]);
   const parsedSpeakers = useMemo(() => parseScriptSpeakers(scriptText), [scriptText]);
-  const ttsProviders = useMemo(() => ttsCapableProviders(providersQuery.data), [providersQuery.data]);
-  const cloneProviders = useMemo(() => cloneCapableProviders(providersQuery.data), [providersQuery.data]);
-  const queriedVoiceJobs = useMemo(() => jobsQuery.data?.jobs.filter((job) => job.module === 'voice' || job.module === 'voice-cloning') ?? [], [jobsQuery.data?.jobs]);
-  const audioAssets = assetsQuery.data?.assets.filter((asset) => asset.type === 'audio' || asset.type === 'voice_profile') ?? [];
-  const profileAssets = audioAssets.filter((asset) => asset.type === 'voice_profile');
-  const generatedAudioAssets = audioAssets.filter((asset) => asset.type === 'audio');
-  const latestResultAsset = firstResultAsset(generatedAudioAssets);
-  const filteredProfileAssets = useMemo(
-    () => profileAssets.filter((asset) => voiceAssetName(asset).toLowerCase().includes(voiceSearch.trim().toLowerCase()) || voiceProfileName(asset).toLowerCase().includes(voiceSearch.trim().toLowerCase())),
-    [profileAssets, voiceSearch],
-  );
-  const visibleProfileAssets = showAllVoices ? filteredProfileAssets : filteredProfileAssets.slice(0, 6);
-  const selectedCloneSample = cloneSource === 'record' ? recordedSample : sampleFile;
-  const selectedCloneSampleName = cloneSource === 'record' ? 'recorded-voice.webm' : sampleFile?.name ?? null;
-  const defaultTtsProviderId = moduleDefaults.providerId || ttsProviders[0]?.id || '';
-  const defaultCloneProviderId = moduleDefaults.voiceCloningProviderId || cloneProviders[0]?.id || '';
-  const defaultVoiceId = profileAssets[0] ? voiceReference(profileAssets[0]) : '';
-  const defaultSpeakerName = parsedSpeakers[0]?.name ?? 'Narrator';
+  const allAssets = useMemo(() => assetsQuery.data?.assets ?? [], [assetsQuery.data?.assets]);
+  const profileAssets = useMemo(() => allAssets.filter((asset) => asset.type === 'voice_profile'), [allAssets]);
+  const latestResultAsset = firstResultAsset(allAssets.filter((asset) => asset.type === 'audio'));
+  const engineId = selectedEngine?.id || moduleDefaults.providerId || '';
+  const deliverySupported = Boolean(selectedEngine?.delivery_instruction);
 
+  // What the Cast shows is what the render sends. The voice last picked under Voices outlives the
+  // script it was cast into: replacing the text renames the speakers, not the choice.
+  const voiceFor = (speaker: ScriptSpeakerRow): string =>
+    speakerVoiceAssignments[speaker.name] || voiceReference(findMatchingVoice(speaker.name, profileAssets)) || lastCastVoice || voiceReference(profileAssets[0]);
+  const deliveryFor = (speaker: ScriptSpeakerRow): string => speakerDelivery[speaker.name] ?? '';
+
+  const casting = () => Object.fromEntries(parsedSpeakers.map((speaker) => [speaker.name, {
+    voice_id: voiceFor(speaker),
+    delivery_instruction: deliverySupported ? deliveryFor(speaker).trim() : '',
+  }]));
+  const saved = useSavedScript({
+    scriptText,
+    setScriptText,
+    buildWrite: () => ({
+      title: scriptTitle.trim() || saved.openScript?.title || parsedSpeakers.map((speaker) => speaker.name).join(', ') || 'Untitled script',
+      text: scriptText,
+      engine: engineId,
+      settings: { output_settings: outputSettings, audio_effects: effects },
+      casting: casting(),
+    }),
+  });
+
+  /** A render of the open saved script (takes are kept) or of the editor text alone. */
   const createJobMutation = useMutation({
-    mutationFn: (values: VoiceFormValues) =>
-      omnixApiClient.createJob({
+    mutationFn: async (renderLineIds?: string[]) => {
+      if (!scriptText.trim()) throw new Error('Enter script text before generating speech.');
+      const script = await saved.ensureSaved();
+      const primary = parsedSpeakers[0] ?? { name: 'Narrator', count: 0 };
+      const segments = script
+        ? script.lines.map((line) => ({
+          index: line.position, speaker: line.speaker, text: line.text, line_id: line.id,
+          ...(line.pause_before_ms != null ? { pause_before_ms: line.pause_before_ms } : {}),
+        }))
+        : scriptSegments;
+      return omnixApiClient.createJob({
         module: 'voice',
         type: parsedSpeakers.length > 1 ? 'tts.multi_speaker_synthesize' : 'tts.synthesize',
         resource_class: 'gpu:tts',
         priority: 0,
         input_payload: {
-          text: values.text,
-          provider_id: values.providerId || defaultTtsProviderId || null,
+          ...(script ? { script_id: script.id } : {}),
+          ...(script && renderLineIds ? { render_line_ids: renderLineIds } : {}),
+          text: scriptText,
+          // The engine the inspector shows; the job is pinned to it and never switches engines.
+          provider_id: engineId || null,
           language: moduleDefaults.language || null,
-          speaker: values.speaker || defaultSpeakerName || null,
-          voice_id: assignedVoiceFor(parsedSpeakers[0] ?? { name: '', count: 0 }, profileAssets, speakerVoiceAssignments) || values.voiceId || defaultVoiceId || null,
+          speaker: primary.name,
+          voice_id: voiceFor(primary) || null,
           script_mode: parsedSpeakers.length > 1 ? 'multi_speaker' : 'single_speaker',
           script_speakers: parsedSpeakers,
-          script_segments: scriptSegments,
-          character_voice_assignments: buildSpeakerAssignments(parsedSpeakers, profileAssets, speakerVoiceAssignments, speakerStyleAssignments),
+          script_segments: segments,
+          character_voice_assignments: parsedSpeakers.map((speaker) => ({
+            speaker: speaker.name,
+            voice_id: voiceFor(speaker) || null,
+            ...(deliverySupported && deliveryFor(speaker).trim() ? { delivery_instruction: deliveryFor(speaker).trim() } : {}),
+            line_count: speaker.count,
+          })),
           output_settings: outputSettings,
-          audio_effects: enabledEffects,
+          audio_effects: effects,
           save_output: true,
         },
-        stages: voiceSynthesisStages(scriptSegments),
-      }),
+        stages: voiceSynthesisStages(renderLineIds ? segments.filter((segment) => 'line_id' in segment && renderLineIds.includes(String(segment.line_id))) : segments),
+      });
+    },
     onMutate: () => {
       setSelectedOutputKey('');
       setPendingPlaybackJobId('');
       audioRef.current?.pause();
-      setIsPlaying(false);
     },
     onSuccess: async (job) => {
       const output = extractPlayableOutputs([job])[0];
@@ -199,10 +183,7 @@ export function VoiceWorkspace({ module }: { module: OmnixModuleDefinition }) {
       } else if (job.status !== 'failed') {
         setPendingPlaybackJobId(job.id);
       }
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['platform', 'jobs'] }),
-        queryClient.invalidateQueries({ queryKey: ['platform', 'assets'] }),
-      ]);
+      await refreshJobsAndAssets();
     },
   });
 
@@ -210,164 +191,143 @@ export function VoiceWorkspace({ module }: { module: OmnixModuleDefinition }) {
     mutationFn: (asset: VoiceAsset) => {
       const voiceId = voiceReference(asset);
       const voiceName = voiceAssetName(asset);
+      const text = `This is a preview of ${voiceName} speaking in Voice Studio.`;
       return omnixApiClient.createJob({
         module: 'voice',
         type: 'tts.synthesize',
         resource_class: 'gpu:tts',
         priority: 1,
         input_payload: {
-          text: `This is a preview of ${voiceName} speaking in Voice Studio.`,
-          provider_id: defaultTtsProviderId || null,
+          text,
+          provider_id: engineId || null,
           language: moduleDefaults.language || null,
           speaker: voiceName,
           voice_id: voiceId,
           script_mode: 'single_speaker',
           script_speakers: [{ name: 'Preview', count: 1 }],
-          script_segments: [{ index: 0, speaker: 'Preview', text: `This is a preview of ${voiceName} speaking in Voice Studio.` }],
-          character_voice_assignments: [{ speaker: 'Preview', voice_id: voiceId, style: 'Neutral', line_count: 1 }],
+          script_segments: [{ index: 0, speaker: 'Preview', text }],
+          character_voice_assignments: [{ speaker: 'Preview', voice_id: voiceId, line_count: 1 }],
           output_settings: outputSettings,
-          audio_effects: enabledEffects,
+          audio_effects: effects,
           save_output: true,
         },
-        stages: voiceSynthesisStages([{ index: 0, speaker: 'Preview', text: 'Preview voice.' }]),
+        stages: voiceSynthesisStages([{ index: 0, speaker: 'Preview', text }]),
       });
     },
     onSuccess: async (job) => {
-      selectFirstJobOutput(job, setSelectedOutputKey);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['platform', 'jobs'] }),
-        queryClient.invalidateQueries({ queryKey: ['platform', 'assets'] }),
-      ]);
-    },
-  });
-
-  const cloneJobMutation = useMutation({
-    mutationFn: async (values: VoiceCloneFormValues) => {
-      const sample = cloneSource === 'record' ? recordedSample : sampleFile;
-      if (!sample) {
-        throw new Error('Upload or record an audio sample before creating a clone.');
-      }
-      const job = await omnixApiClient.createJob({
-        module: 'voice-cloning',
-        type: 'voice-cloning.create-profile',
-        resource_class: 'gpu:tts',
-        priority: 0,
-        input_payload: {
-          profile_name: values.profileName,
-          provider_id: values.providerId || defaultCloneProviderId || null,
-          language: values.language || moduleDefaults.cloningLanguage,
-          quality: values.quality || moduleDefaults.cloningQuality,
-          notes: values.notes,
-          reference_text: values.referenceText.trim(),
-          generate_transcript: values.generateTranscript,
-          stt_provider_id: moduleDefaults.sttProviderId || null,
-          source_kind: cloneSource,
-          source_file_name: selectedCloneSampleName,
-          source_file_size: sample.size,
-          source_mime_type: sample.type || null,
-          sample_audio_base64: await blobToDataUrl(sample),
-          storage_hint: 'resources/voice_clones',
-        },
-        stages: [
-          { id: 'capture-sample', label: cloneSource === 'record' ? 'Record voice sample' : 'Ingest uploaded audio', resource_class: 'cpu', status: 'queued' },
-          ...(values.generateTranscript && !values.referenceText.trim()
-            ? [{ id: 'transcribe-sample', label: 'Generate reference transcript', resource_class: 'gpu:stt' as const, status: 'queued' as const }]
-            : []),
-          { id: 'build-profile', label: 'Create voice profile', resource_class: 'gpu:tts', status: 'queued' },
-          { id: 'preview', label: 'Generate preview clip', resource_class: 'gpu:tts', status: 'queued' },
-          { id: 'store-profile', label: 'Store local voice clone', resource_class: 'cpu', status: 'queued' },
-        ],
-      });
-      if (job.status === 'failed') {
-        throw new Error(job.error?.message || 'The voice clone could not be created.');
-      }
-      return job;
-    },
-    onSuccess: async (_job, values) => {
-      resetClone({ providerId: values.providerId, profileName: '', language: values.language, quality: values.quality, notes: '', referenceText: '', generateTranscript: values.generateTranscript });
-      setSampleFile(null);
-      setRecordedSample(null);
-      setRecordingStatus(_job.status === 'completed' ? 'Voice clone created and added to the Voice Library.' : 'Voice clone queued. It will appear in the Voice Library when complete.');
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['platform', 'jobs'] }),
-        queryClient.invalidateQueries({ queryKey: ['platform', 'assets'] }),
-      ]);
+      const output = extractPlayableOutputs([job])[0];
+      if (output) setSelectedOutputKey(output.key);
+      await refreshJobsAndAssets();
     },
   });
 
   const deleteVoiceMutation = useMutation({
     mutationFn: (asset: VoiceAsset) => omnixApiClient.deleteVoiceAsset(voiceAssetId(asset)),
     onSuccess: async (_result, asset) => {
-      const deletedIds = new Set([voiceAssetId(asset)]);
-      if (deletedIds.has(getValues('voiceId'))) {
-        setValue('voiceId', '');
-        setValue('speaker', '');
-      }
-      setSpeakerVoiceAssignments((current) => Object.fromEntries(Object.entries(current).filter(([, voiceId]) => !deletedIds.has(voiceId))));
-      setSaveMessage(`${voiceAssetName(asset)} was deleted from the Voice Library.`);
+      const deleted = voiceAssetId(asset);
+      setSpeakerVoiceAssignments((current) => Object.fromEntries(Object.entries(current).filter(([, voiceId]) => voiceId !== deleted)));
+      setLastCastVoice((current) => (current === deleted ? '' : current));
+      setMessage(`${voiceAssetName(asset)} was deleted from the Voice Library.`);
       await queryClient.invalidateQueries({ queryKey: ['platform', 'assets'] });
     },
   });
 
-  const transcribeSampleMutation = useMutation({
-    mutationFn: async () => {
-      const sample = cloneSource === 'record' ? recordedSample : sampleFile;
-      if (!sample) {
-        throw new Error('Upload or record an audio sample before transcribing it.');
-      }
-      const values = getCloneValues();
-      const job = await omnixApiClient.createJob({
-        module: 'voice-cloning',
-        type: 'voice-cloning.transcribe-sample',
-        resource_class: 'gpu:stt',
-        priority: 0,
-        input_payload: {
-          provider_id: values.providerId || defaultCloneProviderId || null,
-          stt_provider_id: moduleDefaults.sttProviderId || null,
-          language: values.language || moduleDefaults.cloningLanguage,
-          source_file_name: selectedCloneSampleName,
-          source_mime_type: sample.type || null,
-          sample_audio_base64: await blobToDataUrl(sample),
-        },
-        stages: [{ id: 'transcribe-sample', label: 'Transcribe reference sample', resource_class: 'gpu:stt', status: 'queued' }],
-      });
-      if (job.status === 'failed') {
-        throw new Error(job.error?.message || 'STT could not transcribe the audio sample.');
-      }
-      const transcript = transcriptFromJob(job);
-      if (!transcript) {
-        throw new Error('STT completed without returning a transcript.');
-      }
-      return transcript;
-    },
-    onSuccess: (transcript) => {
-      setCloneValue('referenceText', transcript, { shouldDirty: true, shouldValidate: true });
-      setCloneValue('generateTranscript', false, { shouldDirty: true });
-      setRecordingStatus('Transcript generated. Review or correct it before creating the clone.');
+  const exportMutation = useMutation({
+    mutationFn: ({ assetId, request }: { assetId: string; request: ExportChoice }) => omnixApiClient.createJob({
+      module: 'voice',
+      type: 'voice.export',
+      resource_class: 'cpu',
+      priority: 1,
+      input_payload: { asset_id: assetId, format: request.format, sample_rate: request.sampleRate, loudness: request.loudness },
+      stages: [{ id: 'export', label: `Export as ${request.format}`, resource_class: 'cpu', status: 'queued' }],
+    }),
+    onSuccess: async (job) => {
+      setMessage(job.status === 'failed' ? voiceJobErrorMessage(job) : 'Export queued; it appears under Export when ready.');
+      await refreshJobsAndAssets();
     },
   });
 
+  const restitchMutation = useMutation({
+    mutationFn: async () => {
+      const script = await saved.ensureSaved();
+      if (!script) throw new Error('Save the script before rebuilding it from takes.');
+      return omnixApiClient.createJob({
+        module: 'voice',
+        type: 'voice.restitch',
+        resource_class: 'cpu',
+        priority: 0,
+        input_payload: { script_id: script.id, output_settings: outputSettings, audio_effects: effects },
+        stages: [{ id: 'restitch', label: 'Assemble selected takes', resource_class: 'cpu', status: 'queued' }],
+      });
+    },
+    onSuccess: async (job) => {
+      const output = extractPlayableOutputs([job])[0];
+      if (output) setSelectedOutputKey(output.key);
+      else if (job.status !== 'failed') setPendingPlaybackJobId(job.id);
+      else setMessage(voiceJobErrorMessage(job));
+      await refreshJobsAndAssets();
+    },
+  });
+
+  const selectTakeMutation = useMutation({
+    mutationFn: ({ lineId, takeId }: { lineId: string; takeId: string }) => {
+      if (!saved.openScript) throw new Error('No saved script is open.');
+      return voiceApiClient.selectTake(saved.openScript.id, lineId, takeId);
+    },
+    onSuccess: (script) => {
+      saved.setOpenScript(script);
+      setMessage('Take selected. Rebuild from takes to hear the whole script with it.');
+    },
+  });
+
+  const retryMutation = useMutation({
+    mutationFn: (jobId: string) => voiceApiClient.retryJob(jobId),
+    onSuccess: async (job) => {
+      setMessage(`Retry queued: ${job.id}`);
+      if (job.type.startsWith('tts.') || job.type === 'voice.restitch') setPendingPlaybackJobId(job.id);
+      await refreshJobsAndAssets();
+    },
+    onError: (error) => setMessage(error instanceof Error ? error.message : 'The job could not be retried.'),
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (jobId: string) => omnixApiClient.cancelJob(jobId, 'Cancelled in Voice Studio'),
+    onSettled: async () => { await queryClient.invalidateQueries({ queryKey: jobKeys.all }); },
+  });
+
+  async function refreshJobsAndAssets() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: jobKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ['platform', 'assets'] }),
+    ]);
+  }
+
+  const queriedVoiceJobs = useMemo(() => jobsQuery.data?.jobs.filter((job) => job.module === 'voice' || job.module === 'voice-cloning') ?? [], [jobsQuery.data?.jobs]);
   const voiceJobs = useMemo(
-    () => mergeVoiceJobs([...queriedVoiceJobs, createJobMutation.data, previewVoiceMutation.data, cloneJobMutation.data, pendingPlaybackJobQuery.data, completedPlaybackJob ?? undefined]),
-    [cloneJobMutation.data, completedPlaybackJob, createJobMutation.data, pendingPlaybackJobQuery.data, previewVoiceMutation.data, queriedVoiceJobs],
+    () => mergeVoiceJobs([...queriedVoiceJobs, createJobMutation.data, previewVoiceMutation.data, exportMutation.data, pendingPlaybackJobQuery.data, completedPlaybackJob ?? undefined]),
+    [completedPlaybackJob, createJobMutation.data, exportMutation.data, pendingPlaybackJobQuery.data, previewVoiceMutation.data, queriedVoiceJobs],
   );
-  const filteredVoiceJobs = jobQueueFilter === 'active' ? activeJobs(voiceJobs) : jobQueueFilter === 'failed' ? voiceJobs.filter((job) => job.status === 'failed') : voiceJobs.filter((job) => job.status !== 'queued' && job.status !== 'running' && job.status !== 'leased');
   const playableOutputs = useMemo(() => extractPlayableOutputs(voiceJobs), [voiceJobs]);
   const isPendingSpeechOutput = createJobMutation.isPending || Boolean(pendingPlaybackJobId);
   const currentOutput = isPendingSpeechOutput ? null : playableOutputs.find((output) => output.key === selectedOutputKey) ?? playableOutputs[0] ?? null;
+  const previousOutput = previousTake(playableOutputs, currentOutput);
   const currentOutputTitle = isPendingSpeechOutput ? 'Generating new speech…' : currentOutput?.title ?? (latestResultAsset ? voiceAssetName(latestResultAsset) : `${module.label} output`);
-  const latestPreviewTitle = isPendingSpeechOutput ? 'Waiting for the new speech output…' : currentOutput?.title ?? (latestResultAsset ? voiceAssetName(latestResultAsset) : 'No generated audio yet');
-  const effectiveDuration = playbackDuration || currentOutput?.duration || estimateDurationFromText(scriptText);
-  const createJobFailureMessage = voiceJobErrorMessage(createJobMutation.data);
-  const previewFailureMessage = voiceJobErrorMessage(previewVoiceMutation.data);
-  const voiceGenerationFailure = createJobFailureMessage || previewFailureMessage;
+  const playback = useTakePlayback({
+    audioRef, outputs: playableOutputs, current: currentOutput, previous: previousOutput,
+    selectOutput: setSelectedOutputKey, onMessage: setMessage,
+  });
+  const effectiveDuration = playback.playbackDuration || currentOutput?.duration || estimateDurationFromText(scriptText);
+  const generationFailure = voiceJobErrorMessage(createJobMutation.data) || voiceJobErrorMessage(previewVoiceMutation.data);
+  const takeExports = useMemo(() => allAssets
+    .filter((asset) => asset.type === 'export' && Boolean(currentOutput?.assetId) && parentIds(asset).includes(currentOutput?.assetId ?? ''))
+    .map((asset) => ({ id: voiceAssetId(asset), title: voiceAssetName(asset) })), [allAssets, currentOutput?.assetId]);
 
   useEffect(() => {
     if (!pendingPlaybackJobId || !pendingPlaybackJobQuery.data) return;
     const job = pendingPlaybackJobQuery.data;
     if (job.status === 'failed') {
       setPendingPlaybackJobId('');
-      setSaveMessage(voiceJobErrorMessage(job));
+      setMessage(voiceJobErrorMessage(job));
       return;
     }
     const output = extractPlayableOutputs([job])[0];
@@ -375,11 +335,10 @@ export function VoiceWorkspace({ module }: { module: OmnixModuleDefinition }) {
     setCompletedPlaybackJob(job);
     setSelectedOutputKey(output.key);
     setPendingPlaybackJobId('');
-    void Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['platform', 'jobs'] }),
-      queryClient.invalidateQueries({ queryKey: ['platform', 'assets'] }),
-    ]);
-  }, [pendingPlaybackJobId, pendingPlaybackJobQuery.data, queryClient]);
+    void refreshJobsAndAssets();
+    void saved.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh helper is stable in behaviour
+  }, [pendingPlaybackJobId, pendingPlaybackJobQuery.data]);
 
   useEffect(() => {
     if (playableOutputs.length > 0 && !playableOutputs.some((output) => output.key === selectedOutputKey)) {
@@ -387,124 +346,12 @@ export function VoiceWorkspace({ module }: { module: OmnixModuleDefinition }) {
     }
   }, [playableOutputs, selectedOutputKey]);
 
-  useEffect(() => {
-    setPlaybackTime(0);
-    setPlaybackDuration(currentOutput?.duration ?? 0);
-    setIsPlaying(false);
-    audioRef.current?.pause();
-  }, [currentOutput?.key]);
-
-  async function togglePlayback() {
-    const audio = audioRef.current;
-    if (!audio || !currentOutput) {
-      setSaveMessage('Generate speech before playing audio.');
-      return;
-    }
-    if (isPlaying) {
-      audio.pause();
-      setIsPlaying(false);
-      return;
-    }
-    try {
-      await audio.play();
-      setIsPlaying(true);
-    } catch (error) {
-      setSaveMessage(error instanceof Error ? error.message : 'Audio playback could not start.');
-    }
-  }
-
-  function selectOutputOffset(offset: number) {
-    if (!playableOutputs.length) {
-      return;
-    }
-    const index = Math.max(0, playableOutputs.findIndex((output) => output.key === currentOutput?.key));
-    const nextIndex = (index + offset + playableOutputs.length) % playableOutputs.length;
-    setSelectedOutputKey(playableOutputs[nextIndex].key);
-  }
-
-  function selectJobOutput(jobId: string) {
-    const output = playableOutputs.find((entry) => entry.jobId === jobId);
-    if (output) {
-      setSelectedOutputKey(output.key);
-      setSaveMessage(`Selected ${output.title} for playback.`);
-    }
-  }
-
-  function seekPlayback(value: number) {
-    const audio = audioRef.current;
-    setPlaybackTime(value);
-    if (audio) {
-      audio.currentTime = value;
-    }
-  }
-
-  function downloadCurrentOutput() {
-    if (!currentOutput || typeof document === 'undefined') {
-      setSaveMessage('Generate speech before saving output.');
-      return;
-    }
-    downloadUrl(currentOutput.dataUrl, `${safeDownloadName(currentOutput.title)}.wav`);
-  }
-
-  async function toggleRecording() {
-    if (mediaRecorder && isRecording) {
-      mediaRecorder.stop();
-      setIsRecording(false);
-      return;
-    }
-    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setRecordingStatus('Browser recording is not available. Upload an audio file instead.');
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      const chunks: BlobPart[] = [];
-      recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          chunks.push(event.data);
-        }
-      };
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
-        setRecordedSample(blob);
-        setRecordingStatus(`Recorded sample · ${formatBytes(blob.size)}`);
-        setMediaRecorder(null);
-        setIsRecording(false);
-        stream.getTracks().forEach((track) => track.stop());
-      };
-      setRecordedSample(null);
-      setMediaRecorder(recorder);
-      setIsRecording(true);
-      setRecordingStatus('Recording… click Record Voice again to stop.');
-      recorder.start();
-    } catch (error) {
-      setRecordingStatus(error instanceof Error ? error.message : 'Could not start recording.');
-      setIsRecording(false);
-    }
-  }
-
-  function updateOutputSetting(name: OutputSettingName, value: number) {
-    setTuningDirty(true);
-    setOutputSettings((current) => ({ ...current, [name]: value }));
-  }
-
-  function resetTuningDefaults() {
-    setOutputSettings(centralOutputSettings);
-    setTuningDirty(false);
-  }
-
-  function resetEffectDefaults() {
-    setEnabledEffects([...moduleDefaults.effects]);
-    setEffectsDirty(false);
-  }
-
-  function resetEmbeddedCloneDefaults() {
-    resetClone({ providerId: moduleDefaults.voiceCloningProviderId, profileName: '', language: moduleDefaults.cloningLanguage, quality: moduleDefaults.cloningQuality, notes: '', referenceText: '', generateTranscript: true });
-    setSampleFile(null);
-    setRecordedSample(null);
-    setRecordingStatus('');
-    setCloneSource('upload');
+  function castVoice(asset: VoiceAsset) {
+    const speaker = parsedSpeakers[0]?.name ?? 'Narrator';
+    setSpeakerVoiceAssignments((current) => ({ ...current, [speaker]: voiceReference(asset) }));
+    setLastCastVoice(voiceReference(asset));
+    setMessage(`Cast ${voiceAssetName(asset)} as ${speaker}.`);
+    selectTool('speak');
   }
 
   function requestVoiceDelete(asset: VoiceAsset) {
@@ -513,226 +360,232 @@ export function VoiceWorkspace({ module }: { module: OmnixModuleDefinition }) {
     deleteVoiceMutation.mutate(asset);
   }
 
+  function previewVoiceById(voiceId: string) {
+    const asset = findVoiceByReference(voiceId, profileAssets);
+    if (asset) previewVoiceMutation.mutate(asset);
+    else setMessage('Select a library voice before previewing.');
+  }
+
+  function selectTool(next: StudioToolId) {
+    setTool(next);
+    rememberTool(next);
+  }
+
+  function saveScript() {
+    try {
+      window.localStorage.setItem(SCRIPT_STORAGE_KEY, scriptText);
+      setMessage('Script saved locally.');
+    } catch {
+      setMessage('This browser blocked local storage; the script was not saved.');
+    }
+  }
+
+  function loadScript() {
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem(SCRIPT_STORAGE_KEY);
+    } catch {
+      saved = null;
+    }
+    setScriptText(saved || DEFAULT_SCRIPT);
+    setMessage(saved ? 'Loaded saved script.' : 'Loaded example script.');
+  }
+
+  const engineStatus = describeEngine(enginesQuery.data, selectedEngine);
+  const tools = shippedTools();
+
   return (
     <WorkspacePanel label={module.label}>
       <div className="voice-studio-app">
-        <main className="voice-workspace-final">
-          <header className="voice-final-header">
-            <div><Title order={2}>Voice Studio</Title><Text size="sm">Clone voices, manage your voice library, and generate natural speech with advanced controls.</Text></div>
-            <TtsEnginePicker />
-          </header>
+        <header className="voice-final-header">
+          <div><Title order={2}>Voice Studio</Title><Text size="sm">Write, cast and render speech; design, clone and manage voices; transcribe recordings.</Text></div>
+          <TtsEnginePicker />
+        </header>
+        <CapabilityNotice capability="tts" purpose="Voice Studio" />
 
-          <div className="voice-top-grid">
-            <section className="voice-panel-final clone-panel">
-              <Title order={4}>Clone a Voice</Title>
-              <Text size="sm">Create a high-quality clone from your audio.</Text>
-              <form className="voice-clone-form" onSubmit={handleCloneSubmit((values) => cloneJobMutation.mutate(values))}>
-                <div className="clone-source-grid">
-                  <button className={cloneSource === 'upload' ? 'active' : ''} type="button" onClick={() => setCloneSource('upload')}><strong>Upload Audio</strong><small>WAV, MP3, MP4</small><small>Min. 1 min recommended</small></button>
-                  <button className={cloneSource === 'record' ? 'active' : ''} type="button" onClick={() => { setCloneSource('record'); void toggleRecording(); }}><strong>{isRecording ? 'Stop Recording' : 'Record Voice'}</strong><small>Record directly</small><small>in your browser</small></button>
+        <div className={tool === 'speak' ? 'voice-studio-body with-inspector' : 'voice-studio-body'}>
+          <nav className="voice-tool-rail" aria-label="Voice Studio tools">
+            {tools.map((entry) => (
+              <button key={entry.id} type="button" className={tool === entry.id ? 'active' : ''} aria-current={tool === entry.id ? 'page' : undefined} title={entry.summary} onClick={() => selectTool(entry.id)}>{entry.label}</button>
+            ))}
+          </nav>
+
+          <main className="voice-canvas" aria-label={tools.find((entry) => entry.id === tool)?.label ?? 'Speak'}>
+            {tool === 'speak' ? (
+              <section className="voice-speak" aria-label="Speak">
+                <div className="voice-section-head">
+                  <div><h3>Script</h3><Text size="sm">Tag lines with <code>name:</code>, add <code>{'{pause 600ms}'}</code> for silence. Ctrl+Enter renders.</Text></div>
+                  <div className="script-actions">
+                    <PushToTalkButton label="Hold to dictate a line" onText={(text) => setScriptText((current) => (current.trim() ? `${current.replace(/\s+$/, '')}
+${text}` : text))} />
+                    <Button size="xs" variant="subtle" onClick={() => { setScriptText(''); saved.close(); }}>New</Button>
+                    {!saved.available ? <Button size="xs" variant="subtle" onClick={loadScript}>Load Script</Button> : null}
+                    {!saved.available ? <Button size="xs" variant="subtle" onClick={saveScript}>Save Script</Button> : null}
+                  </div>
                 </div>
-                <label>Voice Name<input aria-invalid={Boolean(cloneErrors.profileName)} placeholder="e.g. My New Voice" {...registerClone('profileName', { required: true })} /></label>
-                <label className="voice-file-field">Audio sample<input type="file" accept="audio/*" onChange={(event) => { setSampleFile(event.currentTarget.files?.[0] ?? null); setRecordedSample(null); setCloneSource('upload'); }} /><small>{cloneSource === 'record' ? recordingStatus || 'No recording yet.' : sampleFile ? `${sampleFile.name} · ${formatBytes(sampleFile.size)}` : 'No sample selected yet.'}</small></label>
-                <div className="voice-two-col"><label>Language / Accent<input {...registerClone('language')} /></label><label>Quality<select {...registerClone('quality')}><option>High</option><option>Standard</option><option>Draft</option><option>High (Recommended)</option><option>Balanced</option><option>Fast Preview</option></select></label></div>
-                <label>Reference transcript (optional)<textarea rows={3} placeholder="Paste the exact spoken words, or transcribe the selected sample with STT." {...registerClone('referenceText')} /></label>
-                <Group className="voice-transcribe-action" justify="space-between" align="center"><Text size="xs">Use STT now so you can verify the exact words before cloning.</Text><Button type="button" size="sm" variant="outline" loading={transcribeSampleMutation.isPending} disabled={!selectedCloneSample || transcribeSampleMutation.isPending} onClick={() => transcribeSampleMutation.mutate()}>Generate Transcript</Button></Group>
-                {transcribeSampleMutation.isError ? <div className="platform-empty" role="alert">{transcribeSampleMutation.error instanceof Error ? transcribeSampleMutation.error.message : 'STT could not transcribe the sample.'}</div> : null}
-                <label className="voice-transcript-option"><input type="checkbox" {...registerClone('generateTranscript')} /><span>Generate transcript with STT<small>Uses the configured STT provider when the reference transcript is empty.</small></span></label>
-                <label>Notes / Tags (optional)<textarea rows={2} placeholder="Add notes or tags to help identify this voice..." {...registerClone('notes')} /></label>
-                <Group justify="space-between"><Text size="xs">Clones are stored to Omnix: /resources/voice_clones</Text><Group gap="xs"><Button type="button" variant="subtle" onClick={resetEmbeddedCloneDefaults}>Reset defaults</Button><Button type="submit" loading={cloneJobMutation.isPending} disabled={!selectedCloneSample || cloneJobMutation.isPending}>Create Clone</Button></Group></Group>
-              </form>
-              <FeatureValidationMessage show={Boolean(cloneErrors.profileName)} message="Enter a voice name before creating a clone." />
-              <FeatureSubmitFeedback error={cloneJobMutation.error} errorPrefix="Voice clone request" isError={cloneJobMutation.isError} isPending={cloneJobMutation.isPending} jobId={cloneJobMutation.data?.status === 'failed' ? undefined : cloneJobMutation.data?.id} pendingMessage="Queueing voice clone job…" successPrefix="Voice clone job queued" />
-            </section>
+                {saved.available ? (
+                  <div className="voice-script-library" aria-label="Saved scripts">
+                    <label>Saved scripts<select aria-label="Saved scripts" value={saved.openScript?.id ?? ''} onChange={(event) => { setScriptTitle(''); if (event.currentTarget.value) saved.open(event.currentTarget.value); else saved.close(); }}>
+                      <option value="">Unsaved script</option>
+                      {saved.scripts.map((entry) => <option key={entry.id} value={entry.id}>{entry.title || 'Untitled script'}</option>)}
+                    </select></label>
+                    <label>Title<input aria-label="Script title" value={scriptTitle || saved.openScript?.title || ''} placeholder="Untitled script" onChange={(event) => setScriptTitle(event.currentTarget.value)} /></label>
+                    <Button size="xs" variant="light" loading={saved.saving} onClick={() => void saved.save().then(() => setMessage('Script saved.')).catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'The script could not be saved.'))}>{saved.openScript ? (saved.dirty ? 'Save changes' : 'Saved') : 'Save script'}</Button>
+                    {saved.openScript ? <Button size="xs" variant="subtle" onClick={() => void saved.save(true).then(() => setMessage('Saved as a new script.'))}>Save as new</Button> : null}
+                    {saved.openScript ? <Button size="xs" variant="subtle" loading={restitchMutation.isPending} disabled={!saved.openScript.lines.every((line) => line.takes.length)} title="Assemble the whole script from each line's selected take, without rendering anything." onClick={() => restitchMutation.mutate()}>Rebuild from takes</Button> : null}
+                    {saved.openScript ? <Button size="xs" variant="subtle" color="red" onClick={() => { if (window.confirm('Delete this saved script and its take list? The audio stays in the library.')) saved.remove(); }}>Delete</Button> : null}
+                  </div>
+                ) : null}
+                <VoiceScriptEditor value={scriptText} onChange={setScriptText} onGenerate={() => createJobMutation.mutate(undefined)} />
+                <ScriptCast
+                  speakers={parsedSpeakers}
+                  segments={scriptSegments}
+                  assets={profileAssets}
+                  voiceFor={voiceFor}
+                  deliveryFor={deliveryFor}
+                  deliverySupported={deliverySupported}
+                  engineLabel={selectedEngine?.label ?? ''}
+                  onVoiceChange={(speaker, voiceId) => setSpeakerVoiceAssignments((current) => ({ ...current, [speaker]: voiceId }))}
+                  onDeliveryChange={(speaker, instruction) => setSpeakerDelivery((current) => ({ ...current, [speaker]: instruction }))}
+                  onPreview={previewVoiceById}
+                  savedLines={saved.openScript && !saved.dirty ? saved.openScript.lines : undefined}
+                  onRegenerateLine={(lineId) => createJobMutation.mutate([lineId])}
+                  onSelectTake={(lineId, takeId) => selectTakeMutation.mutate({ lineId, takeId })}
+                  busyLineId={createJobMutation.isPending && createJobMutation.variables?.length === 1 ? createJobMutation.variables[0] : ''}
+                />
+                <div className="voice-generate-row">
+                  <Text size="xs">Estimated duration: ~ {Math.round(estimateDurationFromText(scriptText))} s</Text>
+                  <Button className="generate-speech-button" type="button" loading={createJobMutation.isPending} onClick={() => createJobMutation.mutate(undefined)}>Generate Speech</Button>
+                </div>
+                {message ? <div className="voice-success-note" role="status">{message}</div> : null}
+                {pendingPlaybackJobId ? (
+                  <RenderProgress key={pendingPlaybackJobId} job={pendingPlaybackJobQuery.data} estimatedSeconds={estimateDurationFromText(scriptText)} />
+                ) : null}
+                <FeatureSubmitFeedback error={createJobMutation.error} errorPrefix="TTS request" isError={createJobMutation.isError} isPending={createJobMutation.isPending} pendingMessage="Queueing TTS job…" successPrefix="TTS job queued" />
+                <FeatureValidationMessage show={Boolean(generationFailure)} message={generationFailure} />
+                {currentOutput?.assetId ? <RenderCheckPanel key={currentOutput.assetId} assetId={currentOutput.assetId} /> : null}
+              </section>
+            ) : tool === 'design' ? (
+              <DesignTool onSaved={(name) => { selectTool('voices'); setMessage(`${name} is in your voice library.`); }} />
+            ) : tool === 'models' ? (
+              <SpeechModelsPanel />
+            ) : tool === 'audio-tools' ? (
+              <AudioToolsTool assets={allAssets} />
+            ) : tool === 'batch' ? (
+              <BatchTool assets={allAssets} />
+            ) : tool === 'dub' ? (
+              <DubbingTool />
+            ) : tool === 'transcribe' ? (
+              <TranscribeTool
+                assets={allAssets}
+                onMakeVoice={(seed) => { setCloneSeed(seed); selectTool('voices'); setMessage(`${seed.name}'s sample is ready to clone below.`); }}
+              />
+            ) : (
+              <section className="voice-voices" aria-label="Voices">
+                <CloneVoicePanel
+                  defaults={{
+                    revision: settingsQuery.data?.profile.revision ?? '',
+                    providerId: moduleDefaults.voiceCloningProviderId,
+                    language: moduleDefaults.cloningLanguage,
+                    quality: moduleDefaults.cloningQuality,
+                    sttProviderId: moduleDefaults.sttProviderId,
+                  }}
+                  onFinished={refreshJobsAndAssets}
+                  seed={cloneSeed}
+                />
+                <VoiceLibraryGrid
+                  assets={profileAssets}
+                  loading={assetsQuery.isLoading}
+                  failed={assetsQuery.isError}
+                  refreshing={assetsQuery.isFetching}
+                  onRefresh={() => void assetsQuery.refetch()}
+                  onPreview={(asset) => previewVoiceMutation.mutate(asset)}
+                  onUse={castVoice}
+                  onDelete={requestVoiceDelete}
+                  deletingId={deleteVoiceMutation.isPending && deleteVoiceMutation.variables ? voiceAssetId(deleteVoiceMutation.variables) : ''}
+                  deleteFailed={deleteVoiceMutation.isError}
+                />
+                {message ? <div className="voice-success-note" role="status">{message}</div> : null}
+              </section>
+            )}
+          </main>
 
-            <section className="voice-panel-final library-panel-final">
-              <Group justify="space-between"><div><Title order={4}>Voice Library</Title><Text size="sm">Your cloned voices stored in Omnix resources.</Text></div><Button aria-label="Refresh voice library" size="xs" variant="subtle" loading={assetsQuery.isFetching} onClick={() => void assetsQuery.refetch()}>Refresh ⟳</Button></Group>
-              <label className="voice-search"><span>Search voices</span><input aria-label="Search voices" value={voiceSearch} onChange={(event) => setVoiceSearch(event.currentTarget.value)} placeholder="Search voices..." /></label>
-              <div role="group" className="voice-library-table" aria-label="Voice library">
-                <div className="voice-library-row table-head"><span>Name</span><span>ID / Prefix</span><span>Status</span><span>Actions</span></div>
-                {assetsQuery.isLoading ? <div className="platform-empty" role="status">Loading cloned voices…</div> : assetsQuery.isError ? <div className="platform-empty" role="alert">Voice Library failed to load. The local asset index may be unavailable.<Button aria-label="Retry voice library" size="xs" variant="subtle" onClick={() => void assetsQuery.refetch()}>Retry</Button></div> : visibleProfileAssets.length ? visibleProfileAssets.map((asset) => <VoiceLibraryRow asset={asset} deleting={Boolean(deleteVoiceMutation.isPending && deleteVoiceMutation.variables && voiceAssetId(deleteVoiceMutation.variables) === voiceAssetId(asset))} key={voiceAssetId(asset)} onDelete={() => requestVoiceDelete(asset)} onPreview={() => previewVoiceMutation.mutate(asset)} onUse={() => useVoice(asset, setValue, setSaveMessage)} />) : <div className="platform-empty" role="status">No cloned voices were indexed. Create a clone or refresh the library to rescan local voice files.</div>}
-              </div>
-              {deleteVoiceMutation.isError ? <div className="platform-empty" role="alert">Voice deletion failed. The voice was not removed.</div> : null}
-              <Group justify="space-between"><Text size="xs">{filteredProfileAssets.length} voices</Text><Button size="xs" variant="subtle" onClick={() => setShowAllVoices((value) => !value)}>{showAllVoices ? 'Show first 6' : 'View all voices →'}</Button></Group>
-            </section>
+          {tool === 'speak' ? (
+            <VoiceInspector
+              engine={selectedEngine}
+              engineStatus={engineStatus}
+              outputSettings={outputSettings}
+              onSettingChange={(name, value) => { setTuningDirty(true); setOutputSettings((current) => ({ ...current, [name]: value })); }}
+              onResetTuning={() => { setOutputSettings(centralOutputSettings); setTuningDirty(false); }}
+              effects={effects}
+              onToggleEffect={(effect) => { setEffectsDirty(true); setEffects((current) => effectIds(current.includes(effect) ? current.filter((entry) => entry !== effect) : [...current, effect])); }}
+              onResetEffects={() => { setEffects(centralEffects); setEffectsDirty(false); }}
+              canExport={Boolean(currentOutput?.assetId)}
+              exportPending={exportMutation.isPending}
+              exportError={exportMutation.isError ? (exportMutation.error instanceof Error ? exportMutation.error.message : 'Export failed.') : ''}
+              exports={takeExports}
+              onExport={(request) => currentOutput?.assetId && exportMutation.mutate({ assetId: currentOutput.assetId, request })}
+            />
+          ) : null}
+        </div>
 
-            <section className="voice-panel-final queue-panel-final">
-              <Title order={4}>Jobs & Playback Queue</Title>
-              <Text size="sm">Monitor synthesis jobs and replay results.</Text>
-              <div className="queue-tabs"><button className={jobQueueFilter === 'active' ? 'active' : ''} type="button" aria-pressed={jobQueueFilter === 'active'} onClick={() => setJobQueueFilter('active')}>Active ({activeJobs(voiceJobs).length})</button><button className={jobQueueFilter === 'recent' ? 'active' : ''} type="button" aria-pressed={jobQueueFilter === 'recent'} onClick={() => setJobQueueFilter('recent')}>Recent ({voiceJobs.filter((job) => job.status !== 'queued' && job.status !== 'running' && job.status !== 'leased').length})</button><button className={jobQueueFilter === 'failed' ? 'active' : ''} type="button" aria-pressed={jobQueueFilter === 'failed'} onClick={() => setJobQueueFilter('failed')}>Failed ({voiceJobs.filter((job) => job.status === 'failed').length})</button></div>
-              <div className="queue-list-final">{(voiceJobs.length ? filteredVoiceJobs : demoJobs()).slice(0, 4).map((job) => <QueueRow job={job} key={job.id} onSelect={() => selectJobOutput(job.id)} selected={playableOutputs.some((output) => output.jobId === job.id && output.key === currentOutput?.key)} />)}</div>
-              <div className="latest-preview-row"><Button size="xs" variant="subtle" onClick={() => void togglePlayback()}>{isPlaying ? 'Ⅱ' : '▶'}</Button><Waveform /><Text size="xs">{latestPreviewTitle}</Text></div>
-            </section>
-          </div>
-
-          <section className="voice-panel-final tts-panel-final">
-            <Group justify="space-between"><div><Title order={4}>Text-to-Speech (Multi-Voice)</Title><Text size="sm">Write your script with character tags, AI will detect speakers and you can assign voices and styles before generating speech.</Text></div><div className="script-actions"><Button variant="subtle" onClick={() => setValue('text', '')}>Clear</Button><Button variant="subtle" onClick={() => loadScript(setValue, setSaveMessage)}>Load Script</Button><Button onClick={() => saveScript(scriptText, setSaveMessage)}>Save Script</Button></div></Group>
-            <form className="tts-workflow-grid" onSubmit={handleSubmit((values) => createJobMutation.mutate(values))}>
-              <section className="script-card"><Group justify="space-between"><b>1. Script <small>(use character tags)</small></b><small>ⓘ How it works</small></Group><textarea aria-label="Script" rows={8} {...register('text', { required: true })} /><Group justify="space-between"><Text size="xs">{scriptSegments.length} stages · {parsedSpeakers.length} speakers detected</Text><Button size="xs" type="button" variant="subtle" onClick={() => setSaveMessage(`${parsedSpeakers.length} speaker${parsedSpeakers.length === 1 ? '' : 's'} detected: ${parsedSpeakers.map((speaker) => speaker.name).join(', ')}`)}>Detect Characters</Button></Group>{parsedSpeakers.length ? <div className="voice-success-note">AI automatically detected {parsedSpeakers.length} character{parsedSpeakers.length === 1 ? '' : 's'} from your script.</div> : null}{saveMessage ? <div className="voice-success-note">{saveMessage}</div> : null}</section>
-              <section className="assignment-card"><Group justify="space-between"><b>2. Detected Characters & Voice Assignment</b><OmnixStatusPill>{parsedSpeakers.length} detected</OmnixStatusPill></Group><div className="assignment-table"><div className="assignment-row assignment-head"><span>Character</span><span>Assign Voice</span><span>Style / Emotion</span><span>Preview</span></div>{parsedSpeakers.map((speaker, index) => <AssignmentRow assets={profileAssets} index={index} key={speaker.name} speaker={speaker} voiceValue={assignedVoiceFor(speaker, profileAssets, speakerVoiceAssignments)} styleValue={speakerStyleAssignments[speaker.name] ?? STYLE_OPTIONS[Math.min(index, STYLE_OPTIONS.length - 1)]} onPreview={(voiceId) => previewVoiceById(voiceId, profileAssets, previewVoiceMutation.mutate, setSaveMessage)} onVoiceChange={(voiceId) => setSpeakerVoiceAssignments((current) => ({ ...current, [speaker.name]: voiceId }))} onStyleChange={(style) => setSpeakerStyleAssignments((current) => ({ ...current, [speaker.name]: style }))} />)}</div><Text size="xs">Unlabeled scripts use a single Narrator speaker. Tagged scripts are generated one stage per line.</Text></section>
-              <section className="generate-card"><b>3. Generate Speech</b><Text size="sm">Generate multi-stage audio from your script.</Text><Button className="generate-speech-button" type="submit" loading={createJobMutation.isPending}>▥ Generate Speech</Button><Button type="button" variant="subtle" onClick={downloadCurrentOutput}>⇩ Save Output</Button><Text size="xs">Estimated duration: ~ {formatPlaybackTime(estimateDurationFromText(scriptText))}</Text><FeatureSubmitFeedback error={createJobMutation.error} errorPrefix="TTS request" isError={createJobMutation.isError} isPending={createJobMutation.isPending} jobId={createJobMutation.data?.status === 'failed' ? undefined : createJobMutation.data?.id} pendingMessage="Queueing TTS job…" successPrefix="TTS job queued" /></section>
-            </form>
-            <FeatureValidationMessage show={Boolean(errors.text)} message="Enter script text before generating speech." />
-            <FeatureValidationMessage show={Boolean(voiceGenerationFailure)} message={voiceGenerationFailure || ''} />
-          </section>
-
-          <div className="voice-bottom-grid">
-            <section className="voice-panel-final enhancement-panel"><Group justify="space-between"><div><Title order={5}>Voice Enhancement</Title><Text size="xs">Fine-tune and enhance the output with advanced controls.</Text></div><Button size="xs" type="button" variant="subtle" onClick={resetTuningDefaults}>Reset tuning</Button></Group><div className="enhancement-controls">{(Object.entries(outputSettings) as [OutputSettingName, number][]).map(([name, value]) => { const unused = Boolean(selectedEngine && !selectedEngine.voice_controls.includes(name)); return <label key={name} title={unused ? `${selectedEngine?.label} has no equivalent setting; this slider is ignored.` : settingDescription(name)} className={unused ? 'enhancement-unused' : undefined}><span>{settingLabel(name)}</span><b>{unused ? 'Not used' : settingValueLabel(name, value)}</b><input aria-label={`Output ${name}`} type="range" min={rangeMin(name)} max={rangeMax(name)} step={rangeStep(name)} value={value} disabled={unused} onChange={(event) => updateOutputSetting(name, Number(event.currentTarget.value))} /></label>; })}</div></section>
-            <section className="voice-panel-final effects-panel"><Group justify="space-between"><div><Title order={5}>Audio Effects</Title><Text size="xs">Apply effects to polish and enhance the final audio.</Text></div><Button size="xs" type="button" variant="subtle" onClick={resetEffectDefaults}>Reset effects</Button></Group><div className="effect-buttons">{AUDIO_EFFECTS.map((effect) => <button className={enabledEffects.includes(effect) ? 'active' : ''} key={effect} type="button" onClick={() => { setEffectsDirty(true); toggleEffect(effect, setEnabledEffects); }}>{effect}</button>)}</div></section>
-          </div>
-
-          <footer className="now-playing-bar">
-            <audio ref={audioRef} src={currentOutput?.dataUrl ?? undefined} preload="metadata" onLoadedMetadata={(event) => setPlaybackDuration(event.currentTarget.duration || currentOutput?.duration || 0)} onTimeUpdate={(event) => setPlaybackTime(event.currentTarget.currentTime)} onEnded={() => setIsPlaying(false)} />
-            <button type="button">⌃</button><div><b>Now Playing</b><span>{currentOutputTitle} · {parsedSpeakers.length} speaker{parsedSpeakers.length === 1 ? '' : 's'}</span></div><button type="button" onClick={() => selectOutputOffset(-1)}>↢</button><button className="main-play" type="button" onClick={() => void togglePlayback()}>{isPlaying ? 'Ⅱ' : '▶'}</button><button type="button" onClick={() => selectOutputOffset(1)}>↣</button><span>{formatPlaybackTime(playbackTime)}</span><input aria-label="Voice playback position" className="now-playing-seek" type="range" min={0} max={Math.max(effectiveDuration, 0.1)} step="0.01" value={Math.min(playbackTime, effectiveDuration)} onChange={(event) => seekPlayback(Number(event.currentTarget.value))} /><span>{formatPlaybackTime(effectiveDuration)}</span><button type="button" onClick={downloadCurrentOutput}>⇩</button><button type="button">⋯</button></footer>
-        </main>
+        <TransportBar
+          audioRef={audioRef}
+          current={currentOutput}
+          previous={previousOutput}
+          title={`${currentOutputTitle} · ${parsedSpeakers.length} speaker${parsedSpeakers.length === 1 ? '' : 's'}`}
+          isPlaying={playback.isPlaying}
+          playbackTime={playback.playbackTime}
+          duration={effectiveDuration}
+          onTogglePlayback={() => void playback.toggle()}
+          onSeek={playback.seek}
+          onSelectOffset={playback.selectOffset}
+          onCompare={playback.compare}
+          onDownload={playback.download}
+          onLoadedDuration={playback.loadedDuration}
+          onTimeUpdate={playback.setPlaybackTime}
+          onEnded={() => playback.setIsPlaying(false)}
+        />
+        <JobsTray
+          jobs={voiceJobs}
+          playableJobIds={new Set(playableOutputs.map((output) => output.jobId))}
+          selectedJobId={currentOutput?.jobId ?? ''}
+          onSelect={(jobId) => {
+            const output = playableOutputs.find((entry) => entry.jobId === jobId);
+            if (output) setSelectedOutputKey(output.key);
+          }}
+          onCancel={(jobId) => cancelMutation.mutate(jobId)}
+          cancelling={cancelMutation.isPending ? String(cancelMutation.variables ?? '') : ''}
+          onRetry={(jobId) => retryMutation.mutate(jobId)}
+          retrying={retryMutation.isPending ? String(retryMutation.variables ?? '') : ''}
+        />
       </div>
     </WorkspacePanel>
   );
 }
 
-function VoiceLibraryRow({ asset, deleting, onDelete, onPreview, onUse }: { asset: VoiceAsset; deleting: boolean; onDelete: () => void; onPreview: () => void; onUse: () => void }) {
-  return <div className="voice-library-row"><span><i>{voiceInitial(asset)}</i><b>{voiceAssetName(asset)}</b><small>{voiceProfileDescription(asset)}</small></span><span title={voiceProfileName(asset)}>{voiceProfileName(asset)}</span><span className="ready-chip">Ready</span><span className="voice-library-actions"><Button aria-label={`Preview ${voiceAssetName(asset)}`} size="xs" variant="subtle" onClick={onPreview}>Preview</Button><Button size="xs" variant="subtle" onClick={onUse}>Use</Button><Button aria-label={`Delete ${voiceAssetName(asset)}`} color="red" loading={deleting} size="xs" variant="outline" onClick={onDelete}>Delete</Button></span></div>;
+function previousTake(outputs: PlayableVoiceOutput[], current: PlayableVoiceOutput | null): PlayableVoiceOutput | null {
+  if (!current) return null;
+  const index = outputs.findIndex((output) => output.key === current.key);
+  return index >= 0 && index + 1 < outputs.length ? outputs[index + 1] : null;
 }
 
-function QueueRow({ job, onSelect, selected }: { job: { id: string; type: string; status: string; module: string; progress?: { current?: number; total?: number }; stages?: Array<{ label?: string; status?: string }> }; onSelect?: () => void; selected?: boolean }) {
-  const progress = jobProgressPercent(job.progress);
-  const stageSummary = job.stages?.length ? `${job.stages.length} stages · ${job.stages.slice(0, 2).map((stage) => stage.label || stage.status || 'stage').join(', ')}` : job.module;
-  return <article className={selected ? 'queue-row-final selected' : 'queue-row-final'}><span className="job-icon">▥</span><div><b>{job.type}</b><small>{stageSummary}</small></div><div><OmnixStatusPill>{job.status}</OmnixStatusPill>{progress ? <div className="queue-progress"><span style={{ width: `${progress}%` }} /></div> : null}</div><small>{progress || job.status === 'completed' ? `${progress}%` : '—'}</small><button type="button" onClick={onSelect}>▶</button></article>;
+function parentIds(asset: VoiceAsset): string[] {
+  const value = (asset as { parent_asset_ids?: unknown }).parent_asset_ids;
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
 }
 
-function AssignmentRow({ assets, index, speaker, voiceValue, styleValue, onPreview, onVoiceChange, onStyleChange }: { assets: VoiceAsset[]; index: number; speaker: ScriptSpeakerRow; voiceValue: string; styleValue: string; onPreview: (voiceId: string) => void; onVoiceChange: (voiceId: string) => void; onStyleChange: (style: string) => void }) {
-  return <div className="assignment-row"><span><i>{speaker.name.slice(0, 2).toUpperCase()}</i>{speaker.name}</span><select aria-label={`${speaker.name} voice`} value={voiceValue} onChange={(event) => onVoiceChange(event.currentTarget.value)}>{assets.map((asset) => <option key={voiceAssetId(asset)} value={voiceReference(asset)}>{voiceAssetName(asset)} ({voiceProfileName(asset)})</option>)}{!assets.length ? <option value="">No cloned voices</option> : null}</select><select aria-label={`${speaker.name} style`} value={styleValue} onChange={(event) => onStyleChange(event.currentTarget.value)}>{STYLE_OPTIONS.map((style) => <option key={style} value={style}>{style}</option>)}</select><Button size="xs" variant="subtle" type="button" onClick={() => onPreview(voiceValue)}>▶</Button></div>;
+function describeEngine(data: Awaited<ReturnType<typeof voiceApiClient.listTtsEngines>> | undefined, engine: { label: string; installed: boolean; unavailable_reason: string } | undefined): string {
+  if (!data || !engine) return '';
+  const phase = data.switch.phase;
+  if (phase === 'unloading' || phase === 'loading' || phase === 'preparing_voices') return 'Switching engines…';
+  if (phase === 'failed') return `Did not load: ${data.switch.error || 'unknown error'}`;
+  if (!engine.installed) return engine.unavailable_reason || 'Not installed';
+  return 'Loaded';
 }
 
-function Waveform() {
-  return <div className="voice-waveform-final" aria-hidden="true">{Array.from({ length: 64 }, (_, index) => <span key={index} style={{ height: `${18 + ((index * 19) % 62)}%` }} />)}</div>;
-}
-
-function ttsCapableProviders(payload: ProviderFacadePayload | undefined) {
-  return payload?.providers.filter((provider) => provider.capabilities.includes('tts')) ?? [];
-}
-
-function cloneCapableProviders(payload: ProviderFacadePayload | undefined) {
-  return payload?.providers.filter((provider) => provider.capabilities.includes('voice_cloning') || provider.capabilities.includes('tts')) ?? [];
-}
-
-function buildSpeakerAssignments(speakers: ScriptSpeakerRow[], assets: VoiceAsset[], voiceAssignments: Record<string, string>, styleAssignments: Record<string, string>) {
-  return speakers.map((speaker, index) => ({
-    speaker: speaker.name,
-    voice_id: assignedVoiceFor(speaker, assets, voiceAssignments) || null,
-    style: styleAssignments[speaker.name] ?? STYLE_OPTIONS[Math.min(index, STYLE_OPTIONS.length - 1)],
-    line_count: speaker.count,
-  }));
-}
-
-function assignedVoiceFor(speaker: ScriptSpeakerRow, assets: VoiceAsset[], voiceAssignments: Record<string, string>): string {
-  return voiceAssignments[speaker.name] ?? voiceReference(findMatchingVoice(speaker.name, assets)) ?? voiceReference(assets[0]) ?? '';
-}
-
-function findMatchingVoice(name: string, assets: VoiceAsset[]): VoiceAsset | undefined {
-  const normalizedName = name.toLowerCase();
-  return assets.find((asset) => voiceAssetName(asset).toLowerCase().includes(normalizedName) || voiceProfileName(asset).toLowerCase().includes(normalizedName));
-}
-
-function previewVoiceById(voiceId: string, assets: VoiceAsset[], preview: (asset: VoiceAsset) => void, setSaveMessage: (message: string) => void) {
-  // Older saved assignments name the voice's file path.
-  const fileName = voiceId.split(/[\/]/).pop();
-  const asset = assets.find((entry) => voiceReference(entry) === voiceId || (Boolean(fileName) && voiceFileName(entry) === fileName));
-  if (asset) {
-    preview(asset);
-  } else {
-    setSaveMessage('Select a cloned voice before previewing.');
-  }
-}
-
-function useVoice(asset: VoiceAsset, setValue: ReturnType<typeof useForm<VoiceFormValues>>['setValue'], setSaveMessage: (message: string) => void) {
-  setValue('voiceId', voiceReference(asset));
-  setValue('speaker', voiceAssetName(asset));
-  setSaveMessage(`Selected ${voiceAssetName(asset)} for synthesis.`);
-}
-
-function activeJobs<T extends { status: string }>(jobs: T[]): T[] {
-  return jobs.filter((job) => job.status === 'queued' || job.status === 'running' || job.status === 'leased');
-}
-
-function mergeVoiceJobs(jobs: Array<JobRecord | undefined>): JobRecord[] {
-  const merged = new Map<string, JobRecord>();
-  for (const job of jobs) {
-    if (job?.id) {
-      merged.set(job.id, job);
-    }
-  }
-  return Array.from(merged.values());
-}
-
-function extractPlayableOutputs(jobs: JobRecord[]): PlayableVoiceOutput[] {
-  const outputs: PlayableVoiceOutput[] = [];
-  for (const job of jobs) {
-    for (const ref of jobOutputRefs(job)) {
-      if (isPlayableAudioRef(ref)) {
-        const title = ref.title || job.type || 'voice_output';
-        outputs.push({ dataUrl: playableAudioUrl(ref), duration: Number(ref.duration || 0), jobId: job.id, key: `${job.id}:${ref.asset_id || ref.title || outputs.length}`, title });
-      }
-    }
-  }
-  return outputs;
-}
-
-function transcriptFromJob(job: JobRecord): string {
-  const transcript = jobOutputRefs(job).find((ref) => ref.type === 'transcript' && typeof ref.content === 'string')?.content;
-  return typeof transcript === 'string' ? transcript.trim() : '';
-}
-
-// New outputs reference the stored asset (audio_url); older job rows embed
-// the audio as a data URL.
-function playableAudioUrl(ref: JobOutputRef): string {
-  if (typeof ref.audio_url === 'string' && ref.audio_url.startsWith('/api/assets/')) return ref.audio_url;
-  if (typeof ref.data_url === 'string' && ref.data_url.startsWith('data:audio/')) return ref.data_url;
-  return '';
-}
-
-function isPlayableAudioRef(ref: JobOutputRef): boolean {
-  return playableAudioUrl(ref) !== '' && !isFallbackOutputRef(ref);
-}
-
-function selectFirstJobOutput(job: JobRecord, setSelectedOutputKey: (key: string) => void): void {
-  const output = extractPlayableOutputs([job])[0];
-  if (output) {
-    setSelectedOutputKey(output.key);
-  }
-}
-
-function voiceJobErrorMessage(job: JobRecord | undefined): string {
-  if (!job || job.status !== 'failed') {
-    return '';
-  }
-  const message = typeof job.error?.message === 'string' ? job.error.message : 'Voice Studio job failed.';
-  return `Voice Studio failed: ${message}`;
-}
-
-function demoJobs() {
-  return [
-    { id: 'demo-active', type: 'meeting_script_v2', status: 'running', module: 'Multi-voice synthesis', progress: { current: 65, total: 100 } },
-    { id: 'demo-queued', type: 'character_demo', status: 'queued', module: 'Multi-voice synthesis', progress: { current: 0, total: 100 } },
-    { id: 'demo-done', type: 'product_intro_v1', status: 'completed', module: 'Single voice', progress: { current: 100, total: 100 } },
-  ];
-}
-
-function saveScript(text: string, setSaveMessage: (message: string) => void) {
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem('omnix.voice.lastScript', text);
-  }
-  setSaveMessage('Script saved locally.');
-}
-
-function loadScript(setValue: ReturnType<typeof useForm<VoiceFormValues>>['setValue'], setSaveMessage: (message: string) => void) {
-  const saved = typeof window !== 'undefined' ? window.localStorage.getItem('omnix.voice.lastScript') : null;
-  setValue('text', saved || DEFAULT_SCRIPT);
-  setSaveMessage(saved ? 'Loaded saved script.' : 'Loaded example script.');
-}
-
-function toggleEffect(effect: string, setEnabledEffects: (value: (current: string[]) => string[]) => void) {
-  setEnabledEffects((current) => current.includes(effect) ? current.filter((entry) => entry !== effect) : [...current, effect]);
+function estimateDurationFromText(text: string): number {
+  return Math.max(1, Math.min(600, text.trim().length / 14));
 }
 
 function voiceSynthesisStages(segments: ScriptSegmentRow[]) {
@@ -740,125 +593,7 @@ function voiceSynthesisStages(segments: ScriptSegmentRow[]) {
     { id: 'parse-script', label: 'Detect script characters', resource_class: 'cpu' as const, status: 'queued' as const },
     { id: 'assign-voices', label: 'Apply voice assignments', resource_class: 'cpu' as const, status: 'queued' as const },
     ...segments.map((segment, index) => ({ id: `synthesize-${index.toString().padStart(4, '0')}`, label: `Generate ${segment.speaker} stage ${index + 1}`, resource_class: 'gpu:tts' as const, status: 'queued' as const })),
-    { id: 'stitch-audio', label: 'Stitch generated stages', resource_class: 'cpu' as const, status: 'queued' as const },
+    { id: 'stitch-audio', label: 'Assemble with pauses and effects', resource_class: 'cpu' as const, status: 'queued' as const },
     { id: 'store-audio', label: 'Save audio output', resource_class: 'cpu' as const, status: 'queued' as const },
   ];
-}
-
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(reader.error ?? new Error('Audio sample could not be read.'));
-    reader.readAsDataURL(blob);
-  });
-}
-
-/** The voice a job names: its asset id, which the TTS provider resolves (WP-4.10). */
-function voiceReference(asset: VoiceAsset | undefined): string {
-  const value = (asset as { id?: unknown } | undefined)?.id;
-  return typeof value === 'string' ? value : '';
-}
-
-function voiceFileName(asset: VoiceAsset | undefined): string {
-  const value = (asset as { file_name?: unknown } | undefined)?.file_name;
-  return typeof value === 'string' ? value : '';
-}
-
-function voiceAssetId(asset: VoiceAsset | undefined): string {
-  const value = (asset as { id?: unknown } | undefined)?.id;
-  return typeof value === 'string' ? value : 'voice';
-}
-
-function voiceAssetMetadata(asset: VoiceAsset): Record<string, unknown> {
-  const value = (asset as { metadata?: unknown }).metadata;
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
-
-function voiceAssetName(asset: VoiceAsset): string {
-  const metadata = voiceAssetMetadata(asset);
-  const preferred = metadata.profile_name ?? metadata.name ?? metadata.voice_name;
-  if (typeof preferred === 'string' && preferred.trim()) return preferred.trim();
-  const source = voiceFileName(asset) || voiceAssetId(asset);
-  return source.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, '') || voiceAssetId(asset);
-}
-
-function voiceProfileName(asset: VoiceAsset): string {
-  const metadata = voiceAssetMetadata(asset);
-  const preferred = metadata.voice_id ?? metadata.voice_clone_id;
-  if (typeof preferred === 'string' && preferred.trim()) return preferred.trim();
-  return voiceAssetId(asset).replace(/^voice-cloning:/, '').replace(/^asset:/, '');
-}
-
-function voiceInitial(asset: VoiceAsset): string {
-  return voiceAssetName(asset).slice(0, 2).toUpperCase() || 'VC';
-}
-
-function voiceProfileDescription(asset: VoiceAsset): string {
-  return asset.module === 'voice-cloning' ? 'Cloned voice' : 'Local voice';
-}
-
-function formatBytes(size: number): string {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`;
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatPlaybackTime(value: number): string {
-  const safe = Number.isFinite(value) ? Math.max(0, value) : 0;
-  const minutes = Math.floor(safe / 60).toString().padStart(2, '0');
-  const seconds = Math.floor(safe % 60).toString().padStart(2, '0');
-  return `${minutes}:${seconds}`;
-}
-
-function estimateDurationFromText(text: string): number {
-  return Math.max(1, Math.min(600, text.trim().length / 14));
-}
-
-function safeDownloadName(value: string): string {
-  return value.replace(/[^A-Za-z0-9_.-]+/g, '-').replace(/^-+|-+$/g, '') || 'voice-output';
-}
-
-function settingLabel(name: OutputSettingName): string {
-  if (name === 'style') return 'Style Exaggeration';
-  return name.replace(/^./, (first) => first.toUpperCase());
-}
-
-function settingValueLabel(name: OutputSettingName, value: number): string {
-  if (name === 'speed') return `${value.toFixed(2)}x`;
-  if (name === 'pitch') return `${value.toFixed(0)} st`;
-  if (name === 'volume') return `${value.toFixed(1)} dB`;
-  return value.toFixed(2);
-}
-
-function rangeMin(name: OutputSettingName): number {
-  if (name === 'pitch') return -12;
-  if (name === 'volume') return -12;
-  if (name === 'speed') return 0.5;
-  return 0;
-}
-
-function rangeStep(name: OutputSettingName): number {
-  if (name === 'pitch') return 1;
-  if (name === 'volume') return 0.5;
-  return 0.01;
-}
-
-/** What each slider changes; the backend maps them per TTS engine (platform/voice/output_settings). */
-function settingDescription(name: OutputSettingName): string {
-  return {
-    stability: 'Higher is steadier and more uniform; lower varies the delivery more (sampling temperature).',
-    similarity: 'How closely the clone copies the sample. Below 0.50 Qwen uses only the voice timbre, not the delivery in the sample.',
-    style: 'Higher allows more varied, expressive prosody.',
-    speed: 'Speaking rate, without changing the pitch.',
-    pitch: 'Voice pitch in semitones, without changing the speed.',
-    volume: 'Output gain in dB; it never pushes the audio past full scale.',
-  }[name];
-}
-
-function rangeMax(name: OutputSettingName): number {
-  if (name === 'speed') return 2;
-  if (name === 'pitch') return 12;
-  if (name === 'volume') return 12;
-  return 1;
 }

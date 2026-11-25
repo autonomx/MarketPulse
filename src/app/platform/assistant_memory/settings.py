@@ -41,13 +41,15 @@ _RUNTIME_SETTINGS_LOADER: ContextVar[
 class AssistantMemoryRuntimeSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    curated_memory_enabled: bool = False
-    suggestions_enabled: bool = False
+    # Owner decision 2026-11-05: characters and the System Assistant remember on their own; each one's Memory tab shows
+    # what, to correct or forget. Inferred memories still wait for approval.
+    curated_memory_enabled: bool = True
+    suggestions_enabled: bool = True
     history_recall_enabled: bool = False
     compaction_enabled: bool = False
     hermes_sync_enabled: bool = False
     require_approval_for_inferred_memory: bool = True
-    automatic_direct_assertion_memory: bool = False
+    automatic_direct_assertion_memory: bool = True
     proactive_memory_enabled: bool = True
     paralinguistic_signals_enabled: bool = True
     transcript_retention_enabled: bool = True
@@ -201,7 +203,13 @@ def default_memory_settings_store():
 def load_memory_runtime_settings() -> AssistantMemoryRuntimeSettings:
     loader = _RUNTIME_SETTINGS_LOADER.get()
     if loader is not None:
-        return loader()
+        # A bound loader (the live prompt's cache) falls back to this function on a miss: while it runs, this
+        # reads the stored settings instead of calling it again.
+        token = _RUNTIME_SETTINGS_LOADER.set(None)
+        try:
+            return loader()
+        finally:
+            _RUNTIME_SETTINGS_LOADER.reset(token)
     return load_memory_runtime_status().settings
 
 

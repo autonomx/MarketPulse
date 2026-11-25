@@ -23,11 +23,14 @@ from app.providers import ChatMessage
 from app.providers.structured.contracts import StructuredMode
 from app.providers.structured.schema_projection import project_provider_schema
 
+from .canonical import optional_decimal
 from .feature_qualification import (
     CoverageCertificate,
     FeatureRequirement,
     qualify_bar_feature,
 )
+from .local_batch import local_batch_call
+from .model_route import is_local_provider
 from .models import MarketBar
 from .research import _provider_identity, default_research_provider
 from .strategy_ai_shadow_v2 import build_market_structure_snapshot
@@ -36,7 +39,10 @@ from .trigger_plan import AuthoritativeTradeGeometry, TriggerCondition
 from app.apps.trading.us_equity_calendar import EASTERN as _ET
 
 
-AI_SHADOW_V3_POLICY_VERSION = "ai-shadow-v3-canonical-1"
+# canonical-2: on a local model a batch is schema-bound per stock and one bad stock no longer fails the others.
+# canonical-3: on a local model a call covers at most five stocks, armed plans first.
+AI_SHADOW_V3_POLICY_VERSION = "ai-shadow-v3-canonical-3"
+AI_SHADOW_V3_CONTRACT = "trading.ai_shadow_v3.batch"
 RUNNER_GEOMETRY_CHALLENGER_VERSION = "runner-geometry-challenger-v1"
 
 V3State = Literal["avoid", "watch", "armed", "enter"]
@@ -302,20 +308,47 @@ class AIShadowV3Analyzer:
             "geometry_suggestion, evidence_for, evidence_against, thesis, "
             "execution_authority."
         )
-        messages = [
-            ChatMessage(role="system", content=system),
-            ChatMessage(
-                role="user",
-                content=json.dumps(
-                    {
-                        "policy_version": AI_SHADOW_V3_POLICY_VERSION,
-                        "candidates": rows,
-                    },
-                    sort_keys=True,
-                    default=str,
+
+        def build_messages(batch: list[dict[str, Any]]) -> list[ChatMessage]:
+            return [
+                ChatMessage(role="system", content=system),
+                ChatMessage(
+                    role="user",
+                    content=json.dumps(
+                        {
+                            "policy_version": AI_SHADOW_V3_POLICY_VERSION,
+                            "candidates": batch,
+                        },
+                        sort_keys=True,
+                        default=str,
+                    ),
                 ),
-            ),
-        ]
+            ]
+
+        if is_local_provider(provider):
+            started = monotonic_time.monotonic()
+            try:
+                batch = local_batch_call(
+                    provider,
+                    rows=rows,
+                    build_messages=build_messages,
+                    item_model=AIShadowV3Decision,
+                    requires={"armed": ("trigger",)},
+                    contract_id=AI_SHADOW_V3_CONTRACT,
+                    schema_name="ai_shadow_v3_batch_response",
+                    model=model,
+                    max_tokens=lambda count: max(1200, 420 * count),
+                )
+            except TradingModelOutputError as exc:
+                raise RuntimeError(f"ai_shadow_v3_invalid_json:{exc.reason};detail={exc.detail[:300]}") from exc
+            return AIShadowV3AnalysisResult(
+                provider=str(provider_name),
+                model=str(getattr(batch.response, "model", "") or model or "") or None,
+                decisions=batch.items,
+                provider_latency_ms=Decimal(str((monotonic_time.monotonic() - started) * 1000)),
+            )
+
+        messages = build_messages(rows)
         response_format: dict[str, Any]
         if sends_json_schema(provider_name):
             schema = project_provider_schema(
@@ -340,14 +373,18 @@ class AIShadowV3Analyzer:
                 provider,
                 messages,
                 output_model=AIShadowV3BatchResponse,
-                contract_id="trading.ai_shadow_v3.batch",
+                contract_id=AI_SHADOW_V3_CONTRACT,
                 schema_name="ai_shadow_v3_batch_response",
                 model=model,
                 max_tokens=max(1200, 420 * len(rows)),
                 response_format=response_format,
             )
         except TradingModelOutputError as exc:
-            raise RuntimeError("ai_shadow_v3_invalid_json") from exc
+            # Keep why the output was unusable (empty, truncated, syntax or
+            # schema); the bare code made these failures undiagnosable.
+            raise RuntimeError(
+                f"ai_shadow_v3_invalid_json:{exc.reason};detail={exc.detail[:300]}"
+            ) from exc
         latency = Decimal(str((monotonic_time.monotonic() - started) * 1000))
         response = reply.response
         parsed = reply.value
@@ -370,16 +407,6 @@ class AIShadowV3Analyzer:
             decisions=tuple(decisions),
             provider_latency_ms=latency,
         )
-
-
-def _decimal(value: object) -> Decimal | None:
-    if value in {None, ""}:
-        return None
-    try:
-        return Decimal(str(value))
-    except Exception:
-        logger.debug("suppressed error in %s", "_decimal", exc_info=True)
-        return None
 
 
 def _atr_proxy(bars: list[MarketBar], count: int = 14) -> Decimal:
@@ -420,7 +447,7 @@ def build_authoritative_runner_geometry(
     cost = entry * estimated_cost_bps / Decimal("10000")
 
     extrema = feature_snapshot.certificate("session_extrema")
-    session_high = _decimal(feature_snapshot.market.get("session_high"))
+    session_high = optional_decimal(feature_snapshot.market.get("session_high"))
     if (
         extrema is not None
         and extrema.status != "INVALID"
@@ -479,8 +506,8 @@ def _champion_geometry(
     minimum_net_r: Decimal,
     maximum_structural_risk_pct: Decimal,
 ) -> tuple[bool, str, Decimal | None]:
-    invalidation = _decimal(decision.get("invalidation_price"))
-    target = _decimal(decision.get("target_1"))
+    invalidation = optional_decimal(decision.get("invalidation_price"))
+    target = optional_decimal(decision.get("target_1"))
     if invalidation is None or target is None:
         return False, "geometry_incomplete", None
     risk = entry_reference - invalidation
@@ -532,9 +559,9 @@ def compare_runner_geometry_challenger(
         maximum_structural_risk_pct=maximum_structural_risk_pct,
     )
     suggestion = GeometrySuggestion(
-        invalidation_price=_decimal(v2_decision.get("invalidation_price")),
-        target_1=_decimal(v2_decision.get("target_1")),
-        target_2=_decimal(v2_decision.get("target_2")),
+        invalidation_price=optional_decimal(v2_decision.get("invalidation_price")),
+        target_1=optional_decimal(v2_decision.get("target_1")),
+        target_2=optional_decimal(v2_decision.get("target_2")),
     )
     if setup_typed not in _RUNNER_FAMILIES:
         return GeometryChallengerRecord(
@@ -604,6 +631,7 @@ def agreement_cohort(
 
 
 __all__ = [
+    "AI_SHADOW_V3_CONTRACT",
     "AI_SHADOW_V3_POLICY_VERSION",
     "RUNNER_GEOMETRY_CHALLENGER_VERSION",
     "AIShadowV3AnalysisResult",

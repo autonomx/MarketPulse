@@ -1,6 +1,8 @@
  
 import { activeFetchMiddlewares, registerFetchMiddleware, type FetchNext } from '../../../api/fetchPipeline';
 import { stopAssistantPcmStream } from './assistant-pcm-stream-websocket-player';
+import { livePortrait, type LivePortraitSpeaker } from '../chat/portrait/livePortrait';
+import { liveConversationStore } from './live-conversation-store';
 import {
   createLiveCallDiagnosticsReporter,
   createLiveCallTraceId,
@@ -19,10 +21,13 @@ import {
   mergeStreamText,
   type StableClause,
 } from './live-voice-clause-stabilizer';
+import type { LiveVoiceCueId } from './live-voice-cue-bank';
+import { stripSoundTags } from './live-voice-sound-tags';
 import {
   advanceDeliveryLedger,
   appendDeliveryPhrase,
   createLiveVoiceDeliveryLedger,
+  noteProactiveDelivery,
   instrumentDeliveryReporter,
   removeDeliveryLedgerRow,
   renderDeliveryLedger,
@@ -40,7 +45,13 @@ import {
 } from './live-voice-pcm-session';
 import { openStream, statusError } from '../../../api/transport';
 import { chatStreamEventSchema, parseJson } from '../../../api/schemas/streams';
+import { cameraShared } from './camera-share';
+import { failureStatus, reportLiveCallFailure } from './live-call-health';
 import { liveCallPresentationStore } from './live-call-presentation-store';
+import { takeHeardProposalTurnId } from './live-call-proposal-question';
+import { sceneSpeakerFrom, sceneSpeakerVoiceId } from './live-call-scene';
+import { characterClient, readLatestTrustedCharacterRuntime } from '../chat/characterClient';
+import { resetMemberLoops } from '../chat/portrait/memberIdleLoops';
 import { ASSISTANT_AUDIO_PLAYBACK_STATE_EVENT, ASSISTANT_LIVE_VOICE_CALL_CONNECTED_EVENT, ASSISTANT_LIVE_VOICE_CALL_START_EVENT, ASSISTANT_LIVE_VOICE_STOP_EVENT, ASSISTANT_LIVE_VOICE_USER_SPEECH_EVENT, ASSISTANT_VOICE_INTERRUPT_EVENT, emitOmnixEvent } from '../../../events/bus';
 
 const CHAT_STREAM_PATH = /^\/api\/chat\/sessions\/([^/]+)\/messages\/stream$/;
@@ -93,6 +104,10 @@ type LiveTurnIds = {
 type SharedLiveAudioSession = {
   sessionId: string;
   voiceId: string | null;
+  /** The guest the session speaks as (its portrait is that guest's face); null for the chat's own character. */
+  speakerId: string | null;
+  /** Whether the session follows the live portrait (live video asked for in this chat when it opened). */
+  portrait: boolean;
   traceId: string;
   reporter: LiveCallDiagnosticsReporter;
   sessionPromise: Promise<LiveVoicePcmSession>;
@@ -122,6 +137,7 @@ let sharedAudioSession: SharedLiveAudioSession | null = null;
 let greetingStartup: GreetingStartup | null = null;
 let greetingStartupToken = 0;
 let reportedSpeaking = false;
+let reportedKind: LiveTurnKind | null = null;
 
 /** Whether unified live audio plays assistant speech (Chat must not play it too). */
 export function isLiveVoiceUnifiedAudioInstalled(): boolean {
@@ -190,7 +206,7 @@ async function interceptLiveVoiceFetch(input: RequestInfo | URL, init: RequestIn
   const abortController = new AbortController();
   connectAbortSignal(init?.signal, abortController);
   const preparedInit = kind === 'response'
-    ? injectLiveTurnIds(init, ids, abortController.signal)
+    ? injectLiveTurnIds(init, ids, abortController.signal, sessionId)
     : { ...init, signal: abortController.signal };
   const response = await fetchImpl(input, preparedInit);
   if (!response.body || !response.ok) return response;
@@ -205,9 +221,20 @@ async function interceptLiveVoiceFetch(input: RequestInfo | URL, init: RequestIn
     renderDeliveryLedger(ledger);
     recordDeliveryCheckpoint(reporter, ledger);
   });
-  const voiceId = selectedVoiceId();
+  // A guest's turn speaks in the guest's voice; a new voice opens a new audio session (companion 5.5).
+  const sceneSpeakerId = sceneSpeakerFrom(response);
+  let sceneGuests = readLatestTrustedCharacterRuntime()?.scene_guests;
+  // A guest seated after the runtime was read speaks before the panel's refresh lands: read it once more, or the
+  // guest's line plays in the host's voice and face.
+  if (sceneSpeakerId && !sceneGuests?.some((guest) => guest.character_id === sceneSpeakerId)) {
+    const runtime = await characterClient.refreshLiveCallRuntime(sessionId).catch(() => null);
+    if (runtime?.scene_guests) sceneGuests = runtime.scene_guests;
+  }
+  const voiceId = sceneSpeakerVoiceId(sceneSpeakerId, sceneGuests, selectedVoiceId());
+  liveCallPresentationStore.update({ sceneSpeakerId });
   const startedAtMs = performance.now();
-  const sharedAudio = await ensureSharedAudioSession(sessionId, voiceId);
+  // ...and with the guest's own face: the portrait follows the speaker.
+  const sharedAudio = await ensureSharedAudioSession(sessionId, voiceId, sceneSpeaker(sceneSpeakerId, sceneGuests));
   const sessionPromise = sharedAudio.sessionPromise;
   const turn: ActiveLiveTurn = {
     generation,
@@ -231,11 +258,13 @@ async function interceptLiveVoiceFetch(input: RequestInfo | URL, init: RequestIn
     previousPerformancePlan: null,
   };
   activeTurn = turn;
+  if (kind === 'greeting') noteProactiveDelivery(sessionId, delivery);
   reporter.record('turn_intercepted', {
     session_id: sessionId,
     request_path: url.pathname,
     turn_kind: kind,
     voice_id: voiceId,
+    scene_speaker_id: sceneSpeakerId,
     auto_speak: true,
     humanization_flags: flags,
     user_turn_id: kind === 'response' ? ids.userTurnId : null,
@@ -289,7 +318,18 @@ function handleGreetingCallStart(): void {
   };
 }
 
+/**
+ * A portrait call opens its audio session as soon as the call connects, not with the first reply: the session's hello
+ * is what brings the portrait up, and the face should move from the start of the call. The first reply reuses it.
+ */
+function openPortraitForCall(): void {
+  const sessionId = liveConversationStore.getState().sessionId;
+  if (!sessionId || !livePortrait.wanted(sessionId) || !isAutoSpeakEnabled() || !readLiveVoiceHumanizationFlags().master) return;
+  void ensureSharedAudioSession(sessionId, selectedVoiceId());
+}
+
 function handleGreetingCallConnected(): void {
+  openPortraitForCall();
   if (!greetingStartup) return;
   greetingStartup.connected = true;
   maybeStartGeneratedGreeting();
@@ -324,8 +364,13 @@ function maybeStartGeneratedGreeting(): void {
   startup.started = true;
   const abortController = new AbortController();
   startup.requestAbortController = abortController;
-  const path = `/api/chat/sessions/${encodeURIComponent(startup.sessionId)}/live-call/greeting/stream` as const;
-  void openStream(path, { body: {}, signal: abortController.signal }).catch(statusError('Live-call greeting')).then(async (response) => {
+  // A shared camera was glanced at as the call started: the greeting may take what it shows.
+  const camera = cameraShared() ? '?camera_shared=true' : '';
+  const path = `/api/chat/sessions/${encodeURIComponent(startup.sessionId)}/live-call/greeting/stream${camera}` as const;
+  void openStream(path, { body: {}, signal: abortController.signal }).catch((error: unknown) => {
+    if (!abortController.signal.aborted) reportLiveCallFailure('greeting', { status: failureStatus(error) });
+    return statusError('Live-call greeting')(error);
+  }).then(async (response) => {
     await response.text();
   }).catch((error: unknown) => {
     if (abortController.signal.aborted) return;
@@ -344,6 +389,14 @@ function cancelGreetingStartup(reason: string, preserveUserSpoke = false): void 
   if (!preserveUserSpoke) greetingStartup = null;
 }
 
+/** Once every phrase of the turn is synthesized, tell a live portrait the turn's last output has ended. */
+async function endTurnOutput(turn: ActiveLiveTurn): Promise<void> {
+  await Promise.allSettled(turn.audioTasks);
+  const lastOutput = turn.outputOwnerships[turn.outputOwnerships.length - 1];
+  const session = await turn.sessionPromise.catch(() => null);
+  if (lastOutput && session) session.sendOutputEnd(lastOutput.outputId, lastOutput.generationEpoch);
+}
+
 async function consumeLiveVoiceText(stream: ReadableStream<Uint8Array>, turn: ActiveLiveTurn): Promise<void> {
   const reader = stream.getReader();
   const decoder = new TextDecoder();
@@ -357,7 +410,10 @@ async function consumeLiveVoiceText(stream: ReadableStream<Uint8Array>, turn: Ac
     deadlineTimer = null;
   };
   const commit = (ready: StableClause[]): void => {
-    ready.forEach((clause) => queuePhrase(clause.text, turn, clause.reason));
+    ready.forEach((clause) => {
+      if (clause.text) queuePhrase(clause.text, turn, clause.reason, clause.cue ?? null);
+      else if (clause.cue) queueTrailingCue(clause.cue, turn);
+    });
   };
   const ingestText = (text: string): void => {
     if (turn.flags.stableClauses) {
@@ -417,9 +473,11 @@ async function consumeLiveVoiceText(stream: ReadableStream<Uint8Array>, turn: Ac
       }
     }
     if (turn.flags.stableClauses) commit(clauses.flush());
-    else if (fallbackText.trim()) queuePhrase(fallbackText, turn, 'stream-end');
+    else if (fallbackText.trim()) queuePhrase(stripSoundTags(fallbackText), turn, 'stream-end');
   } finally {
     clearDeadlineTimer();
+    // Whether the stream finished or failed, the portrait commits the turn's last frames once its phrases are made.
+    void endTurnOutput(turn).catch(() => undefined);
   }
 
   turn.reporter.record('llm_stream_finished', {
@@ -477,7 +535,38 @@ async function consumeLiveVoiceText(stream: ReadableStream<Uint8Array>, turn: Ac
   if (activeTurn?.generation === turn.generation) activeTurn = null;
 }
 
-function queuePhrase(text: string, turn: ActiveLiveTurn, reason: string): void {
+// A tag after a reply's last words plays once that speech is queued. With no speech queued the worklet would never
+// start the turn, so the sound is dropped.
+function queueTrailingCue(tagCue: LiveVoiceCueId, turn: ActiveLiveTurn): void {
+  if (turn.generation !== playbackGeneration || turn.abortController.signal.aborted) return;
+  if (turn.phraseCount === 0 || !turn.flags.responseCues) {
+    turn.reporter.record('response_cue_skipped', {
+      cue_id: tagCue,
+      reason: turn.phraseCount === 0 ? 'no_speech_queued' : 'rollout_disabled',
+      turn_kind: turn.kind,
+    }, 'controller');
+    return;
+  }
+  const cue = selectLiveResponseCue(tagCue, '', turn.previousPerformancePlan ?? undefined);
+  turn.reporter.record('response_cue_queued', {
+    cue_id: tagCue,
+    response_cue: cue.allowed ? cue.cueId : null,
+    response_cue_reason: cue.reason,
+    after_phrase_index: turn.phraseCount - 1,
+    turn_kind: turn.kind,
+  }, 'controller');
+  if (!cue.allowed || !cue.cueId || !cue.variantId) return;
+  const { cueId, variantId } = cue;
+  const previousAudioTask = turn.audioTasks[turn.audioTasks.length - 1] ?? Promise.resolve();
+  const audioTask = previousAudioTask.catch(() => undefined).then(async () => {
+    const session = await turn.sessionPromise;
+    await session.enqueueCue(cueId, variantId, 0.62);
+  });
+  turn.audioTasks.push(audioTask);
+  void audioTask.catch(() => undefined);
+}
+
+function queuePhrase(text: string, turn: ActiveLiveTurn, reason: string, tagCue: LiveVoiceCueId | null = null): void {
   const phrase = text.trim();
   if (!phrase || turn.generation !== playbackGeneration || turn.abortController.signal.aborted) return;
   if (!SPEAKABLE_TEXT_PATTERN.test(phrase)) {
@@ -521,7 +610,7 @@ function queuePhrase(text: string, turn: ActiveLiveTurn, reason: string): void {
     )
     : null;
   const cue = turn.flags.responseCues
-    ? selectLiveResponseCue(phrase, performancePlan, phraseIndex)
+    ? selectLiveResponseCue(tagCue, phrase, performancePlan)
     : { allowed: false, cueId: null, variantId: null, reason: 'rollout_disabled' };
 
   appendDeliveryPhrase(turn.delivery, phraseIndex, phrase);
@@ -628,6 +717,8 @@ function stopLiveVoiceUnifiedAudio(event?: Event): void {
   void stopActiveTurn(reason).finally(() => {
     if (reason !== 'voice-interrupt') void stopSharedAudioSession(reason);
   });
+  // The members' idle loops are the call's (JPEG URLs for each member, and a pack may change before the next call).
+  if (reason !== 'voice-interrupt') resetMemberLoops();
   stopAssistantPcmStream();
   setVoiceSpeaking(false);
 }
@@ -658,14 +749,29 @@ async function stopActiveTurn(reason: string): Promise<void> {
   });
 }
 
+/** The guest a turn speaks as, with its avatar pack; null for the chat's own character (or a guest the runtime does not list). */
+function sceneSpeaker(
+  speakerId: string | null,
+  guests: readonly { character_id: string; avatar_pack?: LivePortraitSpeaker['pack'] }[] | null | undefined,
+): LivePortraitSpeaker | null {
+  const guest = speakerId ? guests?.find((candidate) => candidate.character_id === speakerId) : undefined;
+  return guest ? { id: guest.character_id, pack: guest.avatar_pack ?? null } : null;
+}
+
 async function ensureSharedAudioSession(
   sessionId: string,
   voiceId: string | null,
+  speaker: LivePortraitSpeaker | null = null,
 ): Promise<SharedLiveAudioSession> {
   const current = sharedAudioSession;
-  if (current && current.sessionId === sessionId && current.voiceId === voiceId) {
+  const speakerId = speaker?.id ?? null;
+  // Live video asked for during a call: the next reply opens a session that follows the portrait.
+  const portrait = livePortrait.wanted(sessionId, speaker);
+  if (current && current.sessionId === sessionId && current.voiceId === voiceId && current.speakerId === speakerId
+    && current.portrait === portrait) {
     const session = current.session ?? await current.sessionPromise;
-    if (!session.isClosed()) return current;
+    // A failed session (its websocket refused or lost) is replaced: reused, every later turn would be silent.
+    if (!session.isClosed() && !session.hasFailed()) return current;
   }
   if (current) await stopSharedAudioSession('live_audio_session_replaced');
   const traceId = createLiveCallTraceId(`${sessionId}:audio-session`);
@@ -673,15 +779,21 @@ async function ensureSharedAudioSession(
   reporter.record('live_audio_session_created', {
     session_id: sessionId,
     voice_id: voiceId,
+    speaker_id: speakerId,
     websocket_scope: 'live_session',
   }, 'controller');
+  // A portrait avatar asks the TTS websocket for a hello and follows the call's playback.
+  const portraitHooks = portrait ? livePortrait.begin(sessionId, speaker) : undefined;
   const sessionPromise = createLiveVoicePcmSession(traceId, voiceId, reporter, {
     sessionScoped: true,
     affinityKey: sessionId,
+    portrait: portraitHooks,
   });
   const state: SharedLiveAudioSession = {
     sessionId,
     voiceId,
+    speakerId,
+    portrait,
     traceId,
     reporter,
     sessionPromise,
@@ -690,10 +802,15 @@ async function ensureSharedAudioSession(
     nextOutputOrder: 0,
   };
   sharedAudioSession = state;
+  // The portrait belongs to the current session: one replaced before it opened neither attaches to nor ends the next.
   void sessionPromise.then((session) => {
     state.session = session;
+    if (portraitHooks && sharedAudioSession === state) livePortrait.attachSession(session);
   }).catch(async (error: unknown) => {
-    if (sharedAudioSession === state) sharedAudioSession = null;
+    if (sharedAudioSession === state) {
+      if (portraitHooks) livePortrait.end();
+      sharedAudioSession = null;
+    }
     await reporter.close('live_audio_session_failed', {
       error: error instanceof Error ? error.message : String(error),
     });
@@ -705,6 +822,7 @@ async function stopSharedAudioSession(reason: string): Promise<void> {
   const state = sharedAudioSession;
   sharedAudioSession = null;
   if (!state) return;
+  livePortrait.end();
   const session = state.session ?? await state.sessionPromise.catch(() => null);
   if (session && !session.isClosed()) await session.stop(reason);
   await state.reporter.close('live_audio_session_closed', {
@@ -754,10 +872,17 @@ function extractLiveVoiceTurnId(init: RequestInit | undefined): string | null {
   }
 }
 
-function injectLiveTurnIds(init: RequestInit | undefined, ids: LiveTurnIds, signal: AbortSignal): RequestInit {
+function injectLiveTurnIds(
+  init: RequestInit | undefined,
+  ids: LiveTurnIds,
+  signal: AbortSignal,
+  sessionId: string,
+): RequestInit {
   if (typeof init?.body !== 'string') return { ...init, signal };
   try {
     const payload = JSON.parse(init.body) as Record<string, unknown>;
+    // The person began speaking after a proposal's question did: the server may read this turn as its answer.
+    const heardTurnId = takeHeardProposalTurnId(sessionId);
     return {
       ...init,
       signal,
@@ -765,6 +890,7 @@ function injectLiveTurnIds(init: RequestInit | undefined, ids: LiveTurnIds, sign
         ...payload,
         user_turn_id: ids.userTurnId,
         speech_segment_id: ids.speechSegmentId,
+        ...(heardTurnId ? { heard_turn_id: heardTurnId } : {}),
       }),
     };
   } catch {
@@ -800,10 +926,16 @@ function isAutoSpeakEnabled(): boolean {
 
 function setVoiceSpeaking(speaking: boolean, kind?: LiveTurnKind): void {
   liveCallPresentationStore.update({ speaking, outputKind: speaking && kind ? kind : null });
-  if (reportedSpeaking !== speaking) {
-    reportedSpeaking = speaking;
-    emitOmnixEvent(ASSISTANT_AUDIO_PLAYBACK_STATE_EVENT, { speaking, source: 'unified-live-voice', kind: kind ?? null });
-  }
+  // Each edge names the kind of turn it belongs to: an end carries the kind that was playing, and another kind
+  // taking over playback is an edge of its own. The initiative controller settles a proactive line by its own end.
+  const nextKind = speaking ? kind ?? null : null;
+  if (reportedSpeaking === speaking && (!speaking || nextKind === null || nextKind === reportedKind)) return;
+  const endedKind = reportedKind;
+  reportedSpeaking = speaking;
+  reportedKind = nextKind;
+  emitOmnixEvent(ASSISTANT_AUDIO_PLAYBACK_STATE_EVENT, {
+    speaking, source: 'unified-live-voice', kind: speaking ? nextKind : endedKind,
+  });
 }
 
 // Chat shows it in its status line.

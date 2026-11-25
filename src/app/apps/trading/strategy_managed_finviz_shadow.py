@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app.config.env import environment
+from app.persistence.runtime import is_legacy_test_persistence
 from app.config.product import product_name
 
 """Idempotent startup provisioning for the managed interday SHADOW profile."""
@@ -32,7 +33,7 @@ _MANAGED_ACCOUNT_NAME_SUFFIX = "Finviz SHADOW"
 _MAX_UPDATE_ATTEMPTS = 3
 
 # The first five are embedded research arms of the parent configuration. The
-# final three are durable child strategy configurations linked by
+# final four are durable child strategy configurations linked by
 # TradingStrategyConfigDocument.parent_strategy_id.
 INTERDAY_TRADING_SUBSTRATEGY_KEYS = (
     "deterministic-v2",
@@ -42,6 +43,7 @@ INTERDAY_TRADING_SUBSTRATEGY_KEYS = (
     "ai-event-driven",
     "stoch-rsi-5min",
     "stoch-rsi-5min-early-single",
+    "stoch-rsi-5min-fast",
     "gap-pullback-v2-prospective-20260825",
 )
 
@@ -70,7 +72,7 @@ def _flag(name: str, default: str) -> bool:
 def managed_finviz_shadow_autoprovision_enabled() -> bool:
     """Production defaults on; legacy tests remain opt-in."""
 
-    if environment().get("OMNIX_PERSISTENCE_MODE", "").strip() == "legacy_test":
+    if is_legacy_test_persistence():
         return _flag("OMNIX_TRADING_FINVIZ_SHADOW_AUTOPROVISION_IN_TESTS", "0")
     return _flag("OMNIX_TRADING_FINVIZ_SHADOW_AUTOPROVISION", "1")
 

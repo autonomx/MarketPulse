@@ -10,13 +10,16 @@ import logging
 
 from app.config.env import environment
 
+import contextlib
 import json
 import os
+import re
 import tempfile
 import threading
 import time
+import unicodedata
 import wave
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -133,6 +136,114 @@ def _configure_streaming_context(model: Any, right_context: int) -> None:
             setup()
 
 
+def _disable_cuda_graph_decoding(model: Any) -> None:
+    """Decode without NeMo's CUDA-graph greedy decoder.
+
+    Its captured graph points into memory the caching allocator treats as free: another model in this process
+    (the timed Parakeet-TDT helper) loading, decoding or being unloaded made the next decode an illegal memory
+    access, which ends the CUDA context and every live call after it (2026-10-30, reproduced standalone). The
+    plain decoder measured the same warm latency (Nemotron, about 56 ms for a short utterance).
+    """
+    decoding = getattr(getattr(model, "cfg", None), "decoding", None)
+    greedy = getattr(decoding, "greedy", None)
+    change = getattr(model, "change_decoding_strategy", None)
+    if greedy is None or not callable(change):
+        return
+    try:
+        from omegaconf import open_dict
+    except ImportError:  # a test double, not a NeMo config
+        open_dict = contextlib.nullcontext
+    with open_dict(decoding):
+        greedy.use_cuda_graph_decoder = False
+    change(decoding, verbose=False)
+
+
+# Names a call's members go by (companion 2.x): Nemotron misheard "Abhishek" and the like as common words.
+MAX_CONTEXT_PHRASES = 16
+MAX_CONTEXT_PHRASE_CHARS = 40
+# How strongly a listed name is preferred (NeMo's greedy boosting-tree weight); 0 turns boosting off.
+DEFAULT_CONTEXT_BOOST_ALPHA = 0.5
+# Rebuilds hold the model lock every stream decodes under: at most one per interval, the newest set waiting.
+MIN_CONTEXT_REBUILD_INTERVAL_S = 2.0
+# A stream not fed this long belongs to a segment that was let go (a feed that landed after its release).
+STALE_STREAM_S = 30.0
+
+
+# Titles a display name may start with: part of the whole name, never boosted on their own.
+_NAME_TITLES = frozenset({"dr", "mr", "mrs", "ms", "mx", "miss", "sir", "dame", "lady", "lord", "prof", "professor",
+                          "captain", "capt"})
+_NAME_PART = re.compile(r"[A-Za-z0-9]+")
+
+
+def _name_case(part: re.Match[str]) -> str:
+    # The decoder writes names capitalised: "AFRA" or "afra" is boosted as "Afra"; "McKenzie" stays as written.
+    word = part.group()
+    return word[:1].upper() + word[1:].lower() if word.isupper() or word.islower() else word
+
+
+def _tokenizer_text(item: str) -> str:
+    # The tokenizer covers ASCII: an accent is dropped ("Zoë" -> "Zoe"); any other character is a word break, never
+    # an unknown token in the boosting tree.
+    plain = "".join(ch for ch in unicodedata.normalize("NFKD", item) if not unicodedata.combining(ch))
+    kept = "".join(ch if (ch.isascii() and ch.isalnum()) or ch in "'- " else " " for ch in plain)
+    return _NAME_PART.sub(_name_case, " ".join(kept.split()))[:MAX_CONTEXT_PHRASE_CHARS].strip()
+
+
+def clean_context_phrases(value: Any) -> tuple[str, ...]:
+    """The distinct phrases worth boosting, sorted: ASCII letters, digits, spaces, apostrophes and hyphens only, each
+    name capitalised. A name of several words is boosted whole and, when room is left, by its first name too ("Dr
+    Abhishek Kumar" and "Abhishek"): people say a first name far more often than a whole name."""
+    if not isinstance(value, (list, tuple)):
+        return ()
+    whole: list[str] = []
+    for item in value:
+        if not isinstance(item, str):
+            continue
+        phrase = _tokenizer_text(item)
+        if len(phrase) >= 2 and phrase not in whole:
+            whole.append(phrase)
+        if len(whole) >= MAX_CONTEXT_PHRASES:
+            break
+    phrases = set(whole)
+    for phrase in whole:
+        words = [word for word in phrase.split() if word.lower().strip("'-") not in _NAME_TITLES]
+        if len(phrase.split()) > 1 and words and len(words[0]) >= 2 and len(phrases) < MAX_CONTEXT_PHRASES:
+            phrases.add(words[0])
+    return tuple(sorted(phrases))
+
+
+def _context_boost_alpha() -> float:
+    try:
+        return max(0.0, float(environment().get("OMNIX_STT_CONTEXT_BOOST_ALPHA", DEFAULT_CONTEXT_BOOST_ALPHA)))
+    except ValueError:
+        return DEFAULT_CONTEXT_BOOST_ALPHA
+
+
+def _set_boosted_phrases(model: Any, phrases: tuple[str, ...]) -> None:
+    """Rebuild the greedy decoder with a boosting tree over ``phrases`` (none: no tree)."""
+    decoding = getattr(getattr(model, "cfg", None), "decoding", None)
+    greedy = getattr(decoding, "greedy", None)
+    change = getattr(model, "change_decoding_strategy", None)
+    if greedy is None or not callable(change):
+        return
+    try:
+        from omegaconf import open_dict
+    except ImportError:  # a test double, not a NeMo config
+        open_dict = contextlib.nullcontext
+    alpha = _context_boost_alpha() if phrases else 0.0
+    with open_dict(decoding):
+        # Triton kernels are not available on Windows; the PyTorch path handles a few names easily.
+        greedy.boosting_tree = {
+            "key_phrases_list": list(phrases) if phrases and alpha > 0 else None,
+            "context_score": 1.0,
+            "depth_scaling": 2.0,
+            "use_triton": False,
+        }
+        greedy.boosting_tree_alpha = alpha
+        greedy.use_cuda_graph_decoder = False
+    change(decoding, verbose=False)
+
+
 @dataclass(frozen=True)
 class StreamingUpdate:
     transcript: str
@@ -239,6 +350,7 @@ class HybridStream:
     last_partial: str = ""
     eou_rearm_count: int = 0
     ignored_pre_speech_eou_count: int = 0
+    last_fed_at: float = field(default_factory=time.monotonic)
 
 
 @dataclass(frozen=True)
@@ -262,6 +374,17 @@ class NemotronEouModelManager:
         self.eou_right_context = env_int("OMNIX_EOU_RIGHT_CONTEXT", 1)
         self.feed_chunk_ms = max(80, env_int("OMNIX_STT_STREAM_CHUNK_MS", 160))
         self._streams: dict[str, HybridStream] = {}
+        # The names the decoder boosts: every open connection's, as one set (the decoder is shared); a newer set
+        # waits for no utterance to be in progress. Bookkeeping has its own lock, never held across model work,
+        # so a closing connection never waits for a decode or a rebuild.
+        self.context_phrases: tuple[str, ...] = ()
+        # Each connection's names with the account they come from (``scope``, from the gateway).
+        self._phrases_by_owner: dict[str, tuple[str, tuple[str, ...]]] = {}
+        self._pending_phrases: tuple[str, ...] | None = None
+        self._phrase_lock = threading.Lock()
+        self._boosting_failed = False
+        self._last_rebuild_at: float | None = None
+        self.min_rebuild_interval_s = MIN_CONTEXT_REBUILD_INTERVAL_S
         self._load_lock = threading.RLock()
         self._nemotron_lock = threading.RLock()
         self._eou_lock = threading.RLock()
@@ -293,11 +416,13 @@ class NemotronEouModelManager:
             self.nemotron_model.to(self.nemotron_device)
             self.nemotron_model.eval()
             _configure_streaming_context(self.nemotron_model, self.nemotron_right_context)
+            _disable_cuda_graph_decoding(self.nemotron_model)
             logger.info(f"[STT] Loading Parakeet Realtime EOU model {eou_name} on {self.eou_device}")
             self.eou_model = ASRModel.from_pretrained(model_name=eou_name)
             self.eou_model.to(self.eou_device)
             self.eou_model.eval()
             _configure_streaming_context(self.eou_model, self.eou_right_context)
+            _disable_cuda_graph_decoding(self.eou_model)
             logger.info("[STT] Hybrid streaming ready: "
                 f"Nemotron right_context={self.nemotron_right_context}, "
                 f"EOU right_context={self.eou_right_context}, feed_chunk_ms={self.feed_chunk_ms}")
@@ -313,7 +438,90 @@ class NemotronEouModelManager:
             "nemotron_right_context": self.nemotron_right_context,
             "eou_right_context": self.eou_right_context,
             "active_streams": len(self._streams),
+            "context_phrase_count": len(self.context_phrases),
         }
+
+    def set_context_phrases(self, phrases: tuple[str, ...], *, owner: str, scope: str = "") -> bool:
+        """Boost ``phrases`` (already cleaned) from the next utterance on; True once the decoder has them.
+
+        The decoder is shared by every stream, and a stream's partial hypothesis belongs to the decoder that made
+        it, so a change waits until no utterance is in progress (``ensure_stream`` applies it then). ``scope`` names
+        the account the call belongs to: while calls from two accounts are open, neither's names are boosted.
+        """
+        with self._phrase_lock:
+            if self._boosting_failed:
+                return False
+            if phrases:
+                self._phrases_by_owner[owner] = (scope, phrases)
+            else:
+                self._phrases_by_owner.pop(owner, None)
+            self._queue_boosted_set()
+        return self._apply_pending_phrases()
+
+    def release_context_phrases(self, owner: str) -> None:
+        """A closed connection's names stop being boosted; other open connections keep theirs."""
+        with self._phrase_lock:
+            if self._phrases_by_owner.pop(owner, None) is not None:
+                self._queue_boosted_set()
+
+    def _queue_boosted_set(self) -> None:
+        # Under ``_phrase_lock``: every open connection's names, one bounded set in a stable order. Calls from two
+        # accounts at once boost nothing: one account's names would otherwise turn up in the other's transcripts.
+        entries = tuple(self._phrases_by_owner.values())
+        if len({scope for scope, _ in entries}) > 1:
+            boosted: tuple[str, ...] = ()
+        else:
+            boosted = tuple(sorted({phrase for _, phrases in entries for phrase in phrases}))[:MAX_CONTEXT_PHRASES]
+        self._pending_phrases = None if boosted == self.context_phrases else boosted
+
+    def _utterance_in_progress(self) -> bool:
+        # Under the model lock. A stream that has heard nothing yet holds no hypothesis: it is restarted on the new
+        # decoder, so a guest's name applies from the very next utterance. A stream left unfed is a leak, not a call.
+        now = time.monotonic()
+        for segment_id, stream in tuple(self._streams.items()):
+            if now - stream.last_fed_at > STALE_STREAM_S:
+                self._streams.pop(segment_id, None)
+        return any(getattr(stream.nemotron, "raw_text", "") or getattr(stream.nemotron, "transcript", "")
+                   for stream in tuple(self._streams.values()))
+
+    def _apply_pending_phrases(self) -> bool:
+        if self._pending_phrases is None:
+            return True
+        with self._nemotron_lock:
+            if self.nemotron_model is None or self._utterance_in_progress():
+                return False
+            if (self._last_rebuild_at is not None
+                    and time.monotonic() - self._last_rebuild_at < self.min_rebuild_interval_s):
+                return False  # the newest set waits for the next stream after the interval
+            with self._phrase_lock:
+                pending, self._pending_phrases = self._pending_phrases, None
+            if pending is None:
+                return True
+            started = time.perf_counter()
+            self._last_rebuild_at = time.monotonic()
+            try:
+                _set_boosted_phrases(self.nemotron_model, pending)
+            except Exception as exc:  # noqa: BLE001 - a name list must never cost the call its transcripts
+                logger.warning("[STT] Boosting the call's names failed; decoding without them: %s", exc)
+                _metric("stt_context_phrases_failed", error_type=type(exc).__name__, error=str(exc)[:200])
+                with self._phrase_lock:
+                    self._boosting_failed = True  # this model takes no names: later sets do nothing
+                    self._pending_phrases = None
+                self.context_phrases = ()
+                try:
+                    _set_boosted_phrases(self.nemotron_model, ())  # the plain decoder, as at load
+                except Exception:  # noqa: BLE001 - the decoder as it stands still transcribes
+                    logger.warning("[STT] Restoring the plain decoder failed", exc_info=True)
+                return False
+            self.context_phrases = pending
+            for stream in tuple(self._streams.values()):
+                stream.nemotron = self._new_nemotron_stream()
+        _metric(
+            "stt_context_phrases_applied",
+            phrase_count=len(pending),
+            elapsed_ms=round((time.perf_counter() - started) * 1000.0, 3),
+        )
+        return True
 
     def warm_streaming_runtime(self, duration_ms: int = 2_000) -> float:
         """Exercise both cache-aware streaming models before readiness is exposed."""
@@ -344,20 +552,27 @@ class NemotronEouModelManager:
             detect_eou=True,
         )
 
+    def _new_nemotron_stream(self) -> CacheAwareRnntStream:
+        return CacheAwareRnntStream(
+            self.nemotron_model,
+            right_context=self.nemotron_right_context,
+            detect_eou=False,
+        )
+
     def ensure_stream(self, segment_id: str) -> HybridStream:
         self.load()
         existing = self._streams.get(segment_id)
         if existing is not None:
             return existing
-        stream = HybridStream(
-            nemotron=CacheAwareRnntStream(
-                self.nemotron_model,
-                right_context=self.nemotron_right_context,
-                detect_eou=False,
-            ),
-            eou=self._new_eou_stream(),
-        )
-        self._streams[segment_id] = stream
+        if self._pending_phrases is not None:
+            self._apply_pending_phrases()
+        # Built under the model lock: a rebuild swaps the decoder this stream is set up on.
+        with self._nemotron_lock:
+            existing = self._streams.get(segment_id)
+            if existing is not None:
+                return existing
+            stream = HybridStream(nemotron=self._new_nemotron_stream(), eou=self._new_eou_stream())
+            self._streams[segment_id] = stream
         return stream
 
     def rearm_eou(self, segment_id: str) -> bool:
@@ -372,6 +587,7 @@ class NemotronEouModelManager:
 
     def feed(self, segment_id: str, pcm16le: bytes) -> HybridUpdate:
         stream = self.ensure_stream(segment_id)
+        stream.last_fed_at = time.monotonic()
         # Run Nemotron first so the authoritative partial is current by the time
         # an EOU event is surfaced to the browser.
         with self._nemotron_lock:
@@ -432,6 +648,7 @@ class NemotronEouModelManager:
         }
 
     def release(self, segment_id: str) -> None:
+        # No model lock: the websocket releases on its event loop, and a dict pop is atomic.
         self._streams.pop(segment_id, None)
 
     def transcribe_pcm16(self, pcm16le: bytes) -> str:

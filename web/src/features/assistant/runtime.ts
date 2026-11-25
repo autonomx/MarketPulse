@@ -14,6 +14,7 @@ export async function activateAssistantRuntime({ queryClient }: ModuleRuntimeCon
   add((await import('./chat/liveCharacterAvatarBridge')).installLiveCharacterAvatarBridge());
   add((await import('./chat/liveCharacterVisemeBridge')).installLiveCharacterVisemeBridge());
   add((await import('./chat/live2dCharacterRenderer')).installLive2DCharacterRenderer());
+  add((await import('./chat/portrait/livePortrait')).installLivePortrait());
 
   add((await import('./chat/live-chat-workspace')).initializeLiveChatWorkspace(queryClient));
 
@@ -32,6 +33,7 @@ export async function activateAssistantRuntime({ queryClient }: ModuleRuntimeCon
   add((await import('./workspace/live-speculation-early-trigger')).initializeLiveSpeculationEarlyTrigger());
   add((await import('./workspace/live-speculation-runtime')).initializeLiveSpeculationRuntime());
   add((await import('./workspace/live-call-prewarm-controller')).initializeLiveCallPrewarmController());
+  add((await import('./workspace/live-call-screen-share')).initializeLiveCallScreenShare());
   if (!store.isDisposed) (await import('./workspace/live-runtime-provenance')).emitLiveRuntimeProvenance();
   add((await import('./workspace/live-voice-controller')).initializeLiveVoiceController());
   add((await import('./workspace/live-output-coordinator')).initializeLiveOutputCoordinator());
@@ -44,9 +46,12 @@ export async function activateAssistantRuntime({ queryClient }: ModuleRuntimeCon
   add((await import('./workspace/live-tts-adaptive-buffer-controller')).initializeLiveTtsAdaptiveBufferController());
   add((await import('./workspace/live-voice-unified-audio-controller')).initializeLiveVoiceUnifiedAudioController());
   add((await import('./workspace/live-voice-pending-output-interrupt')).initializeLiveVoicePendingOutputInterrupt());
+  add((await import('./workspace/live-call-tasks-controller')).initializeLiveCallTasksController());
   add((await import('./workspace/live-conversation-initiative-controller')).initializeLiveConversationInitiativeController());
   add((await import('./workspace/live-conversation-repair-controller')).initializeLiveConversationRepairController());
   add((await import('./workspace/live-conversation-evaluation-controller')).initializeLiveConversationEvaluationController());
+  add((await import('./workspace/live-call-health')).initializeLiveCallHealth());
+  add((await import('./workspace/live-call-recap')).initializeLiveCallRecap(queryClient));
   add((await import('./workspace/live-conversation-durable-evaluation-controller')).initializeLiveConversationDurableEvaluationController());
 
   add((await import('./workspace/assistant-context-controller')).initializeAssistantContextController());

@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.conversation.contracts import ChatSession
+from app.conversation.contracts import SYSTEM_ASSISTANT_ID, ChatSession
 from app.providers.voice_debug import voice_debug_log
 
 from .avatar_models import CharacterAvatarPack
@@ -87,6 +87,19 @@ class LiveCallPreloadState(BaseModel):
     resolved_at: str
 
 
+class LiveCallSceneGuest(BaseModel):
+    """A guest on the call (companion 5.5): the voice and face a turn uses when it names them as its speaker."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    character_id: str
+    display_name: str
+    voice_asset_id: str | None = None
+    voice_speaker_id: str | None = None
+    avatar_pack: CharacterAvatarPack | None = None
+    speech_style: LiveCallSpeechStyle
+
+
 class CharacterLiveCallRuntime(BaseModel):
     """Trusted browser-safe runtime used to start and render a live call."""
 
@@ -108,6 +121,8 @@ class CharacterLiveCallRuntime(BaseModel):
     shared_memory_access: Literal["none", "read_only"] = "none"
     memory_snapshot_id: str | None = None
     preload: LiveCallPreloadState
+    # Everyone else on the call, by seat; empty outside a scene.
+    scene_guests: list[LiveCallSceneGuest] = Field(default_factory=list)
 
 
 def normalize_speech_style(raw: dict[str, Any] | None) -> LiveCallSpeechStyle:
@@ -126,22 +141,12 @@ def normalize_speech_style(raw: dict[str, Any] | None) -> LiveCallSpeechStyle:
     )
 
 
-def resolve_live_call_runtime(
-    session: ChatSession,
-    *,
-    character_service_factory: Callable[[], CharacterService] = default_character_service,
-    avatar_service_factory: Callable[[], CharacterAvatarService] = default_character_avatar_service,
-) -> CharacterLiveCallRuntime:
-    """Resolve one session without accepting prompt, namespace, or profile data from the browser."""
-
-    started = time.perf_counter()
-    interaction = resolve_system_session_identity(session)
-    character_service = character_service_factory()
-    character: CharacterProfileSnapshot | None = None
-    avatar_pack: CharacterAvatarPack | None = None
-    if interaction.interaction_mode == "character":
-        character = character_service.resolve_snapshot(interaction.character_id or "")
-        avatar_pack = avatar_service_factory().resolve(interaction.character_id)
+def resolve_live_call_voice(
+    interaction: Any,
+    character: CharacterProfileSnapshot | None,
+    character_service: CharacterService,
+) -> tuple[str | None, str | None, str | None]:
+    """The call's voice asset, the speaker ID TTS uses, and why a character's voice was refused."""
 
     # The character profile's governed voice is authoritative for live calls,
     # even when an older session still carries a previous voice override.
@@ -173,7 +178,32 @@ def resolve_live_call_runtime(
             # system voice while surfacing the exact asset problem for diagnostics.
             voice_error = str(exc)
             voice_asset_id = None
-    voice_speaker_id = _voice_speaker_id(voice_asset_id, character_service)
+    return voice_asset_id, _voice_speaker_id(voice_asset_id, character_service), voice_error
+
+
+def resolve_live_call_runtime(
+    session: ChatSession,
+    *,
+    character_service_factory: Callable[[], CharacterService] = default_character_service,
+    avatar_service_factory: Callable[[], CharacterAvatarService] = default_character_avatar_service,
+) -> CharacterLiveCallRuntime:
+    """Resolve one session without accepting prompt, namespace, or profile data from the browser."""
+
+    started = time.perf_counter()
+    interaction = resolve_system_session_identity(session)
+    character_service = character_service_factory()
+    character: CharacterProfileSnapshot | None = None
+    avatar_pack: CharacterAvatarPack | None = None
+    if interaction.interaction_mode == "character":
+        character = character_service.resolve_snapshot(interaction.character_id or "")
+        avatar_pack = avatar_service_factory().resolve(interaction.character_id)
+    else:
+        # The System Assistant has a live avatar of its own (Chat, Characters; the first-run setup).
+        avatar_pack = avatar_service_factory().resolve(SYSTEM_ASSISTANT_ID)
+
+    voice_asset_id, voice_speaker_id, voice_error = resolve_live_call_voice(
+        interaction, character, character_service
+    )
     # Live-call greetings are generated ephemerally by the active LLM. Keep the
     # legacy field empty so old browser playback code cannot race that stream.
     greeting = ""
@@ -228,10 +258,27 @@ def resolve_live_call_runtime(
     return runtime
 
 
+def resolve_character_portrait(
+    character_id: str,
+    *,
+    character_service_factory: Callable[[], CharacterService] = default_character_service,
+    avatar_service_factory: Callable[[], CharacterAvatarService] = default_character_avatar_service,
+) -> tuple[CharacterAvatarPack | None, str]:
+    """A character's avatar pack and speech emotion, outside any chat (a podcast's live avatars, D4).
+
+    The character must be one this workspace can read (``CharacterNotFoundError`` otherwise), as for a call."""
+
+    character = character_service_factory().resolve_snapshot(character_id)
+    pack = avatar_service_factory().resolve(character.id)
+    return pack, normalize_speech_style(character.speech_style).emotion
+
+
 __all__ = [
     "CharacterLiveCallRuntime",
     "LiveCallPreloadState",
     "LiveCallSpeechStyle",
     "normalize_speech_style",
+    "resolve_character_portrait",
     "resolve_live_call_runtime",
+    "resolve_live_call_voice",
 ]

@@ -1,5 +1,6 @@
 """Chat store adapter that routes provider generation through PromptAssembly."""
 from __future__ import annotations
+from app.providers.model_route import model_name_of
 from app.config.env import env_str as _env_str
 
 from app.providers import service as provider_service
@@ -14,7 +15,9 @@ from typing import Any
 from app.conversation.contracts import (
     AcceptedChatActivityRecorder,
     LiveVoiceChatPort,
+    is_live_voice_message,
 )
+from app.conversation.sound_tags import strip_sound_tags_from_stream
 
 from .compaction import (
     DEFAULT_RECENT_MESSAGE_LIMIT,
@@ -34,15 +37,16 @@ from .memory_port import (
     resolve_prompt_memory,
 )
 from .models import ChatMessage, ChatSession, ChatSessionSummary, SendChatMessageRequest
+from .generative_ui.prompting import RichReplyDecision, ui_enabled_for_turn
 from .prompt_assembly import PromptAssembly, build_prompt_assembly
 from .prompt_rendering import RenderedPrompt, render_prompt_assembly
 from .routing_context import ChatRoutingContext, build_chat_routing_context
-from app.providers.catalog import CONVERSATION_SESSIONS, provider_supports
+from app.providers.catalog import CONVERSATION_SESSIONS, LIVE_TURNS, provider_supports
 from .routing_deadline import provider_turn_deadline, remaining_turn_seconds
+from .turn_routing import persist_routing_metadata, route_typed_turn
 from .prompt_window import build_prompt_assembly_with_window
 from .store import (
     ChatSessionStore as JsonChatSessionStore,
-    _model_key,
     _pop_ready_sentences,
     _provider_message,
     _provider_key,
@@ -51,46 +55,6 @@ from app.platform.chat.history_search import HistorySearchService
 from app.platform.chat.compaction import ConversationSummaryRepository
 
 logger = logging.getLogger(__name__)
-
-
-def _persist_routing_metadata(
-    store: Any,
-    session: ChatSession,
-    user_message: ChatMessage,
-) -> None:
-    """Persist the authoritative route without rewriting unrelated turns."""
-
-    keys = (
-        "omnix_chat_routed",
-        "omnix_route",
-        "semantic_intent",
-        "semantic_task",
-        "semantic_compilation",
-        "routing_decision",
-        "request_mode",
-        "turn_plan",
-        "active_objective",
-        "routing_environment",
-    )
-    patch = {key: user_message.metadata[key] for key in keys if key in user_message.metadata}
-    if not patch:
-        return
-    targeted_update = getattr(store, "update_user_message_metadata", None)
-    if callable(targeted_update):
-        targeted_update(
-            session_id=session.id,
-            message_id=user_message.id,
-            metadata=patch,
-        )
-        return
-    stored_session = store.get_session(session.id)
-    if stored_session is None:
-        return
-    for message in stored_session.messages:
-        if message.id == user_message.id:
-            message.metadata.update(patch)
-            store._save_session(stored_session)
-            return
 
 
 def _generalized_stream_events(content: str, metadata: dict[str, Any]):
@@ -150,31 +114,17 @@ def route_typed_stream_boundary(
 
     already_routed = bool(user_message.metadata.get("omnix_chat_routed"))
     if not already_routed:
-        from app.platform.chat.contracts import route_typed_turn as route_typed_chat_turn
-
-        routing_deadline_at = provider_turn_deadline(
-            provider_id,
-            session_provider_id=getattr(session, "provider_id", None),
-            existing_deadline_at=routing_deadline_at,
-        )
-        generalized = route_typed_chat_turn(
+        generalized = route_typed_turn(
+            store,
             session,
             user_message,
             provider_id=provider_id,
             model_id=model_id,
             context_items=context_items,
             routing_deadline_at=routing_deadline_at,
-            routing_context_factory=lambda: store.build_routing_context(
-                session,
-                user_message,
-                context_items or [],
-            ),
         )
-        _persist_routing_metadata(store, session, user_message)
+        persist_routing_metadata(store, session, user_message)
         if generalized is not None:
-            discard_prompt_context = getattr(store, "discard_prompt_context", None)
-            if callable(discard_prompt_context):
-                discard_prompt_context(session, user_message)
             return list(
                 _generalized_stream_events(
                     generalized.content,
@@ -227,6 +177,15 @@ def _memory_suggestions_allowed(session: ChatSession) -> bool:
     return session.interaction_mode != "character" or session.write_memory
 
 
+def _rich_reply_decision(session: ChatSession, user_message: ChatMessage) -> RichReplyDecision:
+    """The turn's generative UI decision; a failure to decide leaves rich replies off."""
+    try:
+        return ui_enabled_for_turn(session, user_message)
+    except Exception:
+        logger.warning("rich reply decision failed; rich replies stay off", exc_info=True)
+        return RichReplyDecision(False, "none", "decision_failed")
+
+
 def turn_completed_event(session: ChatSession, user_message_id: str, *, user_id: str) -> Any:
     """The ``ChatTurnCompleted`` event a completed turn publishes (PA-3.4)."""
     from .turn_events import ChatTurnCompleted
@@ -236,6 +195,26 @@ def turn_completed_event(session: ChatSession, user_message_id: str, *, user_id:
         user_message_id=user_message_id,
         user_id=user_id,
         memory_writes_allowed=_memory_suggestions_allowed(session),
+    )
+
+
+def scene_line_delivered_event(
+    session: ChatSession, message: ChatMessage, *, user_id: str, member_ids: list[str],
+) -> Any:
+    """The ``ChatSceneLineDelivered`` event a stored scene line publishes (companion 6.6)."""
+    from app.conversation.scene import HEARD_TEXT_KEY, SPEAKER_ID_KEY
+
+    from .turn_events import ChatSceneLineDelivered
+
+    metadata = message.metadata or {}
+    return ChatSceneLineDelivered(
+        session_id=session.id,
+        message_id=message.id,
+        user_id=user_id,
+        speaker_id=str(metadata.get(SPEAKER_ID_KEY) or session.character_id or ""),
+        member_ids=member_ids,
+        memory_writes_allowed=_memory_suggestions_allowed(session),
+        heard_text=metadata.get(HEARD_TEXT_KEY),
     )
 
 
@@ -331,6 +310,7 @@ class ChatSessionStore(JsonChatSessionStore):
             build_prompt_assembly,
             session,
             user_message,
+            rich_replies=_rich_reply_decision(session, user_message),
             global_system_prompt=provider_service.get_global_system_prompt(),
             context_items=context_items or [],
             approved_memory=approved_memory,
@@ -419,7 +399,10 @@ class ChatSessionStore(JsonChatSessionStore):
         context_items: list[dict[str, Any]] | None = None,
     ) -> tuple[PromptAssembly, RenderedPrompt]:
         live_voice = getattr(self, "live_voice_chat_port", None)
-        if live_voice is not None and live_voice.is_live_voice_message(user_message):
+        if live_voice is not None and is_live_voice_message(user_message):
+            # A spoken turn builds its own prompt; the routed one cached for this message is never read, so drop it
+            # rather than leave it for a later build of the same message to reuse.
+            self.discard_prompt_context(session, user_message)
             prompt = live_voice.build_live_voice_prompt(
                 self,
                 session,
@@ -441,25 +424,33 @@ class ChatSessionStore(JsonChatSessionStore):
         session: ChatSession,
         user_message: ChatMessage,
         context_items: list[dict[str, Any]],
+        *,
+        live_turn: bool = False,
     ):
         _, rendered = self.build_provider_prompt(session, user_message, context_items)
-        return self._provider_messages_from_rendered(session, user_message, rendered)
+        return self._provider_messages_from_rendered(session, user_message, rendered, live_turn=live_turn)
 
     @staticmethod
     def _provider_messages_from_rendered(
         session: ChatSession,
         user_message: ChatMessage,
         rendered: RenderedPrompt,
+        *,
+        live_turn: bool = False,
     ):
+        """The provider's messages. On a spoken turn (``live_turn``) a system message that changes between turns stays
+        marked ``per_turn``, so the call's system prompt, and the process waiting for it, stay the same."""
         source_messages = {message.id: message for message in session.messages}
         source_messages[user_message.id] = user_message
-        return [
-            _provider_message(
-                source_messages.get(message.message_id or "", message),
-                content=message.content,
-            )
-            for message in rendered.messages
-        ]
+        provider_messages = []
+        for message in rendered.messages:
+            source = source_messages.get(message.message_id or "", message)
+            if source.role != message.role:
+                # Another scene member's reply is rendered as their quoted line (companion 5.3): it keeps that role.
+                source = message
+            provider_messages.append(
+                _provider_message(source, content=message.content, per_turn=live_turn and message.per_turn))
+        return provider_messages
 
     @staticmethod
     def _active_history_metadata(assembly: PromptAssembly) -> dict[str, Any]:
@@ -500,6 +491,11 @@ class ChatSessionStore(JsonChatSessionStore):
         it to its consumers (assistant memory suggests memories from it); a
         store without the outbox has no consumers to reach.
         """
+
+    def publish_scene_line_delivered(self, session: ChatSession, message: ChatMessage, *,
+                                     member_ids: list[str]) -> None:
+        """Tell other modules a scene line was stored (companion 6.6). The PostgreSQL store appends the event
+        to the outbox; a store without the outbox has no consumers to reach."""
 
     def _run_post_turn_maintenance(self, session: ChatSession, user_message_id: str) -> None:
         """Publish the completed turn and run chat's own maintenance, without changing delivery success."""
@@ -583,7 +579,10 @@ class ChatSessionStore(JsonChatSessionStore):
         context_items: list[dict[str, Any]],
     ) -> dict[str, Any]:
         live_voice = getattr(self, "live_voice_chat_port", None)
-        if live_voice is None:
+        if live_voice is not None:
+            route = live_voice.route_reply(user_message, provider_id=provider_id, model_id=model_id, request=request)
+            provider_id, model_id = route.provider_id, route.model_id
+        try:
             return super(ChatSessionStore, self)._generate_reply(
                 session,
                 user_message,
@@ -592,26 +591,10 @@ class ChatSessionStore(JsonChatSessionStore):
                 request=request,
                 context_items=context_items,
             )
-
-        route = live_voice.resolve_generation_route(
-            user_message,
-            provider_id=provider_id,
-            model_id=model_id,
-            request=request,
-        )
-        live_voice.log_provider_route(
-            requested_provider_id=request.provider_id or provider_id,
-            route=route,
-            stream=False,
-        )
-        return super(ChatSessionStore, self)._generate_reply(
-            session,
-            user_message,
-            provider_id=route.provider_id,
-            model_id=route.model_id,
-            request=request,
-            context_items=context_items,
-        )
+        finally:
+            # The router may have built this turn's prompt; a reply that did not use it (agent mode, a live
+            # call's own prompt, a failure) must not leave it cached.
+            self.discard_prompt_context(session, user_message)
 
     def append_user_message(
         self,
@@ -704,7 +687,10 @@ class ChatSessionStore(JsonChatSessionStore):
             raise RuntimeError("Chat provider is not available")
         live_voice = getattr(self, "live_voice_chat_port", None)
         if live_voice is None:
-            assembly = self.build_prompt_context(session, user_message, context_items)
+            assembly = (
+                self._pop_cached_prompt_context(session, user_message)
+                or self.build_prompt_context(session, user_message, context_items)
+            )
             rendered = render_prompt_assembly(assembly)
             self._cache_prompt_context(session, user_message, assembly)
             try:
@@ -729,25 +715,29 @@ class ChatSessionStore(JsonChatSessionStore):
                 },
             }
 
-        if live_voice.is_lmstudio_provider(provider):
-            return live_voice.generate_lmstudio_reply(
-                self,
-                session,
-                user_message,
-                provider_id=provider_id,
-                model_id=model_id,
-                context_items=context_items,
-                provider=provider,
-                routing_deadline_at=routing_deadline_at,
-            )
+        live_reply = live_voice.generate_reply(
+            self,
+            session,
+            user_message,
+            provider_id=provider_id,
+            model_id=model_id,
+            context_items=context_items,
+            provider=provider,
+            routing_deadline_at=routing_deadline_at,
+        )
+        if live_reply is not None:
+            return live_reply
         assembly, rendered = self.build_provider_prompt(session, user_message, context_items)
-        messages = self._provider_messages_from_rendered(session, user_message, rendered)
-        model_name = _model_key(model_id)
+        model_name = model_name_of(model_id) or None
         completion_kwargs: dict[str, Any] = (
             {"conversation_id": session.id}
             if provider_supports(provider_id, CONVERSATION_SESSIONS)
             else {}
         )
+        if provider_supports(provider_id, LIVE_TURNS) and is_live_voice_message(user_message):
+            completion_kwargs["live_turn"] = True
+        messages = self._provider_messages_from_rendered(
+            session, user_message, rendered, live_turn=bool(completion_kwargs.get("live_turn")))
         from app.providers.structured.errors import ProviderTimeout
 
         remaining = remaining_turn_seconds(
@@ -799,7 +789,10 @@ class ChatSessionStore(JsonChatSessionStore):
     ):
         live_voice = getattr(self, "live_voice_chat_port", None)
         if live_voice is None:
-            assembly = self.build_prompt_context(session, user_message, context_items)
+            assembly = (
+                self._pop_cached_prompt_context(session, user_message)
+                or self.build_prompt_context(session, user_message, context_items)
+            )
             rendered = render_prompt_assembly(assembly)
             self._cache_prompt_context(session, user_message, assembly)
             try:
@@ -828,16 +821,7 @@ class ChatSessionStore(JsonChatSessionStore):
                 self.discard_prompt_context(session, user_message)
             return
 
-        route = live_voice.resolve_stream_route(
-            user_message,
-            provider_id=provider_id,
-            model_id=model_id,
-        )
-        live_voice.log_provider_route(
-            requested_provider_id=provider_id,
-            route=route,
-            stream=True,
-        )
+        route = live_voice.route_reply(user_message, provider_id=provider_id, model_id=model_id)
         routed_provider_id = route.provider_id
         routed_model_id = route.model_id
 
@@ -861,12 +845,16 @@ class ChatSessionStore(JsonChatSessionStore):
                 routing_deadline_at=routing_deadline_at,
             )
 
-        yield from live_voice.stream_with_retry(
+        events = live_voice.stream_with_retry(
             stream_factory,
             fallback_factory,
             provider_id=routed_provider_id,
             model_id=routed_model_id,
         )
+        if is_live_voice_message(user_message):
+            # The browser plays a call's sound tags; the saved reply keeps only the words.
+            events = strip_sound_tags_from_stream(events)
+        yield from events
 
     def _stream_provider_reply_chunks_once(
         self,
@@ -929,26 +917,15 @@ class ChatSessionStore(JsonChatSessionStore):
             )
             return
 
-        stream_args = {
-            "provider_id": provider_id,
-            "model_id": model_id,
-            "context_items": context_items,
-            "provider": provider,
-            "routing_deadline_at": routing_deadline_at,
-        }
-        if live_voice.is_lmstudio_provider(provider):
-            yield from live_voice.stream_lmstudio_reply(
-                self,
-                session,
-                user_message,
-                **stream_args,
-            )
-            return
-        yield from live_voice.stream_low_latency_reply(
+        yield from live_voice.stream_reply(
             self,
             session,
             user_message,
-            **stream_args,
+            provider_id=provider_id,
+            model_id=model_id,
+            context_items=context_items,
+            provider=provider,
+            routing_deadline_at=routing_deadline_at,
         )
 
     @staticmethod
@@ -959,6 +936,7 @@ class ChatSessionStore(JsonChatSessionStore):
             provider_id=session.provider_id,
             model_id=session.model_id,
             research_mode_override=session.research_mode_override,
+            rich_replies=session.rich_replies,
             profile_id=session.profile_id,
             workspace_id=session.workspace_id,
             project_id=session.project_id,

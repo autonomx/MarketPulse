@@ -3,9 +3,22 @@ import { ApiError, ApiTimeoutError } from './errors';
 import { createGatewayClient, sendGatewayCall, type GatewayClient } from './http';
 import { pipelineFetch } from './fetchPipeline';
 
-export { ApiError, ApiTimeoutError } from './errors';
+export { ApiError, ApiTimeoutError, GatewayCallError, errorStatus, isConflict } from './errors';
 
 export type GatewayApiPaths = paths;
+
+/**
+ * Marks a sent message that reads a shared camera's or screen's glance. The glance is held by the gateway process
+ * that described it, so the proxies send such a message where the glance went (`shared_picture_header` in
+ * deploy/gateway-route-policy.json).
+ */
+export const SHARED_PICTURE_HEADER = 'X-Omnix-Shared-Picture';
+
+export function sharedPictureHeaders(
+  request: { camera_shared?: boolean | null; screen_shared?: boolean | null },
+): Record<string, string> | undefined {
+  return request.camera_shared === true || request.screen_shared === true ? { [SHARED_PICTURE_HEADER]: '1' } : undefined;
+}
 export type GatewayApiPath = keyof GatewayApiPaths & string;
 export type AssetLegacyImportDryRun = components['schemas']['PublicAssetLegacyImportDryRun'];
 export type AssetListResponse = components['schemas']['PublicAssetListResponse'];
@@ -20,7 +33,7 @@ export type CreateChatSessionRequest = components['schemas']['CreateChatSessionR
 export type CreateJobRequest = components['schemas']['CreateJobRequest'];
 export type DiagnosticsPayload = components['schemas']['DiagnosticsPayload'];
 export type JobListResponse = components['schemas']['JobListResponse'];
-export type ListJobsOptions = { limit?: number; full?: boolean; cursor?: string | null };
+export type ListJobsOptions = { limit?: number; full?: boolean; cursor?: string | null; status?: string; type?: string; module?: string };
 type AssetListQuery = NonNullable<paths['/api/assets']['get']['parameters']['query']>;
 export type ListAssetsOptions = { type?: AssetListQuery['type']; module?: string; limit?: number; cursor?: string | null };
 export type JobRecord = components['schemas']['JobRecord'];
@@ -125,7 +138,9 @@ export class OmnixApiClient {
 
   async sendChatMessage(sessionId: string, request: SendChatMessageRequest): Promise<SendChatMessageResponse> {
     return this.call(
-      (signal) => this.api.POST('/api/chat/sessions/{session_id}/messages', { params: { path: { session_id: sessionId } }, body: request, signal }),
+      (signal) => this.api.POST('/api/chat/sessions/{session_id}/messages', {
+        params: { path: { session_id: sessionId } }, body: request, headers: sharedPictureHeaders(request), signal,
+      }),
       { timeoutMs: 15_000, timeoutMessage: 'Chat request was not accepted by the gateway within 15s.' },
     );
   }
@@ -168,10 +183,13 @@ export class OmnixApiClient {
   }
 
   async listJobs(options: ListJobsOptions = {}): Promise<JobListResponse> {
-    const query: { limit?: number; full?: boolean; cursor?: string } = {};
+    const query: { limit?: number; full?: boolean; cursor?: string; status?: string; type?: string; module?: string } = {};
     if (options.limit !== undefined) query.limit = options.limit;
     if (options.full !== undefined) query.full = options.full;
     if (options.cursor) query.cursor = options.cursor;
+    if (options.status) query.status = options.status;
+    if (options.type) query.type = options.type;
+    if (options.module) query.module = options.module;
     return this.call(() => this.api.GET('/api/jobs', { params: { query } }));
   }
 

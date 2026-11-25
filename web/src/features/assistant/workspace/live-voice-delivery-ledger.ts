@@ -23,6 +23,8 @@ export type LiveVoiceDeliveryLedger = {
   activePhraseIndex: number | null;
   visualDeliveredTextEnd: number;
   contextDeliveredTextEnd: number;
+  /** How long the turn's start waited for its first portrait frames (D-5); null without a portrait. */
+  startHoldMs: number | null;
 };
 
 export function createLiveVoiceDeliveryLedger(
@@ -39,6 +41,7 @@ export function createLiveVoiceDeliveryLedger(
     activePhraseIndex: null,
     visualDeliveredTextEnd: 0,
     contextDeliveredTextEnd: 0,
+    startHoldMs: null,
   };
 }
 
@@ -90,6 +93,7 @@ export function handleDeliveryDiagnostic(
     return advanceDeliveryLedger(ledger, ledger.semanticSpeechSamples);
   }
   if (!event.startsWith('worklet_')) return false;
+  if (event === 'worklet_start_hold') ledger.startHoldMs = finiteNumber(details.held_ms, 0);
   const semanticSamples = finiteNumber(
     details.semantic_speech_samples,
     finiteNumber(details.played_samples, ledger.semanticSpeechSamples),
@@ -125,6 +129,31 @@ export function advanceDeliveryLedger(
     }
   }
   return changed;
+}
+
+/**
+ * What the person heard of a turn cut off mid-way: the phrases whose audio played to the end, space-joined as the
+ * ledger keeps them, and the index of the first phrase they did not hear in full (companion 6.3).
+ */
+export function deliveredHeard(ledger: LiveVoiceDeliveryLedger): { heardText: string; interruptedAtPhrase: number } {
+  return {
+    heardText: ledger.generatedText.slice(0, ledger.contextDeliveredTextEnd).trim(),
+    interruptedAtPhrase: ledger.audioDeliveredPhraseCount,
+  };
+}
+
+// The last proactive turn's ledger (a remark, report or scene line), kept after its turn stops so an interrupted
+// line can report what the person heard.
+let lastProactiveDelivery: { sessionId: string; ledger: LiveVoiceDeliveryLedger } | null = null;
+
+export function noteProactiveDelivery(sessionId: string, ledger: LiveVoiceDeliveryLedger | null): void {
+  lastProactiveDelivery = ledger ? { sessionId, ledger } : null;
+}
+
+/** What the person heard of the last proactive turn spoken in this chat, or null when none was. */
+export function readLastProactiveTurnHeard(sessionId: string): { heardText: string; interruptedAtPhrase: number } | null {
+  if (!lastProactiveDelivery || lastProactiveDelivery.sessionId !== sessionId) return null;
+  return deliveredHeard(lastProactiveDelivery.ledger);
 }
 
 export function renderDeliveryLedger(

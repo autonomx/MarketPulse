@@ -84,7 +84,7 @@
 
   .stage-rail span::after {
     align-items: center;
-    background: color-mix(in srgb, var(--c-indigo-210) 95%, transparent);
+    background: color-mix(in srgb, var(--bg-indigo-210) 95%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 40%, transparent);
     border-radius: 999px;
     content: '';
@@ -119,10 +119,10 @@
   .quality-card button,
   .recent-card .card-heading-row button,
   .audio-transport-buttons button {
-    background: color-mix(in srgb, var(--c-neutral-1000) 5%, transparent);
+    background: color-mix(in srgb, var(--wash-neutral-1000) 5%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 16%, transparent);
     border-radius: 0.45rem;
-    color: var(--c-neutral-960);
+    color: var(--fg-neutral-960);
     cursor: pointer;
     min-height: 1.9rem;
     padding: 0 0.45rem;
@@ -162,15 +162,15 @@
   }
 
   .quality-card button b {
-    color: var(--c-green-870);
+    color: var(--fg-green-870);
   }
 
   .quality-card button.warning b {
-    color: var(--c-amber-830);
+    color: var(--fg-amber-830);
   }
 
   .recent-card .card-heading-row button {
-    color: var(--c-sky-870);
+    color: var(--fg-sky-870);
     font-size: 0.75rem;
     font-weight: 800;
   }
@@ -180,7 +180,7 @@
   }
 
   .relationship-map-clear {
-    background: color-mix(in srgb, var(--c-slate-150-2) 52%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 52%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 16%, transparent);
     border-radius: 0.9rem;
     display: grid;
@@ -202,15 +202,15 @@
   }
 
   .relationship-map-title b {
-    color: var(--c-neutral-1000);
+    color: var(--fg-neutral-1000);
   }
 
   .relationship-map-title small {
-    color: var(--c-blue-710);
+    color: var(--fg-blue-710);
   }
 
   .relationship-node-card {
-    background: color-mix(in srgb, var(--c-indigo-190) 84%, transparent);
+    background: color-mix(in srgb, var(--bg-indigo-190) 84%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 18%, transparent);
     border-radius: 0.75rem;
     display: grid;
@@ -226,7 +226,7 @@
     background: color-mix(in srgb, var(--c-sky-800) 16%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-sky-800) 38%, transparent);
     border-radius: 999px;
-    color: var(--c-cyan-910);
+    color: var(--fg-cyan-910);
     display: inline-flex;
     height: 2rem;
     justify-content: center;
@@ -234,13 +234,13 @@
   }
 
   .relationship-node-card.guest-a b {
-    background: color-mix(in srgb, var(--c-indigo-600) 22%, transparent);
-    border-color: color-mix(in srgb, var(--c-violet-660) 50%, transparent);
-    color: var(--c-violet-830);
+    background: color-mix(in srgb, var(--accent-indigo-600) 22%, transparent);
+    border-color: color-mix(in srgb, var(--accent-violet-660) 50%, transparent);
+    color: var(--fg-violet-830);
   }
 
   .relationship-node-card span {
-    color: var(--c-slate-970-2);
+    color: var(--fg-slate-970-2);
     font-weight: 800;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -249,7 +249,7 @@
   }
 
   .relationship-node-card small {
-    color: var(--c-blue-710);
+    color: var(--fg-blue-710);
   }
 
   .relationship-edge-list {
@@ -259,7 +259,7 @@
 
   .relationship-edge-list p {
     align-items: center;
-    background: color-mix(in srgb, var(--c-slate-130) 50%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-130) 50%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 12%, transparent);
     border-radius: 0.55rem;
     display: grid;
@@ -270,7 +270,7 @@
   }
 
   .relationship-edge-list p::before {
-    color: var(--c-sky-870);
+    color: var(--fg-sky-870);
     content: '→';
     grid-column: 2;
     grid-row: 1;
@@ -279,14 +279,14 @@
   }
 
   .relationship-edge-list strong {
-    color: var(--c-neutral-960);
+    color: var(--fg-neutral-960);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .relationship-edge-list em {
-    color: var(--c-cyan-910-3);
+    color: var(--fg-cyan-910-3);
     font-size: 0.78rem;
     font-style: normal;
     font-weight: 800;
@@ -297,10 +297,10 @@
   }
 
   .action-toast {
-    background: color-mix(in srgb, var(--c-slate-150-2) 72%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 72%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-sky-800) 22%, transparent);
     border-radius: 0.7rem;
-    color: var(--c-sky-930);
+    color: var(--fg-sky-930);
     margin: 0;
     padding: 0.65rem 0.85rem;
   }
@@ -369,7 +369,7 @@
   .editable-speaker-row input,
   .editable-speaker-row textarea,
   .editable-speaker-row select {
-    background: color-mix(in srgb, var(--c-slate-130) 62%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-130) 62%, transparent);
     border-color: color-mix(in srgb, var(--c-blue-660) 24%, transparent);
     font-size: 0.82rem;
     min-height: 2rem;
@@ -398,7 +398,7 @@
   }
 
   .speaker-menu {
-    background: color-mix(in srgb, var(--c-slate-150-2) 98%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 98%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 28%, transparent);
     border-radius: 0.7rem;
     box-shadow: 0 18px 34px color-mix(in srgb, var(--c-neutral-0) 32%, transparent);
@@ -420,7 +420,7 @@
   }
 
   .stage-rail .failed {
-    color: var(--c-red-810);
+    color: var(--fg-red-810);
   }
 
   .stage-rail .failed::after {
@@ -443,10 +443,10 @@
   }
 
   .live-empty-state {
-    background: color-mix(in srgb, var(--c-slate-150-2) 50%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 50%, transparent);
     border: 1px dashed color-mix(in srgb, var(--c-blue-660) 22%, transparent);
     border-radius: 0.7rem;
-    color: var(--c-indigo-780);
+    color: var(--fg-indigo-780);
     display: grid;
     gap: 0.35rem;
     min-height: 7rem;
@@ -456,7 +456,7 @@
   }
 
   .live-empty-state strong {
-    color: var(--c-slate-970-2);
+    color: var(--fg-slate-970-2);
   }
 
   @media (max-width: 1400px) {
@@ -507,16 +507,16 @@
   }
 
   .podcast-studio-header p {
-    color: var(--c-slate-810);
+    color: var(--fg-slate-810);
     margin: 0;
     max-width: 72rem;
   }
 
   .podcast-studio-header code {
-    background: color-mix(in srgb, var(--c-indigo-600) 22%, transparent);
-    border: 1px solid color-mix(in srgb, var(--c-violet-660) 42%, transparent);
+    background: color-mix(in srgb, var(--accent-indigo-600) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 42%, transparent);
     border-radius: 999px;
-    color: var(--c-slate-940);
+    color: var(--fg-slate-940);
     font-weight: 850;
     padding: 0.65rem 1.15rem;
   }
@@ -535,8 +535,7 @@
   .podcast-sidebar,
   .podcast-field-stack,
   .podcast-config-stack,
-  .sidebar-card-body,
-  .recent-job-list {
+  .sidebar-card-body {
     align-content: start;
     display: grid;
     gap: 0.85rem;
@@ -544,11 +543,11 @@
   }
 
   .podcast-card {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--c-indigo-210) 84%, transparent), color-mix(in srgb, var(--c-slate-170-2) 90%, transparent));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg-indigo-210) 84%, transparent), color-mix(in srgb, var(--bg-slate-170-2) 90%, transparent));
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 18%, transparent);
     border-radius: 1rem;
     box-shadow: 0 24px 70px color-mix(in srgb, var(--c-neutral-0) 22%, transparent), inset 0 1px 0 color-mix(in srgb, var(--c-neutral-1000) 4%, transparent);
-    color: var(--c-slate-970-2);
+    color: var(--fg-slate-970-2);
     min-width: 0;
     overflow: hidden;
     padding: 1rem;
@@ -556,7 +555,7 @@
 
   .podcast-card h3,
   .live-transcript-section h4 {
-    color: var(--c-neutral-1000);
+    color: var(--fg-neutral-1000);
     font-size: 1rem;
     margin: 0 0 0.9rem;
   }
@@ -575,7 +574,7 @@
 
   .podcast-card label,
   .podcast-label {
-    color: var(--c-indigo-900);
+    color: var(--fg-indigo-900);
     display: grid;
     font-size: 0.82rem;
     gap: 0.35rem;
@@ -585,10 +584,10 @@
   .podcast-card input,
   .podcast-card textarea,
   .podcast-card select {
-    background: color-mix(in srgb, var(--c-slate-130) 78%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-130) 78%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 22%, transparent);
     border-radius: 0.55rem;
-    color: var(--c-slate-970-2);
+    color: var(--fg-slate-970-2);
     min-height: 2.35rem;
     min-width: 0;
     outline: none;
@@ -602,7 +601,19 @@
 
   .podcast-field-stack small,
   .podcast-card small {
-    color: var(--c-blue-710);
+    color: var(--fg-blue-710);
+  }
+
+  .podcast-run-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .podcast-run-controls button.danger {
+    border-color: color-mix(in srgb, var(--c-red-720) 35%, transparent);
+    color: var(--fg-red-770);
   }
 
   .format-card-grid,
@@ -628,10 +639,10 @@
   }
 
   .format-card-grid button {
-    background: color-mix(in srgb, var(--c-indigo-170) 86%, transparent);
+    background: color-mix(in srgb, var(--bg-indigo-170) 86%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 22%, transparent);
     border-radius: 0.72rem;
-    color: var(--c-slate-970-2);
+    color: var(--fg-slate-970-2);
     cursor: pointer;
     display: grid;
     min-height: 5.1rem;
@@ -642,13 +653,13 @@
 
   .format-card-grid button.selected,
   .generation-style.selected {
-    background: linear-gradient(135deg, color-mix(in srgb, var(--c-indigo-600) 38%, transparent), color-mix(in srgb, var(--c-sky-800) 8%, transparent));
-    border-color: color-mix(in srgb, var(--c-violet-660) 75%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-indigo-600) 25%, transparent), 0 0 24px color-mix(in srgb, var(--c-indigo-600) 18%, transparent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent-indigo-600) 38%, transparent), color-mix(in srgb, var(--c-sky-800) 8%, transparent));
+    border-color: color-mix(in srgb, var(--accent-violet-660) 75%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-indigo-600) 25%, transparent), 0 0 24px color-mix(in srgb, var(--accent-indigo-600) 18%, transparent);
   }
 
   .generation-style-panel {
-    background: color-mix(in srgb, var(--c-slate-150-2) 48%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 48%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 14%, transparent);
     border-radius: 0.8rem;
     display: grid;
@@ -658,7 +669,7 @@
 
   .generation-style {
     align-items: start;
-    background: color-mix(in srgb, var(--c-indigo-210) 75%, transparent);
+    background: color-mix(in srgb, var(--bg-indigo-210) 75%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 13%, transparent);
     border-radius: 0.6rem;
     grid-template-columns: auto minmax(0, 1fr);
@@ -699,8 +710,8 @@
   }
 
   .speaker-header {
-    background: color-mix(in srgb, var(--c-slate-150-2) 76%, transparent);
-    color: var(--c-indigo-780);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 76%, transparent);
+    color: var(--fg-indigo-780);
     font-size: 0.75rem;
     min-height: 2.25rem;
   }
@@ -730,15 +741,15 @@
   .speaker-avatar {
     background: color-mix(in srgb, var(--c-sky-800) 14%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-sky-800) 64%, transparent);
-    color: var(--c-cyan-910);
+    color: var(--fg-cyan-910);
     height: 2rem;
     min-width: 2rem;
   }
 
   .speaker-avatar.guest_a,
   .speaker-avatar.guest_b {
-    border-color: color-mix(in srgb, var(--c-violet-660) 72%, transparent);
-    color: var(--c-violet-810);
+    border-color: color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
+    color: var(--fg-violet-810);
   }
 
   .speaker-actions {
@@ -758,10 +769,10 @@
   .live-command button,
   .asset-tile button,
   .download-grid button {
-    background: color-mix(in srgb, var(--c-neutral-1000) 6%, transparent);
+    background: color-mix(in srgb, var(--wash-neutral-1000) 6%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 18%, transparent);
     border-radius: 0.55rem;
-    color: var(--c-neutral-960);
+    color: var(--fg-neutral-960);
     cursor: pointer;
     min-height: 2rem;
     padding: 0 0.7rem;
@@ -779,7 +790,7 @@
   }
 
   .speaker-menu {
-    background: var(--c-indigo-190);
+    background: var(--bg-indigo-190);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 24%, transparent);
     border-radius: 0.65rem;
     box-shadow: 0 18px 38px color-mix(in srgb, var(--c-neutral-0) 35%, transparent);
@@ -805,23 +816,23 @@
 
   .node span {
     bottom: -1.35rem;
-    color: var(--c-indigo-900);
+    color: var(--fg-indigo-900);
     font-size: 0.75rem;
     position: absolute;
     white-space: nowrap;
   }
 
-  .node.host { left: 46%; top: 0.45rem; background: color-mix(in srgb, var(--c-sky-800) 18%, transparent); color: var(--c-cyan-910); }
-  .node.guest-a { bottom: 1.35rem; left: 16%; background: color-mix(in srgb, var(--c-indigo-600) 22%, transparent); color: var(--c-violet-830); }
-  .node.guest-b { bottom: 1.35rem; right: 16%; background: color-mix(in srgb, var(--c-sky-800) 14%, transparent); color: var(--c-cyan-910); }
-  .line { color: var(--c-sky-870); font-size: 0.72rem; position: absolute; }
+  .node.host { left: 46%; top: 0.45rem; background: color-mix(in srgb, var(--c-sky-800) 18%, transparent); color: var(--fg-cyan-910); }
+  .node.guest-a { bottom: 1.35rem; left: 16%; background: color-mix(in srgb, var(--accent-indigo-600) 22%, transparent); color: var(--fg-violet-830); }
+  .node.guest-b { bottom: 1.35rem; right: 16%; background: color-mix(in srgb, var(--c-sky-800) 14%, transparent); color: var(--fg-cyan-910); }
+  .line { color: var(--fg-sky-870); font-size: 0.72rem; position: absolute; }
   .line.mod { left: 15%; top: 2.7rem; }
   .line.respect { bottom: 0.3rem; left: 42%; }
-  .line.disagree { color: var(--c-orange-790); right: 15%; top: 2.3rem; }
+  .line.disagree { color: var(--fg-orange-790); right: 15%; top: 2.3rem; }
 
   .constraint-grid label,
   .health-grid div {
-    background: color-mix(in srgb, var(--c-slate-150-2) 54%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 54%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 16%, transparent);
     border-radius: 0.55rem;
     display: grid;
@@ -831,7 +842,7 @@
 
   .constraint-grid strong,
   .health-grid strong {
-    color: var(--c-neutral-1000);
+    color: var(--fg-neutral-1000);
   }
 
   .episode-action-row {
@@ -845,7 +856,7 @@
   }
 
   .podcast-generate-button {
-    background: linear-gradient(100deg, var(--c-indigo-540), var(--c-sky-800) 72%, var(--c-sky-800));
+    background: linear-gradient(100deg, var(--accent-indigo-540), var(--c-sky-800) 72%, var(--c-sky-800));
     border: 1px solid color-mix(in srgb, var(--c-neutral-1000) 25%, transparent);
     border-radius: 0.75rem;
     box-shadow: 0 0 28px color-mix(in srgb, var(--c-sky-800) 42%, transparent), inset 0 1px 0 color-mix(in srgb, var(--c-neutral-1000) 30%, transparent);
@@ -855,6 +866,52 @@
     font-weight: 900;
     min-height: 3.25rem;
     width: 100%;
+  }
+
+  .podcast-run-progress {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 0.6rem;
+  }
+
+  .podcast-run-progress-copy {
+    color: var(--fg-slate-740);
+    display: flex;
+    font-size: 0.82rem;
+    gap: 0.75rem;
+    justify-content: space-between;
+  }
+
+  .podcast-run-progress-copy span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .podcast-run-progress progress {
+    accent-color: var(--c-sky-800);
+    appearance: none;
+    background: color-mix(in srgb, var(--c-sky-800) 14%, transparent);
+    border: 0;
+    border-radius: 999px;
+    height: 0.5rem;
+    overflow: hidden;
+    width: 100%;
+  }
+
+  .podcast-run-progress progress::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  .podcast-run-progress progress::-webkit-progress-value {
+    background: linear-gradient(90deg, var(--accent-indigo-540), var(--c-sky-800));
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+
+  .podcast-run-progress progress::-moz-progress-bar {
+    background: linear-gradient(90deg, var(--accent-indigo-540), var(--c-sky-800));
+    border-radius: 999px;
   }
 
   .podcast-generate-button:disabled,
@@ -867,7 +924,7 @@
     background: color-mix(in srgb, var(--c-sky-800) 14%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-sky-800) 36%, transparent);
     border-radius: 0.5rem;
-    color: var(--c-cyan-910-3);
+    color: var(--fg-cyan-910-3);
     font-size: 0.75rem;
     font-weight: 850;
     padding: 0.35rem 0.55rem;
@@ -883,7 +940,7 @@
 
   .stage-rail span {
     align-items: center;
-    color: var(--c-slate-740);
+    color: var(--fg-slate-740);
     display: grid;
     font-weight: 850;
     justify-items: center;
@@ -910,7 +967,7 @@
 
   .stage-rail .done,
   .stage-rail .active {
-    color: var(--c-cyan-910-2);
+    color: var(--fg-cyan-910-2);
   }
 
   .stage-rail .active {
@@ -919,7 +976,7 @@
 
   .director-note {
     align-items: center;
-    background: color-mix(in srgb, var(--c-slate-150-2) 62%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 62%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 18%, transparent);
     border-radius: 0.7rem;
     display: grid;
@@ -929,7 +986,7 @@
   }
 
   .director-note span {
-    color: var(--c-indigo-780);
+    color: var(--fg-indigo-780);
     font-size: 0.82rem;
   }
 
@@ -941,7 +998,7 @@
   }
 
   .waveform i {
-    background: linear-gradient(180deg, var(--c-violet-630), var(--c-sky-800));
+    background: linear-gradient(180deg, var(--accent-violet-630), var(--c-sky-800));
     border-radius: 999px;
     flex: 1;
     opacity: 0.82;
@@ -954,7 +1011,7 @@
   }
 
   .live-transcript {
-    background: color-mix(in srgb, var(--c-slate-150-2) 48%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 48%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 14%, transparent);
     border-radius: 0.8rem;
     display: block;
@@ -979,17 +1036,31 @@
     padding-top: 0;
   }
 
+  /* The line being heard (the transcript follows the audio); widened into the box's padding so no text moves. */
+  .live-transcript p.active {
+    background: color-mix(in srgb, var(--c-sky-800) 12%, transparent);
+    border-radius: 0.5rem;
+    box-shadow: inset 3px 0 0 var(--c-sky-800);
+    margin: 0 -0.5rem;
+    padding: 0.7rem 0.5rem;
+    transition: background-color 0.2s ease;
+  }
+
+  .live-transcript p.active span {
+    color: var(--fg-slate-910);
+  }
+
   .live-transcript time {
-    color: var(--c-blue-710);
+    color: var(--fg-blue-710);
     line-height: 1.45;
   }
 
   .live-transcript b {
     align-self: start;
-    background: color-mix(in srgb, var(--c-indigo-600) 22%, transparent);
-    border: 1px solid color-mix(in srgb, var(--c-violet-660) 32%, transparent);
+    background: color-mix(in srgb, var(--accent-indigo-600) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 32%, transparent);
     border-radius: 0.4rem;
-    color: var(--c-indigo-900);
+    color: var(--fg-indigo-900);
     font-size: 0.74rem;
     line-height: 1.2;
     padding: 0.25rem 0.35rem;
@@ -997,7 +1068,7 @@
   }
 
   .live-transcript span {
-    color: var(--c-slate-870);
+    color: var(--fg-slate-870);
     display: block;
     line-height: 1.5;
     min-width: 0;
@@ -1006,7 +1077,7 @@
   }
 
   .podcast-audio-player {
-    background: color-mix(in srgb, var(--c-slate-150-2) 50%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 50%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 14%, transparent);
     border-radius: 0.8rem;
     margin-top: 0.75rem;
@@ -1014,7 +1085,7 @@
   }
 
   .audio-player-heading span {
-    color: var(--c-neutral-1000);
+    color: var(--fg-neutral-1000);
     font-weight: 850;
     min-width: 0;
     overflow: hidden;
@@ -1026,7 +1097,7 @@
     background: color-mix(in srgb, var(--c-sky-800) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-sky-800) 18%, transparent);
     border-radius: 0.55rem;
-    color: var(--c-cyan-900);
+    color: var(--fg-cyan-900);
     margin: 0;
     padding: 0.55rem 0.7rem;
   }
@@ -1045,7 +1116,7 @@
 
   .live-command {
     align-items: center;
-    background: color-mix(in srgb, var(--c-slate-150-2) 50%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 50%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 14%, transparent);
     border-radius: 0.7rem;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1058,8 +1129,7 @@
     border: 0;
   }
 
-  .quality-card .sidebar-card-body button,
-  .recent-job-list p {
+  .quality-card .sidebar-card-body button {
     align-items: center;
     display: grid;
     gap: 0.55rem;
@@ -1073,11 +1143,11 @@
   }
 
   .quality-card .sidebar-card-body button b {
-    color: var(--c-green-870);
+    color: var(--fg-green-870);
   }
 
   .quality-card .sidebar-card-body button.warning b {
-    color: var(--c-amber-830);
+    color: var(--fg-amber-830);
   }
 
   .recent-actions {
@@ -1085,18 +1155,77 @@
     gap: 0.35rem;
   }
 
-  .recent-job-list p {
-    border-top: 1px solid color-mix(in srgb, var(--c-blue-660) 12%, transparent);
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
-    margin: 0;
-    min-height: 2.65rem;
+  /* The library (owner request 2026-11-24): every finished podcast, newest first. */
+  .podcast-library-card {
+    display: grid;
+    gap: 0.7rem;
   }
 
-  .recent-job-title {
+  .podcast-library-search {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-blue-660) 18%, transparent);
+    border-radius: 0.55rem;
+    color: inherit;
+    font: inherit;
+    min-height: 2rem;
+    padding: 0 0.65rem;
+  }
+
+  .podcast-library-empty {
+    color: var(--fg-slate-740);
+    font-size: 0.82rem;
+    margin: 0;
+  }
+
+  .podcast-library-list {
+    display: grid;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0;
+    max-height: 32rem;
+    overflow-y: auto;
+    padding: 0;
+  }
+
+  .podcast-library-list li {
+    align-items: center;
+    border: 1px solid color-mix(in srgb, var(--c-blue-660) 12%, transparent);
+    border-radius: 0.65rem;
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.5rem 0.6rem;
+  }
+
+  .podcast-library-list li.playing {
+    border-color: color-mix(in srgb, var(--c-blue-660) 55%, transparent);
+  }
+
+  .podcast-library-copy {
+    display: grid;
+    gap: 0.1rem;
     min-width: 0;
+  }
+
+  .podcast-library-copy strong,
+  .podcast-library-copy small {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .podcast-library-copy strong {
+    font-size: 0.88rem;
+  }
+
+  .podcast-library-copy small {
+    color: var(--fg-slate-740);
+    font-size: 0.74rem;
+  }
+
+  .podcast-library-actions {
+    display: inline-flex;
+    gap: 0.3rem;
   }
 
   .podcast-bottom-grid {
@@ -1114,7 +1243,7 @@
   }
 
   .asset-tile {
-    background: color-mix(in srgb, var(--c-slate-150-2) 58%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 58%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-blue-660) 18%, transparent);
     border-radius: 0.7rem;
     display: grid;
@@ -1131,7 +1260,7 @@
   .asset-tile.green { border-color: color-mix(in srgb, var(--c-green-720) 32%, transparent); }
   .asset-tile.cyan { border-color: color-mix(in srgb, var(--c-sky-800) 34%, transparent); }
   .asset-tile.orange { border-color: color-mix(in srgb, var(--c-amber-770) 34%, transparent); }
-  .asset-tile.purple { border-color: color-mix(in srgb, var(--c-violet-660) 38%, transparent); }
+  .asset-tile.purple { border-color: color-mix(in srgb, var(--accent-violet-660) 38%, transparent); }
   .asset-tile.blue { border-color: color-mix(in srgb, var(--c-blue-710-2) 32%, transparent); }
 
   .output-layout {
@@ -1142,8 +1271,8 @@
 
   .cover-art {
     align-items: center;
-    background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c-neutral-1000) 35%, transparent), color-mix(in srgb, var(--c-indigo-600) 65%, transparent), color-mix(in srgb, var(--c-sky-800) 20%, transparent));
-    border: 1px solid color-mix(in srgb, var(--c-violet-660) 45%, transparent);
+    background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c-neutral-1000) 35%, transparent), color-mix(in srgb, var(--accent-indigo-600) 65%, transparent), color-mix(in srgb, var(--c-sky-800) 20%, transparent));
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 45%, transparent);
     border-radius: 0.7rem;
     color: var(--c-neutral-1000);
     display: grid;
@@ -1163,22 +1292,22 @@
     background: color-mix(in srgb, var(--c-red-640) 18%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-red-640) 32%, transparent);
     border-radius: 0.35rem;
-    color: var(--c-red-770);
+    color: var(--fg-red-770);
     font-size: 0.68rem;
     padding: 0.1rem 0.35rem;
   }
 
   .output-copy p {
-    color: var(--c-indigo-780);
+    color: var(--fg-indigo-780);
     margin: 0.45rem 0;
   }
 
   .output-copy b,
   .output-copy em {
-    background: color-mix(in srgb, var(--c-indigo-600) 18%, transparent);
-    border: 1px solid color-mix(in srgb, var(--c-violet-660) 24%, transparent);
+    background: color-mix(in srgb, var(--accent-indigo-600) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 24%, transparent);
     border-radius: 0.4rem;
-    color: var(--c-violet-810);
+    color: var(--fg-violet-810);
     display: inline-flex;
     font-size: 0.72rem;
     font-style: normal;
@@ -1200,7 +1329,7 @@
   }
 
   .action-toast {
-    color: var(--c-indigo-780);
+    color: var(--fg-indigo-780);
     margin: 0;
   }
 
@@ -1286,5 +1415,104 @@
   .review-stop-row label {
     display: flex;
     gap: 0.25rem;
+  }
+
+  /* Live avatars (D4): the toggle under the casting heading, and the cast's stage in the live card. */
+  /* An option row: a checkbox, then its name with a line of help under it. The card's input rule (full width,
+     2.35rem tall) is for text fields; a checkbox keeps its own size. */
+  .podcast-live-avatars-toggle,
+  .podcast-option-toggle {
+    align-items: flex-start;
+    background: color-mix(in srgb, var(--bg-slate-130) 45%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-blue-660) 16%, transparent);
+    border-radius: 0.65rem;
+    cursor: pointer;
+    display: flex;
+    gap: 0.65rem;
+    padding: 0.6rem 0.75rem;
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+
+  .podcast-live-avatars-toggle {
+    margin: 0 0 0.85rem;
+  }
+
+  .podcast-live-avatars-toggle:hover,
+  .podcast-option-toggle:hover,
+  .podcast-live-avatars-toggle:has(input:checked),
+  .podcast-option-toggle:has(input:checked) {
+    border-color: color-mix(in srgb, var(--c-blue-660) 40%, transparent);
+  }
+
+  .podcast-live-avatars-toggle:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  .podcast-live-avatars-toggle input[type='checkbox'],
+  .podcast-option-toggle input[type='checkbox'] {
+    accent-color: var(--c-blue-660);
+    flex: none;
+    height: 1rem;
+    margin: 0.15rem 0 0;
+    min-height: 0;
+    padding: 0;
+    width: 1rem;
+  }
+
+  .podcast-live-avatars-toggle > span,
+  .podcast-option-toggle > span {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .podcast-live-avatars-toggle strong,
+  .podcast-option-toggle strong {
+    color: var(--fg-slate-970-2);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .podcast-live-avatars-toggle small,
+  .podcast-option-toggle small {
+    font-size: 0.76rem;
+    line-height: 1.35;
+    opacity: 0.8;
+  }
+
+  .podcast-option-group {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  /* The research button and its note on one line, quieter than the fields around them. */
+  .podcast-research-row {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.75rem;
+    margin-top: -0.35rem;
+  }
+
+  .podcast-research-row button {
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .podcast-research-row small {
+    flex: 1 1 14rem;
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+
+  .podcast-live-avatars {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+  }
+
+  .podcast-live-avatars .character-stage {
+    width: 100%;
   }
 }

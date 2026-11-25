@@ -5,9 +5,13 @@ import {
   liveChatDirectGatewayEnabled,
   resolveDirectLiveChatUrl,
   resolveDirectSpeculationUrl,
+  withDirectGatewayClientHeader,
   withLiveVoiceCallAffinity,
 } from './live-speculation-direct-gateway-transport';
-import { bridgeLiveSpeculationHandshakeRequest } from './live-speculation-handshake-transport';
+import {
+  bridgeLiveSpeculationHandshakeRequest,
+  liveSpeculationHandshakeMiddleware,
+} from './live-speculation-handshake-transport';
 
 function startBody(segmentId = 'segment-test', sourceSequence = 4): string {
   return JSON.stringify({
@@ -56,6 +60,22 @@ describe('live speculation direct gateway transport', () => {
     )).toBeNull();
   });
 
+  it('stays same-origin when signed in, because a direct call cannot carry the session', () => {
+    const chat = '/api/chat/sessions/session-test/messages/stream';
+    const cancel = '/api/live/speculation/sessions/session-test/spec-test/cancel';
+    const explicit = { VITE_LIVE_SPECULATION_DIRECT_GATEWAY: 'true', VITE_LIVE_CHAT_DIRECT_GATEWAY: 'true' };
+    document.cookie = 'omnix_csrf=csrf-token; path=/';
+    try {
+      expect(resolveDirectSpeculationUrl(cancel, viteLocation, {})).toBeNull();
+      expect(resolveDirectSpeculationUrl(cancel, viteLocation, explicit)).toBeNull();
+      expect(resolveDirectLiveChatUrl(chat, { method: 'POST', body: liveChatBody() }, viteLocation, {})).toBeNull();
+      expect(resolveDirectLiveChatUrl(chat, { method: 'POST', body: liveChatBody() }, viteLocation, explicit)).toBeNull();
+    } finally {
+      document.cookie = 'omnix_csrf=; path=/; max-age=0';
+    }
+    expect(resolveDirectSpeculationUrl(cancel, viteLocation, {})).toBe(`http://127.0.0.1:8000${cancel}`);
+  });
+
   it('routes accepted live voice chat directly without changing manual chat', () => {
     const path = '/api/chat/sessions/session-test/messages/stream';
     expect(liveChatDirectGatewayEnabled(viteLocation, {})).toBe(true);
@@ -99,6 +119,16 @@ describe('live speculation direct gateway transport', () => {
       viteLocation,
       { VITE_LIVE_CHAT_DIRECT_GATEWAY: 'false' },
     )).toBeNull();
+  });
+
+  it('marks a direct gateway call with the client header the request guard requires', () => {
+    const init = { method: 'POST', body: liveChatBody(), headers: { 'Content-Type': 'application/json' } };
+    const direct = withDirectGatewayClientHeader(init);
+    expect(new Headers(direct.headers).get('X-Omnix-Client')).toBe('web');
+    expect(new Headers(direct.headers).get('Content-Type')).toBe('application/json');
+    expect(direct.body).toBe(init.body);
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
+    expect(new Headers(withDirectGatewayClientHeader().headers).get('X-Omnix-Client')).toBe('web');
   });
 
   it('fails closed outside local Vite and honors the explicit opt-out', () => {
@@ -320,5 +350,16 @@ describe('live speculation handshake transport', () => {
 
     expect(bridged).toBeNull();
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('passes any other request on in the same task', () => {
+    const response = Promise.resolve(new Response('{}'));
+    const next = vi.fn(() => response);
+    const init = { method: 'POST', body: '{}' };
+
+    const result = liveSpeculationHandshakeMiddleware('/api/live/speculation/tts-prefetch/gen-1/accept', init, next);
+
+    expect(next).toHaveBeenCalledWith('/api/live/speculation/tts-prefetch/gen-1/accept', init);
+    expect(result).toBe(response);
   });
 });

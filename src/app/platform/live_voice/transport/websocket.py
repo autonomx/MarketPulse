@@ -22,11 +22,18 @@ from app.platform.live_voice.speech.pcm_diagnostics import (
     measured_pcm_block_streamer,
     measured_pcm_converter,
 )
+from app.platform.live_voice.speech.phrase_speech_check import (
+    PORTRAIT_RENDER_LEAD_SECONDS,
+    PlaybackRunway,
+    speech_checked_audio,
+)
+from app.platform.live_voice.speech.voice_likeness import VoiceLikeness
 from app.platform.live_voice.speech.startup_frame_policy import (
     TTS_LIVE_CALL_STARTUP_FRAME_SAMPLES,
     stream_live_call_pcm16_blocks,
 )
 
+from app.platform.live_voice.portrait.calls import PortraitCall, new_call_key, portrait_call_registry, principal_id
 from app.platform.live_voice.speech.speculative_tts import resolve_live_call_tts_provider
 from app.platform.live_voice.speech.tts_lane import live_voice_tts_lane_is_warm
 from app.observability.tts_stream_diagnostics import (
@@ -48,6 +55,9 @@ TTS_LIVE_CALL_WEBSOCKET_PATH = "/api/tts/live-call/websocket"
 TTS_PCM_FRAME_SAMPLES = TTS_LIVE_CALL_STARTUP_FRAME_SAMPLES
 FRAME_HANDOFF_TIMEOUT_SECONDS = 0.250
 SPECULATIVE_STARTUP_BURST_FRAMES = 2
+# How long a phrase waits for a busy TTS service (each refusal itself takes the service's one second).
+PHRASE_CAPACITY_WAIT_SECONDS = 15.0
+PHRASE_CAPACITY_RETRY_SECONDS = 0.05
 _measured_audio_converter = measured_pcm_converter(_audio_chunk_to_pcm16_bytes)
 _measured_pcm_block_streamer = measured_pcm_block_streamer(_stream_pcm16_blocks)
 
@@ -78,6 +88,13 @@ class ConnectionState:
     active_frames: asyncio.Queue[FrameMessage] | None = None
     active_output: ActiveOutput | None = None
     cancelled_outputs: set[tuple[str, int]] = field(default_factory=set)
+    # The call's portrait, when the client asked for one (``?portrait=1``); a no-op until a link attaches.
+    portrait: PortraitCall | None = None
+    playback_runway: PlaybackRunway = field(default_factory=PlaybackRunway)
+    likeness_by_voice: dict[str, VoiceLikeness] = field(default_factory=dict)
+
+    def voice_likeness(self, speaker: str | None) -> VoiceLikeness:
+        return self.likeness_by_voice.setdefault(speaker or "", VoiceLikeness(speaker or ""))
 
 
 def _connection_details(websocket: WebSocket) -> dict[str, Any]:
@@ -154,6 +171,21 @@ def _is_speculative_cache_frame(timing: Any) -> bool:
     return isinstance(timing, dict) and timing.get("speculative_tts_cache") is True
 
 
+def _advance_portrait_replay(replay: tuple[str, int, bool] | None, timing: Any,
+                             samples: int) -> tuple[str, int, bool] | None:
+    """(generation id, samples replayed, replay over) for a phrase replaying a speculation its portrait copied.
+
+    The replay is the leading run of cached chunks the portrait has a copy of; the first other chunk ends it.
+    """
+    copied = isinstance(timing, dict) and timing.get("speculation_portrait_copy") is True
+    if replay is None:
+        return (str(timing["speculation_generation_id"]), samples, False) if copied else None
+    generation_id, replayed, over = replay
+    if over:
+        return replay
+    return (generation_id, replayed + samples, False) if copied else (generation_id, replayed, True)
+
+
 def _ownership_fields(
     payload: dict[str, Any],
     output_id: str,
@@ -219,10 +251,18 @@ async def _receive_messages(websocket: WebSocket, state: ConnectionState) -> Non
                     **(details if isinstance(details, dict) else {}),
                 )
                 continue
+            if message_type == "output_end":
+                # The turn's last phrase is queued; the portrait commits its held frames.
+                if state.portrait is not None:
+                    output_id, generation_epoch, _segment_id = _output_identity(payload)
+                    state.portrait.output_end(output_id, generation_epoch)
+                continue
             if message_type == "cancel":
                 output_id, generation_epoch, segment_id = _output_identity(payload)
                 key = (output_id, generation_epoch)
                 state.cancelled_outputs.add(key)
+                if state.portrait is not None:
+                    state.portrait.cancel(output_id, generation_epoch)
                 active = state.active_output
                 generated_through_frame = -1
                 if active and (active.output_id, active.generation_epoch) == key:
@@ -429,6 +469,9 @@ async def _stream_phrase(
         loop = asyncio.get_running_loop()
         frames: asyncio.Queue[FrameMessage] = asyncio.Queue()
         state.active_frames = frames
+        portrait = state.portrait
+        if portrait is not None:
+            portrait.tts_priority(True)  # the portrait gives way until this phrase's first chunk is out
 
         def stopped() -> bool:
             return state.stop_event.is_set() or phrase_stop.is_set() or key in state.cancelled_outputs
@@ -447,6 +490,7 @@ async def _stream_phrase(
             frame_handoff_timeout_count = 0
             max_frame_handoff_wait_ms = 0.0
             speculative_startup_burst_frames = 0
+            portrait_replay: tuple[str, int, bool] | None = None
             stream_log(
                 stream_id,
                 "provider",
@@ -471,16 +515,58 @@ async def _stream_phrase(
                 if request.parity_mode is not None:
                     stream_kwargs["parity_mode"] = request.parity_mode
                 stream_kwargs.update(performance_application.provider_kwargs)
+                if portrait is not None and getattr(provider, "claims_by_call_key", False):
+                    # Speculation made for this call only (its portrait has a copy of it).
+                    stream_kwargs["portrait_call_key"] = portrait.call_key
+
+                def provider_audio():
+                    # A busy service is waited out: a dropped phrase silences the rest of its reply.
+                    deadline = time.monotonic() + PHRASE_CAPACITY_WAIT_SECONDS
+                    while True:
+                        try:
+                            yield from provider.generate_audio_stream(
+                                text=text,
+                                speaker=request.speaker,
+                                language=request.language or "en",
+                                **stream_kwargs,
+                            )
+                            return
+                        except Exception as exc:
+                            if (getattr(exc, "retry_after", None) is None or raw_chunk_count
+                                    or time.monotonic() >= deadline):
+                                raise
+                        stream_log(stream_id, "provider", "phrase_capacity_wait", phrase_index=phrase_index,
+                                   output_id=output_id, generation_epoch=generation_epoch)
+                        time.sleep(PHRASE_CAPACITY_RETRY_SECONDS)
+                        if stopped():
+                            return
+
+                def phrase_audio():
+                    if request.max_new_tokens is None:
+                        return provider_audio()
+                    lead = PORTRAIT_RENDER_LEAD_SECONDS if portrait is not None else 0.0
+                    return speech_checked_audio(
+                        provider_audio,
+                        text_chars=len(text),
+                        max_new_tokens=request.max_new_tokens,
+                        to_pcm=_audio_chunk_to_pcm16_bytes,
+                        runway_seconds=lambda: (
+                            state.playback_runway.seconds(generation_epoch, time.perf_counter()) - lead
+                        ),
+                        stopped=stopped,
+                        is_cached=_is_speculative_cache_frame,
+                        on_take=lambda **take: stream_log(
+                            stream_id, "provider", "phrase_speech_check", phrase_index=phrase_index,
+                            output_id=output_id, generation_epoch=generation_epoch, text_chars=len(text), **take,
+                        ),
+                        # No first chunk is awaited while a phrase is held, so the portrait has nothing to give way to.
+                        on_hold=(lambda: portrait.tts_priority(False)) if portrait is not None else (lambda: None),
+                        likeness=state.voice_likeness(request.speaker).score,
+                    )
 
                 def raw_chunks():
-                    nonlocal last_raw_chunk_at, produced_samples, raw_chunk_count
-                    provider_stream = provider.generate_audio_stream(
-                        text=text,
-                        speaker=request.speaker,
-                        language=request.language or "en",
-                        **stream_kwargs,
-                    )
-                    for audio_chunk, sample_rate, timing in provider_stream:
+                    nonlocal last_raw_chunk_at, produced_samples, raw_chunk_count, portrait_replay
+                    for audio_chunk, sample_rate, timing in phrase_audio():
                         if stopped():
                             return
                         raw_chunk_ready_at = time.perf_counter()
@@ -493,6 +579,7 @@ async def _stream_phrase(
                         raw_chunk_count += 1
                         produced_samples += sample_count
                         last_raw_chunk_at = raw_chunk_ready_at
+                        portrait_replay = _advance_portrait_replay(portrait_replay, timing, sample_count)
                         stream_log(
                             stream_id,
                             "provider",
@@ -562,6 +649,10 @@ async def _stream_phrase(
                         "output_id": output_id,
                         "generation_epoch": generation_epoch,
                         "segment_id": segment_id,
+                        # Raw chunks run ahead of blocks, so this already covers the block's samples.
+                        "portrait_replay": portrait_replay,
+                        # Provider samples dropped before the first one sent (leading silence).
+                        "portrait_trim": block_stats.get("leading_dropped_samples", 0),
                     }
                     queued_frame_count += 1
                     emit(
@@ -607,10 +698,12 @@ async def _stream_phrase(
                         )
                     return not stopped()
 
+                block_stats: dict[str, int] = {}
                 transport_frames = stream_live_call_pcm16_blocks(
                     raw_chunks(),
                     streamer=_measured_pcm_block_streamer,
                     block_samples=TTS_PCM_FRAME_SAMPLES,
+                    stats=block_stats,
                 )
                 deferred_frame: tuple[bytes, int, Any] | None = None
                 first_frame = next(transport_frames, None)
@@ -738,6 +831,12 @@ async def _stream_phrase(
                                 "performance_controls_ignored": ignored_controls,
                             }
                         )
+                        if portrait is not None:
+                            portrait.phrase_start(output_id, generation_epoch, segment_id, current_sample_rate)
+                            replay = metadata.get("portrait_replay")
+                            if first_start_control and replay is not None:
+                                portrait.bind(replay[0], generation_epoch, segment_id,
+                                              trim=int(metadata.get("portrait_trim") or 0))
                         if first_start_control:
                             stream_log(
                                 stream_id,
@@ -753,6 +852,11 @@ async def _stream_phrase(
                         started = True
                     first_pcm_frame = sent_frames == 0
                     await websocket.send_bytes(pcm_bytes)
+                    if portrait is not None:
+                        # A copy of exactly what the browser plays; queued, never awaited.
+                        portrait.pcm(segment_id, pcm_bytes, metadata.get("portrait_replay"))
+                        if first_pcm_frame:
+                            portrait.tts_priority(False)
                     if first_pcm_frame:
                         now = time.perf_counter()
                         stream_log(
@@ -778,8 +882,11 @@ async def _stream_phrase(
                 sent_frames += 1
                 active_output.sent_frames = sent_frames
                 sent_samples += frame_samples
+                state.playback_runway.record(generation_epoch, frame_samples, sample_rate, time.perf_counter())
                 continue
             if message_type == "done":
+                if portrait is not None:
+                    portrait.phrase_done(segment_id)
                 await websocket.send_json(
                     {
                         "type": "done",
@@ -819,6 +926,10 @@ async def _stream_phrase(
             return
     finally:
         phrase_stop.set()
+        if state.portrait is not None:
+            state.portrait.tts_priority(False)  # also on an error or a cancel before the first chunk
+            # A phrase that failed after some audio still ends: the reply's later phrases follow it.
+            state.portrait.close_phrase(segment_id)
         if state.active_frames is not None:
             state.active_frames = None
         if state.active_output is active_output:
@@ -858,10 +969,11 @@ def register_tts_live_call_websocket(
     *,
     provider_resolver: TTSProviderResolver,
 ) -> None:
+    """Register one reusable websocket per Live session."""
     if getattr(state, _ROUTE_SENTINEL, False):
         return
     setattr(state, _ROUTE_SENTINEL, True)
-    """Register one reusable websocket per Live session."""
+    portrait_calls = portrait_call_registry(state)
 
     @router.websocket(TTS_LIVE_CALL_WEBSOCKET_PATH)
     async def tts_live_call_websocket(websocket: WebSocket) -> None:
@@ -876,12 +988,35 @@ def register_tts_live_call_websocket(
             )
             return
 
+        # A durable live-speech lease for the whole call, held under its call key: GPU engine swaps wait while
+        # it exists. The key is the call's for its whole life (an object id can be reused once it is freed).
+        from app.persistence.tts_swap import LiveSpeechLease
+
+        call_key = new_call_key()
+        released = False
+
+        def release_slot() -> None:
+            nonlocal released
+            if not released:
+                released = True
+                capacity.release()
+
+        live_lease = await asyncio.to_thread(LiveSpeechLease("live_call", f"live-call:{call_key}").start)
         try:
             await websocket.accept()
             state = ConnectionState(
                 stop_event=threading.Event(),
                 requests=asyncio.Queue(),
             )
+            if websocket.query_params.get("portrait") == "1":
+                # A client that can show a portrait asks for the call key and avatar token first.
+                state.portrait = portrait_calls.issue(principal_id(websocket.scope), call_key=call_key)
+                try:
+                    await websocket.send_json({"type": "hello", "call_key": state.portrait.call_key,
+                                               "avatar_token": state.portrait.token})
+                except BaseException:  # the client left before its hello: the call never began
+                    portrait_calls.remove(state.portrait)
+                    raise
             receiver = asyncio.create_task(_receive_messages(websocket, state))
             try:
                 while not state.stop_event.is_set():
@@ -916,7 +1051,15 @@ def register_tts_live_call_websocket(
                 receiver.cancel()
                 with suppress(asyncio.CancelledError):
                     await receiver
+                # The call's transport is done: its slot is free now, not after the portrait's close below. A
+                # speaker swap opens the next speaker's socket at once, and it was refused (429) while this one closed.
+                release_slot()
+                if state.portrait is not None:
+                    portrait_calls.remove(state.portrait)
+                    if state.portrait.link is not None:  # the call is over: so is its portrait
+                        await state.portrait.link.close()
                 with suppress(Exception):
                     await websocket.close()
         finally:
-            capacity.release()
+            release_slot()
+            await asyncio.to_thread(live_lease.close)

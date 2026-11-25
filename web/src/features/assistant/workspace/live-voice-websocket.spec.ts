@@ -9,6 +9,7 @@ import {
   encodePcm16Base64,
   getDefaultStreamingSttWebSocketUrl,
   resampleFloat32,
+  type StreamingSttSocketCloseEvent,
   type StreamingSttSocketLike,
 } from './live-voice-websocket';
 
@@ -463,11 +464,16 @@ describe('live voice websocket helpers', () => {
       }
     }
     try {
+      const speakerScores: unknown[] = [];
+      const errors: string[] = [];
       const client = new StreamingSttWebSocketClient({
         url: 'ws://127.0.0.1:5202/ws/transcribe?language=fr',
         webSocketCtor: TestWebSocket,
+        onSpeakerScore: (event) => speakerScores.push(event),
+        onError: (message) => errors.push(message),
       });
       await openSegmentedClient(client, sockets, { ...segmentedReady(), language: 'fr' });
+      sockets[0].receive({ type: 'speaker_score', segmentId: 'segment-1', sequence: 1, similarity: 0.83, modelMs: 21 });
       sockets[0].receive({ type: 'endpoint_score', provider: SEGMENTED_TEST_PROVIDER, segmentId: 'segment-1', sequence: 1, probability: 0.72, modelTimeMs: 400, signal: 'semantic_pause' });
       sockets[0].receive({ type: 'endpoint_candidate', provider: SEGMENTED_TEST_PROVIDER, segmentId: 'segment-1', sequence: 1, probability: 0.8, modelTimeMs: 480 });
       sockets[0].receive({ type: 'flush_completed', provider: SEGMENTED_TEST_PROVIDER, attemptId: 'attempt-1', wall_ms: 75, model_ms: 500, realtime_factor: 0.15 });
@@ -477,7 +483,10 @@ describe('live voice websocket helpers', () => {
         expect.objectContaining({ stage: 'stt_endpoint_score', probability: 0.72, modelTimeMs: 400 }),
         expect.objectContaining({ stage: 'stt_endpoint_candidate', probability: 0.8, modelTimeMs: 480 }),
         expect.objectContaining({ stage: 'stt_flush_completed', attemptId: 'attempt-1', wallMs: 75, modelMs: 500, realtimeFactor: 0.15 }),
+        expect.objectContaining({ stage: 'stt_speaker_score', segmentId: 'segment-1', sourceSequence: 1, speakerSimilarity: 0.83 }),
       ]));
+      expect(speakerScores).toEqual([{ type: 'speaker_score', segmentId: 'segment-1', sequence: 1, similarity: 0.83, modelMs: 21 }]);
+      expect(errors).toEqual([]);
     } finally {
       globalThis.removeEventListener('omnix:assistant-voice-perf', listener);
     }
@@ -551,12 +560,109 @@ function resultFor(
   };
 }
 
+describe('what the live recognizer client reports about its connection', () => {
+  function reportingClient() {
+    const sockets: TestStreamingSocket[] = [];
+    class TestWebSocket extends TestStreamingSocket {
+      static readonly OPEN = 1;
+      constructor(url: string) {
+        super(url);
+        sockets.push(this);
+      }
+    }
+    const closed: unknown[] = [];
+    const held: unknown[] = [];
+    const client = new StreamingSttWebSocketClient({
+      url: 'ws://127.0.0.1:5202/ws/transcribe',
+      webSocketCtor: TestWebSocket,
+      reconnectDelayMs: 60_000,
+      overlapMs: 0,
+      maxPendingChunks: 2,
+      onConnectionClosed: (event) => closed.push(event),
+      onAudioHeld: (event) => held.push(event),
+    });
+    return { client, sockets, closed, held };
+  }
+
+  it('says how the socket closed', async () => {
+    const { client, sockets, closed } = reportingClient();
+    await openSegmentedClient(client, sockets, segmentedReady());
+
+    sockets[0].readyState = 3;
+    sockets[0].onclose?.({ code: 1011, reason: 'model_service_error', wasClean: false });
+
+    expect(closed).toEqual([{ code: 1011, reason: 'model_service_error', wasClean: false }]);
+    client.disconnect();
+  });
+
+  it('says once when mic audio is being held back, and again when it starts losing some', async () => {
+    const { client, sockets, held } = reportingClient();
+    await openSegmentedClient(client, sockets, segmentedReady());
+    sockets[0].readyState = 3;
+    sockets[0].onclose?.();
+
+    for (let frame = 0; frame < 5; frame += 1) client.sendAudio(new Float32Array([0.1]), 16_000);
+
+    expect(held).toEqual([
+      { reason: 'buffered', pendingChunks: 1 },
+      { reason: 'overflow', pendingChunks: 2 },
+    ]);
+    client.disconnect();
+  });
+});
+
+describe('the call members the recognizer listens for', () => {
+  it('sends their names with hello, again when they change, and stops listening at disconnect', async () => {
+    const sockets: TestStreamingSocket[] = [];
+    class TestWebSocket extends TestStreamingSocket {
+      static readonly OPEN = 1;
+      constructor(url: string) {
+        super(url);
+        sockets.push(this);
+      }
+    }
+    let names = ['Jinx'];
+    const listeners = new Set<() => void>();
+    const client = new StreamingSttWebSocketClient({
+      url: 'ws://127.0.0.1:5202/ws/transcribe',
+      webSocketCtor: TestWebSocket,
+      overlapMs: 0,
+      chatSessionId: 'chat-1',
+      contextPhrases: {
+        current: () => names,
+        subscribe: (listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      },
+    });
+    await openSegmentedClient(client, sockets, segmentedReady());
+    const sent = () => sockets[0].sentJson().filter((message) => message.type === 'hello' || message.type === 'context_phrases');
+
+    // The chat goes along: the gateway swaps the names for that chat's seats.
+    expect(sent()).toMatchObject([{ type: 'hello', chatSessionId: 'chat-1', contextPhrases: ['Jinx'] }]);
+    names = ['Jinx', 'Abhishek'];
+    listeners.forEach((listener) => listener());
+    listeners.forEach((listener) => listener()); // the scene store notifies on any change; the same names go once
+    expect(sent()).toEqual([
+      expect.objectContaining({ type: 'hello' }),
+      {
+        type: 'context_phrases', sessionId: client.segmentState.sessionId, chatSessionId: 'chat-1',
+        contextPhrases: ['Jinx', 'Abhishek'],
+      },
+    ]);
+
+    client.disconnect();
+    expect(listeners.size).toBe(0);
+  });
+});
+
 class TestStreamingSocket implements StreamingSttSocketLike {
   readyState = 0;
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: string }) => void) | null = null;
   onerror: ((event: unknown) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((event?: StreamingSttSocketCloseEvent) => void) | null = null;
   send = vi.fn();
   close = vi.fn(() => {
     this.readyState = 3;

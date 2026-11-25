@@ -5,12 +5,22 @@ credentials: authentication stays with the local Claude client (``claude``
 login or its own configuration). Each call runs one ``claude -p`` process in an
 empty working directory, with every tool, setting source, MCP server, slash
 command and session file disabled, so the model answers as a plain LLM with the
-system prompt Omnix supplies. Output arrives as ``stream-json`` events, which
-serve both streaming and single responses. A JSON Schema response format is
-passed to the CLI's own ``--json-schema`` validation as well as to the prompt.
+system prompt Omnix supplies. A call of a kind made before may take a process
+started ahead of it (``_WarmPool``), still one fresh process per call. The prompt
+goes in, and the output arrives, as ``stream-json`` events, which serve both
+streaming and single responses. A JSON Schema response format is passed to the
+CLI's own ``--json-schema`` validation as well as to the prompt.
+
+A spoken turn (``live_turn=True``) answers without thinking first, whatever the
+model and effort, as does a call made with ``thinking=False`` (a quick structured
+classification, say: ``catalog.THINKING_OFF``). A spoken turn's call keeps a process ready: ``warm_live_turn`` starts
+the first one, and a system message that changes between turns (``per_turn``)
+goes with the turn, so every turn of a call can take the waiting process.
 """
 from __future__ import annotations
 
+import atexit
+import hashlib
 import json
 import logging
 import os
@@ -21,9 +31,10 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any, Callable, Iterator, Optional
 
 from app.config.env import environment_copy as _process_environment
+from app.observability.tts_stream_diagnostics import stream_log
 
 from .base import (
     BaseProvider,
@@ -63,10 +74,140 @@ _ALIAS_NAMES = {alias: f"Latest {alias.capitalize()} ({alias})" for alias in MOD
 _ROLE_LABELS = {"user": "USER", "assistant": "ASSISTANT", "tool": "TOOL"}
 # Windows limits a command line to 32,767 characters; a larger schema stays in the prompt only.
 _MAX_SCHEMA_ARGUMENT = 16_000
+# Not in ``claude --help``; measured on CLI 2.1.314. Haiku 4.5 thinks at any effort: 2.2 s to its first word, 0.55 s without.
+_LIVE_TURN_ENVIRONMENT = {"MAX_THINKING_TOKENS": "0"}
+_PER_TURN_HEADING = "Context for this turn, not said by anyone:"
 
 
 class ClaudeCliTimeout(ProviderError):
     """The Claude CLI did not finish within the request's deadline."""
+
+
+def _call_kind(
+    executable: str, model: str, effort: str, system: str, schema: dict[str, Any] | None, live_turn: bool = False,
+    thinking: bool = True,
+) -> str:
+    """Calls of one kind start the same process: the same CLI, model, effort, system prompt, schema and thinking."""
+    material = [executable, model, effort, system, schema, live_turn]
+    if not thinking and not live_turn:  # a spoken turn never thinks: its kind stays as it was
+        material.append("no_thinking")
+    material = json.dumps(material, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def _live_process_log(event: str, kind: str, model: str, system: str, **fields: Any) -> None:
+    """A live turn's process, without its text: a miss shows as two kinds, and the parts' hashes say which part moved."""
+    parts = [hashlib.sha256(part.encode("utf-8")).hexdigest()[:6] for part in system.split("\n\n")][:40]
+    stream_log("gateway-claude-cli", "provider", event, kind=kind[:12], model=model, system_chars=len(system),
+               system_parts=parts, **fields)
+
+
+def _discard(process: subprocess.Popen[str], workdir: str) -> None:
+    if process.poll() is None:
+        process.kill()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+    shutil.rmtree(workdir, ignore_errors=True)
+
+
+class _WarmPool:
+    """CLI processes started ahead of the next call of a kind already made, waiting for its prompt.
+
+    Starting ``claude`` takes about 0.6 s before it can answer; a waiting process
+    answers at once. Each call still gets a fresh process and conversation. An
+    idle process holds ~200 MB, so the pool is small: only kinds made at least
+    twice, at most ``MAX_WARM`` processes, each retired after ``IDLE_SECONDS``.
+    A live call's process is started on its first ask and waits through the pauses
+    of a call, ``LIVE_IDLE_SECONDS``; the call's warm-up, which repeats on speech
+    after five quiet minutes, starts another when that one has gone. A call holds two
+    kinds, its replies and its overlap judge, and the third place is for a switch of identity.
+
+    A group call holds more live kinds: each character's turns, its directors and its judge. The pool then keeps a
+    place for every live kind used within ``LIVE_IDLE_SECONDS``, plus one, up to ``MAX_LIVE_WARM`` (Q21). When the
+    pool is full, a process for anything but a live call makes room first, then the oldest.
+    """
+
+    MAX_WARM = 3
+    MAX_LIVE_WARM = 8
+    IDLE_SECONDS = 120.0
+    LIVE_IDLE_SECONDS = 360.0
+    MIN_USES = 2
+    _MAX_KINDS = 64
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._warm: dict[str, tuple[subprocess.Popen[str], str, float, bool]] = {}
+        self._uses: dict[str, int] = {}
+        self._live_used: dict[str, float] = {}
+
+    def take(self, kind: str) -> tuple[subprocess.Popen[str], str] | None:
+        with self._lock:
+            entry = self._warm.pop(kind, None)
+        if entry is None:
+            return None
+        process, workdir = entry[0], entry[1]
+        if process.poll() is not None:
+            _discard(process, workdir)
+            return None
+        return process, workdir
+
+    def refill(self, kind: str, spawn: Callable[[], tuple[subprocess.Popen[str], str]], *, live: bool = False) -> None:
+        with self._lock:
+            if kind not in self._uses and len(self._uses) >= self._MAX_KINDS:
+                self._uses.clear()
+            self._uses[kind] = self._uses.get(kind, 0) + 1
+            now = time.monotonic()
+            if live:
+                self._live_used[kind] = now
+            if (self._uses[kind] < self.MIN_USES and not live) or kind in self._warm:
+                return
+            evicted = []
+            room = self._room(now)
+            while len(self._warm) >= room:
+                # A process for something other than a live call goes first, then the oldest.
+                oldest = min(self._warm, key=lambda key: (self._warm[key][3], self._warm[key][2]))
+                evicted.append(self._warm.pop(oldest))
+        for process, workdir, *_ in evicted:
+            _discard(process, workdir)
+        try:
+            process, workdir = spawn()
+        except Exception:
+            logger.debug("a warm Claude CLI process could not start", exc_info=True)
+            return
+        with self._lock:
+            stale = self._warm.get(kind)
+            self._warm[kind] = (process, workdir, time.monotonic(), live)
+        if stale is not None:
+            _discard(stale[0], stale[1])
+        timer = threading.Timer(self.LIVE_IDLE_SECONDS if live else self.IDLE_SECONDS, self._expire, args=(kind, process))
+        timer.daemon = True
+        timer.start()
+
+    def _room(self, now: float) -> int:
+        """How many processes may wait: three, or one per live kind used lately and one more, up to eight."""
+        self._live_used = {kind: used for kind, used in self._live_used.items() if now - used < self.LIVE_IDLE_SECONDS}
+        return min(self.MAX_LIVE_WARM, max(self.MAX_WARM, len(self._live_used) + 1))
+
+    def _expire(self, kind: str, process: subprocess.Popen[str]) -> None:
+        with self._lock:
+            entry = self._warm.get(kind)
+            if entry is None or entry[0] is not process:
+                return
+            del self._warm[kind]
+        _discard(entry[0], entry[1])
+
+    def close(self) -> None:
+        with self._lock:
+            entries = list(self._warm.values())
+            self._warm.clear()
+        for process, workdir, *_ in entries:
+            _discard(process, workdir)
+
+
+_WARM_POOL = _WarmPool()
+atexit.register(_WARM_POOL.close)
 
 
 def _bundled_executable_candidates() -> list[Path]:
@@ -135,15 +276,44 @@ def _structured_instruction(response_format: Any) -> str:
 
 
 def split_messages(messages: list[ChatMessage]) -> tuple[str, str]:
-    """The system prompt and the user turn: one message as itself, a conversation as a labelled transcript."""
-    system = "\n\n".join(str(message.content or "") for message in messages if message.role == "system").strip()
+    """The system prompt and the user turn: one message as itself, a conversation as a labelled transcript.
+
+    A ``per_turn`` system message goes ahead of the turn instead, so the system prompt stays the same across turns.
+    """
+    system = "\n\n".join(
+        str(message.content or "") for message in messages if message.role == "system" and not message.per_turn
+    ).strip()
+    per_turn = [str(message.content or "") for message in messages if message.role == "system" and message.per_turn]
     turns = [message for message in messages if message.role != "system"]
-    if len(turns) == 1 and turns[0].role == "user":
+    if len(turns) == 1 and turns[0].role == "user" and not per_turn:
         return system, str(turns[0].content or "")
     rendered = [
         f"{_ROLE_LABELS.get(message.role, message.role.upper())}: {message.content or ''}" for message in turns
     ]
+    if per_turn:
+        rendered.insert(0, "\n\n".join([_PER_TURN_HEADING, *per_turn]))
     return system, "\n\n".join(rendered)
+
+
+_IMAGE_DATA_URL = re.compile(r"^data:(image/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$")
+
+
+def prompt_content(prompt: str, messages: list[ChatMessage]) -> str | list[dict[str, Any]]:
+    """The stream-json message's content: the prompt alone, or the latest user message's images and then the prompt.
+
+    Like the Codex provider, only the latest user message's images go: an earlier picture is not sent again with every
+    turn. A picture that is not a base64 PNG, JPEG, WebP or GIF data URL is left out.
+    """
+    users = [message for message in messages if message.role == "user"]
+    images: list[dict[str, Any]] = []
+    for image in (users[-1].vision_images or []) if users else []:
+        match = _IMAGE_DATA_URL.match(str(image.get("data") or "").strip())
+        if match:
+            images.append({
+                "type": "image",
+                "source": {"type": "base64", "media_type": match.group(1), "data": "".join(match.group(2).split())},
+            })
+    return [*images, {"type": "text", "text": prompt}] if images else prompt
 
 
 class ClaudeCliProvider(BaseProvider):
@@ -259,7 +429,10 @@ class ClaudeCliProvider(BaseProvider):
             messages=list(messages), extra={"stream": bool(stream)},
         )
         schema = _response_schema(kwargs.get("response_format"))
-        events = self._run(selected_model, system, prompt, timeout=timeout, owner=current_turn_owner(), schema=schema)
+        events = self._run(
+            selected_model, system, prompt_content(prompt, list(messages)), timeout=timeout, owner=current_turn_owner(), schema=schema,
+            live_turn=bool(kwargs.get("live_turn")), thinking=kwargs.get("thinking") is not False,
+        )
         if stream:
             def traced() -> Iterator[ChatResponse]:
                 try:
@@ -290,9 +463,22 @@ class ClaudeCliProvider(BaseProvider):
         provider_call_exit(trace_row, ok=True)
         return response
 
+    def warm_live_turn(self, messages: list[ChatMessage], model: Optional[str] = None) -> None:
+        """Have the process the call's next spoken turn takes started and waiting; this sends no request."""
+        executable = resolve_claude_executable(self.claude_path)
+        if not executable:
+            raise ConnectionError(f"Claude CLI executable not found: {self.claude_path}")
+        selected_model = str(model or self.config.model or DEFAULT_CLAUDE_MODEL).strip()
+        system, _ = split_messages(list(messages))
+        kind = _call_kind(executable, selected_model, self.effort, system, None, True)
+        _WARM_POOL.refill(kind, lambda: self._spawn(executable, selected_model, system, None, live_turn=True), live=True)
+        _live_process_log("claude_cli_process_warmed", kind, selected_model, system)
+
     def _command(self, executable: str, model: str, system_file: Path, schema: dict[str, Any] | None = None) -> list[str]:
         command = [
             executable, "-p",
+            # The prompt arrives as one stream-json message, so a pre-started process can wait for it.
+            "--input-format", "stream-json",
             "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--model", model,
             "--system-prompt-file", str(system_file),
@@ -310,9 +496,31 @@ class ClaudeCliProvider(BaseProvider):
                 command += ["--json-schema", encoded]
         return command
 
+    def _spawn(
+        self, executable: str, model: str, system: str, schema: dict[str, Any] | None, *, live_turn: bool = False,
+        thinking: bool = True,
+    ) -> tuple[subprocess.Popen[str], str]:
+        """Start one ``claude -p`` in its own empty working directory; it waits for its prompt on stdin."""
+        workdir = tempfile.mkdtemp(prefix="omnix-claude-")
+        system_file = Path(workdir) / "system.txt"
+        system_file.write_text(system or "You are a helpful assistant.", encoding="utf-8")
+        quiet = live_turn or not thinking
+        environment = {**self._environment(), **_LIVE_TURN_ENVIRONMENT} if quiet else self._environment()
+        kwargs: dict[str, Any] = {
+            "stdin": subprocess.PIPE, "stdout": subprocess.PIPE, "stderr": subprocess.PIPE,
+            "cwd": workdir, "env": environment, "text": True, "encoding": "utf-8", "errors": "replace",
+        }
+        if os.name == "nt":
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        try:
+            return subprocess.Popen(self._command(executable, model, system_file, schema), **kwargs), workdir
+        except OSError as exc:
+            shutil.rmtree(workdir, ignore_errors=True)
+            raise ConnectionError(f"Claude CLI could not start: {exc}") from exc
+
     def _run(
-        self, model: str, system: str, prompt: str, *, timeout: float, owner: str | None,
-        schema: dict[str, Any] | None = None,
+        self, model: str, system: str, prompt: str | list[dict[str, Any]], *, timeout: float, owner: str | None,
+        schema: dict[str, Any] | None = None, live_turn: bool = False, thinking: bool = True,
     ) -> Iterator[ChatResponse]:
         """Run one ``claude -p`` call; yield text deltas, then one final chunk with the result.
 
@@ -322,21 +530,14 @@ class ClaudeCliProvider(BaseProvider):
         executable = resolve_claude_executable(self.claude_path)
         if not executable:
             raise ConnectionError(f"Claude CLI executable not found: {self.claude_path}")
-        workdir = tempfile.mkdtemp(prefix="omnix-claude-")
         key = owner or f"call:{id(threading.current_thread())}:{time.monotonic_ns()}"
+        kind = _call_kind(executable, model, self.effort, system, schema, live_turn, thinking)
+        spawn = lambda: self._spawn(executable, model, system, schema, live_turn=live_turn, thinking=thinking)  # noqa: E731
+        warm = _WARM_POOL.take(kind)
+        if live_turn:
+            _live_process_log("claude_cli_live_turn", kind, model, system, waiting_process=warm is not None)
+        process, workdir = warm if warm is not None else spawn()
         try:
-            system_file = Path(workdir) / "system.txt"
-            system_file.write_text(system or "You are a helpful assistant.", encoding="utf-8")
-            kwargs: dict[str, Any] = {
-                "stdin": subprocess.PIPE, "stdout": subprocess.PIPE, "stderr": subprocess.PIPE,
-                "cwd": workdir, "env": self._environment(), "text": True, "encoding": "utf-8", "errors": "replace",
-            }
-            if os.name == "nt":
-                kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            try:
-                process = subprocess.Popen(self._command(executable, model, system_file, schema), **kwargs)
-            except OSError as exc:
-                raise ConnectionError(f"Claude CLI could not start: {exc}") from exc
             with self._processes_lock:
                 self._processes[key] = process
             timer = threading.Timer(timeout, process.kill)
@@ -350,8 +551,10 @@ class ClaudeCliProvider(BaseProvider):
             started = time.monotonic()
             try:
                 assert process.stdin is not None and process.stdout is not None
-                process.stdin.write(prompt)
+                process.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
                 process.stdin.close()
+                # The next call of this kind finds a process already started and waiting.
+                _WARM_POOL.refill(kind, spawn, live=live_turn)
                 result: dict[str, Any] | None = None
                 resolved = model
                 streamed = False
@@ -371,6 +574,12 @@ class ClaudeCliProvider(BaseProvider):
                             if text and schema is None:
                                 streamed = True
                                 yield ChatResponse(content=text, model=model)
+                        elif inner.get("type") == "content_block_delta" and delta.get("type") == "input_json_delta":
+                            # The structured answer as it is written, for a caller showing a draft; the
+                            # final chunk still carries the whole validated answer.
+                            partial = str(delta.get("partial_json") or "")
+                            if partial and schema is not None:
+                                yield ChatResponse(content="", model=model, raw_response={"structured_delta": partial})
                     elif event.get("type") == "system" and event.get("subtype") == "init":
                         resolved = str(event.get("model") or model)
                     elif event.get("type") == "result":
@@ -378,6 +587,9 @@ class ClaudeCliProvider(BaseProvider):
                 process.wait()
             finally:
                 timer.cancel()
+                # A caller that stops reading ends the request now: its stderr stays open until the process goes.
+                if process.poll() is None:
+                    process.kill()
                 stderr_reader.join(timeout=1)
             if result is None:
                 if time.monotonic() - started >= timeout:
@@ -405,4 +617,5 @@ class ClaudeCliProvider(BaseProvider):
         finally:
             with self._processes_lock:
                 self._processes.pop(key, None)
-            shutil.rmtree(workdir, ignore_errors=True)
+            # A caller that stops reading (an interrupted reply) ends the request with it.
+            _discard(process, workdir)

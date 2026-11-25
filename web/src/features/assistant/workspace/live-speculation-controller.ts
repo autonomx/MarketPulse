@@ -1,7 +1,11 @@
  
 import { fetchBelow, registerFetchMiddleware, type FetchNext } from '../../../api/fetchPipeline';
+import { cameraShared } from './camera-share';
+import { screenShared } from './live-call-screen-share';
+import { reportLiveCallFailure } from './live-call-health';
 import { createLiveSpeechSynthesisOptions } from './live-speech-synthesis-options';
 import { StableClauseAccumulator } from './live-voice-clause-stabilizer';
+import { livePortrait } from '../chat/portrait/livePortrait';
 import { speculationEventSchema } from './live-voice-messages';
 import { parseJson } from '../../../api/schemas/streams';
 import { ASSISTANT_VOICE_PERF_EVENT, emitOmnixEvent, LIVE_STT_SPECULATION_CANDIDATE_EVENT, LIVE_STT_SPECULATION_DELIVERY_SETTLED_EVENT, LIVE_STT_SPECULATION_FINAL_EVENT, LIVE_STT_SPECULATION_PARTIAL_EVENT } from '../../../events/bus';
@@ -56,7 +60,13 @@ export type SpeculationEvent = {
   message?: string;
   provider_id?: string | null;
   model_id?: string | null;
+  // A ``camera`` event: the reply was written while the camera's picture was still being described.
+  looking?: boolean;
 };
+
+// How long a turn waits for a camera-sharing speculation to say whether it saw the picture; the gateway's own look
+// waits at most 2 s (camera_glance.LIVE_TURN_WAIT_SECONDS).
+const SPECULATION_CAMERA_SETTLE_MS = 2500;
 
 type AcceptedSpeculation = {
   ok: boolean;
@@ -76,6 +86,9 @@ type ChatStreamRequestBody = Record<string, unknown> & {
   user_turn_id?: string;
   speech_segment_id?: string;
   live_voice_turn_id?: string;
+  camera_image?: string;
+  camera_shared?: boolean;
+  screen_shared?: boolean;
 };
 
 type ActiveSpeculation = {
@@ -87,6 +100,17 @@ type ActiveSpeculation = {
   createdAtMs: number;
   providerId: string | null;
   modelId: string | null;
+  // Whether the camera was shared when it started: the gateway then wrote it with the camera's description.
+  cameraShared: boolean;
+  // With the camera shared: whether the reply was written while the picture was still being described (null until
+  // the gateway says). Such a reply is not reused; the final turn may see what it could not.
+  cameraLooking: boolean | null;
+  // The same for a screen shared in the call (D2): written with the screen glance's description, or still looking.
+  screenShared: boolean;
+  screenLooking: boolean | null;
+  // Settles once the gateway has said how it saw every shared picture.
+  cameraSettled: Promise<void>;
+  resolveCamera: () => void;
   generationId: string | null;
   chunks: string[];
   subscribers: Set<() => void>;
@@ -106,6 +130,7 @@ type ActiveSpeculation = {
   prefetchedClause: string | null;
   prefetchStarted: boolean;
   prefetchPromise: Promise<void> | null;
+  prefetchSettled: boolean;
   prefetchAcceptPromise: Promise<void> | null;
 };
 
@@ -168,15 +193,26 @@ export function shouldStartExtendedHypothesis(
   return nextWords - previousWords >= MIN_EXTENSION_WORDS || endpointProbability >= 0.85;
 }
 
+function picturesSettled(active: ActiveSpeculation): boolean {
+  return (!active.cameraShared || active.cameraLooking !== null) && (!active.screenShared || active.screenLooking !== null);
+}
+
 export function speculationRequestCanReuse(
   body: ChatStreamRequestBody | null,
   speculativeProviderId: string | null,
   speculativeModelId: string | null,
+  speculativeCameraShared = false,
+  speculativeScreenShared = false,
 ): boolean {
   if (!body) return false;
-  if (body.agent_mode === true || body.dry_run === true || body.research_mode) {
+  // A turn with a camera picture (companion 4.1) is answered about the picture, never by a speculative reply.
+  if (body.agent_mode === true || body.dry_run === true || body.research_mode || typeof body.camera_image === 'string') {
     return false;
   }
+  // A shared camera's reply takes the glance's description; a speculation is reused only if it was written the same
+  // way, with the camera shared or without it.
+  if ((body.camera_shared === true) !== speculativeCameraShared) return false;
+  if ((body.screen_shared === true) !== speculativeScreenShared) return false;
   const providerId = typeof body.provider_id === 'string' ? body.provider_id : null;
   const modelId = typeof body.model_id === 'string' ? body.model_id : null;
   if (providerId && providerId !== speculativeProviderId) return false;
@@ -192,6 +228,14 @@ export function speculativeTtsPrefetchWindowOpen(
   // useful. Keep its private TTS window open through the chat handoff so the
   // first arriving LLM chunk can still prefetch before normal clause delivery.
   return isNewestHypothesis;
+}
+
+/**
+ * Speculative TTS lives in one gateway process, which must be the one running the call's speech. A call's first reply
+ * can speculate before its audio session sets the affinity cookie, so each request names the call itself.
+ */
+export function speculativeTtsHeaders(sessionId: string, headers: Record<string, string>): Record<string, string> {
+  return { ...headers, 'X-Omnix-Call-Id': encodeURIComponent(sessionId) };
 }
 
 export function speculativeTtsPrefetchEnabled(value: string | undefined): boolean {
@@ -385,10 +429,16 @@ async function interceptChatStream(input: RequestInfo | URL, init: RequestInit |
       && transcriptsCanReuseSpeculation(candidate.candidateText, finalText)
     ))
     .sort((left, right) => right.createdAtMs - left.createdAtMs)[0];
+  if (active && !picturesSettled(active)) {
+    // No longer than the gateway's own look waits; the final turn would wait on the same picture.
+    await Promise.race([active.cameraSettled, delay(SPECULATION_CAMERA_SETTLE_MS)]);
+  }
   if (
     !active
     || active.error
-    || !speculationRequestCanReuse(body, active.providerId, active.modelId)
+    || active.cameraLooking !== false
+    || active.screenLooking !== false
+    || !speculationRequestCanReuse(body, active.providerId, active.modelId, active.cameraShared, active.screenShared)
   ) {
     activeSpeculations
       .filter((candidate) => candidate.sessionId === sessionId && candidate.finalText)
@@ -503,6 +553,7 @@ function startHypothesis(
     active.error = error instanceof Error ? error.message : 'Speculative generation failed.';
     active.completed = true;
     active.resolveStarted();
+    active.resolveCamera();
     active.resolveGeneration();
     notify(active);
   });
@@ -517,8 +568,13 @@ function createSpeculation(
 ): ActiveSpeculation {
   let resolveStarted: () => void = () => {};
   let resolveGeneration: () => void = () => {};
+  let resolveCamera: () => void = () => {};
   const startedPromise = new Promise<void>((resolve) => { resolveStarted = resolve; });
   const generationPromise = new Promise<void>((resolve) => { resolveGeneration = resolve; });
+  const cameraSettled = new Promise<void>((resolve) => { resolveCamera = resolve; });
+  const shared = cameraShared();
+  const screen = screenShared();
+  if (!shared && !screen) resolveCamera();
   return {
     sessionId,
     segmentId,
@@ -528,6 +584,12 @@ function createSpeculation(
     createdAtMs: performance.now(),
     providerId: null,
     modelId: null,
+    cameraShared: shared,
+    cameraLooking: shared ? null : false,
+    screenShared: screen,
+    screenLooking: screen ? null : false,
+    cameraSettled,
+    resolveCamera,
     generationId: null,
     chunks: [],
     subscribers: new Set(),
@@ -555,6 +617,7 @@ function createSpeculation(
     prefetchedClause: null,
     prefetchStarted: false,
     prefetchPromise: null,
+    prefetchSettled: false,
     prefetchAcceptPromise: null,
   };
 }
@@ -577,11 +640,16 @@ async function consumeSpeculation(active: ActiveSpeculation, probability?: numbe
         content: active.candidateText,
         segment_id: active.segmentId,
         source_sequence: active.sourceSequence,
+        ...(active.cameraShared ? { camera_shared: true } : {}),
+        ...(active.screenShared ? { screen_shared: true } : {}),
       }),
       signal: active.abortController.signal,
     },
   );
-  if (!response.ok || !response.body) throw new Error(`Speculation stream failed with status ${response.status}.`);
+  if (!response.ok || !response.body) {
+    reportLiveCallFailure('speculation_start', { status: response.status });
+    throw new Error(`Speculation stream failed with status ${response.status}.`);
+  }
   active.handshakeResponseReady = true;
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -601,6 +669,7 @@ async function consumeSpeculation(active: ActiveSpeculation, probability?: numbe
     reader.releaseLock();
     active.completed = true;
     active.resolveStarted();
+    active.resolveCamera();
     active.resolveGeneration();
     notify(active);
   }
@@ -614,6 +683,12 @@ function applySpeculationEvent(active: ActiveSpeculation, event: SpeculationEven
     active.modelId = event.model_id ?? null;
     active.resolveStarted();
     if (active.prefetchedClause) startSpeculativeTtsPrefetch(active, active.prefetchedClause);
+    return;
+  }
+  if (event.type === 'camera' || event.type === 'screen') {
+    if (event.type === 'camera') active.cameraLooking = event.looking === true;
+    else active.screenLooking = event.looking === true;
+    if (picturesSettled(active)) active.resolveCamera();
     return;
   }
   if (event.type === 'text_chunk' && typeof event.text === 'string') {
@@ -682,14 +757,16 @@ function startSpeculativeTtsPrefetch(active: ActiveSpeculation, clause: string):
   });
   const startedAt = performance.now();
   const priorOperation = active.prefetchPromise ?? Promise.resolve();
-  active.prefetchPromise = priorOperation
+  setPrefetchOperation(active, priorOperation
     .catch(() => undefined)
     .then(async () => {
       const response = await fetchImpl('/api/live/speculation/tts-prefetch', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: speculativeTtsHeaders(active.sessionId, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           generation_id: active.generationId,
+          // A portrait call's speculation is copied to its portrait, and only this call can claim it.
+          ...(livePortrait.callKey() ? { call_key: livePortrait.callKey() } : {}),
           request: {
             text: clause,
             speaker: selectedVoiceId(),
@@ -728,29 +805,50 @@ function startSpeculativeTtsPrefetch(active: ActiveSpeculation, clause: string):
         generationId: active.generationId,
         error: error instanceof Error ? error.message : String(error),
       });
-    });
+    }));
   if (active.finalText) acceptSpeculativeTts(active);
+}
+
+function setPrefetchOperation(active: ActiveSpeculation, operation: Promise<void>): void {
+  active.prefetchPromise = operation;
+  active.prefetchSettled = false;
+  const settle = (): void => {
+    if (active.prefetchPromise === operation) active.prefetchSettled = true;
+  };
+  void operation.then(settle, settle);
+}
+
+/**
+ * Sends after the speculation's prefetch request (start or cancel) has settled. It usually has long before the final
+ * transcript, and then the send leaves in this task: its round trip overlaps the page's work on the final instead of
+ * following it, and a reused reply's first chunk waits for the accept.
+ */
+export function afterPrefetchOperation(
+  active: Pick<ActiveSpeculation, 'prefetchPromise' | 'prefetchSettled'>,
+  send: () => Promise<void>,
+): Promise<void> {
+  if (!active.prefetchPromise || active.prefetchSettled) return send();
+  return active.prefetchPromise.then(send);
 }
 
 function acceptSpeculativeTts(active: ActiveSpeculation): void {
   if (!active.prefetchStarted || !active.generationId || active.prefetchAcceptPromise) return;
   const fetchImpl = ownFetch;
-  active.prefetchAcceptPromise = (active.prefetchPromise ?? Promise.resolve())
-    .then(async () => {
-      const response = await fetchImpl(
-        `/api/live/speculation/tts-prefetch/${encodeURIComponent(active.generationId as string)}/accept`,
-        { method: 'POST', headers: { Accept: 'application/json' } },
-      );
-      if (!response.ok) throw new Error(`Speculative TTS accept failed with status ${response.status}.`);
-      const payload = await response.json() as { buffered_chunk_count?: number; completed?: boolean };
-      dispatchPerformance('tts_speculative_prefetch_accepted', {
-        sessionId: active.sessionId,
-        segmentId: active.segmentId,
-        generationId: active.generationId,
-        bufferedChunks: payload.buffered_chunk_count ?? 0,
-        completed: payload.completed ?? false,
-      });
-    })
+  active.prefetchAcceptPromise = afterPrefetchOperation(active, async () => {
+    const response = await fetchImpl(
+      `/api/live/speculation/tts-prefetch/${encodeURIComponent(active.generationId as string)}/accept`,
+      { method: 'POST', headers: speculativeTtsHeaders(active.sessionId, { Accept: 'application/json' }) },
+    );
+    if (!response.ok) throw new Error(`Speculative TTS accept failed with status ${response.status}.`);
+    const payload = await response.json() as { buffered_chunk_count?: number; completed?: boolean };
+    dispatchPerformance('tts_speculative_prefetch_accepted', {
+      sessionId: active.sessionId,
+      segmentId: active.segmentId,
+      generationId: active.generationId,
+      bufferedChunks: payload.buffered_chunk_count ?? 0,
+      completed: payload.completed ?? false,
+    });
+  })
     .catch((error: unknown) => {
       dispatchPerformance('tts_speculative_prefetch_accept_failed', {
         sessionId: active.sessionId,
@@ -767,12 +865,12 @@ function cancelSpeculativeTts(active: ActiveSpeculation, reason: string): void {
   active.prefetchAcceptPromise = null;
   const fetchImpl = ownFetch;
   const priorOperation = active.prefetchPromise ?? Promise.resolve();
-  active.prefetchPromise = priorOperation
+  setPrefetchOperation(active, priorOperation
     .catch(() => undefined)
     .then(async () => {
       await fetchImpl(
         `/api/live/speculation/tts-prefetch/${encodeURIComponent(active.generationId as string)}/cancel`,
-        { method: 'POST', headers: { Accept: 'application/json' } },
+        { method: 'POST', headers: speculativeTtsHeaders(active.sessionId, { Accept: 'application/json' }) },
       ).catch(() => undefined);
       dispatchPerformance('tts_speculative_prefetch_cancelled', {
         sessionId: active.sessionId,
@@ -780,7 +878,7 @@ function cancelSpeculativeTts(active: ActiveSpeculation, reason: string): void {
         generationId: active.generationId,
         reason,
       });
-    });
+    }));
 }
 
 function createAcceptedSpeculationResponse(
@@ -843,7 +941,10 @@ function createAcceptedSpeculationResponse(
             }),
           },
         );
-        if (!acceptedResponse.ok) throw new Error(`Speculation accept failed with status ${acceptedResponse.status}.`);
+        if (!acceptedResponse.ok) {
+          reportLiveCallFailure('speculation_accept', { status: acceptedResponse.status });
+          throw new Error(`Speculation accept failed with status ${acceptedResponse.status}.`);
+        }
         const accepted = await acceptedResponse.json() as AcceptedSpeculation;
         emit({ type: 'user_message', user_message: accepted.user_message });
         emit({ type: 'session', session: accepted.session });
@@ -905,6 +1006,7 @@ function cancelSpeculation(active: ActiveSpeculation, reason: string): void {
   cancelSpeculativeTts(active, reason);
   active.abortController.abort(reason);
   active.resolveStarted();
+  active.resolveCamera();
   active.resolveGeneration();
   active.subscribers.clear();
   dispatchPerformance('llm_speculation_cancelled', {

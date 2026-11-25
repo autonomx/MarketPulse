@@ -76,6 +76,7 @@ markers = [
   "e2e: end-to-end test",
   "functional: functional test",
   "live_codex: opt-in real ChatGPT-authenticated Codex test",
+  "gui_eval: opt-in rich-reply model evaluation (chat generative UI); calls live providers",
 ]
 
 [tool.mypy]
@@ -144,6 +145,7 @@ module = [
   "app.platform.assistant_tools.contracts",
   "app.platform.characters.contracts",
   "app.platform.chat.contracts",
+  "app.platform.chat.generative_ui", "app.platform.chat.generative_ui.*",
   "app.platform.companion_activity.contracts",
   "app.platform.image.contracts",
   "app.platform.live_voice.contracts",

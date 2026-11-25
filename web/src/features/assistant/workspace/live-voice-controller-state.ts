@@ -35,6 +35,8 @@ export type LiveVoiceAudioPipeline = { node: AudioNode; cleanup: () => void };
 
 export type LiveVoiceSession = {
   card: HTMLElement;
+  /** The chat the call started in; its finals are only accepted while that chat stays selected. */
+  chatSessionId: string;
   stream: MediaStream;
   audioContext: AudioContext;
   source: MediaStreamAudioSourceNode;
@@ -60,9 +62,17 @@ export type LiveVoiceSession = {
   sttFinalRequestedAt: number | null;
   partialTranscript: string;
   partialTranscriptUpdatedAt: number;
+  /** Smart Turn's verdict on the current pause, from its end-of-utterance candidate; cleared when speech resumes after a pause. */
+  turnComplete: number | null;
+  turnCompleteAt: number | null;
   floorState: UserFloorState;
   overlapIntent: OverlapIntent | null;
   interruptionDispatched: boolean;
+  /**
+   * "Only respond to me" (companion 2.4): an interruption the partials confirmed, held with the reply ducked until the
+   * final's voice is known. The caller's voice (or no verdict) dispatches it; another voice drops it.
+   */
+  deferredInterrupt: { intent: OverlapIntent; confidence: number; unduckTimer: ReturnType<typeof setTimeout> } | null;
 };
 
 export type PendingStart = { card: HTMLElement; token: number };
@@ -73,6 +83,7 @@ export type ProviderEndpointCandidate = {
   sequence: number;
   probability: number;
   modelTimeMs?: number;
+  turnComplete?: number;
 };
 
 export type EndpointCommitState = {
@@ -87,6 +98,8 @@ export type EndpointCommitState = {
   semanticProbabilityDone?: number;
   transcriptWords?: number;
   correctionPending?: boolean;
+  turnComplete?: number | null;
+  pace?: ConversationPace;
 };
 
 export const ASSISTANT_SETTINGS_STORAGE_KEY = 'omnix.chatbot.assistantSettings';
@@ -128,12 +141,13 @@ export function isCardStartingOrActive(card: HTMLElement): boolean {
   return controller.activeSession?.card === card || controller.pendingStart?.card === card;
 }
 
-export type LiveVoiceSessionResources = Pick<LiveVoiceSession, 'card' | 'stream' | 'audioContext' | 'source' | 'client' | 'reporter' | 'sttAuthority'>;
+export type LiveVoiceSessionResources = Pick<LiveVoiceSession, 'card' | 'chatSessionId' | 'stream' | 'audioContext' | 'source' | 'client' | 'reporter' | 'sttAuthority'>;
 
 /** A new call's session before its audio pipeline exists: buffers sized to the context's rate, turn state at rest. */
-export function createLiveVoiceSessionShell({ card, stream, audioContext, source, client, reporter, sttAuthority }: LiveVoiceSessionResources) {
+export function createLiveVoiceSessionShell({ card, chatSessionId, stream, audioContext, source, client, reporter, sttAuthority }: LiveVoiceSessionResources) {
   return {
     card,
+    chatSessionId,
     stream,
     audioContext,
     source,
@@ -162,9 +176,12 @@ export function createLiveVoiceSessionShell({ card, stream, audioContext, source
     sttFinalRequestedAt: null,
     partialTranscript: '',
     partialTranscriptUpdatedAt: performance.now(),
+    turnComplete: null,
+    turnCompleteAt: null,
     floorState: reduceUserFloor('idle', { type: 'listen' }),
     overlapIntent: null,
     interruptionDispatched: false,
+    deferredInterrupt: null,
   } satisfies Omit<LiveVoiceSession, 'audioPipeline'>;
 }
 

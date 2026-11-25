@@ -8,21 +8,23 @@ from collections.abc import Callable, Iterator
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from app.providers.model_route import model_name_of
 from app.settings.access import load_settings
 from app.providers import service as provider_service
 from app.platform.chat import ChatMessage, ChatSessionStore, default_chat_store
-from app.platform.chat.store import _model_key, _provider_key
+from app.platform.chat.store import _provider_key
 from app.providers import ChatMessage as ProviderMessage
 from app.providers.lmstudio_provider import LMStudioProvider
 from app.providers.service import get_tts_provider
-from app.providers.catalog import LOADED_MODEL, provider_supports
+from app.providers.catalog import LIVE_TURNS, LOADED_MODEL, provider_supports
 
 from app.runtime.live_voice_config import resolve_live_voice_chat_route
+from app.conversation.contracts import VOICE_SEGMENT_PREFIX, VOICE_USER_TURN_PREFIX
 from app.conversation.tts_stream_contract import TtsStreamRequest, audio_chunk_to_pcm16_bytes
 from app.observability.tts_stream_diagnostics import stream_log
 
@@ -45,6 +47,23 @@ def _prewarm_now() -> float:
 class LiveCallPrewarmRequest(BaseModel):
     speaker: str | None = Field(default=None, max_length=160)
     language: str = Field(default="English", min_length=1, max_length=40)
+    # Asked of the process that will judge speech over the assistant, and only for a call that can overlap at all.
+    warm_overlap_judge: bool = False
+
+
+class OverlapJudgementRequest(BaseModel):
+    transcript: str = Field(min_length=1, max_length=400)
+    assistant_text: str = Field(default="", max_length=1000)
+    # Asked of a remark the call would otherwise drop, while a proposal's question plays: only whether it answers.
+    proposal_answer_only: bool = False
+
+
+class OverlapJudgementResponse(BaseModel):
+    decision: Literal["stop", "continue"]
+    # "proposal_answer": a confirm or cancel said over the call's question about a proposal, decided by code.
+    source: Literal["model", "fallback", "proposal_answer"]
+    reason: str | None = None
+    elapsed_ms: float
 
 
 @dataclass(frozen=True)
@@ -127,7 +146,7 @@ def _configured_live_route() -> tuple[str | None, str | None, str]:
     if not provider_supports(provider_name, LOADED_MODEL):
         provider_settings = settings.get(provider_name) if provider_name else None
         if isinstance(provider_settings, dict):
-            model_id = _model_key(provider_settings.get("model"))
+            model_id = model_name_of(provider_settings.get("model")) or None
     return resolve_live_voice_chat_route(provider_id, model_id)
 
 
@@ -135,8 +154,35 @@ def register_live_call_prewarm_routes(router: APIRouter,
     *,
     chat_store_factory: Callable[[], ChatSessionStore] = default_chat_store,
 ) -> None:
-    """Register a side-effect-free warm-up endpoint used when a call opens."""
+    """Register a side-effect-free warm-up endpoint used when a call opens, and the judge it warms."""
 
+    @router.post(
+        "/api/live-call/sessions/{session_id}/overlap-judgement",
+        response_model=OverlapJudgementResponse,
+    )
+    async def judge_live_overlap(session_id: str, request: OverlapJudgementRequest) -> dict[str, Any]:
+        # Loaded on first use: only a call with speech over its assistant needs it.
+        from .live_overlap_judge import judge_overlap
+
+        session = await asyncio.to_thread(chat_store_factory().get_session, session_id)
+        if session is None:
+            raise HTTPException(status_code=404, detail="session_not_found")
+        from .live_agent_store import is_proposal_answer
+        from .live_call_tasks import proposal_question_open
+
+        # A barge-in "yes" over the question is the answer: it becomes a turn, which decides by its own checks.
+        if is_proposal_answer(request.transcript) and proposal_question_open(session):
+            return {"decision": "stop", "source": "proposal_answer", "reason": "proposal_answer", "elapsed_ms": 0.0}
+        if request.proposal_answer_only:
+            return {"decision": "continue", "source": "fallback", "reason": "not_proposal_answer", "elapsed_ms": 0.0}
+        provider_id, model_id, _execution_lane = _configured_live_route()
+        return await judge_overlap(
+            session_id=session_id,
+            provider_id=provider_id,
+            model_id=model_id,
+            transcript=request.transcript,
+            assistant_text=request.assistant_text,
+        )
 
     @router.post(
         "/api/live-call/sessions/{session_id}/prewarm",
@@ -163,6 +209,11 @@ def register_live_call_prewarm_routes(router: APIRouter,
             provider_id,
             model_id,
         )
+        # Ahead of the deduplication below: another request for this chat may already own the warm-up, without this.
+        if request.warm_overlap_judge:
+            from .live_overlap_judge import warm_overlap_judge
+
+            await asyncio.to_thread(warm_overlap_judge, provider_id, model_id)
         key = _prewarm_key(
             session=session,
             provider_id=provider_id,
@@ -388,13 +439,22 @@ def _warm_llm(
     response: Iterator[Any] | None = None
     prompt_messages: list[ProviderMessage] = []
     try:
-        prompt_messages = _live_voice_warm_messages(store, session)
+        live_turn = provider_supports(provider, LIVE_TURNS)
+        prompt_messages = _live_voice_warm_messages(store, session, live_turn=live_turn)
+        if live_turn:
+            provider.warm_live_turn(prompt_messages, model=model_name_of(selected_model_id) or None)
+            return _WarmResult(
+                status="warmed",
+                elapsed_ms=(time.perf_counter() - started) * 1000.0,
+                prompt_message_count=len(prompt_messages),
+                prompt_chars=sum(len(message.content) for message in prompt_messages),
+            )
         # LM Studio should warm whichever model is actually resident. Cloud and
         # other explicit providers use the current model from Settings/live lane.
         model = (
             None
             if isinstance(provider, LMStudioProvider)
-            else _model_key(selected_model_id)
+            else (model_name_of(selected_model_id) or None)
         )
         response = provider.chat_completion(
             messages=prompt_messages,
@@ -430,7 +490,7 @@ def _warm_llm(
                 close()
 
 
-def _live_voice_warm_messages(store: Any, session: Any) -> list[ProviderMessage]:
+def _live_voice_warm_messages(store: Any, session: Any, *, live_turn: bool = False) -> list[ProviderMessage]:
     warm_message = ChatMessage(
         id=f"live-call-prewarm:{getattr(session, 'id', 'session')}",
         role="user",
@@ -441,8 +501,8 @@ def _live_voice_warm_messages(store: Any, session: Any) -> list[ProviderMessage]
             "side_effects_allowed": False,
             "tools_allowed": False,
             "memory_writes_allowed": False,
-            "user_turn_id": "voice-user-turn:live-call-prewarm",
-            "speech_segment_id": "voice-segment:live-call-prewarm",
+            "user_turn_id": f"{VOICE_USER_TURN_PREFIX}live-call-prewarm",
+            "speech_segment_id": f"{VOICE_SEGMENT_PREFIX}live-call-prewarm",
         },
     )
     builder = getattr(store, "build_provider_prompt", None)
@@ -450,7 +510,7 @@ def _live_voice_warm_messages(store: Any, session: Any) -> list[ProviderMessage]
         return [ProviderMessage(role="user", content=_WARM_USER_CONTENT)]
     _, rendered = builder(session, warm_message, [])
     return [
-        ProviderMessage(role=message.role, content=message.content)
+        ProviderMessage(role=message.role, content=message.content, per_turn=live_turn and message.per_turn)
         for message in rendered.messages
     ]
 
@@ -463,6 +523,23 @@ def _warm_tts(speaker: str | None, language: str) -> _WarmResult:
             status="unavailable",
             elapsed_ms=(time.perf_counter() - started) * 1000.0,
             detail="tts_provider_unavailable",
+        )
+
+    # An engine that can say what a voice needs does only that, ahead of no live phrase: a reply must never wait on this.
+    warm_voice = getattr(provider, "warm_voice", None)
+    if callable(warm_voice):
+        try:
+            outcome = warm_voice(speaker, language)
+        except Exception as exc:  # noqa: BLE001 - warm-up must never block live calls.
+            return _WarmResult(
+                status="failed",
+                elapsed_ms=(time.perf_counter() - started) * 1000.0,
+                detail=f"{type(exc).__name__}:{exc}",
+            )
+        return _WarmResult(
+            status="warmed",
+            elapsed_ms=(time.perf_counter() - started) * 1000.0,
+            detail=str(outcome),
         )
 
     # Build the warm-up through the same chat-stream policy used by live voice.
@@ -520,6 +597,8 @@ def _warm_tts(speaker: str | None, language: str) -> _WarmResult:
 
 __all__ = [
     "LiveCallPrewarmRequest",
+    "OverlapJudgementRequest",
+    "OverlapJudgementResponse",
     "clear_live_call_prewarm_state",
     "live_call_provider_affinity",
     "register_live_call_prewarm_routes",

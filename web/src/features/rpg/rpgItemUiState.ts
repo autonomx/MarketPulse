@@ -1,39 +1,9 @@
-import type { RpgInventoryItemPreview } from './rpgUiState';
+import type { RpgInventoryItemPreview } from './rpgUiTypes';
 
-export type RpgItemUiActionKind =
-  | 'inspect'
-  | 'use'
-  | 'equip'
-  | 'drop'
-  | 'salvage'
-  | 'craft'
-  | 'modify'
-  | 'sell'
-  | 'buy'
-  | 'diagnostics'
-  | 'maintenance'
-  | 'objectives'
-  | 'scenario';
+export type RpgItemUiActionKind = 'use' | 'equip' | 'unequip' | 'drop' | 'sell';
 
-export type RpgItemUiActionMode = 'loadout' | 'item_resolve' | 'merchant' | 'status';
-
-export interface RpgSelectedItemPreview {
-  label: string;
-  icon: string;
-  count: string | number;
-  sessionId?: string | null;
-}
-
-export interface RpgItemDetailPreview {
-  itemName: string;
-  icon: string;
-  countLabel: string;
-  summary: string;
-  status: string;
-  condition: string;
-  tags: string[];
-  source: 'llm' | 'preview' | 'pending' | 'unavailable';
-}
+/** A pack action taken from the item panel: a loadout turn (use, equip, take off, drop), or a typed turn (sell). */
+export type RpgItemUiActionMode = 'loadout' | 'turn';
 
 export interface RpgItemUiAction {
   id: string;
@@ -44,26 +14,15 @@ export interface RpgItemUiAction {
   command: string;
   payload: Record<string, unknown>;
   disabled?: boolean;
-  item?: RpgSelectedItemPreview;
 }
 
-export interface RpgItemObjectivePreview {
-  id: string;
-  label: string;
-  detail: string;
-  action: string;
-  payload: Record<string, unknown>;
-  disabled?: boolean;
-}
-
-export interface RpgMerchantEntryPreview {
-  id: string;
-  label: string;
-  detail: string;
-  priceLabel: string;
-  action: 'buy' | 'sell';
-  payload: Record<string, unknown>;
-  disabled?: boolean;
+export interface RpgItemDetailPreview {
+  itemName: string;
+  icon: string;
+  countLabel: string;
+  summary: string;
+  status: string;
+  category?: string;
 }
 
 interface BuildSelectedItemActionsInput {
@@ -71,213 +30,51 @@ interface BuildSelectedItemActionsInput {
   selectedSessionId?: string | null;
 }
 
-const DEFAULT_ITEM_COUNT = '1';
+const ACTIONS: Record<RpgItemUiActionKind, { label: string; detail: (name: string) => string }> = {
+  use: { label: 'Use', detail: (name) => `Use the ${name}.` },
+  equip: { label: 'Equip', detail: (name) => `Wear or wield the ${name}.` },
+  unequip: { label: 'Unequip', detail: (name) => `Put the ${name} away; it stays in your inventory.` },
+  drop: { label: 'Drop', detail: (name) => `Put the ${name} down here.` },
+  sell: { label: 'Sell', detail: (name) => `Offer the ${name} to someone here who buys.` },
+};
 
+// A preview item, with no game to ask: what any carried thing may offer.
+const PREVIEW_ACTIONS: RpgItemUiActionKind[] = ['use', 'equip', 'drop', 'sell'];
+
+function isActionKind(value: string): value is RpgItemUiActionKind {
+  return value in ACTIONS;
+}
+
+/** The actions the game offers for the selected item, in its order; each is a turn. */
 export function buildSelectedItemActions({ item, selectedSessionId }: BuildSelectedItemActionsInput): RpgItemUiAction[] {
   if (!item) {
     return [];
   }
-
-  const itemName = item.label;
-  const selectedItem: RpgSelectedItemPreview = {
-    label: itemName,
-    icon: item.icon,
-    count: item.count || DEFAULT_ITEM_COUNT,
-    sessionId: selectedSessionId ?? null,
-  };
-  const disabled = !selectedSessionId;
-  const baseDetail = disabled ? 'Select a live session before applying item actions.' : `${item.count || DEFAULT_ITEM_COUNT} carried.`;
-  const loadout = (kind: RpgItemUiActionKind, label: string, detail: string, action: string): RpgItemUiAction => ({
-    id: `${kind}:${itemName}`,
+  const name = item.label;
+  const kinds = item.actions ? item.actions.filter(isActionKind) : PREVIEW_ACTIONS;
+  return kinds.map((kind) => ({
+    id: `${kind}:${name}`,
     kind,
-    label,
-    detail: `${detail} ${baseDetail}`.trim(),
-    mode: 'loadout',
-    command: `${label} ${itemName}`,
-    payload: { action, item_name: itemName },
-    disabled,
-    item: selectedItem,
-  });
-  const resolve = (kind: RpgItemUiActionKind, label: string, detail: string, command: string): RpgItemUiAction => ({
-    id: `${kind}:${itemName}`,
-    kind,
-    label,
-    detail: `${detail} ${baseDetail}`.trim(),
-    mode: kind === 'sell' ? 'merchant' : 'item_resolve',
-    command,
-    payload: kind === 'sell' ? { command, item_name: itemName } : { command },
-    disabled,
-    item: selectedItem,
-  });
-
-  return [
-    loadout('inspect', 'Inspect', 'Review LLM-generated item details and deterministic item state.', 'inspect'),
-    loadout('use', 'Use', 'Apply item effects through deterministic item handling.', 'use'),
-    loadout('equip', 'Equip', 'Equip the item if it belongs in a gear slot.', 'equip'),
-    loadout('drop', 'Drop', 'Remove one carried instance when safe.', 'drop'),
-    loadout('salvage', 'Salvage', 'Recover deterministic materials from the item.', 'salvage'),
-    resolve('sell', 'Sell', 'Offer the item to the active merchant service.', `sell ${itemName}`),
-  ];
+    label: ACTIONS[kind].label,
+    detail: ACTIONS[kind].detail(name),
+    mode: kind === 'sell' ? 'turn' : 'loadout',
+    command: kind === 'sell' ? `I sell the ${name}.` : `${ACTIONS[kind].label} ${name}`,
+    payload: kind === 'sell' ? {} : { action: kind, item_name: name },
+    disabled: !selectedSessionId,
+  }));
 }
 
-export function buildItemDetailPreview(payload: Record<string, unknown> | null | undefined, item?: RpgSelectedItemPreview): RpgItemDetailPreview | undefined {
+/** What the world says of the selected item: its description, its kind, and whether it is worn. */
+export function buildItemDetailPreview(item: RpgInventoryItemPreview | undefined): RpgItemDetailPreview | undefined {
   if (!item) {
     return undefined;
   }
-
-  const itemName = item.label;
-  const countLabel = `${item.count || DEFAULT_ITEM_COUNT} carried`;
-  const detailPayload = firstRecord(
-    payload?.item_detail,
-    payload?.item_details,
-    payload?.detail,
-    payload?.details,
-    asRecord(payload?.llm)?.item_detail,
-    asRecord(payload?.llm)?.details,
-  );
-  const detailSource = firstString(detailPayload?.source);
-  const source: RpgItemDetailPreview['source'] = !item.sessionId
-    ? 'preview'
-    : detailPayload && detailSource !== 'unavailable' && payload?.ok !== false
-      ? 'llm'
-      : payload
-        ? 'unavailable'
-        : 'pending';
-  const summary =
-    firstString(
-      detailPayload?.summary,
-      detailPayload?.description,
-      detailPayload?.text,
-      detailPayload?.narration,
-      payload?.summary,
-      payload?.description,
-    ) ??
-    (source === 'pending'
-      ? 'Generating an item description with the configured LLM.'
-      : source === 'preview'
-        ? 'Select or create a live session to generate an item description.'
-        : 'An item description is unavailable right now.');
-  const status = firstString(detailPayload?.status, detailPayload?.state) ?? (source === 'pending' ? 'Loading' : item.sessionId ? 'Carried' : 'Preview');
-  const condition = firstString(detailPayload?.condition, detailPayload?.durability) ?? (source === 'pending' ? 'Loading' : 'Not recorded');
-  const tags = firstArray(detailPayload?.tags, detailPayload?.traits, payload?.tags).map(String).slice(0, 5);
-
   return {
-    itemName,
+    itemName: item.label,
     icon: item.icon,
-    countLabel,
-    summary,
-    status,
-    condition,
-    tags,
-    source,
+    countLabel: `${item.count || '1'} carried`,
+    summary: item.description ? `${item.description[0].toUpperCase()}${item.description.slice(1)}.`.replace(/\.\.$/, '.') : 'Nothing more is known of it.',
+    status: item.worn ? 'Worn' : 'Carried',
+    category: item.category,
   };
-}
-
-export function buildItemObjectivePreviews(payload: Record<string, unknown> | null | undefined): RpgItemObjectivePreview[] {
-  const objectives = Array.isArray(payload?.objectives) ? payload.objectives : [];
-  return objectives.map((entry, index) => {
-    const objective = asRecord(entry);
-    const actionPayload = readRecord(objective.action);
-    const action = readString(actionPayload?.action) || readString(actionPayload?.kind) || readString(objective.action) || readString(objective.kind) || 'item_action';
-    const label = readString(objective.label) || titleCase(action);
-    const detail = readString(objective.detail) || readString(objective.reason) || 'Deterministic item-system suggestion.';
-    const payloadValue = readRecord(objective.payload) ?? readRecord(objective.request) ?? actionPayload ?? {};
-    return {
-      id: readString(objective.id) || readString(objective.objective_id) || `${action}:${index}`,
-      label,
-      detail,
-      action,
-      payload: payloadValue,
-      disabled: Boolean(objective.disabled),
-    };
-  });
-}
-
-export function buildMerchantEntryPreviews(payload: Record<string, unknown> | null | undefined): RpgMerchantEntryPreview[] {
-  const entries = Array.isArray(payload?.entries)
-    ? payload.entries
-    : Array.isArray(payload?.menu)
-      ? payload.menu
-      : Array.isArray(payload?.items)
-        ? payload.items
-        : [];
-
-  return entries.map((entry, index) => {
-    const record = asRecord(entry);
-    const action = readString(record.action) === 'sell' ? 'sell' : 'buy';
-    const itemName = readString(record.item_name) || readString(record.name) || readString(record.label) || `Item ${index + 1}`;
-    const priceLabel = readString(record.price_label) || formatPrice(record.price ?? record.quote ?? record.currency);
-    return {
-      id: readString(record.id) || `${action}:${itemName}:${index}`,
-      label: itemName,
-      detail: readString(record.detail) || readString(record.description) || `${titleCase(action)} ${itemName}`,
-      priceLabel,
-      action,
-      payload: { action, item_name: itemName },
-      disabled: Boolean(record.disabled),
-    };
-  });
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return readRecord(value) ?? {};
-}
-
-function readRecord(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
-}
-
-function readString(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() ? value : undefined;
-}
-
-function firstString(...values: unknown[]): string | undefined {
-  for (const value of values) {
-    const text = readString(value);
-    if (text) {
-      return text;
-    }
-  }
-  return undefined;
-}
-
-function firstRecord(...values: unknown[]): Record<string, unknown> | undefined {
-  for (const value of values) {
-    const record = readRecord(value);
-    if (record) {
-      return record;
-    }
-  }
-  return undefined;
-}
-
-function firstArray(...values: unknown[]): unknown[] {
-  for (const value of values) {
-    if (Array.isArray(value)) {
-      return value;
-    }
-  }
-  return [];
-}
-
-function readNumber(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-}
-
-function titleCase(value: string): string {
-  return value
-    .replace(/[_-]+/g, ' ')
-    .replace(/\b\w/g, (match) => match.toUpperCase());
-}
-
-function formatPrice(value: unknown): string {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return `${value} coin${value === 1 ? '' : 's'}`;
-  }
-  const record = asRecord(value);
-  const gold = readNumber(record.gold) ?? 0;
-  const silver = readNumber(record.silver) ?? 0;
-  const copper = readNumber(record.copper) ?? 0;
-  const parts = [gold ? `${gold}g` : '', silver ? `${silver}s` : '', copper ? `${copper}c` : ''].filter(Boolean);
-  return parts.length ? parts.join(' ') : 'Quote pending';
 }

@@ -4,12 +4,15 @@ import { fetchBytes, statusError } from '../../../api/transport';
 import { createInMemoryAssistantWorkspaceEventStore, createStoredAssistantWorkspaceEventStore, type AssistantWorkspaceEvent, type AssistantWorkspaceEventStore, type AssistantWorkspaceEventStoreFilter, type AssistantWorkspaceEventStorage, type AssistantWorkspaceRuntimeConfig, type TtsSynthesisResponse, isLiveVoiceControllerInstalled, isLiveVoiceUnifiedAudioInstalled } from '../workspace';
 import type { components } from '../api/generated';
 import { chatStreamEventSchema, isFallbackOutputRef, jobOutputRefs, parseSseData } from '../../../api/schemas/streams';
+import type { ChatUiAction } from './generative-ui/uiActions';
 
 export interface ChatbotFormValues {
   content: string;
   providerId: string;
   modelId: string;
   userTurnId?: string;
+  /** The reply widget this message answers (chat generative UI, GUI-5.4). */
+  uiAction?: ChatUiAction;
 }
 
 export type PastedChatImage = {
@@ -95,7 +98,6 @@ export const STREAMING_TTS_RECOVERY_DELAY_SECONDS = 0.05;
 export const STREAMED_TTS_MIN_PHRASE_CHARS = 90;
 export const LIVE_VOICE_AUTO_SEND_DELAY_MS = 600;
 export const LIVE_SESSION_PROJECTION_FALLBACK_DELAY_MS = 0;
-export const CHAT_JOB_TERMINAL_STATUSES = new Set(['completed', 'failed', 'canceled', 'stale']);
 
 export function liveVoiceSubmissionKey(content: string): string {
   return content.trim().toLocaleLowerCase().replace(/[^\p{L}\p{N}']+/gu, ' ').trim();
@@ -129,6 +131,8 @@ export type ChatStreamEvent = {
   text?: string;
   message?: unknown;
   session?: ApiChatSession;
+  /** A `camera_request` event: what the call asked to see (companion 4.3). */
+  what?: unknown;
 };
 
 export type VoiceTurnPerformance = {

@@ -31,6 +31,8 @@ class ResourceClass(str, Enum):
     GPU_TTS_PREVIEW = "gpu:tts:preview"
     GPU_TTS_OFFLINE = "gpu:tts:offline"
     GPU_STT = "gpu:stt"
+    # Separation, enhancement and watermark detection (Voice Studio audio tools).
+    GPU_AUDIO = "gpu:audio"
     GPU_IMAGE = "gpu:image"
     NETWORK = "network"
     RPG_CAMPAIGN_GENESIS = "rpg_campaign_genesis"
@@ -120,6 +122,9 @@ class CreateJobRequest(BaseModel):
     input_ref: dict[str, Any] | None = None
     input_payload: dict[str, Any] | None = None
     compat: dict[str, Any] = Field(default_factory=dict)
+    # Set by server code only: the job becomes claimable this many seconds after it is created. A store without
+    # a schedule (the in-memory one) runs it at once.
+    _available_after_seconds: int = PrivateAttr(default=0)
 
 
 class ClaimJobRequest(BaseModel):

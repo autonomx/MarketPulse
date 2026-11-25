@@ -8,7 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.apps.trading.gapper_dataset import GapperCandidate, freeze_gapper_universe
+from app.apps.trading import strategy_monitor_intraday_llm
+from app.apps.trading.evidence_storage import MemoryEvidenceBackend
+from app.apps.trading.gapper_dataset import GapperCandidate, freeze_gapper_universe, live_shadow_universe_id
+from app.apps.trading.strategy_ai_shadow_provider import AIShadowLaneUnavailable
 from app.apps.trading.strategies.models import (
     GapPullbackConfig,
     GapPullbackFeatures,
@@ -29,6 +32,12 @@ from app.apps.trading.strategy_intraday_llm import (
 )
 from app.apps.trading.strategy_monitor import TradingStrategyMonitor
 from app.apps.trading.strategy_repository import TradingStrategyConfigDocument
+from app.apps.trading.trading_ai_budget import (
+    INTRADAY_LLM_LIVE_CONTRACT,
+    INTRADAY_LLM_SHADOW_CONTRACT,
+    TradingAIBudget,
+    TradingAIBudgetExhausted,
+)
 
 
 OBSERVED = datetime(2026, 8, 28, 14, 0, tzinfo=timezone.utc)
@@ -482,6 +491,17 @@ class MemoryEventRepository:
         matching = [event for event in self.events if event.strategy_id == strategy_id]
         return sorted(matching, key=lambda event: event.observed_at, reverse=True)[:limit]
 
+    def events_by_types_between(self, strategy_id, *, event_types, start_time, end_time, limit=10_000):
+        # Oldest first, like the repository's query.
+        matching = [
+            event
+            for event in self.events
+            if event.strategy_id == strategy_id
+            and event.event_type in event_types
+            and start_time <= event.observed_at < end_time
+        ]
+        return sorted(matching, key=lambda event: event.observed_at)[:limit]
+
     def append_event(self, event):
         if any(existing.idempotency_key == event.idempotency_key for existing in self.events):
             return False
@@ -493,6 +513,7 @@ class FixtureAnalyzer:
     def __init__(self, *, fail=False):
         self.fail = fail
         self.calls = 0
+        self.last_contract_id = None
         self.last_trigger_reasons = None
         self.last_payload_modes = None
 
@@ -504,11 +525,15 @@ class FixtureAnalyzer:
         previous_by_instrument=None,
         trigger_reasons_by_instrument=None,
         payload_modes_by_instrument=None,
+        contract_id=None,
     ):
         del ranks, previous_by_instrument
         self.calls += 1
+        self.last_contract_id = contract_id
         self.last_trigger_reasons = trigger_reasons_by_instrument
         self.last_payload_modes = payload_modes_by_instrument
+        if isinstance(self.fail, Exception):
+            raise self.fail
         if self.fail:
             raise RuntimeError("fixture provider unavailable")
         assessments = [
@@ -546,10 +571,10 @@ def _llm_strategy() -> TradingStrategyConfigDocument:
     )
 
 
-def _llm_universe():
+def _llm_universe(universe_id: str = "finviz-intraday-llm-test"):
     observed = OBSERVED - timedelta(minutes=10)
     return freeze_gapper_universe(
-        universe_id="finviz-intraday-llm-test",
+        universe_id=universe_id,
         session_date=OBSERVED.date(),
         evaluation_time=OBSERVED,
         discovery_source="finviz",
@@ -579,8 +604,8 @@ def test_monitor_persists_event_trigger_payload_mode_and_token_estimate():
     )
 
     assert analyzer.calls == 1
-    assert monitor.intraday_llm_call_count == 1
-    assert monitor.intraday_llm_assessment_count == 1
+    assert monitor.metrics.intraday_llm_call_count == 1
+    assert monitor.metrics.intraday_llm_assessment_count == 1
     assert [event.event_type for event in repository.events] == [
         "intraday_llm",
         "intraday_llm_batch",
@@ -600,10 +625,10 @@ def test_monitor_persists_event_trigger_payload_mode_and_token_estimate():
         "output_tokens": 50,
         "total_tokens": 250,
     }
-    assert monitor.intraday_llm_input_token_count == 200
-    assert monitor.intraday_llm_output_token_count == 50
-    assert monitor.intraday_llm_total_token_count == 250
-    assert monitor.intraday_llm_estimated_usage_count == 1
+    assert monitor.metrics.intraday_llm_input_token_count == 200
+    assert monitor.metrics.intraday_llm_output_token_count == 50
+    assert monitor.metrics.intraday_llm_total_token_count == 250
+    assert monitor.metrics.intraday_llm_estimated_usage_count == 1
 
     # Same causal minute has neither a material change nor a heartbeat.
     asyncio.run(
@@ -615,7 +640,7 @@ def test_monitor_persists_event_trigger_payload_mode_and_token_estimate():
         )
     )
     assert analyzer.calls == 1
-    assert monitor.intraday_llm_call_count == 1
+    assert monitor.metrics.intraday_llm_call_count == 1
 
 
 def test_monitor_uses_delta_heartbeat_then_periodic_full_refresh():
@@ -681,8 +706,8 @@ def test_monitor_failure_checkpoint_bounds_event_driven_provider_retries():
     )
 
     assert analyzer.calls == 1
-    assert monitor.intraday_llm_call_count == 1
-    assert monitor.intraday_llm_error_count == 1
+    assert monitor.metrics.intraday_llm_call_count == 1
+    assert monitor.metrics.intraday_llm_error_count == 1
     assert len(repository.events) == 1
     assert repository.events[0].event_type == "intraday_llm_batch"
     assert repository.events[0].state == "error"
@@ -695,6 +720,33 @@ def test_monitor_failure_checkpoint_bounds_event_driven_provider_retries():
             ranked,
         )
     )
+    assert analyzer.calls == 1
+
+
+def test_open_shared_circuit_is_a_skipped_batch_not_an_error():
+    repository = MemoryEventRepository()
+    analyzer = FixtureAnalyzer(
+        fail=AIShadowLaneUnavailable(
+            "intraday_llm_provider_circuit_open", "retry_after_seconds=90;failure_count=1"
+        )
+    )
+    monitor = TradingStrategyMonitor(
+        intraday_llm_analyzer_factory=lambda: analyzer,
+        interval_seconds=30,
+    )
+    monitor.current_run_id = "run-skip"
+    ranked = [row("AAA", 1)]
+
+    for _ in range(2):
+        asyncio.run(
+            monitor._run_intraday_llm(_llm_strategy(), repository, _llm_universe(), ranked)
+        )
+
+    assert monitor.metrics.intraday_llm_error_count == 0
+    assert [(event.event_type, event.state, event.reason_code) for event in repository.events] == [
+        ("intraday_llm_batch", "skipped", "INTRADAY_LLM_BATCH_SKIPPED"),
+    ]
+    # A skip keeps the short cooldown checkpoint an error had.
     assert analyzer.calls == 1
 
 
@@ -727,3 +779,104 @@ def test_entry_ready_can_bypass_short_batch_cooldown():
         )
     )
     assert succeeding.calls == 1
+
+
+def _monitor(analyzer):
+    monitor = TradingStrategyMonitor(intraday_llm_analyzer_factory=lambda: analyzer, interval_seconds=30)
+    monitor.current_run_id = "run-budget"
+    return monitor
+
+
+def test_live_shadow_universe_ids_keep_the_assessment_history():
+    # A live shadow pass re-freezes its universe under a new id every minute.
+    repository = MemoryEventRepository()
+    analyzer = FixtureAnalyzer()
+    monitor = _monitor(analyzer)
+    for minute in range(3):
+        at = OBSERVED + timedelta(minutes=minute)
+        universe = _llm_universe(live_shadow_universe_id("finviz-intraday-llm-test", at))
+        asyncio.run(monitor._run_intraday_llm(_llm_strategy(), repository, universe, [row("AAA", 1, observed_at=at)]))
+
+    # Later passes find the first assessment: no "initial" reason, no repeated call.
+    assert analyzer.calls == 1
+
+
+def test_auto_paper_strategies_spend_the_live_tier_and_shadow_strategies_their_own():
+    analyzer = FixtureAnalyzer()
+    monitor = _monitor(analyzer)
+    asyncio.run(monitor._run_intraday_llm(_llm_strategy(), MemoryEventRepository(), _llm_universe(), [row("AAA", 1)]))
+    assert analyzer.last_contract_id == INTRADAY_LLM_SHADOW_CONTRACT
+
+    live = _llm_strategy().model_copy(update={"mode": "auto_paper"})
+    asyncio.run(monitor._run_intraday_llm(live, MemoryEventRepository(), _llm_universe(), [row("BBB", 1)]))
+    assert analyzer.last_contract_id == INTRADAY_LLM_LIVE_CONTRACT
+
+
+def test_strategies_share_one_assessment_of_a_name_at_the_same_bar():
+    repository = MemoryEventRepository()
+    analyzer = FixtureAnalyzer()
+    monitor = _monitor(analyzer)
+    first = _llm_strategy()
+    second = first.model_copy(update={"strategy_id": "intraday-llm-test-live", "mode": "auto_paper"})
+    for strategy in (first, second):
+        asyncio.run(monitor._run_intraday_llm(strategy, repository, _llm_universe(), [row("AAA", 1)]))
+
+    assert analyzer.calls == 1
+    assert monitor.metrics.intraday_llm_call_count == 1
+    assert monitor.metrics.intraday_llm_shared_assessment_count == 1
+    by_strategy = {
+        (event.strategy_id, event.event_type): event for event in repository.events
+    }
+    assert by_strategy[(first.strategy_id, "intraday_llm")].payload["shared_from_strategy_id"] is None
+    reused = by_strategy[(second.strategy_id, "intraday_llm")].payload
+    assert reused["shared_from_strategy_id"] == first.strategy_id
+    assert reused["assessment"] == by_strategy[(first.strategy_id, "intraday_llm")].payload["assessment"]
+    batch = by_strategy[(second.strategy_id, "intraday_llm_batch")].payload
+    assert batch["model_called"] is False
+    assert batch["shared_instrument_ids"] == ["equity:NASDAQ:AAA"]
+    assert batch["token_usage"]["total_tokens"] == 0
+
+    # A later bar is not shared: the heartbeat asks the model again.
+    later = OBSERVED + timedelta(minutes=11)
+    asyncio.run(monitor._run_intraday_llm(second, repository, _llm_universe(), [row("AAA", 1, observed_at=later)]))
+    assert analyzer.calls == 2
+
+
+def test_a_refused_budget_skips_the_call_and_is_recorded_once(monkeypatch):
+    budget = TradingAIBudget(backend=MemoryEvidenceBackend(), daily_calls=20, clock=lambda: OBSERVED)
+    for _ in range(3):
+        budget.acquire(INTRADAY_LLM_SHADOW_CONTRACT)  # the shadow tier's whole cap
+    monkeypatch.setattr(strategy_monitor_intraday_llm, "default_trading_ai_budget", lambda: budget)
+    repository = MemoryEventRepository()
+    analyzer = FixtureAnalyzer()
+    monitor = _monitor(analyzer)
+    for minute in (0, 6):
+        at = OBSERVED + timedelta(minutes=minute)
+        asyncio.run(monitor._run_intraday_llm(_llm_strategy(), repository, _llm_universe(), [row("AAA", 1, observed_at=at)]))
+
+    assert analyzer.calls == 0
+    assert monitor.metrics.intraday_llm_call_count == 0
+    assert monitor.metrics.intraday_llm_error_count == 0
+    assert monitor.metrics.intraday_llm_budget_skip_count == 2
+    assert [(event.event_type, event.state) for event in repository.events] == [
+        ("intraday_llm_batch", "budget_exhausted"),
+    ]
+    assert repository.events[0].payload["contract_id"] == INTRADAY_LLM_SHADOW_CONTRACT
+
+    # The live tier still has its reserve.
+    live = _llm_strategy().model_copy(update={"strategy_id": "intraday-llm-test-live", "mode": "auto_paper"})
+    asyncio.run(monitor._run_intraday_llm(live, repository, _llm_universe(), [row("AAA", 1)]))
+    assert analyzer.calls == 1
+
+
+def test_a_budget_refusal_from_the_provider_path_is_not_an_error():
+    refused = TradingAIBudgetExhausted(INTRADAY_LLM_SHADOW_CONTRACT, "shadow", 3, 3)
+    repository = MemoryEventRepository()
+    monitor = _monitor(FixtureAnalyzer(fail=refused))
+    asyncio.run(monitor._run_intraday_llm(_llm_strategy(), repository, _llm_universe(), [row("AAA", 1)]))
+
+    assert monitor.metrics.intraday_llm_error_count == 0
+    assert [(event.event_type, event.state) for event in repository.events] == [
+        ("intraday_llm_batch", "budget_exhausted"),
+    ]
+    assert repository.events[0].payload["detail"] == str(refused)

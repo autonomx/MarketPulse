@@ -5,6 +5,7 @@ Implements the BaseTTSProvider interface for the faster-qwen3-tts library
 with CUDA graph acceleration for real-time voice cloning.
 """
 from app.config.env import env_str as _env_str
+from app.config.env import environment
 
 import base64
 import logging
@@ -45,6 +46,26 @@ FALLBACK_HARMONIC_FREQ_HZ = 330.0
 
 
 DEFAULT_QWEN3_TTS_MODEL_REPO = "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
+
+
+def _speaker_blend(value: Any) -> list[tuple[str, float]]:
+    """``[{"speaker": voice, "weight": w}, ...]`` as (voice, weight) pairs: two to four voices, weights > 0."""
+    if not value:
+        return []
+    parts = [(str(part.get("speaker") or ""), float(part.get("weight") or 0.0)) for part in value
+             if isinstance(part, dict)]
+    if not 2 <= len(parts) <= 4 or any(not voice or weight <= 0 for voice, weight in parts):
+        raise ValueError("a blend names two to four voices, each with a positive weight")
+    # Library voice ids only: a bare name falls back to the default reference, which would blend silently.
+    if any(not voice.startswith("voice-cloning:") for voice, _weight in parts):
+        raise ValueError("a blend names library voices (voice-cloning:<id>)")
+    return parts
+
+
+# The chunk sizes live speech asks for: a reply's first phrase, then the rest.
+_LIVE_CHUNK_SIZES = (2, 4)
+_WARM_TEXT = "Ready to answer."
+_WARM_MAX_NEW_TOKENS = 48
 
 
 def _clone_conditioning(kwargs: dict[str, Any], model_config: dict[str, Any], saved_text: str) -> tuple[str, bool]:
@@ -391,7 +412,9 @@ class FasterQwen3TTSProvider(BaseTTSProvider):
         resolved_model_name = _resolve_qwen3_model_name(self._model_config)
         self._model_config["model_name"] = resolved_model_name
 
-        self.device = self._model_config.get("device", "cuda")
+        # The desktop app on a Mac names the device for the service (Metal); settings name it elsewhere.
+        forced_device = (environment().get("OMNIX_TTS_DEVICE") or "").strip()
+        self.device = forced_device or self._model_config.get("device", "cuda")
         self.dtype = self._model_config.get("dtype", "bfloat16")
         self.max_seq_len = self._model_config.get("max_seq_len", 2048)
 
@@ -724,6 +747,10 @@ class FasterQwen3TTSProvider(BaseTTSProvider):
             Dict with 'success', 'audio' (base64 WAV), 'sample_rate', 'duration'
         """
         try:
+            blend = _speaker_blend(kwargs.get("speaker_blend"))
+            if blend:
+                # A blend speaks from the mixed speaker embedding of the voices it names (x-vector mode).
+                speaker = blend[0][0]
             ref_audio_path, saved_ref_text = _clone_reference(speaker)
             ref_text, xvec_only = _clone_conditioning(kwargs, self._model_config, saved_ref_text)
             
@@ -755,7 +782,12 @@ class FasterQwen3TTSProvider(BaseTTSProvider):
                 'parity_mode': _decode_in_parity_mode(model, kwargs, self._model_config),
                 'progress_callback': progress_callback,
             }
-            
+            if blend:
+                gen_kwargs['speaker_blend'] = [(_clone_reference(voice)[0], weight) for voice, weight in blend]
+                gen_kwargs['xvec_only'] = True
+                if not all(path for path, _weight in gen_kwargs['speaker_blend']):
+                    return {"success": False, "error": "a blended voice has no reference audio"}
+
             # Generate audio (non-streaming)
             try:
                 audio_list, sample_rate = model.generate_voice_clone(**gen_kwargs)
@@ -855,6 +887,52 @@ class FasterQwen3TTSProvider(BaseTTSProvider):
                         "error": str(fallback_exc or e)
                     }
     
+    # Generates from a clip given per call (``reference_audio``), which ``forget_reference`` drops afterwards.
+    supports_reference_trials = True
+
+    def forget_reference(self, path: str) -> int:
+        """Drop what the model prepared for a trial clip, so trials leave nothing behind; how many entries."""
+        model = _model_loader.model
+        cache = getattr(model, "_voice_prompt_cache", None) if model is not None else None
+        if not isinstance(cache, dict):
+            return 0
+        stale = [key for key in cache if isinstance(key, tuple) and key and key[0] == str(path)]
+        for key in stale:
+            cache.pop(key, None)
+        return len(stale)
+
+    def voice_ready(self, speaker: Optional[str]) -> bool:
+        """Whether a phrase in this voice has nothing to prepare first: the engine's graphs and the voice's prompt."""
+        model = _model_loader.model
+        if model is None or not getattr(model, "_warmed_up", False):
+            return False
+        ref_audio_path, saved_ref_text = _clone_reference(speaker)
+        if not ref_audio_path:
+            return False
+        ref_text, xvec_only = _clone_conditioning({}, self._model_config, saved_ref_text)
+        # The vendored model's key, for a live phrase (no appended silence, no blend).
+        return (str(ref_audio_path), ref_text, xvec_only, False, ()) in getattr(model, "_voice_prompt_cache", {})
+
+    def warm_voice(
+        self, speaker: Optional[str], language: Optional[str] = None, *, device_permit_held: bool = False,
+    ) -> bool:
+        """Prepare what a voice's first phrase would otherwise wait for; False when it was all ready already.
+
+        The first generation after a load builds the GPU graphs (about 15 s, measured 2026-11-04). It renders at each
+        chunk size live speech asks for, to its end, so its decode shapes are prepared too.
+        """
+        if self.voice_ready(speaker):
+            return False
+        for chunk_size in _LIVE_CHUNK_SIZES:
+            for _chunk in self.generate_audio_stream(
+                _WARM_TEXT, speaker=speaker, language=language or "English", chunk_size=chunk_size,
+                temperature=0.6, top_k=20, top_p=0.85, repetition_penalty=1.05, append_silence=False,
+                max_new_tokens=_WARM_MAX_NEW_TOKENS, non_streaming_mode=False, parity_mode=False,
+                _device_permit_held=device_permit_held,
+            ):
+                pass
+        return True
+
     def generate_audio_stream(
         self, text: str, speaker: Optional[str] = None,
         language: Optional[str] = None, **kwargs,
@@ -892,7 +970,12 @@ class FasterQwen3TTSProvider(BaseTTSProvider):
         """
         provider_entry_at = time.perf_counter()
         try:
-            ref_audio_path, saved_ref_text = _clone_reference(speaker)
+            # A trial clip (choosing a clone's section) is used as given, with no library voice behind it.
+            trial_reference = kwargs.pop("reference_audio", None)
+            if trial_reference:
+                ref_audio_path, saved_ref_text = str(trial_reference), ""
+            else:
+                ref_audio_path, saved_ref_text = _clone_reference(speaker)
             ref_text, xvec_only = _clone_conditioning(kwargs, self._model_config, saved_ref_text)
             
             if not ref_audio_path:

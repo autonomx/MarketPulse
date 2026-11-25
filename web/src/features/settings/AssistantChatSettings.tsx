@@ -63,7 +63,7 @@ export function AssistantChatSettings() {
               <option value="speech">Spoken comments after gate</option>
             </select>
           </SettingsField>
-          <SettingsField label="Vision model (Codex/Luna supported)">
+          <SettingsField label="Vision model (blank: the chat model looks; Claude, Codex or local)">
             <input
               value={value.desktopCompanionVisionModelId}
               placeholder="Use active model or enter a model ID"
@@ -112,7 +112,8 @@ export function AssistantChatSettings() {
         </div>
         <div className="settings-toggle-list">
           <label><input type="checkbox" checked={value.desktopCompanionEnabled} onChange={(event) => dispatch({ type: 'update', path: 'assistant.desktopCompanionEnabled', value: event.currentTarget.checked })} /><span>Enable Desktop Companion</span></label>
-          <label><input type="checkbox" checked={value.desktopCompanionRemoteVisionAllowed} onChange={(event) => dispatch({ type: 'update', path: 'assistant.desktopCompanionRemoteVisionAllowed', value: event.currentTarget.checked })} /><span>Allow remote vision provider (required for Codex/Luna)</span></label>
+          <label><input type="checkbox" checked={value.desktopCompanionRemoteVisionAllowed} onChange={(event) => dispatch({ type: 'update', path: 'assistant.desktopCompanionRemoteVisionAllowed', value: event.currentTarget.checked })} /><span>Allow remote vision provider (required for Claude and Codex)</span></label>
+          <label><input type="checkbox" checked={value.liveCallScreenRemoteVisionAllowed} onChange={(event) => dispatch({ type: 'update', path: 'assistant.liveCallScreenRemoteVisionAllowed', value: event.currentTarget.checked })} /><span>Allow a remote vision provider to see a screen shared in a call</span></label>
           <label><input type="checkbox" checked={value.desktopCompanionShowDiagnostics} onChange={(event) => dispatch({ type: 'update', path: 'assistant.desktopCompanionShowDiagnostics', value: event.currentTarget.checked })} /><span>Show redacted companion diagnostics</span></label>
         </div>
       </SettingsSection>

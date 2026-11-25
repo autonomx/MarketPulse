@@ -31,6 +31,11 @@ LOCAL_DEVICE = "local_device"
 RUNTIME_STATS = "runtime_stats"
 # Accepts ``chat_template_kwargs={"enable_thinking": False}``.
 THINKING_TOGGLE = "thinking_toggle"
+# Takes ``thinking=False`` on a call and answers it without thinking first (structured contracts that ask for it).
+THINKING_OFF = "thinking_off"
+# Accepts ``live_turn=True`` for a spoken turn: no thinking before the answer, from a
+# process kept ready for the call (``warm_live_turn`` starts it, without a request).
+LIVE_TURNS = "live_turns"
 # Answers with the model the local server has loaded; a route need not name one.
 LOADED_MODEL = "loaded_model"
 # Enforces a JSON Schema ``response_format`` natively (strict, inline refs).
@@ -45,11 +50,24 @@ SYNTHESIS = "synthesis"
 VOICE_CLONE = "voice_clone"
 LOCAL_ARTIFACTS = "local_artifacts"
 TRANSCRIPTION = "transcription"
+# Reads a natural-language delivery instruction (``instruct``) per utterance.
+# ``audio_base.AudioProviderCapability`` describes what a provider object can do
+# at runtime; these catalog flags are what callers check before asking for it.
+DELIVERY_INSTRUCTION = "delivery_instruction"
+# Creates a voice from a written description (``instruct``) and a seed. Such an engine is a
+# voice tool: it is swapped in for a design session and is never Omnix's selected engine.
+VOICE_DESIGN = "voice_design"
+# Batch transcription with word timing / with speaker labels (``transcribe_timed``).
+WORD_TIMESTAMPS = "word_timestamps"
+DIARIZATION = "diarization"
+# Mixes the speaker embeddings of two library voices (``speaker_blend``): a voice between them.
+VOICE_BLEND = "voice_blend"
 
 CAPABILITIES = frozenset({
     CHAT, STREAMING, MODELS, TOOLS, CANCELLATION, CONVERSATION_SESSIONS, LOCAL_DEVICE,
-    RUNTIME_STATS, THINKING_TOGGLE, LOADED_MODEL, NATIVE_JSON_SCHEMA, CLOSED_OBJECT_SCHEMA,
+    RUNTIME_STATS, THINKING_TOGGLE, THINKING_OFF, LIVE_TURNS, LOADED_MODEL, NATIVE_JSON_SCHEMA, CLOSED_OBJECT_SCHEMA,
     API_KEY, DESKTOP_VISION, SYNTHESIS, VOICE_CLONE, LOCAL_ARTIFACTS, TRANSCRIPTION,
+    DELIVERY_INSTRUCTION, WORD_TIMESTAMPS, DIARIZATION, VOICE_DESIGN, VOICE_BLEND,
 })
 
 
@@ -82,24 +100,36 @@ CATALOG: tuple[ProviderSpec, ...] = (
         "chatgpt_codex", "chatgpt_codex_provider", "ChatGPTCodexProvider",
         STREAMING, TOOLS, CONVERSATION_SESSIONS, CLOSED_OBJECT_SCHEMA, DESKTOP_VISION,
     ),
-    _llm("claude_cli", "claude_cli_provider", "ClaudeCliProvider", STREAMING, MODELS, NATIVE_JSON_SCHEMA),
+    _llm(
+        "claude_cli", "claude_cli_provider", "ClaudeCliProvider",
+        STREAMING, MODELS, NATIVE_JSON_SCHEMA, LIVE_TURNS, THINKING_OFF, DESKTOP_VISION,
+    ),
     _llm("llamacpp", "llamacpp_provider", "LlamaCppProvider", STREAMING, MODELS, LOCAL_DEVICE),
     _llm(
         "lmstudio", "lmstudio_provider", "LMStudioProvider",
-        STREAMING, MODELS, CANCELLATION, LOCAL_DEVICE, RUNTIME_STATS, THINKING_TOGGLE, LOADED_MODEL,
+        STREAMING, MODELS, CANCELLATION, LOCAL_DEVICE, RUNTIME_STATS, THINKING_TOGGLE, THINKING_OFF, LOADED_MODEL,
         NATIVE_JSON_SCHEMA,
     ),
     _llm("openai_compatible", "openai_compatible_provider", "OpenAICompatibleProvider", STREAMING, MODELS),
     _llm("openrouter", "openrouter_provider", "OpenRouterProvider", STREAMING, MODELS, API_KEY),
     ProviderSpec(
         "faster-qwen3-tts", "tts", "app.providers.faster_qwen3_tts_provider", "FasterQwen3TTSProvider",
-        frozenset({SYNTHESIS, STREAMING, VOICE_CLONE, LOCAL_ARTIFACTS, LOCAL_DEVICE}),
+        frozenset({SYNTHESIS, STREAMING, VOICE_CLONE, LOCAL_ARTIFACTS, LOCAL_DEVICE, VOICE_BLEND}),
     ),
     ProviderSpec(
         "fish-s2-pro", "tts", "app.providers.fish_s2_pro_provider", "FishS2ProTTSProvider",
-        frozenset({SYNTHESIS, STREAMING, VOICE_CLONE, LOCAL_ARTIFACTS, LOCAL_DEVICE}),
+        frozenset({SYNTHESIS, STREAMING, VOICE_CLONE, LOCAL_ARTIFACTS, LOCAL_DEVICE, DELIVERY_INSTRUCTION}),
     ),
-    ProviderSpec("parakeet", "stt", "app.providers.audio_plugins", "ParakeetSTT", frozenset({TRANSCRIPTION})),
+    ProviderSpec(
+        "omnivoice", "tts", "app.providers.omnivoice_provider", "OmniVoiceTTSProvider",
+        frozenset({SYNTHESIS, VOICE_CLONE, LOCAL_ARTIFACTS, LOCAL_DEVICE}),
+    ),
+    ProviderSpec(
+        "qwen3-tts-voicedesign", "tts", "app.providers.qwen3_voice_design_provider", "Qwen3VoiceDesignProvider",
+        frozenset({SYNTHESIS, LOCAL_ARTIFACTS, LOCAL_DEVICE, VOICE_DESIGN}),
+    ),
+    ProviderSpec("parakeet", "stt", "app.providers.audio_plugins", "ParakeetSTT",
+                 frozenset({TRANSCRIPTION, WORD_TIMESTAMPS, DIARIZATION})),
 )
 
 
@@ -163,6 +193,7 @@ __all__ = [
     "CLOSED_OBJECT_SCHEMA",
     "CONVERSATION_SESSIONS",
     "DESKTOP_VISION",
+    "LIVE_TURNS",
     "LOADED_MODEL",
     "LOCAL_ARTIFACTS",
     "LOCAL_DEVICE",
@@ -173,6 +204,7 @@ __all__ = [
     "RUNTIME_STATS",
     "STREAMING",
     "SYNTHESIS",
+    "THINKING_OFF",
     "THINKING_TOGGLE",
     "TOOLS",
     "TRANSCRIPTION",

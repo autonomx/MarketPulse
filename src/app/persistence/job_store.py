@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 from collections.abc import Iterator
 from typing import Any, TypeVar, cast, overload
@@ -168,6 +168,9 @@ class PostgresJobStoreAdapter:
                 "metadata": metadata,
                 "correlation_id": current_log_context().get("request_id"),
             }
+            delay = int(getattr(request, "_available_after_seconds", 0) or 0)
+            if delay > 0:
+                payload["available_at"] = datetime.now(timezone.utc) + timedelta(seconds=delay)
             if job_id is None:
                 record = work.jobs.create_job(self.context, payload)
                 created = True
@@ -179,7 +182,8 @@ class PostgresJobStoreAdapter:
                 record['created_at'] = work.jobs.set_created_at_now(
                     self.context, job_id=record['id']
                 ) or record['created_at']
-            record["logs"] = work.jobs.list_job_logs(
+            # A job created in this transaction has no logs yet; one created before (create_job_once) may.
+            record["logs"] = [] if created else work.jobs.list_job_logs(
                 self.context, job_id=str(record["id"])
             )
             work.commit()
@@ -480,6 +484,30 @@ class PostgresJobStoreAdapter:
                 worker_id=request.worker_id,
                 lease_token=request.lease_token,
                 reason=request.reason,
+            )
+            work.commit()
+        return self._record(record)
+
+    def defer_job(
+        self,
+        job_id: str,
+        *,
+        delay_seconds: float,
+        reason: str = "",
+        worker_id: str | None = None,
+        lease_token: str | None = None,
+    ) -> JobRecord | None:
+        """Requeue a leased job after a delay without spending an attempt (see ``defer``)."""
+        if not worker_id or not lease_token:
+            raise JobClaimConflict(f"job deferral requires caller lease credentials: {job_id}")
+        with unit_of_work(self.database) as work:
+            record = work.jobs.defer(
+                self.context,
+                job_id=job_id,
+                worker_id=worker_id,
+                lease_token=lease_token,
+                delay_seconds=delay_seconds,
+                reason=reason,
             )
             work.commit()
         return self._record(record)

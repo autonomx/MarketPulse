@@ -1,6 +1,7 @@
 """Resolve authoritative memory into trusted chat prompt items (chat calls it through CHAT_MEMORY, PA-3.2)."""
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
@@ -9,6 +10,7 @@ from app.platform.chat.contracts import prompt_budget_from_env, resolve_shared_m
 from app.conversation.contracts import ChatSession, PromptMemoryItem
 
 from .contracts import (
+    scene_memory_per_character,
     MemoryService,
     default_memory_service,
     estimate_memory_tokens,
@@ -19,6 +21,9 @@ from .contracts import (
     select_memory_records,
 )
 from .v2 import MemorySpaceKey, RetrievalQuery, VisibilityScope
+
+
+logger = logging.getLogger(__name__)
 
 
 def chat_memory_enabled() -> bool:
@@ -78,6 +83,9 @@ def _candidate_is_shared(candidate: Any) -> bool:
 
 
 def _v2_prompt_item(candidate: Any, *, shared: bool) -> PromptMemoryItem:
+    from .v2.understanding_view import how_long_ago
+
+    learned_at = getattr(candidate, "learned_at", None)
     return PromptMemoryItem(
         memory_id=candidate.ref_id,
         content=candidate.content,
@@ -85,6 +93,7 @@ def _v2_prompt_item(candidate: Any, *, shared: bool) -> PromptMemoryItem:
         category=candidate.domain,
         revision=1,
         source="shared_memory_v2" if shared else "memory_v2",
+        noted=how_long_ago(learned_at, datetime.now(timezone.utc)) if learned_at is not None else None,
     )
 
 
@@ -145,6 +154,51 @@ def _granted_only_v2_items(
     return selected
 
 
+def _understanding_items(
+    runtime: Any,
+    space: MemorySpaceKey,
+    visible_scopes: tuple[VisibilityScope, ...],
+    query_text: str | None,
+) -> list[PromptMemoryItem]:
+    """Who this person is to the owner: wanted on every reply, not only when the turn's words match."""
+    from .v2.understanding_view import how_long_ago, prompt_items, read_understanding
+
+    try:
+        understood = read_understanding(runtime.database, space, visible_scopes, episodes=2, moods=1)
+    except Exception:  # noqa: BLE001 - a reply goes ahead without it
+        logger.warning("memory_understanding_unavailable", exc_info=True)
+        return []
+    now = datetime.now(timezone.utc)
+    return [
+        PromptMemoryItem(
+            memory_id=item.key if item.kind in {"mood", "episode"} else f"{item.kind}:{item.key}",
+            content=item.text,
+            scope="retrieved",
+            category=item.category,
+            revision=1,
+            source="memory_v2",
+            # Impressions carry their own sense of time, or none; a connection is a fact like a saved memory.
+            noted=how_long_ago(item.at, now) if item.kind == "connection" and item.at is not None else None,
+        )
+        for item in prompt_items(understood, query_text or "", now=now)
+    ]
+
+
+def _present_characters(session: ChatSession) -> tuple[str, ...]:
+    """The other characters on this call, whose memories the speaker may bring up (companion 6.6).
+
+    Read from the scene at render time: outside a scene nobody else is present, so no memory about a character
+    reaches the prompt.
+    """
+    from app.conversation.scene import scene_of
+
+    scene = scene_of(session)
+    if scene is None:
+        return ()
+    owner = session.character_id
+    return tuple(member.character_id for member in scene.members if member.character_id != owner)
+
+
 def _resolve_v2_prompt_memory(
     session: ChatSession,
     *,
@@ -167,12 +221,17 @@ def _resolve_v2_prompt_memory(
     space, visible_scopes = _v2_space_and_scopes(session)
     budget = prompt_budget_from_env().memory_tokens
     character_session = session.interaction_mode == "character"
+    present = _present_characters(session)
+    per_character = scene_memory_per_character(session.id) if present else 0
 
     selected: list[PromptMemoryItem] = []
     used_tokens = 0
     if read_allowed:
         context = resolve_session_memory_scope(session)
-        selection = select_memory_records(service.list_active(context), context, token_budget=budget)
+        selection = select_memory_records(
+            service.list_active(context), context, token_budget=budget,
+            present_characters=present, per_character_limit=per_character,
+        )
         for record in selection.records:
             if not record.pinned:
                 continue
@@ -185,6 +244,9 @@ def _resolve_v2_prompt_memory(
                 source="character" if character_session else "system",
             ))
             used_tokens += estimate_memory_tokens(record.content)
+        for item in _understanding_items(runtime, space, visible_scopes, query_text):
+            selected.append(item)
+            used_tokens += estimate_memory_tokens(item.content)
 
     query = RetrievalQuery(
         query_id=f"prompt-memory:{session.id}"[:200],
@@ -195,6 +257,8 @@ def _resolve_v2_prompt_memory(
         as_of=datetime.now(timezone.utc),
         top_k=12,
         token_budget=max(0, budget - used_tokens),
+        present_characters=present,
+        per_character_limit=per_character,
         deadline_ms=50.0,
         grant_ids=(
             _active_grant_ids(runtime, space)
@@ -223,9 +287,16 @@ def _resolve_v2_prompt_memory(
             "graph_revision": state.graph_revision,
             "index_graph_revision": runtime.search_index.index_graph_revision(space),
         }
+    from .v2.understanding import UNDERSTANDING_ONLY_PREFIXES
+
     seen = {item.content for item in selected}
+    chosen_ids = {item.memory_id for item in selected}
     for item in retrieved:
-        if item.content not in seen:
+        # Retrieval falls back to everything when no word matches, and words these differently: what sets off a
+        # mood waits to be named, and the owner's own side comes from the understanding, worded for the owner.
+        if item.memory_id.startswith(UNDERSTANDING_ONLY_PREFIXES):
+            continue
+        if item.content not in seen and item.memory_id not in chosen_ids:
             seen.add(item.content)
             selected.append(item)
 
@@ -420,6 +491,35 @@ def resolve_prompt_memory(
     return selected, diagnostics
 
 
+def read_session_open_loops(
+    session: ChatSession,
+    *,
+    now: datetime,
+    memory_v2_runtime_factory: Callable[[], Any] | None = None,
+) -> list[Any]:
+    """The session owner's own active open loops (companion 3.2), only where its prompt may read memory.
+
+    No shared memory and no grants: a live call raises only what its speaker itself holds. Without PostgreSQL, or
+    when memory v2 is not authoritative, there are none.
+    """
+    character_session = session.interaction_mode == "character"
+    read_allowed = session.read_memory if character_session else session.memory_enabled
+    if not chat_memory_enabled() or not read_allowed:
+        return []
+    runtime = _memory_v2_runtime(memory_v2_runtime_factory)
+    if runtime is None:
+        return []
+    from .v2.understanding_view import read_open_loops
+
+    try:
+        runtime.assert_v2_authoritative()
+        space, visible_scopes = _v2_space_and_scopes(session)
+        return list(read_open_loops(runtime.database, space, visible_scopes, now=now))
+    except Exception:  # noqa: BLE001 - initiative goes ahead without one
+        logger.warning("memory_open_loops_unavailable", exc_info=True)
+        return []
+
+
 class AssistantChatMemory:
     """Assistant memory's implementation of chat's ``CHAT_MEMORY`` port (PA-3.2)."""
 
@@ -446,3 +546,6 @@ class AssistantChatMemory:
         return default_memory_service().create_session_snapshot(
             resolve_session_memory_scope(session), token_budget=token_budget,
         )
+
+    def open_loops(self, session: Any, *, now: datetime) -> list[Any]:
+        return read_session_open_loops(session, now=now)

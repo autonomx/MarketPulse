@@ -5,6 +5,7 @@ import { tradingHermesResearchApi } from './tradingHermesResearchApi';
 import { OvernightShadowSummary } from './OvernightShadowSummary';
 import { TradingStrategyBacktest } from './TradingStrategyBacktest';
 import { TradingStrategyExecutionCredentials } from './TradingStrategyExecutionCredentials';
+import { stochRsiFirstSignalEt, stochRsiWarmupBars } from './stochRsiWarmup';
 import { TRADING_STRATEGY_DEFINITIONS } from './tradingStrategyCatalog';
 import { tradingStrategyApi } from './tradingStrategyApi';
 import type {
@@ -31,11 +32,12 @@ const INTERDAY_TRADING_STRATEGY_ID = 'interday-trading-strategy-shadow';
 const INTERDAY_SUBSTRATEGIES = [
   { key: 'deterministic-v2', label: 'A · Deterministic V2', description: 'Gap-as-impulse failed-selloff evaluator', strategyId: null },
   { key: 'stoch-trend-capture', label: 'B · Stoch trend capture', description: 'Embedded 3-minute trend-capture arm', strategyId: null },
-  { key: 'ai-every-minute', label: 'C · AI every minute', description: 'Embedded stateful AI shadow policy', strategyId: null },
+  { key: 'ai-every-minute', label: 'C · AI every 5 minutes', description: 'Embedded stateful AI shadow policy', strategyId: null },
   { key: 'ai-event-driven', label: 'D · AI event-driven', description: 'Embedded event-driven AI shadow policy', strategyId: null },
   { key: 'stoch-rsi-5min', label: 'E · 5m Stoch RSI', description: 'Linked deterministic child strategy', strategyId: 'stoch-rsi-5min' },
   { key: 'stoch-rsi-5min-early-single', label: 'F · 5m Stoch RSI early-single', description: 'Linked child: first trade per symbol per session only', strategyId: 'stoch-rsi-5min-early-single' },
-  { key: 'gap-pullback-v2-prospective-20260825', label: 'G · Gap pullback V2', description: 'Linked deterministic prospective child strategy', strategyId: 'gap-pullback-v2-prospective-20260825' },
+  { key: 'stoch-rsi-5min-fast', label: 'G · 5m Stoch RSI fast', description: 'Linked child: 9/9/3/3 periods, first signal 11:20 ET instead of 12:10', strategyId: 'stoch-rsi-5min-fast' },
+  { key: 'gap-pullback-v2-prospective-20260825', label: 'H · Gap pullback V2', description: 'Linked deterministic prospective child strategy', strategyId: 'gap-pullback-v2-prospective-20260825' },
 ] as const;
 
 const strictV11Config = (): GapPullbackConfig => ({
@@ -306,6 +308,22 @@ function aiShadowTrade(event: StrategyEvent | undefined): Record<string, unknown
   return event?.payload && typeof event.payload === 'object' ? event.payload as Record<string, unknown> : null;
 }
 
+/** The latest four-arm shadow comparison, with each arm's summary. */
+function fourArmComparison(events: StrategyEvent[]) {
+  const event = events.find((item) => item.event_type === 'shadow_strategy_comparison');
+  const payload = recordObject(event?.payload);
+  if (!payload) return null;
+  return {
+    observedAt: event?.observed_at ?? null,
+    payload,
+    dataQuality: recordObject(payload.shared_data_quality),
+    armA: recordObject(payload.arm_a_deterministic_v2),
+    armB: recordObject(payload.arm_b_stoch_trend),
+    armC: recordObject(payload.arm_c_ai_every_minute),
+    armD: recordObject(payload.arm_d_ai_event_driven),
+  };
+}
+
 function recordObject(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, unknown>
@@ -443,6 +461,7 @@ function StochRsi5mEditor({
     onChange({ ...draft, risk: { ...draft.risk, [key]: value } });
   };
   const stochEvents = events.filter((event) => event.event_type === 'stoch_rsi_5m');
+  const firstSignalEt = stochRsiFirstSignalEt(draft.config);
 
   return (
     <>
@@ -457,7 +476,7 @@ function StochRsi5mEditor({
       {draft.archived_at ? <div className="trading-strategy-notice" role="status">Archived {new Date(draft.archived_at).toLocaleString()}. This strategy is read-only.</div> : null}
       {notice ? <div className="trading-strategy-notice" role="status">{notice}</div> : null}
       <section className="trading-strategy-overview">
-        <div><strong>Arm below 18, confirm %K above %D, then buy after rising through 20; sell on a %K/%D cross down below 80 or above 95.</strong><small>Non-bullish confirmation candles require a later close above their high; bullish confirmation candles use the next five-minute bar open. The actual entry open must be strictly above the 5-period EMA calculated from finalized five-minute closes. Open positions exit after a completed five-minute close below that EMA or a bearish Stoch RSI cross. After an exit, a fresh setup may produce another sequential trade. Signals use completed candles and research fills use the next five-minute bar open. There is no AUTO PAPER or live broker path.</small></div>
+        <div><strong>Arm below {draft.config.oversold_threshold}, confirm %K above %D, then buy after rising through {draft.config.recovery_threshold}; sell on a %K/%D cross down below 80 or above {draft.config.overbought_threshold}.</strong><small>The indicator warms up from each day's open on regular-session bars only, so with these periods no setup can arm before {firstSignalEt} ET ({stochRsiWarmupBars(draft.config)} finished five-minute bars), whatever the entry start. Non-bullish confirmation candles require a later close above their high; bullish confirmation candles use the next five-minute bar open. The actual entry open must be strictly above the 5-period EMA calculated from finalized five-minute closes. Open positions exit after a completed five-minute close below that EMA or a bearish Stoch RSI cross. After an exit, a fresh setup may produce another sequential trade. Signals use completed candles and research fills use the next five-minute bar open. There is no AUTO PAPER or live broker path.</small></div>
         <div className="trading-mode-switch" role="group" aria-label="Strategy mode">
           {(['off', 'shadow'] as StrategyMode[]).map((mode) => <button type="button" key={mode} className={draft.mode === mode ? 'active' : undefined} aria-pressed={draft.mode === mode} onClick={() => onChange({ ...draft, mode })}>{mode[0].toUpperCase() + mode.slice(1)}</button>)}
         </div>
@@ -477,6 +496,7 @@ function StochRsi5mEditor({
             <label><span>%K smoothing</span><input type="number" min="1" max="20" value={draft.config.k_smoothing_period} onChange={(event) => setConfig('k_smoothing_period', Number(event.target.value))} /></label>
             <label><span>%D smoothing</span><input type="number" min="1" max="20" value={draft.config.d_smoothing_period} onChange={(event) => setConfig('d_smoothing_period', Number(event.target.value))} /></label>
             <label><span>Entry starts ET</span><input type="time" step="1" value={draft.config.entry_start_et} onChange={(event) => setConfig('entry_start_et', event.target.value)} /></label>
+            <label><span>First possible signal ET</span><input value={firstSignalEt} readOnly title="Set by the indicator periods: the evaluator warms up from each day's open" /></label>
             <label><span>Last entry ET</span><input type="time" step="1" value={draft.config.last_entry_et} onChange={(event) => setConfig('last_entry_et', event.target.value)} /></label>
             <label><span>Force flat ET</span><input type="time" step="1" value={draft.config.force_flat_et ?? '15:55:00'} onChange={(event) => setConfig('force_flat_et', event.target.value)} /></label>
           </div>
@@ -545,24 +565,12 @@ export function TradingStrategiesPanel() {
   const latestStochTrendEntry = useMemo(() => latestByEventType(events, 'stoch_trend_capture_entry'), [events]);
   const latestStochExecutionSummary = useMemo(() => latestByEventType(events, 'stoch_trend_execution_summary'), [events]);
   const latestIntradayLlm = useMemo(() => latestByEventType(events, 'intraday_llm'), [events]);
+  const localModelReadiness = useMemo(() => latestByEventType(events, 'local_model_readiness').get('__provider__'), [events]);
   const latestAiMinuteDecision = useMemo(() => latestByEventTypeAndPolicy(events, 'ai_shadow_decision', 'minute'), [events]);
   const latestAiEventDecision = useMemo(() => latestByEventTypeAndPolicy(events, 'ai_shadow_decision', 'event'), [events]);
   const latestAiMinuteTrade = useMemo(() => latestByEventTypeAndPolicy(events, 'ai_shadow_trade', 'minute'), [events]);
   const latestAiEventTrade = useMemo(() => latestByEventTypeAndPolicy(events, 'ai_shadow_trade', 'event'), [events]);
-  const latestFourArmComparison = useMemo(() => {
-    const event = events.find((item) => item.event_type === 'shadow_strategy_comparison');
-    const payload = recordObject(event?.payload);
-    if (!payload) return null;
-    return {
-      observedAt: event?.observed_at ?? null,
-      payload,
-      dataQuality: recordObject(payload.shared_data_quality),
-      armA: recordObject(payload.arm_a_deterministic_v2),
-      armB: recordObject(payload.arm_b_stoch_trend),
-      armC: recordObject(payload.arm_c_ai_every_minute),
-      armD: recordObject(payload.arm_d_ai_event_driven),
-    };
-  }, [events]);
+  const latestFourArmComparison = useMemo(() => fourArmComparison(events), [events]);
 
   const loadUniverse = async (universeId: string | null) => {
     if (!universeId) {
@@ -1145,6 +1153,12 @@ export function TradingStrategiesPanel() {
             <span>{item.strategy_kind} · {item.mode.replace('_', ' ')}{item.parent_strategy_id ? ' · interday child' : ''}</span>
           </button>
         )) : <p>No strategies configured.</p>}
+        {localModelReadiness?.state === 'not_ready' ? (
+          <div className="trading-strategy-safety" role="alert">
+            <strong>Local AI model not ready</strong>
+            <small>{Array.isArray(localModelReadiness.payload?.problems) ? localModelReadiness.payload.problems.join(', ') : 'Check LM Studio.'}</small>
+          </div>
+        ) : null}
         <div className="trading-strategy-safety">
           <strong>Paper execution boundary</strong>
           <small>AI and model scores are shadow-only. No live broker route. AUTO PAPER requires deterministic gates, server risk approval, and eligible execution evidence.</small>
@@ -1399,7 +1413,7 @@ export function TradingStrategiesPanel() {
                   </div>
                   <div className="candidate-table-wrap">
                     <table className="strategy-candidate-table">
-                      <thead><tr><th>Use</th><th>Candidate</th><th>Intraday learning</th><th>Stoch trend</th><th>AI every 1m</th><th>AI event</th><th>Intraday LLM</th><th>Gap</th><th>Price</th><th>RVOL</th><th>$ volume</th><th>Float</th><th>Spread</th><th>Catalyst</th><th>Supply</th><th>Premkt LLM</th><th>Deterministic state</th><th>Score</th></tr></thead>
+                      <thead><tr><th>Use</th><th>Candidate</th><th>Intraday learning</th><th>Stoch trend</th><th>AI every 5m</th><th>AI event</th><th>Intraday LLM</th><th>Gap</th><th>Price</th><th>RVOL</th><th>$ volume</th><th>Float</th><th>Spread</th><th>Catalyst</th><th>Supply</th><th>Premkt LLM</th><th>Deterministic state</th><th>Score</th></tr></thead>
                       <tbody>{candidateRows.map(({ candidate, deterministic, research, classification, score, learning, learningRank, stochTrend, stochTrendEvent, stochTrendEntry, stochExecution, stochExecutionEvent, aiMinuteDecision, aiMinuteEvent, aiMinuteTrade, aiEventDecision, aiEventEvent, aiEventTrade, intradayLlm, intradayLlmEvent }) => <tr key={candidate.instrument_id} data-tone={deterministic ? eventTone(deterministic) : 'working'}><td><input type="checkbox" aria-label={`Use ${candidate.instrument_id}`} checked={selectedCandidates.has(candidate.instrument_id)} onChange={(event) => setSelectedCandidates((current) => { const next = new Set(current); if (event.target.checked) next.add(candidate.instrument_id); else next.delete(candidate.instrument_id); return next; })} /></td><td><strong>{candidate.instrument_id.split(':').at(-1) ?? candidate.instrument_id}</strong><small>morning rank {candidate.discovery_rank ?? '—'}</small></td><td>{learning ? <><strong>#{learningRank ?? '—'} · {String(learning.pattern ?? 'unresolved').replaceAll('_', ' ')}</strong><small>sqz {learningScore(learning, 'squeeze_probability_score') ?? '—'} · fail {learningScore(learning, 'failed_selloff_probability_score') ?? '—'} · trend {learningScore(learning, 'trend_continuation_score') ?? '—'} · hold {learningScore(learning, 'gap_retention_score') ?? '—'}</small></> : <span className="warn">waiting for finalized bars</span>}</td><td>{stochTrend ? <><strong>{String(stochTrend.state ?? stochTrendEvent?.state ?? 'waiting').replaceAll('_', ' ')}</strong><small>{stochTrend.state === 'data_gap' ? 'replay invalid — internal 3m data gap' : stochTrendEntry ? (eventStochEntryAllowed(stochTrendEntry) === true ? 'entry eligible' : eventStochEntryAllowed(stochTrendEntry) === false ? 'entry vetoed' : 'entry evidence captured') : draft.config.stoch_trend_capture_enabled ? 'awaiting first 3m oversold' : 'disabled'}</small>{stochExecution?.complete === true && stochExecution.net_execution_return_pct != null ? <small>net {Number(stochExecution.net_execution_return_pct).toFixed(2)}% · drag {Number(stochExecution.execution_drag_pct ?? 0).toFixed(2)}%</small> : stochTrend.return_pct != null ? <small>ref {Number(stochTrend.return_pct).toFixed(2)}% · execution {stochExecutionEvent?.state ?? 'pending'}</small> : null}</> : draft.config.stoch_trend_capture_enabled ? <span className="warn">awaiting 3m signal</span> : '—'}</td><td>{aiMinuteDecision ? <><strong title={String(aiMinuteDecision.reason ?? '')}>{String(aiMinuteEvent?.payload?.effective_action ?? aiMinuteDecision.action ?? 'skip').toUpperCase()} · {Number(aiMinuteDecision.confidence ?? 0)}%</strong><small>{String(aiMinuteDecision.market_regime ?? 'unresolved').replaceAll('_', ' ')}</small>{aiMinuteTrade?.net_execution_return_pct != null ? <small>last net {Number(aiMinuteTrade.net_execution_return_pct).toFixed(2)}% · stability {Number(aiMinuteTrade.decision_stability ?? 0).toFixed(2)}</small> : null}</> : <span className="warn">awaiting 1m AI</span>}</td><td>{aiEventDecision ? <><strong title={String(aiEventDecision.reason ?? '')}>{String(aiEventEvent?.payload?.effective_action ?? aiEventDecision.action ?? 'skip').toUpperCase()} · {Number(aiEventDecision.confidence ?? 0)}%</strong><small>{String(aiEventDecision.market_regime ?? 'unresolved').replaceAll('_', ' ')}</small>{aiEventTrade?.net_execution_return_pct != null ? <small>last net {Number(aiEventTrade.net_execution_return_pct).toFixed(2)}% · stability {Number(aiEventTrade.decision_stability ?? 0).toFixed(2)}</small> : <small>{Array.isArray(aiEventEvent?.payload?.trigger_reasons) ? (aiEventEvent?.payload?.trigger_reasons as unknown[]).join(', ') : 'waiting for next event'}</small>}</> : <span className="warn">awaiting event AI</span>}</td><td>{intradayLlm ? <><strong title={String(intradayLlm.summary ?? '')}>{String(intradayLlm.market_regime ?? 'unresolved').replaceAll('_', ' ')} · {intradayLlmProbability(intradayLlm, 'confidence') ?? '—'}%</strong><small>sqz {intradayLlmProbability(intradayLlm, 'squeeze_probability') ?? '—'} · fail {intradayLlmProbability(intradayLlm, 'failed_selloff_probability') ?? '—'} · trend {intradayLlmProbability(intradayLlm, 'trend_continuation_probability') ?? '—'} · dist {intradayLlmProbability(intradayLlm, 'distribution_probability') ?? '—'} · {String(intradayLlm.thesis_change ?? '—')}</small><small>{intradayLlmEvent?.payload?.model ? String(intradayLlmEvent.payload.model) : 'default LLM'}</small></> : draft.config.intraday_llm_enabled ? <span className="warn">awaiting LLM batch</span> : '—'}</td><td>{percent(candidate.gap_pct)}</td><td>${numberValue(candidate.premarket_price)?.toFixed(2) ?? '—'}</td><td>{numberValue(candidate.tod_rvol)?.toFixed(1) ?? '—'}×</td><td>${compact(candidate.premarket_dollar_volume)}</td><td>{compact(candidate.float_shares)}</td><td>{numberValue(candidate.spread_bps)?.toFixed(0) ?? '—'} bps</td><td>{(candidate.catalyst_evidence_ids?.length ?? 0) > 0 ? <span className="pass">{candidate.catalyst_evidence_ids?.length} evidence</span> : <span className="warn">missing</span>}</td><td>{candidate.dilution_flags?.length ? <span className="fail">{candidate.dilution_flags.join(', ')}</span> : <span className="pass">clean flags</span>}</td><td>{classification ? <span title={String(classification.rationale ?? '')}>{String(classification.directional_bias ?? classification.catalyst_class ?? 'reviewed')} · {Math.round(Number(classification.confidence ?? 0) * 100)}%</span> : research?.state === 'research_missing' ? <span className="warn">needs evidence</span> : '—'}</td><td><strong>{deterministic?.state ?? 'not evaluated'}</strong><small>{deterministic?.reason_code ?? ''}</small></td><td><span className={score !== null && score >= draft.config.minimum_quality_score ? 'score pass' : 'score'}>{score ?? '—'}/10</span></td></tr>)}</tbody>
                     </table>
                   </div>
@@ -1413,7 +1427,7 @@ export function TradingStrategiesPanel() {
               <section className="trading-config-block" aria-label="Interday SHADOW substrategy group">
                 <header>
                   <strong>Interday SHADOW substrategy group</strong>
-                  <small>Same frozen Finviz Top-5 cohort · four embedded arms plus three linked deterministic child strategies</small>
+                  <small>Same frozen Finviz Top-5 cohort · four embedded arms plus four linked deterministic child strategies</small>
                 </header>
                 <div className="trading-strategy-grid">
                   {INTERDAY_SUBSTRATEGIES.map((substrategy) => {
@@ -1446,7 +1460,7 @@ export function TradingStrategiesPanel() {
                         <small>mean execution drag {latestFourArmComparison.armB?.mean_execution_drag_pct == null ? '—' : `${Number(latestFourArmComparison.armB.mean_execution_drag_pct).toFixed(2)}%`}</small>
                       </div>
                       <div>
-                        <strong>C · Pure AI every 1m</strong>
+                        <strong>C · Pure AI every 5m</strong>
                         <small>{Number(latestFourArmComparison.armC?.trade_count ?? 0)} trades · mean net {latestFourArmComparison.armC?.mean_net_execution_return_pct == null ? '—' : `${Number(latestFourArmComparison.armC.mean_net_execution_return_pct).toFixed(2)}%`}</small>
                         <small>{Number(latestFourArmComparison.armC?.llm_call_count ?? 0)} calls · {compact(Number(latestFourArmComparison.armC?.llm_total_tokens ?? 0))} tokens · stability {latestFourArmComparison.armC?.overall_decision_stability == null ? '—' : Number(latestFourArmComparison.armC.overall_decision_stability).toFixed(2)} · errors {Number(latestFourArmComparison.armC?.llm_error_count ?? 0)}</small>
                       </div>

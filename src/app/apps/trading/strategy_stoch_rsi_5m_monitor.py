@@ -11,7 +11,7 @@ from .strategy_repository import (
     TradingStrategyConfigDocument,
     TradingStrategyRepository,
 )
-from .strategy_stoch_rsi_5m import evaluate_stoch_rsi_5m
+from .strategy_stoch_rsi_5m import evaluate_stoch_rsi_5m, stoch_rsi_first_signal_et
 from .strategy_stoch_rsi_5m_early_single import evaluate_stoch_rsi_5m_early_single
 from .strategies.models import StochRsi5mConfig
 from .trade_logging import trade_log
@@ -50,45 +50,28 @@ async def record_stoch_rsi_5m_candidates(
         coverage_certificate = None
 
         try:
-            recovery_method = getattr(market_service, "recovered_bars", None)
-            if callable(recovery_method):
-                recovered = await asyncio.to_thread(
-                    recovery_method,
-                    candidate.instrument_id,
-                    "5m",
-                    500,
-                    candidate.binding_id,
-                    session_date=universe.session_date,
-                    as_of=candidate_observed_at,
-                )
-                response_bars = list(recovered.bars)
-                bar_provenance = {
-                    "resolved_binding": recovered.report.resolved_binding,
-                    "dataset_fingerprint": recovered.report.dataset_fingerprint,
-                    "as_of": (
-                        response_bars[-1].end_time
-                        if response_bars
-                        else recovered.report.as_of
-                    ),
-                    "bar_count": len(response_bars),
-                    "source_providers": list(recovered.report.source_providers),
-                    "recovered_bar_count": recovered.report.recovered_bar_count,
-                }
-            else:
-                response = await asyncio.to_thread(
-                    market_service.bars,
-                    candidate.instrument_id,
-                    "5m",
-                    500,
-                    candidate.binding_id,
-                )
-                response_bars = list(response.bars)
-                bar_provenance = {
-                    "resolved_binding": response.provenance.resolved_binding,
-                    "dataset_fingerprint": response.provenance.dataset_fingerprint,
-                    "as_of": response.provenance.as_of,
-                    "bar_count": len(response_bars),
-                }
+            recovered = await asyncio.to_thread(
+                market_service.recovered_bars,
+                candidate.instrument_id,
+                "5m",
+                500,
+                candidate.binding_id,
+                session_date=universe.session_date,
+                as_of=candidate_observed_at,
+            )
+            response_bars = list(recovered.bars)
+            bar_provenance = {
+                "resolved_binding": recovered.report.resolved_binding,
+                "dataset_fingerprint": recovered.report.dataset_fingerprint,
+                "as_of": (
+                    response_bars[-1].end_time
+                    if response_bars
+                    else recovered.report.as_of
+                ),
+                "bar_count": len(response_bars),
+                "source_providers": list(recovered.report.source_providers),
+                "recovered_bar_count": recovered.report.recovered_bar_count,
+            }
             coverage_certificate = qualify_bar_feature(
                 response_bars,
                 FeatureRequirement(
@@ -155,6 +138,14 @@ async def record_stoch_rsi_5m_candidates(
                 ),
                 "five_minute_ema_period": 5,
                 "entry_policy": {
+                    "stoch_rsi_periods": [
+                        stoch_config.rsi_period,
+                        stoch_config.stochastic_period,
+                        stoch_config.k_smoothing_period,
+                        stoch_config.d_smoothing_period,
+                    ],
+                    # Same-session warm-up: no setup can arm before this.
+                    "first_signal_et": stoch_rsi_first_signal_et(stoch_config).isoformat(),
                     "oversold_arm_threshold": str(stoch_config.oversold_threshold),
                     "recovery_confirmation_threshold": str(
                         stoch_config.recovery_threshold

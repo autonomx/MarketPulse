@@ -3,7 +3,8 @@ import type { FormEvent } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RpgActionComposer } from './RpgActionComposer';
-import { previewSessionSummary, quickActions } from './rpgUiState';
+import { rpgSessionClient } from './api/rpgSessionClient';
+import { quickActions } from './rpgUiPreview';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 function registration<TName extends 'sessionId' | 'command'>(name: TName): UseFormRegisterReturn<TName> {
@@ -15,114 +16,87 @@ function registration<TName extends 'sessionId' | 'command'>(name: TName): UseFo
   };
 }
 
+function renderComposer(overrides: Partial<Parameters<typeof RpgActionComposer>[0]> = {}) {
+  return renderWithProviders(
+    <RpgActionComposer
+      commandRegistration={registration('command')}
+      hasCommandError={false}
+      isPending={false}
+      liveSessionId=""
+      onQuickAction={vi.fn()}
+      onSubmit={vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault())}
+      onTurnApplied={vi.fn()}
+      quickActions={quickActions}
+      selectedSessionId=""
+      sessionRegistration={registration('sessionId')}
+      {...overrides}
+    />
+  );
+}
 
 describe('RpgActionComposer', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('renders replay-preserving turn controls and quick actions', () => {
+  it('renders the turn controls and quick actions', () => {
     const onQuickAction = vi.fn();
-    const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+    renderComposer({ onQuickAction });
 
-    renderWithProviders(
-      <RpgActionComposer
-        canSaveGame={false}
-        commandRegistration={registration('command')}
-        hasCommandError={false}
-        isPending={false}
-        onQuickAction={onQuickAction}
-        onSaveGame={async () => 'checkpoint:test'}
-        onSubmit={onSubmit}
-        quickActions={quickActions}
-        renderNewCampaign={() => null}
-        selectedSessionId=""
-        sessionRegistration={registration('sessionId')}
-        sessionSummaries={[previewSessionSummary]}
-      />
-    );
-
-    expect(screen.getByRole('heading', { name: 'Turn request' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Queue RPG turn' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Session' })).toHaveTextContent('Preview campaign — preview-session');
+    expect(screen.getByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit RPG turn' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument(); // the Campaign Menu switches campaigns
     expect(screen.getByRole('textbox', { name: 'Command' })).toHaveAttribute('aria-invalid', 'false');
 
     fireEvent.click(screen.getByRole('button', { name: 'Investigate' }));
 
-    expect(onQuickAction).toHaveBeenCalledWith('Investigate the clawed tracks and torn Northern Watch banner.');
+    expect(onQuickAction).toHaveBeenCalledWith(
+      expect.objectContaining({ command: 'Investigate the clawed tracks and torn Northern Watch banner.' }),
+    );
+  });
+
+  it('sends the turn on Enter and starts a new line on Shift+Enter', () => {
+    const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+    renderComposer({ onSubmit });
+    const command = screen.getByRole('textbox', { name: 'Command' });
+
+    fireEvent.keyDown(command, { key: 'Enter', shiftKey: true });
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(command, { key: 'Enter' });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks the game master from beside the turn', () => {
+    const onAskGameMaster = vi.fn();
+    renderComposer({ onAskGameMaster });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask the game master' }));
+    expect(onAskGameMaster).toHaveBeenCalledTimes(1);
   });
 
   it('renders pending and invalid states for queued turn submission', () => {
-    renderWithProviders(
-      <RpgActionComposer
-        canSaveGame={false}
-        commandRegistration={registration('command')}
-        hasCommandError
-        isPending
-        onQuickAction={vi.fn()}
-        onSaveGame={async () => 'checkpoint:test'}
-        onSubmit={vi.fn()}
-        quickActions={quickActions}
-        renderNewCampaign={() => null}
-        selectedSessionId=""
-        sessionRegistration={registration('sessionId')}
-        sessionSummaries={[]}
-      />
-    );
+    renderComposer({ hasCommandError: true, isPending: true });
 
-    expect(screen.getByRole('button', { name: /Queueing/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Sending/ })).toBeDisabled();
     expect(screen.getByRole('textbox', { name: 'Command' })).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('routes New Campaign from the launcher into the full campaign wizard', () => {
-    renderWithProviders(
-      <RpgActionComposer
-        canSaveGame={false}
-        commandRegistration={registration('command')}
-        hasCommandError={false}
-        isPending={false}
-        onQuickAction={vi.fn()}
-        onSaveGame={async () => 'checkpoint:test'}
-        onSubmit={vi.fn()}
-        quickActions={quickActions}
-        renderNewCampaign={() => <div>Full campaign options</div>}
-        selectedSessionId=""
-        sessionRegistration={registration('sessionId')}
-        sessionSummaries={[]}
-      />
-    );
+  it('undoes the last turn of the campaign being played, as a turn of its own', async () => {
+    const rewind = vi.spyOn(rpgSessionClient, 'rewindRpgSession').mockResolvedValue({} as never);
+    const onTurnApplied = vi.fn();
+    renderComposer({ liveSessionId: 'session-live', onTurnApplied });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Campaign Menu' }));
-    expect(screen.queryByRole('button', { name: /^New Game/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^New Campaign/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo last turn' }));
 
-    expect(screen.getByRole('dialog', { name: 'New Campaign' })).toBeInTheDocument();
-    expect(screen.getByText('Full campaign options')).toBeInTheDocument();
+    await vi.waitFor(() => expect(onTurnApplied).toHaveBeenCalledTimes(1));
+    expect(rewind).toHaveBeenCalledWith('session-live');
   });
 
-  it('saves the selected campaign from the Campaign Menu', async () => {
-    const onSaveGame = vi.fn().mockResolvedValue('checkpoint:manual-save');
-    renderWithProviders(
-      <RpgActionComposer
-        canSaveGame
-        commandRegistration={registration('command')}
-        hasCommandError={false}
-        isPending={false}
-        onQuickAction={vi.fn()}
-        onSaveGame={onSaveGame}
-        onSubmit={vi.fn()}
-        quickActions={quickActions}
-        renderNewCampaign={() => null}
-        selectedSessionId="session-live"
-        sessionRegistration={registration('sessionId')}
-        sessionSummaries={[]}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Campaign Menu' }));
-    fireEvent.click(screen.getByRole('button', { name: /^Save Game/ }));
-
-    await vi.waitFor(() => expect(onSaveGame).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText('Game saved: checkpoint:manual-save')).toBeInTheDocument();
+  it('has nothing to undo without a campaign, or while a turn is on its way', () => {
+    const { unmount } = renderComposer();
+    expect(screen.getByRole('button', { name: 'Undo last turn' })).toBeDisabled();
+    unmount();
+    renderComposer({ liveSessionId: 'session-live', isPending: true });
+    expect(screen.getByRole('button', { name: 'Undo last turn' })).toBeDisabled();
   });
 });

@@ -5,16 +5,24 @@ and exposes ``run_once`` and its cadence; it has no start, stop or loop of
 its own. Each monitor module returns a ``TradingMonitorTask`` from its
 ``create_*_task`` factory, and ``scheduled_task_spec`` turns that into the
 ``ScheduledTaskSpec`` the trading feature registers.
+
+An async monitor's cycle runs on the trading loop (``on_trading_loop``), not
+on the gateway's: a cycle that blocks (a synchronous read, a provider call)
+then delays only other trading work, never a live call or a chat stream.
 """
 from __future__ import annotations
 
 import asyncio
 import inspect
+import logging
+import threading
 import time
-from collections.abc import Callable, Coroutine
+from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
+from app.config.env import environment
+from app.persistence.runtime import is_legacy_test_persistence
 from app.runtime.scheduler import ScheduledTaskSpec, TaskContext
 
 from .trade_logging import trade_log
@@ -22,6 +30,143 @@ from .trade_logging import trade_log
 # A trading cycle fetches bars and may call a model for dozens of candidates;
 # at the open that legitimately takes longer than a minute.
 TRADING_MONITOR_TIMEOUT_SECONDS = 300.0
+# The trading loop watches its own lag: the gateway's watchdog no longer sees a cycle that blocks it.
+_LAG_PROBE_SECONDS = 1.0
+_LAG_WARN_SECONDS = 5.0
+
+logger = logging.getLogger(__name__)
+
+
+async def _watch_lag() -> None:
+    while True:
+        started = time.monotonic()
+        await asyncio.sleep(_LAG_PROBE_SECONDS)
+        late = time.monotonic() - started - _LAG_PROBE_SECONDS
+        if late >= _LAG_WARN_SECONDS:
+            # Every trading job queued behind it waited this long, and it counts against their timeouts.
+            logger.warning("[trading] the trading loop stalled %.1f s: a cycle blocked it", late)
+
+
+class _TradingLoop:
+    """The trading monitors' own event loop, on its own thread, started on first use."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._thread: threading.Thread | None = None
+
+    def loop(self) -> asyncio.AbstractEventLoop:
+        with self._lock:
+            if self._loop is None or self._thread is None or not self._thread.is_alive():
+                loop = asyncio.new_event_loop()
+                thread = threading.Thread(target=loop.run_forever, name="omnix-trading-loop", daemon=True)
+                thread.start()
+                loop.call_soon_threadsafe(lambda: loop.create_task(_watch_lag(), name="omnix-trading-loop-lag"))
+                self._loop, self._thread = loop, thread
+            return self._loop
+
+    def close(self, timeout: float = 5.0) -> None:
+        """Cancel what is left on the trading loop, shut its executor down and stop its thread; the next use starts a
+        fresh one. Tests close it so work one leaves behind never runs into the next."""
+        with self._lock:
+            loop, thread = self._loop, self._thread
+            self._loop = self._thread = None
+        if loop is None or thread is None:
+            return
+
+        async def wind_down() -> None:
+            current = asyncio.current_task()
+            pending = [task for task in asyncio.all_tasks() if task is not current]
+            for task in pending:
+                task.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+            await loop.shutdown_default_executor()
+
+        if thread.is_alive():
+            try:
+                asyncio.run_coroutine_threadsafe(wind_down(), loop).result(timeout)
+            except Exception:  # noqa: BLE001 - a task that will not stop is left to the daemon thread
+                logger.warning("[trading] the trading loop did not wind down in %.0f s", timeout)
+            loop.call_soon_threadsafe(loop.stop)
+            thread.join(timeout)
+        if not thread.is_alive():
+            loop.close()
+
+
+_TRADING_LOOP = _TradingLoop()
+
+
+def close_trading_loop() -> None:
+    _TRADING_LOOP.close()
+
+
+async def _call(work: Callable[[], Any]) -> Any:
+    result = work()
+    if inspect.isawaitable(result):
+        result = await result
+    return result
+
+
+def _post(loop: asyncio.AbstractEventLoop, callback: Callable[..., Any], *args: Any) -> None:
+    try:
+        loop.call_soon_threadsafe(callback, *args)
+    except RuntimeError:  # the caller's loop has closed: nobody waits for the result
+        pass
+
+
+async def on_trading_loop(work: Callable[[], Any]) -> Any:
+    """Run ``work`` (a function, or one returning an awaitable) on the trading loop and return its result.
+
+    The caller's context variables go with it (tenant, background owner, statement class). Cancelling the caller
+    cancels the work and waits it out, as the scheduler does for its own tasks, so a timed-out cycle never overlaps
+    the next one.
+    """
+    caller = asyncio.get_running_loop()
+    loop = _TRADING_LOOP.loop()
+    if loop is caller:
+        return await _call(work)
+    outcome: asyncio.Future[Any] = caller.create_future()
+    started: list[asyncio.Task[Any]] = []
+
+    def relay(task: asyncio.Task[Any]) -> None:
+        if outcome.done():
+            return
+        if task.cancelled():
+            outcome.cancel()
+        elif (error := task.exception()) is not None:
+            outcome.set_exception(error)
+        else:
+            outcome.set_result(task.result())
+
+    def start() -> None:
+        # Runs in a copy of the caller's context (call_soon_threadsafe copies it); the task copies it again.
+        task = loop.create_task(_call(work))
+        started.append(task)
+        task.add_done_callback(lambda done: _post(caller, relay, done))
+
+    def cancel() -> None:
+        for task in started:
+            task.cancel()
+
+    loop.call_soon_threadsafe(start)
+    try:
+        return await asyncio.shield(outcome)
+    except asyncio.CancelledError:
+        loop.call_soon_threadsafe(cancel)
+        # A second cancel (a shutdown while a timed-out cycle stops) must not abandon the work: the caller's
+        # shutdown would then close the runner beside a cycle still running. ``wait`` never cancels ``outcome``.
+        while not outcome.done():
+            try:
+                await asyncio.wait({outcome})
+            except asyncio.CancelledError:
+                continue
+        if not outcome.cancelled():
+            outcome.exception()  # retrieved: the cycle's own error is not the caller's to raise now
+        raise
+
+
+def _on_trading_loop_callback(callback: Callable[[], Any]) -> Callable[[], Awaitable[Any]]:
+    return lambda: on_trading_loop(callback)
 
 
 class ScheduledTradingMonitor:
@@ -111,6 +256,27 @@ class SingleFlightTasks:
         self._tasks.clear()
 
 
+def _switch_on(name: str, default: str) -> bool:
+    return environment().get(name, default).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def monitor_switch(name: str) -> Callable[[], bool]:
+    """A monitor's on/off switch: ``name``, on unless set off.
+
+    Under legacy test persistence (pytest) the monitor stays off unless ``<name>_IN_TESTS`` turns it on. The
+    configuration registry lists both names for every ``monitor_switch`` call.
+    """
+    in_tests = f"{name}_IN_TESTS"
+
+    def enabled() -> bool:
+        if is_legacy_test_persistence():
+            return _switch_on(in_tests, "0")
+        return _switch_on(name, "1")
+
+    enabled.__name__ = enabled.__qualname__ = f"monitor_switch({name})"
+    return enabled
+
+
 @dataclass(frozen=True, slots=True)
 class TradingMonitorTask:
     """A monitor and how the scheduler runs it."""
@@ -142,7 +308,7 @@ def scheduled_task_spec(task: TradingMonitorTask) -> ScheduledTaskSpec:
             if not due():
                 return
             try:
-                await run_once()
+                await on_trading_loop(run_once)
             except Exception as exc:
                 monitor.record_cycle_error(exc)
                 raise
@@ -168,6 +334,11 @@ def scheduled_task_spec(task: TradingMonitorTask) -> ScheduledTaskSpec:
     prepare = getattr(monitor, "prepare_for_scheduled_execution", None)
     if not startup and callable(prepare):
         startup = (prepare,)
+    shutdown = task.shutdown
+    if executor == "async":
+        # Its startup and shutdown run where its cycles do: a task or client a cycle made belongs to that loop.
+        startup = tuple(_on_trading_loop_callback(callback) for callback in startup)
+        shutdown = tuple(_on_trading_loop_callback(callback) for callback in shutdown)
 
     # The scheduler runs these only in the process that owns the task.
     def started() -> None:
@@ -188,7 +359,7 @@ def scheduled_task_spec(task: TradingMonitorTask) -> ScheduledTaskSpec:
         executor=executor,
         enabled=task.enabled,
         on_startup=(*startup, started),
-        on_shutdown=(stopped, *task.shutdown),
+        on_shutdown=(stopped, *shutdown),
     )
 
 
@@ -197,5 +368,8 @@ __all__ = [
     "ScheduledTradingMonitor",
     "SingleFlightTasks",
     "TradingMonitorTask",
+    "close_trading_loop",
+    "monitor_switch",
+    "on_trading_loop",
     "scheduled_task_spec",
 ]

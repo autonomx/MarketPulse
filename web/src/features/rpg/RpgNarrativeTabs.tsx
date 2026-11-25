@@ -1,41 +1,58 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { VirtualList } from '../../design/VirtualList';
-import { RpgLorePanel } from './RpgLorePanel';
-import type { RpgJournalDetailPreview, RpgJournalEntryPreview } from './rpgUiState';
+import { RpgLinkedText } from './rpgLoreLinks';
+import type { RpgJournalDetailPreview, RpgJournalEntryPreview, RpgQuestPreview } from './rpgUiTypes';
+import { emptyWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 
-type RpgNarrativeTab = 'journal' | 'lore' | 'dialogue' | 'turns';
+export type RpgNarrativeTab = 'journal' | 'quests' | 'changes' | 'history';
+type RpgHistoryFilter = 'all' | 'said' | 'did';
 
 interface RpgNarrativeTabsProps {
+  initialTab?: RpgNarrativeTab;
   journalEntries: RpgJournalEntryPreview[];
   logEntries: RpgJournalEntryPreview[];
   journalDetail: RpgJournalDetailPreview;
+  quests?: RpgQuestPreview[];
   recentEvents: string[];
+  worldChanges?: RpgWorldChangesPreview;
 }
 
 const tabs: Array<{ id: RpgNarrativeTab; label: string }> = [
   { id: 'journal', label: 'Journal' },
-  { id: 'lore', label: 'Lore' },
-  { id: 'dialogue', label: 'Dialogue log' },
-  { id: 'turns', label: 'Turn history' },
+  { id: 'quests', label: 'Quests' },
+  { id: 'changes', label: 'What has changed' },
+  { id: 'history', label: 'History' },
 ];
+
+const historyFilters: Array<{ id: RpgHistoryFilter; label: string }> = [
+  { id: 'all', label: 'Everything' },
+  { id: 'said', label: 'What was said' },
+  { id: 'did', label: 'What you did' },
+];
+
+const emptyHistoryRow: RpgJournalEntryPreview = {
+  time: 'History',
+  title: 'Nothing yet',
+  detail: 'What happens is kept here.',
+};
 
 const emptyDialogueRow: RpgJournalEntryPreview = {
   time: 'Dialogue',
-  title: 'No dialogue captured yet',
-  detail: 'Dialogue appears here after NPC, narrator, or player messages are recorded for this campaign.',
+  title: 'No conversations yet',
+  detail: 'What people say to you is kept here.',
 };
 
 const emptyTurnRow: RpgJournalEntryPreview = {
   time: 'Turn history',
-  title: 'No replayed turns yet',
-  detail: 'Submit a command to start recording replay-safe turn history for this campaign.',
+  title: 'Nothing done yet',
+  detail: 'What you do is kept here, turn by turn.',
 };
 
-export function RpgNarrativeTabs({ journalEntries, logEntries, journalDetail, recentEvents }: RpgNarrativeTabsProps) {
-  const [activeTab, setActiveTab] = useState<RpgNarrativeTab>('journal');
+export function RpgNarrativeTabs({
+  initialTab = 'journal', journalEntries, logEntries, journalDetail, quests = [], recentEvents, worldChanges = emptyWorldChanges,
+}: RpgNarrativeTabsProps) {
+  const [activeTab, setActiveTab] = useState<RpgNarrativeTab>(initialTab);
   const [selectedJournalIndex, setSelectedJournalIndex] = useState(0);
-  const dialogueRows = useMemo(() => buildDialogueRows(logEntries, recentEvents), [logEntries, recentEvents]);
-  const turnRows = useMemo(() => buildTurnRows(logEntries), [logEntries]);
 
   useEffect(() => {
     setSelectedJournalIndex(0);
@@ -43,7 +60,7 @@ export function RpgNarrativeTabs({ journalEntries, logEntries, journalDetail, re
 
   return (
     <section className="rpg-card rpg-journal-card">
-      <div className="rpg-tabs" role="tablist" aria-label="RPG logs and lore">
+      <div className="rpg-tabs" role="tablist" aria-label="Journal">
         {tabs.map((tab) => (
           <button
             aria-controls={`rpg-${tab.id}-panel`}
@@ -67,9 +84,9 @@ export function RpgNarrativeTabs({ journalEntries, logEntries, journalDetail, re
           selectedIndex={selectedJournalIndex}
         />
       ) : null}
-      {activeTab === 'lore' ? <RpgLorePanel /> : null}
-      {activeTab === 'dialogue' ? <DialoguePanel dialogueRows={dialogueRows} /> : null}
-      {activeTab === 'turns' ? <TurnHistoryPanel turnRows={turnRows} /> : null}
+      {activeTab === 'quests' ? <QuestsPanel quests={quests} /> : null}
+      {activeTab === 'changes' ? <WorldChangesPanel worldChanges={worldChanges} /> : null}
+      {activeTab === 'history' ? <HistoryPanel logEntries={logEntries} recentEvents={recentEvents} /> : null}
     </section>
   );
 }
@@ -128,54 +145,93 @@ function JournalPanel({
         <ul>
           {journalDetail.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
         </ul>
-        <div className="rpg-chip-row">
-          {journalDetail.tags.map((tag) => <span key={tag}>{tag}</span>)}
-        </div>
+        {journalDetail.tags.length ? (
+          <div className="rpg-chip-row">
+            {journalDetail.tags.map((tag) => <span key={tag}>{tag}</span>)}
+          </div>
+        ) : null}
       </article>
     </div>
   );
 }
 
-function DialoguePanel({ dialogueRows }: { dialogueRows: RpgJournalEntryPreview[] }) {
+/** What the hero's decisions changed, as the world's author tells it, where the hero stands with each group, and the
+ * word they have heard of what people are about. */
+function WorldChangesPanel({ worldChanges }: { worldChanges: RpgWorldChangesPreview }) {
   return (
-    <div aria-labelledby="rpg-dialogue-tab" className="rpg-journal-grid" id="rpg-dialogue-panel" role="tabpanel">
-      <div className="rpg-journal-list">
-        {dialogueRows.map((row, index) => (
-          <article className={index === 0 ? 'active' : undefined} key={`${row.time}:${row.title}`}>
-            <span aria-hidden="true" />
-            <div><strong>{row.time}</strong><p>{row.title}</p></div>
-          </article>
-        ))}
-      </div>
+    <div aria-labelledby="rpg-changes-tab" className="rpg-journal-grid" id="rpg-changes-panel" role="tabpanel">
       <article className="rpg-journal-detail">
-        <h3>Dialogue log</h3>
-        <p>Conversation-facing messages from the selected RPG session. Setup notes and ambient world events stay in the Journal tab.</p>
-        <ul>{dialogueRows.map((row) => <li key={`${row.time}:${row.detail}`}>{row.detail}</li>)}</ul>
-        <div className="rpg-chip-row"><span>Conversation</span><span>Messages only</span><span>Replay-safe</span></div>
+        <h3>What has changed</h3>
+        {worldChanges.lines.length
+          ? <ul>{worldChanges.lines.map((line) => <li key={line}><RpgLinkedText text={line} /></li>)}</ul>
+          : <p>Nothing you have done has changed the world yet.</p>}
       </article>
+      <article className="rpg-journal-detail">
+        <h3>Standing</h3>
+        {worldChanges.standing.length
+          ? <ul>{worldChanges.standing.map((row) => <li key={row.groupId}><strong>{row.name}</strong>: {row.band}</li>)}</ul>
+          : <p>No group has taken notice of you yet.</p>}
+      </article>
+      {worldChanges.word.length ? (
+        <article className="rpg-journal-detail">
+          <h3>Word going about</h3>
+          <ul>{worldChanges.word.map((line) => <li key={line}><RpgLinkedText text={line} /></li>)}</ul>
+        </article>
+      ) : null}
     </div>
   );
 }
 
-function TurnHistoryPanel({ turnRows }: { turnRows: RpgJournalEntryPreview[] }) {
+function QuestsPanel({ quests }: { quests: RpgQuestPreview[] }) {
   return (
-    <div aria-labelledby="rpg-turns-tab" className="rpg-journal-grid" id="rpg-turns-panel" role="tabpanel">
-      <div className="rpg-journal-list">
-        {turnRows.map((row, index) => (
-          <article className={index === 0 ? 'active' : undefined} key={`${row.time}:${row.title}`}>
-            <span aria-hidden="true" />
-            <div><strong>{row.time}</strong><p>{row.title}</p></div>
-          </article>
-        ))}
-      </div>
-      <article className="rpg-journal-detail">
-        <h3>Turn history</h3>
-        <p>Replay-safe player commands and queued turn requests for the selected RPG session.</p>
-        <ul>{turnRows.map((row) => <li key={`${row.time}:${row.detail}`}>{row.detail}</li>)}</ul>
-        <div className="rpg-chip-row"><span>Deterministic</span><span>Commands only</span><span>Checkpoint aware</span></div>
-      </article>
+    <div aria-labelledby="rpg-quests-tab" className="rpg-list-stack" id="rpg-quests-panel" role="tabpanel">
+      {quests.length ? quests.map((quest) => (
+        <article className="rpg-journal-detail rpg-quest-entry" key={quest.title}>
+          <div className="rpg-section-heading">
+            <h3>{quest.title}</h3>
+            {quest.status ? <span className="rpg-pill">{quest.status}</span> : null}
+          </div>
+          {quest.detail ? <p>{quest.detail}</p> : null}
+        </article>
+      )) : <p>No quests yet.</p>}
     </div>
   );
+}
+
+/** One history in place of three logs: all of it, what people said, or what the hero did. */
+function HistoryPanel({ logEntries, recentEvents }: { logEntries: RpgJournalEntryPreview[]; recentEvents: string[] }) {
+  const [filter, setFilter] = useState<RpgHistoryFilter>('all');
+  const rows = useMemo(() => {
+    if (filter === 'said') return buildDialogueRows(logEntries, recentEvents);
+    if (filter === 'did') return buildTurnRows(logEntries);
+    return buildAllRows(logEntries, recentEvents);
+  }, [filter, logEntries, recentEvents]);
+  return (
+    <div aria-labelledby="rpg-history-tab" className="rpg-history" id="rpg-history-panel" role="tabpanel">
+      <div role="group" aria-label="Show" className="rpg-history-filters">
+        {historyFilters.map((row) => (
+          <button aria-pressed={filter === row.id} key={row.id} onClick={() => setFilter(row.id)} type="button">{row.label}</button>
+        ))}
+      </div>
+      <ul className="rpg-history-list">
+        {rows.map((row, index) => (
+          <li key={`${index}:${row.time}:${row.detail}`}>
+            <small>{row.time}</small>
+            <strong>{row.title}</strong>
+            {row.detail !== row.title ? <span>{row.detail}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function buildAllRows(logEntries: RpgJournalEntryPreview[], recentEvents: string[]): RpgJournalEntryPreview[] {
+  const told = new Set(logEntries.map((entry) => entry.detail));
+  const events = recentEvents.filter((event) => !told.has(event))
+    .map((event, index) => ({ time: `Event ${index + 1}`, title: speakerFromEvent(event) ?? 'Narration', detail: event }));
+  const rows = [...logEntries, ...events];
+  return rows.length ? rows : [emptyHistoryRow];
 }
 
 function buildDialogueRows(journalEntries: RpgJournalEntryPreview[], recentEvents: string[]): RpgJournalEntryPreview[] {

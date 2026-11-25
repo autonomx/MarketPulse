@@ -9,9 +9,9 @@
     align-items: center;
     margin: 0 0 0.75rem;
     padding: 0.55rem 0.75rem;
-    border: 1px solid color-mix(in srgb, var(--c-violet-710) 20%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--c-indigo-210) 82%, transparent);
+    background: color-mix(in srgb, var(--bg-indigo-210) 82%, transparent);
     box-shadow: 0 10px 30px color-mix(in srgb, var(--c-neutral-0) 18%, transparent), inset 0 1px 0 color-mix(in srgb, var(--c-neutral-1000) 5%, transparent);
     backdrop-filter: blur(14px);
   }
@@ -24,15 +24,15 @@
   }
 
   .rpg-session-launcher-summary {
-    color: var(--omnix-muted, var(--c-slate-730));
+    color: var(--omnix-muted, var(--fg-slate-730));
   }
 
   .rpg-session-launcher-status {
-    color: var(--c-violet-810);
+    color: var(--fg-violet-810);
   }
 
   .rpg-session-launcher-error {
-    color: var(--c-red-810);
+    color: var(--fg-red-810);
   }
 
   /*
@@ -62,7 +62,7 @@
     inset: 0;
     z-index: 0;
     border: 0;
-    background: color-mix(in srgb, var(--c-blue-130) 74%, transparent);
+    background: color-mix(in srgb, var(--bg-blue-130) 74%, transparent);
     backdrop-filter: blur(8px);
     cursor: pointer;
   }
@@ -76,9 +76,9 @@
     max-height: min(86vh, 920px);
     overflow: auto;
     padding: clamp(1rem, 2vw, 1.35rem);
-    border: 1px solid color-mix(in srgb, var(--c-violet-810) 28%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-810) 28%, transparent);
     border-radius: 24px;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--c-violet-230) 96%, transparent), color-mix(in srgb, var(--c-indigo-170) 98%, transparent));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--bg-violet-230) 96%, transparent), color-mix(in srgb, var(--bg-indigo-170) 98%, transparent));
     box-shadow: 0 28px 80px color-mix(in srgb, var(--c-neutral-0) 46%, transparent), inset 0 1px 0 color-mix(in srgb, var(--c-neutral-1000) 7%, transparent);
   }
 
@@ -100,17 +100,17 @@
     gap: 0.45rem;
     min-height: 116px;
     padding: 0.95rem;
-    border: 1px solid color-mix(in srgb, var(--c-violet-710) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 22%, transparent);
     border-radius: 16px;
-    background: color-mix(in srgb, var(--c-indigo-210) 62%, transparent);
-    color: var(--c-neutral-1000);
+    background: color-mix(in srgb, var(--bg-indigo-210) 62%, transparent);
+    color: var(--fg-neutral-1000);
     text-align: left;
     cursor: pointer;
   }
 
   .rpg-launcher-card:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--c-violet-810) 50%, transparent);
-    background: color-mix(in srgb, var(--c-violet-380-2) 34%, transparent);
+    border-color: color-mix(in srgb, var(--accent-violet-810) 50%, transparent);
+    background: color-mix(in srgb, var(--bg-violet-380-2) 34%, transparent);
   }
 
   .rpg-launcher-card:disabled {
@@ -122,10 +122,8 @@
     font-size: 1rem;
   }
 
-  .rpg-launcher-card span,
-  .rpg-settings-note,
-  .rpg-launcher-build-note {
-    color: var(--omnix-muted, var(--c-slate-730));
+  .rpg-launcher-card span {
+    color: var(--omnix-muted, var(--fg-slate-730));
     font-size: 0.86rem;
     line-height: 1.45;
   }
@@ -134,9 +132,9 @@
     display: grid;
     gap: 0.9rem;
     padding: 1rem;
-    border: 1px solid color-mix(in srgb, var(--c-violet-810) 20%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-810) 20%, transparent);
     border-radius: 16px;
-    background: color-mix(in srgb, var(--c-indigo-210) 58%, transparent);
+    background: color-mix(in srgb, var(--bg-indigo-210) 58%, transparent);
   }
 
   .rpg-launcher-panel-heading,
@@ -147,20 +145,29 @@
     gap: 1rem;
   }
 
-  .rpg-launcher-form-grid {
+  /* Naming a save point: the name, then the button. */
+  .rpg-save-point-form {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.65rem;
   }
 
-  .rpg-launcher-form-grid > label,
-  .rpg-launcher-choice-panel,
-  .rpg-launcher-toggle-grid label {
+  .rpg-save-point-form label {
     display: grid;
     gap: 0.35rem;
-    color: color-mix(in srgb, var(--c-slate-940) 92%, transparent);
+    color: color-mix(in srgb, var(--fg-slate-940) 92%, transparent);
     font-size: 0.82rem;
     font-weight: 700;
+  }
+
+  .rpg-save-point-form input {
+    width: 100%;
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 24%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--bg-indigo-210) 88%, transparent);
+    color: var(--fg-neutral-1000);
+    padding: 0.65rem 0.75rem;
   }
 
   .rpg-unified-header .rpg-session-launcher {
@@ -179,60 +186,6 @@
     width: min(1600px, 100%);
   }
 
-  .rpg-launcher-form-grid > label input,
-  .rpg-launcher-form-grid > label select {
-    width: 100%;
-    border: 1px solid color-mix(in srgb, var(--c-violet-710) 24%, transparent);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--c-indigo-210) 88%, transparent);
-    color: var(--c-neutral-1000);
-    padding: 0.65rem 0.75rem;
-  }
-
-  .rpg-launcher-choice-panel {
-    grid-column: span 2;
-    padding: 0.7rem 0.8rem;
-    border: 1px solid color-mix(in srgb, var(--c-violet-710) 18%, transparent);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--c-blue-280-2) 36%, transparent);
-  }
-
-  .rpg-launcher-choice-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.4rem 0.65rem;
-  }
-
-  .rpg-launcher-choice-grid label {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 0.45rem;
-    min-height: 28px;
-    color: color-mix(in srgb, var(--c-slate-940) 86%, transparent);
-    font-weight: 600;
-  }
-
-  .rpg-launcher-toggle-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.65rem;
-  }
-
-  .rpg-launcher-toggle-grid label {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    padding: 0.65rem 0.75rem;
-    border: 1px solid color-mix(in srgb, var(--c-violet-710) 18%, transparent);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--c-blue-280-2) 44%, transparent);
-  }
-
-  .rpg-launcher-panel-actions {
-    display: flex;
-    justify-content: flex-end;
-  }
-
   .rpg-load-game-list {
     display: grid;
     gap: 0.65rem;
@@ -243,9 +196,9 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.75rem;
     align-items: center;
-    border: 1px solid color-mix(in srgb, var(--c-violet-710) 20%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--c-blue-280-2) 52%, transparent);
+    background: color-mix(in srgb, var(--bg-blue-280-2) 52%, transparent);
     padding: 0.25rem;
   }
 
@@ -257,14 +210,14 @@
     border: 0;
     border-radius: 12px;
     background: transparent;
-    color: var(--c-neutral-1000);
+    color: var(--fg-neutral-1000);
     padding: 0.7rem 0.85rem;
     cursor: pointer;
   }
 
   .rpg-load-game-card:hover {
-    border-color: color-mix(in srgb, var(--c-violet-810) 45%, transparent);
-    background: color-mix(in srgb, var(--c-blue-390) 68%, transparent);
+    border-color: color-mix(in srgb, var(--accent-violet-810) 45%, transparent);
+    background: color-mix(in srgb, var(--bg-blue-390) 68%, transparent);
   }
 
   .rpg-load-game-main:disabled {
@@ -282,13 +235,11 @@
 
   .rpg-load-game-list span,
   .rpg-load-game-list small {
-    color: var(--omnix-muted, var(--c-slate-730));
+    color: var(--omnix-muted, var(--fg-slate-730));
   }
 
   @media (max-width: 1100px) {
-    .rpg-launcher-home-grid,
-    .rpg-launcher-form-grid,
-    .rpg-launcher-toggle-grid {
+    .rpg-launcher-home-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
@@ -298,7 +249,6 @@
       grid-template-columns: 1fr;
     }
 
-    .rpg-launcher-panel-actions,
     .rpg-load-game-actions {
       justify-content: flex-start;
     }
@@ -306,15 +256,9 @@
 
   @media (max-width: 640px) {
     .rpg-session-launcher,
-    .rpg-launcher-form-grid,
     .rpg-launcher-home-grid,
-    .rpg-launcher-toggle-grid,
-    .rpg-launcher-choice-grid {
+    .rpg-save-point-form {
       grid-template-columns: 1fr;
-    }
-
-    .rpg-launcher-choice-panel {
-      grid-column: span 1;
     }
 
     .rpg-launcher-panel-heading,

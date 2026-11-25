@@ -18,22 +18,24 @@ from typing import Any, Callable, cast
 
 from app.runtime.features import FeatureContext
 
-
-from .monitor_task import ScheduledTradingMonitor, TradingMonitorTask
+from .monitor_task import ScheduledTradingMonitor, TradingMonitorTask, monitor_switch
 from .execution import ExecutionObservation
 from .execution_observation_plane import (
-    CausalExecutionSelection,
+    STANDING_QUOTE_MAX_AGE_SECONDS,
     ExecutionObservationPlane,
     default_execution_observation_plane,
+    first_causal_execution,
 )
-from .llm_reliability_metrics import (
-    LLMReliabilityLedger,
-    classify_llm_failure,
-)
+from .ibkr_settings import ibkr_live_quotes_authorized
+from .llm_reliability_metrics import LLMReliabilityLedger, classify_llm_failure
 from .market_data_recovery import RecoveredBarSeries, RecoveryAttempt
+from .held_quote_demand import default_held_quote_demand
+from .model_route import local_batch_rows
+from .paper import PaperExecutionPolicy
 from .service import TradingMarketDataService, default_market_data_service
 from .strategy_ai_shadow import simulate_ai_shadow_fill
 from .strategy_ai_shadow_v3 import (
+    AI_SHADOW_V3_CONTRACT,
     AI_SHADOW_V3_POLICY_VERSION,
     AIShadowV3Analyzer,
     V3FeatureSnapshot,
@@ -52,6 +54,11 @@ from .strategy_repository import (
 )
 from .strategy_shadow_universe import resolve_v2_shadow_archive
 from .trade_logging import trade_log
+from .trading_ai_budget import (
+    TradingAIBudgetExhausted,
+    default_trading_ai_budget,
+    research_decision_slot,
+)
 from .trigger_plan import (
     TriggerMarketSnapshot,
     TriggerPlan,
@@ -66,7 +73,6 @@ from app.apps.trading.us_equity_calendar import EASTERN as _ET
 
 logger = logging.getLogger(__name__)
 
-
 _STATE_KEY = "_omnix_trading_ai_shadow_v3_monitor"
 _EVENT_TYPES = (
     "ai_v3_decision",
@@ -77,46 +83,6 @@ _EVENT_TYPES = (
     "ai_v3_agreement_cohort",
 )
 _LAST_ENTRY_ET = time(15, 30)
-
-
-def _ibkr_live_quotes_authorized() -> bool:
-    """The IBKR live-data gate in Settings; off (or unreadable) keeps IEX alone."""
-    try:
-        from .ibkr_settings import load_ibkr_settings
-
-        settings = load_ibkr_settings()[0]
-    except Exception:
-        logger.debug("suppressed error in %s", "_ibkr_live_quotes_authorized", exc_info=True)
-        return False
-    return bool(settings.enabled and settings.live_authority_enabled)
-
-
-def _causal_selection(
-    plane: ExecutionObservationPlane,
-    instrument_id: str,
-    *,
-    decision_completed_at: datetime,
-    actionable_at: datetime,
-    market_snapshot_as_of: datetime,
-    binding_id: str | None,
-    ibkr_live: bool,
-) -> CausalExecutionSelection | None:
-    """The first quote after the decision, from IBKR's live NBBO when authorized.
-
-    IEX's own book is thin for small caps: it can sit unchanged for minutes and
-    is far wider than the market. The source is fixed by policy, never chosen by
-    price, and each source still contributes only its first post-decision quote.
-    """
-    timing = dict(
-        decision_completed_at=decision_completed_at,
-        actionable_at=actionable_at,
-        market_snapshot_as_of=market_snapshot_as_of,
-    )
-    if ibkr_live:
-        live = plane.first_causal_after(instrument_id, purpose="LIVE_DATA", **timing)
-        if live is not None and live.provider == "ibkr":
-            return live
-    return plane.first_causal_after(instrument_id, binding_id=binding_id, **timing)
 
 
 def _iex_book_spread_only(observation: ExecutionObservation, max_spread_bps: Decimal) -> bool:
@@ -136,14 +102,7 @@ def _iex_book_spread_only(observation: ExecutionObservation, max_spread_bps: Dec
     )
 
 
-def _flag(name: str, default: str = "1") -> bool:
-    return _env_str(name, default).strip().lower() in {"1", "true", "yes", "on"}
-
-
-def ai_shadow_v3_monitor_enabled() -> bool:
-    if _env_str("OMNIX_PERSISTENCE_MODE", "").strip() == "legacy_test":
-        return _flag("OMNIX_TRADING_AI_SHADOW_V3_MONITOR_IN_TESTS", "0")
-    return _flag("OMNIX_TRADING_AI_SHADOW_V3_MONITOR", "1")
+ai_shadow_v3_monitor_enabled = monitor_switch("OMNIX_TRADING_AI_SHADOW_V3_MONITOR")
 
 
 def _interval_seconds() -> float:
@@ -155,9 +114,18 @@ def _interval_seconds() -> float:
 
 
 def _key(*parts: object) -> str:
-    return hashlib.sha256(
-        "|".join(str(part) for part in parts).encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256("|".join(str(part) for part in parts).encode("utf-8")).hexdigest()
+
+
+def _alpha_decision_due(last_decision_at: datetime | None, observed_at: datetime) -> bool:
+    """One model decision per name per five-minute slot.
+
+    The deterministic trigger plans are still serviced on every pass.
+    """
+
+    return last_decision_at is None or research_decision_slot(last_decision_at) < research_decision_slot(
+        observed_at
+    )
 
 
 def _eligible(config: TradingStrategyConfigDocument) -> bool:
@@ -168,16 +136,6 @@ def _eligible(config: TradingStrategyConfigDocument) -> bool:
         and config.active_universe_id is None
         and config.config.universe_discovery_source == "finviz"
     )
-
-
-def _decimal(value: object) -> Decimal | None:
-    if value in {None, ""}:
-        return None
-    try:
-        return Decimal(str(value))
-    except Exception:
-        logger.debug("suppressed error in %s", "_decimal", exc_info=True)
-        return None
 
 
 def _session_start_end(now: datetime) -> tuple[datetime, datetime]:
@@ -290,6 +248,42 @@ class TradingAIShadowV3Monitor(ScheduledTradingMonitor):
         self.geometry_challenger_count = 0
         self.agreement_count = 0
         self.data_gap_count = 0
+        self.budget_skip_count = 0
+        # (strategy id, session date) pairs whose budget refusal is recorded.
+        self._budget_notices: set[tuple[str, object]] = set()
+
+    async def _record_budget_refusal(
+        self,
+        repository: TradingStrategyRepository,
+        config: TradingStrategyConfigDocument,
+        *,
+        session_date,
+        now: datetime,
+        detail: str | None,
+    ) -> None:
+        """One event per strategy and session, instead of an error per name on every poll."""
+
+        self.budget_skip_count += 1
+        notice = (config.strategy_id, session_date)
+        if notice in self._budget_notices:
+            return
+        self._budget_notices.add(notice)
+        await self._append(
+            repository,
+            config,
+            instrument_id="__universe__",
+            event_type="ai_v3_alpha_error",
+            state="budget_exhausted",
+            reason_code="AI_V3_ALPHA_BUDGET_EXHAUSTED",
+            observed_at=now,
+            payload={
+                "contract_id": AI_SHADOW_V3_CONTRACT,
+                "detail": detail,
+                "research_only": True,
+                "execution_authority": False,
+            },
+            identity=(str(session_date), "budget-exhausted"),
+        )
 
     async def _append(
         self,
@@ -473,14 +467,17 @@ class TradingAIShadowV3Monitor(ScheduledTradingMonitor):
             return
 
         actionable_at = current.updated_at or market.observed_at
-        selection = _causal_selection(
+        selection = first_causal_execution(
             self.execution_plane,
             current.instrument_id,
             decision_completed_at=current.created_at,
             actionable_at=actionable_at,
             market_snapshot_as_of=market.observed_at,
             binding_id=candidate.binding_id,
-            ibkr_live=await asyncio.to_thread(_ibkr_live_quotes_authorized),
+            ibkr_live=await asyncio.to_thread(ibkr_live_quotes_authorized),
+            standing_max_age_seconds=STANDING_QUOTE_MAX_AGE_SECONDS,
+            standing_latency_seconds=Decimal(PaperExecutionPolicy().latency_ms) / 1000,
+            now=self.now_factory(),
         )
         if selection is None:
             if self.now_factory().astimezone(timezone.utc) >= current.expires_at:
@@ -539,6 +536,10 @@ class TradingAIShadowV3Monitor(ScheduledTradingMonitor):
 
         execution = observation.model_dump(mode="python")
         execution["spread_bps"] = observation.spread_bps
+        if selection.selection_basis == "standing":
+            # The line check proved this book still stood when the order became active,
+            # so the order is priced on it at that moment.
+            execution["source_time"] = selection.priced_at
         if iex_book_only:
             # IEX's own book is not the NBBO; price the research fill from the
             # last trade with the simulator's assumed spread instead.
@@ -861,15 +862,16 @@ class TradingAIShadowV3Monitor(ScheduledTradingMonitor):
 
         prepared: list[dict[str, Any]] = []
         prepared_rows: dict[str, dict[str, Any]] = {}
-        for row in rows:
+        armed_instruments = {plan.instrument_id for plan in active_plans if plan.arm_id == AI_SHADOW_V3_POLICY_VERSION}
+        default_held_quote_demand().hold(armed_instruments, now=self.now_factory())
+        for row in local_batch_rows(rows, is_open=lambda item: item["candidate"].instrument_id in armed_instruments):
             candidate = row["candidate"]
             feature = row["feature"]
             assert isinstance(feature, V3FeatureSnapshot)
             if not feature.alpha_input_ready:
                 self.data_gap_count += 1
                 continue
-            last = latest_decision_at.get(candidate.instrument_id)
-            if last is not None and last >= feature.observed_at:
+            if not _alpha_decision_due(latest_decision_at.get(candidate.instrument_id), feature.observed_at):
                 continue
             prepared.append(
                 {
@@ -887,6 +889,11 @@ class TradingAIShadowV3Monitor(ScheduledTradingMonitor):
 
         if not prepared:
             return 0
+        if not default_trading_ai_budget().can_acquire(AI_SHADOW_V3_CONTRACT):
+            await self._record_budget_refusal(
+                repository, config, session_date=universe.session_date, now=now, detail=None
+            )
+            return 0
 
         analyzer = self.analyzer_factory()
         provider = "unknown"
@@ -901,6 +908,11 @@ class TradingAIShadowV3Monitor(ScheduledTradingMonitor):
         started = monotonic_time.monotonic()
         try:
             result = await asyncio.to_thread(analyzer.assess, prepared)
+        except TradingAIBudgetExhausted as exc:
+            await self._record_budget_refusal(
+                repository, config, session_date=universe.session_date, now=now, detail=str(exc)
+            )
+            return 0
         except Exception as exc:
             kind = classify_llm_failure(exc)
             self.reliability.failure(
@@ -1145,6 +1157,7 @@ class TradingAIShadowV3Monitor(ScheduledTradingMonitor):
             "geometry_challenger_count": self.geometry_challenger_count,
             "agreement_count": self.agreement_count,
             "data_gap_count": self.data_gap_count,
+            "budget_skip_count": self.budget_skip_count,
             "llm_reliability": self.reliability.snapshot().model_dump(mode="json"),
             "v2_champion_mutated": False,
             "execution_authority": False,

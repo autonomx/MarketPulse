@@ -1,8 +1,14 @@
+import type { LiveVoiceCueId } from './live-voice-cue-bank';
+import { markSoundTags, removeBracketedText, takeSoundMarks } from './live-voice-sound-tags';
+
 export type ClauseCommitReason = 'strong-boundary' | 'stable-boundary' | 'deadline' | 'maximum' | 'stream-end';
 
 export type StableClause = {
+  /** Empty only for a sound tag the reply ended on, which plays after the last words. */
   text: string;
   reason: ClauseCommitReason;
+  /** The reply's sound tag that plays just before this clause. */
+  cue?: LiveVoiceCueId | null;
 };
 
 export type ClauseStabilizerOptions = {
@@ -26,8 +32,11 @@ type ClausePolicy = {
 // Later clauses retain enough text for stable prosody while staying short enough
 // for reliable local TTS lexical coverage. The first clause uses a smaller
 // bounded window because the user has already experienced STT + LLM latency
-// before any audio can begin.
-const DEFAULT_MINIMUM = 12;
+// before any audio can begin. Below about 26 characters the engine far more often
+// produced a phrase's length in near-silence instead of its words (measured before
+// Jinx's clip was re-cut on 2026-11-05; see SENTENCE_PER_TAKE_CLAUSES for after), and
+// by the time a later clause commits, audio is already queued ahead of it.
+const DEFAULT_MINIMUM = 26;
 const DEFAULT_LOOKAHEAD = 12;
 const DEFAULT_MAXIMUM = 64;
 const DEFAULT_DEADLINE_MS = 140;
@@ -35,6 +44,11 @@ const DEFAULT_FIRST_MINIMUM = 8;
 const DEFAULT_FIRST_LOOKAHEAD = 4;
 const DEFAULT_FIRST_MAXIMUM = 56;
 const DEFAULT_FIRST_DEADLINE_MS = 55;
+// A reply's first clauses play as they are made (no queued audio to check them against), and there several short
+// sentences in one take lose words: "Right. No. Not really. I had one once," played "Right." and near-silence
+// (2026-11-06). On Jinx's clip, 48 takes each of six such lines: one take per sentence heard 96.7% of the words with
+// no take losing a quarter, against 88.7% and 5 packed. So these end at every sentence, however short.
+const SENTENCE_PER_TAKE_CLAUSES = 3;
 const STRONG_BOUNDARY = /[.!?][\]})"'’”]*(?=\s|$)/g;
 const WEAK_BOUNDARY = /[,;:][\]})"'’”]*(?=\s|$)/g;
 const ABBREVIATION = /(?:\b(?:mr|mrs|ms|dr|prof|sr|jr|st|vs|etc|e\.g|i\.e)|\b[A-Z])\.$/i;
@@ -46,6 +60,9 @@ const PLAIN_PARENTHETICAL = /\(([^)\n]{1,180})\)/gu;
 const MARKDOWN_SPAN = /(\*{1,3}|_{1,3})([^*_\n]{1,160})\1/gu;
 const EMOJI_SEQUENCE = /\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic})*/gu;
 const STACKED_LEADING_HESITATIONS = /^(?:(?:h+m+|u+m+|uh+|erm+|er+)\b(?:\s|[.…,!—–-])*){2,}/iu;
+// Written laughter opening a phrase sends the speech engine into another voice: a quarter to a third of real takes
+// scored as someone else, against 4% without it. Later in a phrase it did no harm (0%), so it stays there.
+const LEADING_WRITTEN_LAUGHTER = /^(?:(?:a?ha(?:[ -]?ha)+h?|he(?:he)+h?)\b[.!,…—–-]*\s*)+/iu;
 const STAGE_DIRECTION_START = /^(?:(?:a|an|the)\s+)?(?:(?:soft|small|little|nervous|playful|gentle|quiet)\s+)*(?:pause|pauses|sigh|sighs|laugh|laughs|laughter|chuckle|chuckles|giggle|giggles|breath|breathes|inhale|inhales|exhale|exhales|nod|nods|smile|smiles|grin|grins|shrug|shrugs|tilt|tilts|whisper|whispers|murmur|murmurs|typing sounds?)(?:\b|$)/iu;
 const STAGE_DIRECTION_META = /\b(?:tone|sounds?\s+implied|stage\s+direction|gesture|facial\s+expression)\b/iu;
 const WRITTEN_SOUND_EFFECT = /^["“”'‘’]?(?:he+he+|ha+ha+|hm+|mm+|ugh+|ah+)[.!…]*["“”'‘’]?$/iu;
@@ -53,6 +70,8 @@ const NON_SPEECH_EMOJI_ONLY = /^(?=[\s\S]*\p{Extended_Pictographic})[\s\p{Extend
 
 export class StableClauseAccumulator {
   private buffer = '';
+  // A sound tag that came after a clause's words, or alone, plays before the next clause.
+  private carriedCue: LiveVoiceCueId | null = null;
   private openedAtMs: number | null = null;
   private committedClauseCount = 0;
   private readonly normalPolicy: ClausePolicy;
@@ -98,7 +117,7 @@ export class StableClauseAccumulator {
   append(fragment: string, nowMs = performance.now()): StableClause[] {
     const normalized = fragment.trim();
     if (!normalized) return [];
-    this.buffer = mergeStreamText(this.buffer, normalized);
+    this.buffer = markSoundTags(mergeStreamText(this.buffer, normalized));
     if (this.openedAtMs === null) this.openedAtMs = nowMs;
     return this.takeReady(nowMs);
   }
@@ -110,23 +129,37 @@ export class StableClauseAccumulator {
       if (!boundary) break;
       const text = this.buffer.slice(0, boundary.end).trim();
       this.buffer = this.buffer.slice(boundary.end).trimStart();
-      const spokenText = sanitizeLiveVoiceSpokenText(text);
-      if (spokenText) {
-        committed.push({ text: spokenText, reason: boundary.reason });
-        this.committedClauseCount += 1;
-      }
+      const clause = this.commitClause(text, boundary.reason);
+      if (clause) committed.push(clause);
       this.openedAtMs = this.buffer ? nowMs : null;
     }
     return committed;
   }
 
   flush(): StableClause[] {
-    const text = sanitizeLiveVoiceSpokenText(this.buffer.trim());
+    const clause = this.commitClause(this.buffer.trim(), 'stream-end');
     this.buffer = '';
     this.openedAtMs = null;
-    if (!text) return [];
+    if (clause) return [clause];
+    const cue = this.carriedCue;
+    this.carriedCue = null;
+    return cue ? [{ text: '', reason: 'stream-end', cue }] : [];
+  }
+
+  private commitClause(text: string, reason: ClauseCommitReason): StableClause | null {
+    const marks = takeSoundMarks(text);
+    const spokenText = sanitizeLiveVoiceSpokenText(marks.text);
+    if (!spokenText) {
+      this.carriedCue ??= marks.cue;
+      return null;
+    }
+    let cue = this.carriedCue;
+    let next: LiveVoiceCueId | null = null;
+    if (marks.cue && marks.leading) cue ??= marks.cue;
+    else if (marks.cue) next = marks.cue;
+    this.carriedCue = next;
     this.committedClauseCount += 1;
-    return [{ text, reason: 'stream-end' }];
+    return cue ? { text: spokenText, reason, cue } : { text: spokenText, reason };
   }
 
   pendingText(): string {
@@ -145,7 +178,8 @@ export class StableClauseAccumulator {
 
   private nextBoundary(nowMs: number): { end: number; reason: ClauseCommitReason } | null {
     const policy = this.currentPolicy();
-    const strong = findSafeBoundary(this.buffer, STRONG_BOUNDARY, policy.minimum);
+    const sentenceMinimum = this.committedClauseCount < SENTENCE_PER_TAKE_CLAUSES ? 1 : policy.minimum;
+    const strong = findSafeBoundary(this.buffer, STRONG_BOUNDARY, sentenceMinimum);
     const weak = findStableWeakBoundary(this.buffer, policy.minimum, policy.lookahead);
     const naturalBoundary = weak !== null && (strong === null || weak < strong)
       ? { end: weak, reason: 'stable-boundary' as const }
@@ -185,7 +219,7 @@ export class StableClauseAccumulator {
 
 export function sanitizeLiveVoiceSpokenText(text: string): string {
   const original = text.trim();
-  let cleaned = text
+  let cleaned = removeBracketedText(text)
     .replace(EMPHASISED_PARENTHETICAL, ' ')
     .replace(PLAIN_PARENTHETICAL, (match, content: string) => (
       isStageDirection(content) ? ' ' : match
@@ -195,7 +229,7 @@ export function sanitizeLiveVoiceSpokenText(text: string): string {
     ))
     .replace(EMOJI_SEQUENCE, ' ');
 
-  cleaned = cleaned.replace(STACKED_LEADING_HESITATIONS, '');
+  cleaned = cleaned.replace(STACKED_LEADING_HESITATIONS, '').trimStart().replace(LEADING_WRITTEN_LAUGHTER, '');
 
   const spokenText = cleaned
     .replace(/\s+/gu, ' ')

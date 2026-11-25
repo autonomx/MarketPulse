@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, HTTPException, Query
 
+from app.conversation.contracts import VOICE_USER_TURN_PREFIX
 from app.platform.chat.generation_jobs import start_chat_generation_job
 from app.platform.chat.models import (
     ChatSession,
@@ -45,6 +46,18 @@ def _admit(chat_store, job_store, session_id: str, request: SendChatMessageReque
     return admit_chat_turn_for_http(
         chat_store, job_store, session_id, request, begin_user_message=begin_user_message,
     )
+
+
+def _shared_picture_context(chat_store, session_id: str, user_message, request: SendChatMessageRequest, *,
+                            camera: bool = True) -> list[dict[str, Any]]:
+    """The context a turn takes from a shared camera and a shared screen (one wait for both). ``camera=False`` is a
+    turn that looked through the camera itself (``CameraTurn``)."""
+    if not request.camera_shared and not request.screen_shared:
+        return []
+    from app.platform.chat.screen_glance import shared_picture_context
+
+    return shared_picture_context(chat_store, session_id, user_message,
+                                  camera=camera and request.camera_shared, screen=request.screen_shared)
 
 
 def register_core_chat_routes(router: APIRouter, *, get_chat_store, get_job_store):
@@ -136,11 +149,17 @@ def register_core_chat_routes(router: APIRouter, *, get_chat_store, get_job_stor
         session, user_message, job = admission.session, admission.user_message, admission.job
         if admission.existing:
             return SendChatMessageResponse(session=session, user_message=user_message, job=job)
+
+        def shared_context() -> tuple[list[dict[str, Any]], dict[str, Any]]:
+            # A shared camera or screen (camera share; D2): the glance sent as the person began, described meanwhile.
+            return _shared_picture_context(chat_store, session.id, user_message, request), {}
+
         job = start_chat_generation_job(
             chat_store=chat_store,
             job_store=job_store,
             job=job,
             request=request,
+            context_builder=shared_context if request.camera_shared or request.screen_shared else None,
         )
         return SendChatMessageResponse(
             session=session, user_message=user_message, job=job
@@ -163,12 +182,24 @@ def register_core_chat_routes(router: APIRouter, *, get_chat_store, get_job_stor
     ) -> OmnixStreamingResponse:
         chat_store = get_chat_store()
         job_store = get_job_store()
+        # A camera picture (companion 4.2) is taken out of the request at once: only its description is kept.
+        camera_image = request.camera_image
+        if camera_image is not None:
+            request = request.model_copy(update={"camera_image": None})
         begin_streaming = getattr(chat_store, "begin_streaming_user_message", None)
         admission = await asyncio.to_thread(
             _admit, chat_store, job_store, session_id, request,
             begin_user_message=begin_streaming if callable(begin_streaming) else None,
         )
         user_message = admission.user_message
+        # In a call with guests (companion 5.2) a member the person names answers; otherwise the call's model
+        # proposes who answers first and code checks it. The header names the speaker for the call's voice.
+        from app.platform.chat.scene import SCENE_SPEAKER_HEADER
+        from app.platform.chat.scene_director import directed_turn_scene
+
+        scene = None
+        if not admission.existing:
+            scene = await asyncio.to_thread(directed_turn_scene, admission.session, user_message.content)
 
         def event_line(event: dict[str, Any]) -> str:
             return f"data: {json.dumps(event, sort_keys=True)}\n\n"
@@ -176,15 +207,40 @@ def register_core_chat_routes(router: APIRouter, *, get_chat_store, get_job_stor
         from app.platform.chat.admission import stream_chat_turn
 
         def generate():
+            nonlocal camera_image
             yield event_line({"type": "user_message", "message": user_message.model_dump(mode="json")})
             yield event_line({"type": "job", "job": admission.job.model_dump(mode="json")})
             if admission.existing:
                 # A repeated submission reports the turn it already started.
+                camera_image = None
                 yield event_line({"type": "session", "session": admission.session.model_dump(mode="json")})
                 yield event_line({"type": "done"})
                 return
             try:
-                for event in stream_chat_turn(chat_store, job_store, admission, request):
+                turn_options: dict[str, Any] = {}
+                if camera_image is not None:
+                    from app.platform.chat.live_call_camera import CameraTurn
+
+                    image, camera_image = camera_image, None
+                    looking = CameraTurn(chat_store, admission.session.id, user_message, image)
+                    del image
+                    for event in looking:
+                        yield event_line(event)
+                    turn_options = looking.options
+                    if request.screen_shared:
+                        # A look through the camera does not hide the shared screen from the reply.
+                        screen = _shared_picture_context(chat_store, admission.session.id, user_message, request,
+                                                         camera=False)
+                        turn_options = {**turn_options, "context_items": [
+                            *turn_options.get("context_items", []), *screen]}
+                elif request.camera_shared or request.screen_shared:
+                    # A shared camera or screen (camera share; D2): the glance sent as the person began.
+                    turn_options = {"context_items": _shared_picture_context(
+                        chat_store, admission.session.id, user_message, request,
+                    )}
+                if scene is not None:
+                    turn_options = {**turn_options, "scene": scene}
+                for event in stream_chat_turn(chat_store, job_store, admission, request, **turn_options):
                     yield event_line(event)
                     if event.get("type") == "interrupted":
                         return
@@ -195,13 +251,14 @@ def register_core_chat_routes(router: APIRouter, *, get_chat_store, get_job_stor
         user_turn_id = str(request.user_turn_id or "").strip() or None
         speech_segment_id = str(request.speech_segment_id or "").strip() or None
         voice_turn_id = (
-            user_turn_id.removeprefix("voice-user-turn:")
-            if user_turn_id and user_turn_id.startswith("voice-user-turn:")
+            user_turn_id.removeprefix(VOICE_USER_TURN_PREFIX)
+            if user_turn_id and user_turn_id.startswith(VOICE_USER_TURN_PREFIX)
             else None
         )
         return OmnixStreamingResponse(
             generate(),
             media_type="text/event-stream",
+            headers=None if scene is None else {SCENE_SPEAKER_HEADER: scene.speaker_id},
             eager_sync=True,
             diagnostic_context={
                 "route_path": "/api/chat/sessions/{session_id}/messages/stream",

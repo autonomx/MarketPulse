@@ -2,18 +2,16 @@ import { Progress, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { rpgSessionClient } from './api/rpgSessionClient';
+import { rpgLocalMap } from './rpgLocalMap';
 import { RpgMapDialog } from './RpgMapDialog';
-import type {
-  RpgCheckpointSummaryPreview,
-  RpgEncounterPreview,
-  RpgJobCardPreview,
-  RpgNpcRelationshipPreview,
-  RpgSessionSummaryPreview,
-  RpgWorldStateRowPreview,
-} from './rpgUiState';
+import { RpgTacticalGrid } from './RpgTacticalGrid';
+import type { RpgCheckpointSummaryPreview, RpgHerePreview, RpgJobCardPreview, RpgSessionSummaryPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import './RpgVisualAssets.css';
+import './RpgWorldRail.css';
 
 const MAP_ART_SRC = '/rpg/glimmerdeep-pass-map.svg';
+/** The conditions that change what the hero does now; the rest are in the World panel. */
+const NEAR_CONDITIONS: ReadonlySet<string> = new Set(['Weather', 'Temperature', 'Light', 'Hazards']);
 
 interface RpgReportAssetPreview {
   id: unknown;
@@ -26,41 +24,37 @@ interface RpgWorldRailProps {
   autoplayRunning: boolean;
   autoplayStatusLabel: string;
   className?: string;
-  checkpointControlStatus?: string;
   checkpointSummary: RpgCheckpointSummaryPreview;
   currentMapId?: string | null;
-  encounter: RpgEncounterPreview;
+  /** The jobs, autoplay and assets card shows with Developer tools on. */
+  developerTools?: boolean;
+  here: RpgHerePreview;
   isAutoplayPending: boolean;
-  isCreatingCheckpoint: boolean;
   isRefreshingJobs: boolean;
   jobCards: RpgJobCardPreview[];
-  npcRelationships: RpgNpcRelationshipPreview[];
-  onCreateCheckpoint: () => void;
   onRefreshJobs: () => void;
+  onSelectCommand: (command: string) => void;
   onToggleAutoplay: () => void;
-  reportsHref: string;
   rpgAssets: RpgReportAssetPreview[];
   rpgJobCount: number;
-  rpgReportCount: number;
   selectedSessionSummary: RpgSessionSummaryPreview;
   worldStateRows: RpgWorldStateRowPreview[];
 }
 
+/** What the hero can act on where they stand: the map, who is here and where the paths lead. */
 export function RpgWorldRail({
   autoplayRunning,
   autoplayStatusLabel,
   className,
-  checkpointControlStatus,
   checkpointSummary,
   currentMapId,
-  encounter,
+  developerTools = false,
+  here,
   isAutoplayPending,
-  isCreatingCheckpoint,
   isRefreshingJobs,
   jobCards,
-  npcRelationships,
-  onCreateCheckpoint,
   onRefreshJobs,
+  onSelectCommand,
   onToggleAutoplay,
   rpgAssets,
   rpgJobCount,
@@ -81,70 +75,66 @@ export function RpgWorldRail({
   const activeMapId = currentMapId?.trim() || queriedMapId;
   const visibleJobCards = jobCards.slice(0, 3);
   const visibleAssets = rpgAssets.slice(0, 3);
-  const canOpenLiveMap = !isPreview && Boolean(selectedSessionSummary.id.trim() && activeMapId);
+  const { heroName, mapInstanceId, playerActorId } = rpgLocalMap(sessionRecord, selectedSessionSummary.id);
+  const canOpenLiveMap = !isPreview && Boolean(selectedSessionSummary.id.trim() && (activeMapId || mapInstanceId));
   const [isMapOpen, setIsMapOpen] = useState(false);
+  const conditions = worldStateRows.filter((row) => NEAR_CONDITIONS.has(row.label));
 
   return (
     <>
-      <aside className={railClassName} aria-label="World, jobs, and reports">
-        <section className="rpg-card rpg-map-card">
-          <div className="rpg-section-heading">
-            <p className="eyebrow">World & location</p>
-          </div>
-          <div role="img" className={isPreview ? 'rpg-map-preview rpg-map-preview-has-image' : 'rpg-map-preview'} aria-label={`${selectedSessionSummary.location} travel map`}>
+      <aside className={railClassName} aria-label="World and places">
+        <section className="rpg-card rpg-map-card" aria-label="Map">
+          <div role="img" className={isPreview ? 'rpg-map-preview rpg-map-preview-has-image' : mapInstanceId ? 'rpg-map-preview rpg-map-preview-has-grid' : 'rpg-map-preview'} aria-label={`${selectedSessionSummary.location} travel map`}>
             {isPreview ? (
               <img className="rpg-map-image" src={MAP_ART_SRC} alt="" aria-hidden="true" loading="lazy" />
+            ) : mapInstanceId ? (
+              <RpgTacticalGrid compact heroName={heroName} mapInstanceId={mapInstanceId} playerActorId={playerActorId} />
             ) : (
-              <span className="rpg-live-visual-label">{activeMapId ? 'Live map ready' : 'Live map unavailable'}</span>
+              <span className="rpg-live-visual-label">{activeMapId ? 'Region map ready' : 'No map for this place yet'}</span>
             )}
-            <span className="rpg-map-pin" aria-hidden="true" />
+            {isPreview || !mapInstanceId ? <span className="rpg-map-pin" aria-hidden="true" /> : null}
           </div>
-          <strong>{selectedSessionSummary.location}</strong>
-          {isPreview ? <small>Preview artwork</small> : <small>{activeMapId || 'Canonical map state is not available.'}</small>}
           <button className="rpg-secondary-button" disabled={!canOpenLiveMap} onClick={() => setIsMapOpen(true)} type="button">
             Open interactive map
           </button>
         </section>
 
-        <section className="rpg-card rpg-world-grid-card">
-          <div className="rpg-world-state">
-            <p className="eyebrow">World state</p>
-            {worldStateRows.map((row) => (
-              <div className="rpg-world-state-row" key={row.label}>
-                <span aria-hidden="true">{row.icon}</span>
-                <span>{row.label}</span>
-                <strong>{row.value}</strong>
+        <section className="rpg-card rpg-here-card" aria-label="Here">
+          <p className="eyebrow">Here</p>
+          {here.people.length ? (
+            <div role="group" className="rpg-here-list" aria-label="People here">
+              {here.people.map((name) => (
+                <button key={name} onClick={() => onSelectCommand(`I talk to ${name}.`)} title={`Talk to ${name}`} type="button">
+                  {name}
+                </button>
+              ))}
+            </div>
+          ) : <p className="rpg-here-empty">No one else is here.</p>}
+          {here.exits.length ? (
+            <>
+              <p className="eyebrow">Paths</p>
+              <div role="group" className="rpg-here-list" aria-label="Paths from here">
+                {here.exits.map((name) => (
+                  <button key={name} onClick={() => onSelectCommand(`go to ${name}`)} title={`Go to ${name}`} type="button">
+                    {name}
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
-          <div role="group" className="rpg-encounter-card" aria-label={`${encounter.title} encounter state`}>
-            <p className="eyebrow">Encounter</p>
-            <span aria-hidden="true">{encounter.icon}</span>
-            <strong>{encounter.title}</strong>
-            <p>{encounter.detail}</p>
-            <small>{encounter.source === 'live' ? 'Live encounter state' : 'Preview encounter state'}</small>
-          </div>
+            </>
+          ) : null}
+          {conditions.length ? (
+            <dl className="rpg-here-conditions">
+              {conditions.map((row) => (
+                <div className={row.label === 'Hazards' ? 'is-hazard' : undefined} key={row.label}>
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
         </section>
 
-        <section className="rpg-card">
-          <p className="eyebrow">NPC relationships</p>
-          <div className="rpg-list-stack">
-            {npcRelationships.length ? (
-              npcRelationships.map((npc) => (
-                <article className="rpg-relationship-row" key={npc.name}>
-                  <span className="rpg-avatar rpg-avatar-small" aria-hidden="true">{npc.name[0]}</span>
-                  <strong>{npc.name}</strong>
-                  <small>{npc.stance}</small>
-                  <span className="rpg-party-health"><span style={{ width: `${npc.score}%` }} /></span>
-                  <small>{npc.score}</small>
-                </article>
-              ))
-            ) : (
-              <p className="rpg-empty-state">No NPC relationships recorded.</p>
-            )}
-          </div>
-        </section>
-
+        {developerTools ? (
         <section className="rpg-card rpg-jobs-card">
           <div className="rpg-section-heading">
             <p className="eyebrow">RPG jobs</p>
@@ -174,12 +164,8 @@ export function RpgWorldRail({
             <button className="rpg-secondary-button" type="button" onClick={onToggleAutoplay} disabled={isAutoplayPending}>
               {isAutoplayPending ? 'Updating autoplay…' : autoplayRunning ? 'Stop autoplay' : 'Start autoplay'}
             </button>
-            <button className="rpg-secondary-button" type="button" onClick={onCreateCheckpoint} disabled={isCreatingCheckpoint}>
-              {isCreatingCheckpoint ? 'Creating checkpoint…' : 'Create checkpoint'}
-            </button>
           </div>
           <small>{autoplayStatusLabel} · {checkpointSummary.label}: {checkpointSummary.detail}</small>
-          {checkpointControlStatus ? <small>{checkpointControlStatus}</small> : null}
           {visibleAssets.map((asset) => (
             <article className="rpg-job-row" key={String(asset.id)}>
               <div>
@@ -189,11 +175,15 @@ export function RpgWorldRail({
             </article>
           ))}
         </section>
+        ) : null}
       </aside>
-      {canOpenLiveMap && activeMapId ? (
+      {canOpenLiveMap ? (
         <RpgMapDialog
+          heroName={heroName}
           locationLabel={selectedSessionSummary.location}
           mapId={activeMapId}
+          mapInstanceId={mapInstanceId}
+          playerActorId={playerActorId}
           onClose={() => setIsMapOpen(false)}
           open={isMapOpen}
           sessionId={selectedSessionSummary.id}

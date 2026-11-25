@@ -26,6 +26,7 @@ from app.platform.characters.contracts import (
 from app.platform.chat.contracts import (
     build_prompt_assembly,
     compaction_enabled,
+    live_history_session,
     render_prompt_assembly,
     resolve_prompt_memory,
 )
@@ -69,7 +70,7 @@ def _merge_memory(
     return list(merged.values())
 
 
-def _effective_profile(session_id: str) -> LiveConversationProfile:
+def effective_live_profile(session_id: str) -> LiveConversationProfile:
     try:
         from app.platform.live_voice.prompt.cache import get_live_conversation_profile_cached
 
@@ -79,6 +80,11 @@ def _effective_profile(session_id: str) -> LiveConversationProfile:
         ).effective
     except Exception:
         return LiveConversationProfile()
+
+
+def load_live_profile(session_id: str) -> LiveConversationProfile:
+    """The person's Live Chat settings for this turn, read once and shared by the prompt's stages."""
+    return _timed("profile_ms", effective_live_profile, session_id)
 
 
 def _create_memory_service(factory: Callable[[], Any]) -> Any:
@@ -119,6 +125,7 @@ def build_companion_prompt(
     session: Any,
     user_message: Any,
     context_items: list[dict[str, Any]] | None,
+    profile: LiveConversationProfile | None = None,
 ):
     from app.providers.service import get_global_system_prompt
 
@@ -139,7 +146,8 @@ def build_companion_prompt(
         getattr(session, "transcript_policy", "persistent") != "persistent"
         or not settings.transcript_retention_enabled
     )
-    profile = _timed("profile_ms", _effective_profile, session.id)
+    if profile is None:
+        profile = load_live_profile(session.id)
     if profile.initiative_mode == "active" and not rollout.active_initiative_enabled:
         profile = profile.model_copy(update={"initiative_mode": "gentle"})
     temporal_result = None
@@ -208,7 +216,8 @@ def build_companion_prompt(
     assembly = _timed(
         "assembly_ms",
         build_prompt_assembly,
-        session,
+        # A call task's result is a stub here: the report and the task state carry what the call needs.
+        live_history_session(session),
         user_message,
         global_system_prompt=get_global_system_prompt(),
         context_items=context_items or [],
@@ -234,7 +243,7 @@ def build_companion_prompt(
                 temporal_result,
             )
             if initiative_directive:
-                assembly.system_instructions.append(initiative_directive)
+                assembly.turn_instructions.append(initiative_directive)
         except Exception:
             initiative_decision = None
     paralinguistic_state = None
@@ -250,7 +259,7 @@ def build_companion_prompt(
             emotional_attunement=profile.emotional_attunement,
         )
         if style_directive:
-            assembly.system_instructions.append(style_directive)
+            assembly.turn_instructions.append(style_directive)
     assembly.diagnostics["memory"] = memory_diagnostics
     assembly.diagnostics["companion_context"] = packet.content_free_diagnostics()
     assembly.diagnostics["temporal_retrieval"] = (

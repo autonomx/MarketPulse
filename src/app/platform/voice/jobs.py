@@ -4,15 +4,16 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-import math
+import logging
 import mimetypes
 import re
 import tempfile
 import wave
+from collections.abc import Callable
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import quote
 
 from app.assets import AssetRecord, AssetType, default_asset_store
@@ -20,74 +21,242 @@ from app.providers.tts_service import voice_stem
 from app.persistence.blob_store import default_blob_store
 from app.runtime.paths import resources_data_root
 
-from app.jobs.models import CompleteJobRequest, CreateJobRequest, FailJobRequest, JobRecord
-from app.jobs.inline_execution import mark_inline_execution, require_execution_authority
+from app.jobs.errors import JobClaimConflict
+from app.jobs.handlers import JobFailure, JobResult, JobRun
+from app.jobs.models import JobProgress, JobRecord
+from app.jobs.inline_execution import require_execution_authority
+
+from .script import DEFAULT_UNTAGGED_SPEAKER, MAX_PAUSE_MS, parse_script, script_speakers
+
+logger = logging.getLogger(__name__)
 
 VOICE_STUDIO_JOB_TYPES = {
     "tts.synthesize",
     "tts.multi_speaker_synthesize",
     "voice-cloning.create-profile",
     "voice-cloning.transcribe-sample",
+    "voice.export",
+    "voice.restitch",
+    "voice.design",
+    "voice.design.save",
+    "voice.blend",
+    "audio.isolate",
+    "audio.enhance",
+    "audio.watermark-detect",
+    "voice.subtitles",
+    "stt.transcribe",
+    "models.install",
+    "models.remove",
 }
-DEFAULT_UNTAGGED_SPEAKER = "Narrator"
 
 
-def execute_voice_studio_job(job_store: Any, job: JobRecord) -> JobRecord:
-    """Run a Voice Studio job synchronously and persist generated assets."""
-    job_store.mark_running(job.id)
+def _failure_code(exc: Exception) -> tuple[str, bool]:
+    """The failure code and whether a retry could help."""
+    from app.providers.exceptions import TtsEngineNotLoaded
+
+    from .audio_service import AudioServiceUnavailable, AudioToolRequestError
+    from .design import DesignRequestError
+    from .export import ExportRequestError
+    from .model_install import ModelInstallError
+    from .transcription import TranscriptionRequestError
+    from .watermarking import WatermarkUnavailable
+
+    if isinstance(exc, RenderCancelled):
+        return "cancelled", False
+    if isinstance(exc, TtsEngineNotLoaded):
+        # Retrying would only find the same engine loaded; the user selects it.
+        return "engine_not_loaded", False
+    if isinstance(exc, (ExportRequestError, TranscriptionRequestError, ModelInstallError, DesignRequestError,
+                        AudioToolRequestError)):
+        return "invalid_request", False
+    if isinstance(exc, WatermarkUnavailable):
+        return "watermark_unavailable", True
+    if isinstance(exc, AudioServiceUnavailable):
+        return "audio_service_unavailable", True
+    return "voice_studio_job_failed", True
+
+
+SWAP_RETRY_SECONDS = 5.0
+# A job waits this long for its engine to be swapped in at most, then fails with the reason.
+SWAP_WAIT_LIMIT_SECONDS = 1800.0
+
+
+def _defer_for_swap(job_store: Any, job: JobRecord, exc: Exception) -> JobRecord | None:
+    """A pinned engine is not loaded: ask the swap controller for it and wait, without spending an attempt.
+
+    Only with the TTS service (swaps need it) and a worker that can defer. A
+    request the controller already failed (the engine does not fit, or would
+    not load) fails the job with that reason instead of waiting again.
+    """
+    from app.providers.exceptions import TtsEngineNotLoaded
+
+    from .swap_controller import swaps_enabled
+
+    if not isinstance(exc, TtsEngineNotLoaded) or not callable(getattr(job_store, "defer_job", None)):
+        return None
+    if not swaps_enabled():
+        return None
+    from app.persistence.tts_swap import request_swap, swap_request_failure, swap_wait_seconds
+
+    failure = swap_request_failure(job.id)
+    if failure:
+        exc.args = (f"{exc.requested} could not be swapped in: {failure}",)
+        return None
+    if swap_wait_seconds(job.id) > SWAP_WAIT_LIMIT_SECONDS:  # timed from its first request, not its queueing
+        exc.args = (f"{exc.requested} was not swapped in within {SWAP_WAIT_LIMIT_SECONDS / 60:.0f} minutes",)
+        return None
+    request_swap(exc.requested, job.id)
+    return job_store.defer_job(job.id, delay_seconds=SWAP_RETRY_SECONDS,
+                               reason=f"waiting for {exc.requested} to be swapped in") or job
+
+
+def wait_for_engine(job_store: Any, job: Any, exc: Exception) -> Any | None:
+    """For other modules' jobs (dubbing): wait for a pinned engine the way Voice Studio's jobs do."""
+    return _defer_for_swap(job_store, job, exc)
+
+
+def clone_voice(job: Any, job_store: Any, *, name: str, wav: bytes, reference_text: str, language: str) -> str:
+    """Store ``wav`` as a library voice with its exact words (no STT); returns the voice id to speak with."""
+    result = execute_clone_profile(job, {"profile_name": name, "language": language, "quality": "Draft",
+                                         "reference_text": reference_text, "source_kind": "extracted",
+                                         "source_file_name": f"{name}.wav"}, wav, job_store=job_store)
+    return str(result["output_refs"][0]["asset_id"])
+
+
+def _finish_swap_wait(job: JobRecord) -> None:
+    """Tell the swap controller this job no longer needs a swapped-in engine."""
+    from .swap_controller import swaps_enabled
+
+    if not swaps_enabled():
+        return
+    try:
+        from app.persistence.tts_swap import finish_swap_request
+
+        finish_swap_request(job.id)
+    except Exception as exc:  # never let bookkeeping fail a finished job
+        import logging
+
+        logging.getLogger(__name__).warning("Swap request of %s could not be closed: %s", job.id, exc)
+
+
+def run_voice_studio_job(run: JobRun[Any]) -> JobResult | JobRecord:
+    """Run a Voice Studio job and persist what it made; a failure raises under its own code.
+
+    It settles the job itself only when it waits for an engine swap (deferred) or a download was cancelled.
+    """
+    job_store, job = run.store, run.job
     try:
         if job.type == "voice-cloning.create-profile":
             result = _execute_clone_job(job, job_store=job_store)
         elif job.type == "voice-cloning.transcribe-sample":
             result = _execute_transcribe_sample_job(job)
-        elif job.type in {"tts.synthesize", "tts.multi_speaker_synthesize"}:
-            result = _execute_tts_job(job, job_store=job_store)
+        elif job.type in {"tts.synthesize", "tts.multi_speaker_synthesize", "voice.restitch"}:
+            result = _execute_tts_job(job, job_store=job_store, cancelled=run.cancelled)
+        elif job.type in {"models.install", "models.remove", "models.verify"}:
+            from .model_install import execute_model_job
+
+            result = execute_model_job(job, job_store=job_store)
+        elif job.type == "voice.export":
+            from .export import execute_export_job
+
+            result = execute_export_job(job, job_store=job_store)
+        elif job.type == "stt.transcribe":
+            from .transcription import execute_transcribe_job
+
+            result = execute_transcribe_job(job, job_store=job_store)
+        elif job.type == "voice.subtitles":
+            from .transcription import execute_subtitles_job
+
+            result = execute_subtitles_job(job, job_store=job_store)
+        elif job.type == "voice.design":
+            from .design import execute_design_job
+
+            result = execute_design_job(job, job_store=job_store)
+        elif job.type == "voice.design.save":
+            from .design import execute_design_save_job
+
+            result = execute_design_save_job(job, job_store=job_store)
+        elif job.type == "voice.blend":
+            from .design import execute_blend_job
+
+            result = execute_blend_job(job, job_store=job_store)
+        elif job.type in {"audio.isolate", "audio.enhance", "audio.watermark-detect"}:
+            from .audio_tools import execute_detect_job, execute_enhance_job, execute_isolate_job
+
+            execute = {"audio.isolate": execute_isolate_job, "audio.enhance": execute_enhance_job,
+                       "audio.watermark-detect": execute_detect_job}[job.type]
+            result = execute(job, job_store=job_store)
         else:  # pragma: no cover - guarded by caller.
             raise RuntimeError(f"Unsupported Voice Studio job type: {job.type}")
+    except JobClaimConflict:
+        raise  # a lost lease publishes nothing
     except Exception as exc:
-        failed = job_store.fail_job(
-            job.id,
-            FailJobRequest(
-                code="voice_studio_job_failed",
-                message=str(exc) or "Voice Studio job failed",
-                retryable=True,
-                details={"job_type": job.type, "module": job.module},
-            ),
-        )
-        return failed or job
+        from app.models.packs import PackCancelled
 
-    completed = job_store.complete_job(
-        job.id,
-        CompleteJobRequest(
-            output_refs=result["output_refs"],
-            logs=[
-                {
-                    "level": "info",
-                    "message": result["log_message"],
-                    "content": result["content"],
-                }
-            ],
-        ),
+        if isinstance(exc, PackCancelled):
+            # The user cancelled a download: the partial pack is gone, and the job ends as cancelled.
+            return job_store.finalize_cancel(job.id, "cancelled by the user") or job
+        deferred = _defer_for_swap(job_store, job, exc)
+        if deferred is not None:
+            return deferred
+        _finish_swap_wait(job)
+        code, retryable = _failure_code(exc)
+        raise JobFailure(code, str(exc) or "Voice Studio job failed", retryable=retryable) from exc
+
+    _finish_swap_wait(job)
+    return JobResult(
+        output_refs=tuple(result["output_refs"]),
+        logs=({"level": "info", "message": result["log_message"], "content": result["content"]},),
     )
-    return completed or job
 
 
 def _execute_clone_job(job: JobRecord, *, job_store: Any = None) -> dict[str, Any]:
     payload = job.input_payload or {}
+    return execute_clone_profile(job, payload, _sample_audio_bytes(payload), job_store=job_store)
+
+
+def execute_clone_profile(job: JobRecord, payload: dict[str, Any], audio_bytes: bytes, *,
+                          job_store: Any = None) -> dict[str, Any]:
+    """Clean, check and store a voice sample as a library voice (uploaded, recorded or designed).
+
+    A ``design`` entry in ``payload`` (the description, seed, model revision and
+    parameters) marks the voice ``source: designed`` and is kept on the asset.
+    """
     profile_name = _require_text(payload.get("profile_name"), "Voice name is required")
-    audio_bytes = _sample_audio_bytes(payload)
     source_file_name = _text(payload.get("source_file_name")) or f"{profile_name}.wav"
     suffix = Path(source_file_name).suffix.lower() or ".wav"
     if suffix not in {".wav", ".mp3", ".mp4", ".m4a", ".webm", ".ogg", ".flac"}:
         suffix = ".wav"
 
+    from .sample_cleanup import clean_sample
+
+    preparation = _prepare_sample(audio_bytes, source_file_name, payload)
+    audio_bytes = preparation.pop("audio")
+    if preparation.get("steps"):
+        suffix = ".wav"
+    # Trim silence, level the loudness, and check noise and clipping before cloning.
+    audio_bytes, cleaned_suffix, sample_report = clean_sample(audio_bytes, quality=_text(payload.get("quality")))
+    suffix = cleaned_suffix or suffix
+
     voice_id = _safe_segment(profile_name)
+    section = _best_section(payload, audio_bytes, cleaned_suffix, sample_report)
+    if section is not None and section.audio is not None:
+        # The whole cleaned sample stays, outside the voice folder (the library lists every audio file in it).
+        require_execution_authority(job_store, job.id)
+        _keep_whole_sample(voice_id, audio_bytes)
+        audio_bytes, suffix = section.audio, ".wav"
     clone_dir = _voice_clone_dir()
     clone_dir.mkdir(parents=True, exist_ok=True)
     clone_path = clone_dir / f"{voice_id}{suffix}"
     require_execution_authority(job_store, job.id)
     clone_path.write_bytes(audio_bytes)
-    reference_text, transcript_source, stt_provider = _reference_transcript(payload, clone_path)
+    if section is not None and section.audio is not None:
+        # The section's own words: a transcript of the whole sample would not match the clip.
+        reference_text = section.text
+        transcript_source = "manual" if _text(payload.get("reference_text")) else "stt"
+        stt_provider = "" if transcript_source == "manual" else "timed"
+    else:
+        reference_text, transcript_source, stt_provider = _reference_transcript(payload, clone_path)
     require_execution_authority(job_store, job.id)
     transcript_path = _write_reference_metadata(
         clone_dir=clone_dir,
@@ -131,17 +300,82 @@ def _execute_clone_job(job: JobRecord, *, job_store: Any = None) -> dict[str, An
                 "transcript_path": str(transcript_path) if transcript_path else "",
                 "stt_provider_id": stt_provider,
                 "has_audio": True,
+                "source": "blended" if payload.get("blend") else "designed" if payload.get("design") else "cloned",
+                "sample_check": sample_report.as_metadata(),
+                **({"section_choice": section.report} if section is not None and section.report else {}),
+                **({"sample_preparation": preparation["steps"]} if preparation.get("steps") else {}),
+                **({"design": dict(payload["design"])} if payload.get("design") else {}),
+                **({"blend": dict(payload["blend"])} if payload.get("blend") else {}),
             },
             source_job_id=job.id,
             created_at=_utcnow(),
             compat={"contract": "voice_studio_clone_v1", "storage_hint": "resources/voice_clones"},
         )
     )
+    output_ref = _asset_output_ref(asset, title=profile_name)
+    output_ref["sample_check"] = sample_report.as_metadata()
+    warnings = " ".join(sample_report.warnings)
+    chosen = section.report.get("chosen") if section is not None and section.audio is not None else None
+    picked = (
+        f". Picked the best {chosen['end'] - chosen['start']:.1f} s section of {section.report['sample_seconds']:.1f} s"
+        f" ({chosen['silent']} of {chosen['takes']} test takes silent)"
+        if chosen else ""
+    )
+    if chosen:
+        output_ref["section_choice"] = section.report
     return {
-        "content": f"Voice clone '{profile_name}' saved to {clone_path}",
+        "content": f"Voice clone '{profile_name}' saved to {clone_path}{picked}" + (f". {warnings}" if warnings else ""),
         "log_message": "Voice clone profile stored locally",
-        "output_refs": [_asset_output_ref(asset, title=profile_name)],
+        "output_refs": [output_ref],
     }
+
+
+def _best_section(payload: dict[str, Any], audio: bytes, cleaned_suffix: str | None, report: Any) -> Any:
+    """The clone form's "Pick the best section" (on unless turned off): None when it does not apply."""
+    if not payload.get("pick_best_section") or cleaned_suffix != ".wav" or not getattr(report, "checked", False):
+        return None
+    from .clip_selection import choose_section_with_services
+
+    try:
+        choice = choose_section_with_services(
+            audio, manual_text=_text(payload.get("reference_text")), language=_text(payload.get("language")),
+        )
+    except Exception as exc:  # noqa: BLE001 - the whole sample still clones
+        logger.warning("Clone section choice failed", exc_info=True)
+        report.warnings.append(f"The best section could not be picked ({type(exc).__name__}); the whole sample is used.")
+        return None
+    if choice.warning:
+        report.warnings.append(choice.warning)
+    return choice
+
+
+def _keep_whole_sample(voice_id: str, audio: bytes) -> None:
+    folder = resources_data_root() / "voice_clone_sources"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{voice_id}.wav").write_bytes(audio)
+
+
+def _prepare_sample(audio: bytes, filename: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Optional audio-service steps before the sample check: isolate the voice, then denoise it.
+
+    Asked for in the clone form (``isolate_vocals``, ``enhance_sample``). Each
+    needs the audio service; when it is unavailable the clone fails rather than
+    quietly cloning the unprepared sample.
+    """
+    steps: list[str] = []
+    if not (payload.get("isolate_vocals") or payload.get("enhance_sample")):
+        return {"audio": audio, "steps": steps}
+    from .audio_service import AudioServiceClient
+
+    client = AudioServiceClient()
+    if payload.get("isolate_vocals"):
+        stems = client.isolate(audio, filename, model="roformer")
+        audio, filename = stems.vocals, "vocals.wav"
+        steps.append(f"isolated vocals ({stems.model})")
+    if payload.get("enhance_sample"):
+        audio, details = client.enhance(audio, filename)
+        steps.append(f"enhanced ({details.get('model') or 'speech enhancement'})")
+    return {"audio": audio, "steps": steps}
 
 
 def _execute_transcribe_sample_job(job: JobRecord) -> dict[str, Any]:
@@ -246,25 +480,207 @@ def _write_reference_metadata(
     return transcript_path
 
 
-def _execute_tts_job(job: JobRecord, *, job_store: Any = None) -> dict[str, Any]:
+def tts_engine_id(payload: dict[str, Any]) -> str:
+    """The engine a job names (``tts:`` facade prefixes allowed); empty means the selected one."""
+    return _text(payload.get("provider_id")).removeprefix("tts:")
+
+
+def _script_takes(script_id: str) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """A saved script's lines as segments, and each line's selected take."""
+    from .scripts_repository import get_script
+
+    script = get_script(script_id)
+    segments: list[dict[str, Any]] = []
+    selected: dict[str, dict[str, Any]] = {}
+    for line in script["lines"]:
+        segment: dict[str, Any] = {"index": line["position"], "speaker": line["speaker"], "text": line["text"],
+                                   "line_id": line["id"]}
+        if line.get("pause_before_ms") is not None:
+            segment["pause_before_ms"] = line["pause_before_ms"]
+        if line.get("delivery_instruction"):
+            segment["delivery_instruction"] = line["delivery_instruction"]
+        segments.append(segment)
+        take = next((entry for entry in line.get("takes", []) if entry["id"] == line.get("selected_take_id")), None)
+        if take is not None:
+            selected[line["id"]] = take
+    return segments, selected
+
+
+def _reused_audio(take: dict[str, Any], *, text: str, speed: float, as_is: bool) -> bytes | None:
+    """A kept take's audio for its line, or None to speak the line again: the line's text changed since the take,
+    its audio is gone, or the take came out near-silent (the preview kept its loudest try). A restitch takes the
+    selected take as it is: picking it was the producer's call.
+
+    A take says whether its render came out near-silent (``near_silent``, migration 0202); only a take stored before
+    that is measured again here."""
+    if as_is:
+        return _take_audio(take)
+    from .scripts_repository import text_hash
+    from .speech_presence import lacks_speech
+
+    if take.get("text_hash") and take["text_hash"] != text_hash(text):
+        return None
+    if take.get("near_silent") is True:
+        return None
+    try:
+        wav_bytes = _take_audio(take)
+    except (RuntimeError, OSError):
+        logger.warning("voice: take %s lost its audio; its line is spoken again", take.get("id"))
+        return None
+    if take.get("near_silent") is False:
+        return wav_bytes
+    return None if lacks_speech(wav_bytes, text, speed=speed) else wav_bytes
+
+
+def _take_audio(take: dict[str, Any]) -> bytes:
+    from app.assets.content import read_asset_bytes
+
+    asset = default_asset_store().get_asset(str(take["asset_id"]))
+    if asset is None:
+        raise RuntimeError(f"take {take['id']} lost its audio ({take['asset_id']}); render the line again")
+    return read_asset_bytes(asset)
+
+
+def _store_take(job: JobRecord, job_store: Any, *, script_id: str, line_id: str, engine: str, text: str,
+                wav_bytes: bytes, duration: float, near_silent: bool) -> bool:
+    """Keep one rendered line as a selectable take (asset type ``voice_take``); False when the script is gone."""
+    from .scripts_repository import ScriptNotFound, record_take
+    from .watermarking import mark
+
+    wav_bytes, watermark = mark(wav_bytes)
+
+    take_dir = resources_data_root() / "voice_studio" / "takes"
+    take_dir.mkdir(parents=True, exist_ok=True)
+    asset_id = f"voice_take:{_safe_segment(job.id)}-{_safe_segment(line_id)}"
+    path = take_dir / f"{_safe_segment(job.id)}-{_safe_segment(line_id)}.wav"
+    require_execution_authority(job_store, job.id)
+    path.write_bytes(wav_bytes)
+    _upsert_asset(AssetRecord(
+        id=asset_id, module="voice", type=AssetType.VOICE_TAKE, mime_type="audio/wav", storage_path=str(path),
+        metadata={"title": text[:80], "script_id": script_id, "line_id": line_id, "engine": engine, "duration": duration,
+                  **({"watermark": watermark} if watermark else {})},
+        source_job_id=job.id, created_at=_utcnow(), compat={"contract": "voice_studio_take_v1"},
+    ))
+    try:
+        record_take(script_id=script_id, line_id=line_id, asset_id=asset_id, job_id=job.id, engine=engine,
+                    text=text, duration=duration, near_silent=near_silent)
+    except ScriptNotFound:
+        logger.warning("voice: script %s was deleted during %s; the lines left are not kept as takes", script_id, job.id)
+        return False
+    return True
+
+
+def _execute_tts_job(job: JobRecord, *, job_store: Any = None,
+                     cancelled: Callable[[], bool] | None = None) -> dict[str, Any]:
+    """Render a text or a saved script, a line at a time; a cancel (or a lost lease) stops it between lines."""
+    from app.providers.catalog import DELIVERY_INSTRUCTION, provider_supports
+    from app.providers.service import pinned_tts_provider
+    from app.providers.tts_priority import generation_class
+
+    from .assembly import AudioSpan, PausePolicy, assemble_chapter
+    from .bookends import add_bookends
+    from .effects import effect_ids, master_take, to_mono_pcm16
+    from .output_settings import NEUTRAL, audio_adjustments
+
     payload = job.input_payload or {}
-    text = _require_text(payload.get("text"), "Text is required")
+    restitch = job.type == "voice.restitch"
+    script_id = _text(payload.get("script_id"))
+    selected_takes: dict[str, dict[str, Any]] = {}
+    # Rendered lines are kept as the script's takes; a script deleted meanwhile renders on without them.
+    keep_takes = bool(script_id)
+    if script_id:
+        from .scripts_repository import ScriptNotFound
+
+        try:
+            script_segments, selected_takes = _script_takes(script_id)
+        except ScriptNotFound:
+            if restitch:
+                raise
+            logger.warning("voice: script %s is gone; %s renders every line without keeping takes", script_id, job.id)
+            keep_takes = False
+    if restitch:
+        if not script_id:
+            raise ValueError("voice.restitch needs a saved script")
+        segments = script_segments
+        text = "\n".join(f"{segment['speaker']}: {segment['text']}" for segment in segments)
+    else:
+        text = _require_text(payload.get("text"), "Text is required")
+        segments = _script_segments(payload, text)
     raw_assignments = payload.get("character_voice_assignments")
     assignments: list[Any] = raw_assignments if isinstance(raw_assignments, list) else []
     assignments_by_speaker = _assignments_by_speaker(assignments)
-    segments = _script_segments(payload, text)
     primary_voice = _text(payload.get("voice_id")) or _first_assignment_voice(assignments)
     default_speaker = voice_stem(primary_voice) or _text(payload.get("speaker")) or DEFAULT_UNTAGGED_SPEAKER
+    # Lines to render again; the other lines of a saved script reuse their selected take.
+    render_lines = payload.get("render_line_ids")
+    render_only = {str(item) for item in render_lines} if script_id and isinstance(render_lines, list) else None
 
-    wav_chunks: list[bytes] = []
+    # The engine the job names, never switched to (see ``pinned_tts_provider``); loaded on first need.
+    resolved: dict[str, Any] = {}
+
+    def engine_provider() -> Any:
+        if "provider" not in resolved:
+            provider = pinned_tts_provider(tts_engine_id(payload) or None)
+            if provider is None:
+                raise RuntimeError("Configured TTS provider is unavailable")
+            resolved["provider"] = provider
+            resolved["engine"] = _text(getattr(provider, "provider_name", "")) or tts_engine_id(payload)
+        return resolved["provider"]
+
+    # Studio renders are not live speech: they yield the GPU to calls (previews ask a little sooner).
+    priority: Literal["preview", "offline"] = "preview" if (job.priority or 0) >= 1 else "offline"
+
+    raw_settings = payload.get("output_settings")
+    output_settings: dict[str, Any] = raw_settings if isinstance(raw_settings, dict) else {}
+    # A faster speed setting shortens the voiced time a line needs (see ``speech_presence``).
+    speed = audio_adjustments(output_settings).get("speed", 1.0)
+
+    spans: list[AudioSpan] = []
     segment_outputs: list[dict[str, Any]] = []
-    for segment in segments:
+    # One step per line, then one for assembling and saving the take.
+    steps = len(segments) + 1
+    for position, segment in enumerate(segments):
+        _stop_if_cancelled(cancelled)
         speaker_name = _text(segment.get("speaker")) or DEFAULT_UNTAGGED_SPEAKER
+        _report_tts_progress(job_store, job, position, steps,
+                             f"Line {position + 1} of {len(segments)} ({speaker_name})")
         assignment = assignments_by_speaker.get(speaker_name.casefold(), {})
         voice_id = _text(assignment.get("voice_id")) or primary_voice
         generated_speaker = voice_stem(voice_id) or speaker_name or default_speaker
-        wav_bytes, metadata = _generate_audio_bytes(_text(segment.get("text")), speaker=generated_speaker, payload=payload)
-        wav_chunks.append(wav_bytes)
+        instruction = _text(segment.get("delivery_instruction")) or _text(assignment.get("delivery_instruction"))
+        line_id = _text(segment.get("line_id"))
+        reuse = selected_takes.get(line_id) if line_id and (restitch or (render_only is not None and line_id not in render_only)) else None
+        if restitch and reuse is None:
+            raise ValueError(f"line {position + 1} ({speaker_name}) has no take yet; render it first")
+        reused = _reused_audio(reuse, text=_text(segment.get("text")), speed=speed, as_is=restitch) if reuse else None
+        if reuse is not None and reused is not None:
+            wav_bytes = reused
+            metadata = {**_wav_metadata(wav_bytes), "provider_success": True, "provider_fallback": False,
+                        "provider_error": "", "voice_controls": {}, "reused_take_id": reuse["id"]}
+            sent_instruction = ""
+        else:
+            provider = engine_provider()
+            delivery_supported = provider_supports(resolved["engine"], DELIVERY_INSTRUCTION, "tts")
+            sent_instruction = instruction if delivery_supported else ""
+            with generation_class(priority):
+                wav_bytes, metadata = _render_with_speech(
+                    _text(segment.get("text")), speaker=generated_speaker, payload=payload,
+                    provider=provider, instruct=sent_instruction or None, speed=speed,
+                )
+            if keep_takes and line_id:
+                keep_takes = _store_take(job, job_store, script_id=script_id, line_id=line_id,
+                                         engine=resolved["engine"], text=_text(segment.get("text")),
+                                         wav_bytes=wav_bytes, duration=float(metadata.get("duration") or 0.0),
+                                         near_silent=metadata.get("speech_check") == NEAR_SILENT_CHECK)
+        pause_before = segment.get("pause_before_ms")
+        spans.append(AudioSpan(
+            render_id=f"segment-{position}",
+            render_key=f"{job.id}:{position}",
+            speaker_id=speaker_name.casefold(),
+            source_text=_text(segment.get("text")),
+            wav_bytes=to_mono_pcm16(wav_bytes),
+            pause_before_ms=int(pause_before) if isinstance(pause_before, (int, float)) else None,
+        ))
         segment_outputs.append(
             {
                 "index": int(segment.get("index") or len(segment_outputs)),
@@ -272,16 +688,39 @@ def _execute_tts_job(job: JobRecord, *, job_store: Any = None) -> dict[str, Any]
                 "text": _text(segment.get("text")),
                 "voice_id": voice_id,
                 "style": _text(assignment.get("style")),
+                "delivery_instruction": sent_instruction,
+                "pause_before_ms": spans[-1].pause_before_ms,
                 "sample_rate": metadata.get("sample_rate"),
                 "duration": metadata.get("duration"),
                 "provider_success": metadata.get("provider_success"),
                 "provider_fallback": metadata.get("provider_fallback"),
                 "provider_error": metadata.get("provider_error"),
                 "voice_controls": metadata.get("voice_controls"),
+                "line_id": line_id,
+                "reused_take_id": metadata.get("reused_take_id", ""),
+                **({"speech_retries": metadata["speech_retries"]} if metadata.get("speech_retries") else {}),
             }
         )
 
-    wav_bytes, combined_metadata = _combine_segment_wavs(wav_chunks, text)
+    if not spans:
+        raise ValueError("No TTS audio segments were generated")
+    _stop_if_cancelled(cancelled)
+    _report_tts_progress(job_store, job, len(segments), steps, "Assembling the take")
+    # Pauses and per-speaker loudness, the same assembly audiobook chapters use.
+    assembled = assemble_chapter(spans, policy=PausePolicy())
+    # An opening and closing sting and room tone, when asked for; mastered with the voices.
+    bookended = add_bookends(assembled.wav_bytes, stings=payload.get("bookends") is True,
+                             tone=payload.get("room_tone") is True)
+    lead = bookended.lead_seconds
+    volume_db = _volume_db(output_settings, NEUTRAL["volume"])
+    requested_effects = effect_ids(payload.get("audio_effects"))
+    wav_bytes, applied_effects = master_take(bookended.wav_bytes, requested_effects, volume_db=volume_db)
+    from .watermarking import mark
+
+    # After the effects chain, before anything is written (opt-in; see ``watermarking``).
+    wav_bytes, watermark = mark(wav_bytes)
+    combined_metadata = _wav_metadata(wav_bytes)
+    combined_metadata["segment_count"] = len(spans)
     title = _tts_title(payload, job)
     output_dir = resources_data_root() / "voice_studio"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -293,14 +732,27 @@ def _execute_tts_job(job: JobRecord, *, job_store: Any = None) -> dict[str, Any]
         "title": title,
         "text": text,
         "speaker": default_speaker,
-        "provider_id": _text(payload.get("provider_id")),
+        "provider_id": tts_engine_id(payload),
+        # The engine that actually rendered (pinning guarantees it is the one asked for).
+        "rendered_engine": resolved.get("engine", ""),
+        "script_id": script_id,
         "script_mode": "multi_speaker" if len({segment["speaker"] for segment in segments}) > 1 else "single_speaker",
-        "script_speakers": payload.get("script_speakers") or _speakers_from_segments(segments),
+        "script_speakers": payload.get("script_speakers") or script_speakers(segments),
         "script_segments": segments,
         "segment_outputs": segment_outputs,
         "character_voice_assignments": assignments,
-        "output_settings": payload.get("output_settings") or {},
-        "audio_effects": payload.get("audio_effects") or [],
+        "output_settings": output_settings,
+        "audio_effects": applied_effects,
+        "volume_db": volume_db,
+        "assembly_key": assembled.assembly_key,
+        **({"bookends": True} if lead else {}),
+        **({"room_tone": True} if payload.get("room_tone") is True else {}),
+        **({"watermark": watermark} if watermark else {}),
+        "timeline": [
+            {"segment": index, "start": entry.start_seconds + lead, "end": entry.end_seconds + lead,
+             "pause_before": entry.pause_before_seconds}
+            for index, entry in enumerate(assembled.timeline)
+        ],
         **combined_metadata,
     }
     require_execution_authority(job_store, job.id)
@@ -324,6 +776,8 @@ def _execute_tts_job(job: JobRecord, *, job_store: Any = None) -> dict[str, Any]
             "audio_url": asset_audio_url(asset.id),
             "duration": combined_metadata.get("duration"),
             "segments": segment_outputs,
+            # Where each line starts and ends in the file, so a player can follow the script along.
+            "timeline": metadata["timeline"],
         }
     )
     return {
@@ -333,17 +787,82 @@ def _execute_tts_job(job: JobRecord, *, job_store: Any = None) -> dict[str, Any]
     }
 
 
-def _generate_audio_bytes(text: str, *, speaker: str, payload: dict[str, Any]) -> tuple[bytes, dict[str, Any]]:
+class RenderCancelled(RuntimeError):
+    """The render was asked to stop (or lost its lease) between lines."""
+
+
+def _stop_if_cancelled(cancelled: Callable[[], bool] | None) -> None:
+    if cancelled is not None and cancelled():
+        raise RenderCancelled("the render was cancelled")
+
+
+def _report_tts_progress(job_store: Any, job: JobRecord, done: int, total: int, message: str) -> None:
+    """How far a render is, for Voice Studio's progress bar; best effort, never fails the render."""
+    update = getattr(job_store, "update_progress", None)
+    if update is None:
+        return
     try:
-        from app.providers.service import get_tts_provider
+        update(job.id, JobProgress(current=done, total=max(total, 1), message=message))
+    except Exception:
+        logger.debug("Could not report render progress of %s", job.id, exc_info=True)
+
+
+def _volume_db(output_settings: dict[str, Any], neutral: float) -> float:
+    from .output_settings import audio_adjustments
+
+    return float(audio_adjustments(output_settings).get("volume", neutral) or 0.0)
+
+
+# Renders of a line that came back near-silent before the best take is kept (engines sample, so a retry differs).
+SPEECH_RETRIES = 2
+# The render's word for a line whose every try came out near-silent: it kept the loudest one.
+NEAR_SILENT_CHECK = "kept_loudest_take"
+
+
+def _render_with_speech(
+    text: str, *, speaker: str, payload: dict[str, Any], provider: Any, instruct: str | None, speed: float,
+) -> tuple[bytes, dict[str, Any]]:
+    """One line, rendered again (up to ``SPEECH_RETRIES`` times) while the take lacks its words; the take with
+    the most voiced time is kept, and ``speech_retries`` says how many renders it took past the first."""
+    from .speech_presence import lacks_speech, voiced_seconds
+
+    best: tuple[float, bytes, dict[str, Any]] | None = None
+    for attempt in range(SPEECH_RETRIES + 1):
+        wav_bytes, metadata = _generate_audio_bytes(text, speaker=speaker, payload=payload, provider=provider,
+                                                    instruct=instruct)
+        if not lacks_speech(wav_bytes, text, speed=speed):
+            return wav_bytes, {**metadata, **({"speech_retries": attempt} if attempt else {})}
+        try:
+            voiced = voiced_seconds(wav_bytes)
+        except (wave.Error, EOFError, ValueError):
+            voiced = 0.0
+        if best is None or voiced > best[0]:
+            best = (voiced, wav_bytes, metadata)
+        logger.warning("voice: line rendered near-silent (attempt %d of %d, %.2f s voiced for %d characters)",
+                       attempt + 1, SPEECH_RETRIES + 1, voiced, len(text))
+    assert best is not None
+    return best[1], {**best[2], "speech_retries": SPEECH_RETRIES, "speech_check": NEAR_SILENT_CHECK}
+
+
+def _generate_audio_bytes(
+    text: str, *, speaker: str, payload: dict[str, Any], provider: Any = None, instruct: str | None = None,
+) -> tuple[bytes, dict[str, Any]]:
+    """One segment from the engine, with speed and pitch applied; volume waits for the whole take."""
+    from app.providers.exceptions import TtsEngineNotLoaded
+
+    try:
+        from app.providers.service import pinned_tts_provider
 
         from .output_settings import adjust_wav, audio_adjustments, sampling_overrides
 
-        provider = get_tts_provider()
+        if provider is None:
+            provider = pinned_tts_provider(tts_engine_id(payload) or None)
         if provider is None:
             raise RuntimeError("Configured TTS provider is unavailable")
         output_settings = payload.get("output_settings") if isinstance(payload.get("output_settings"), dict) else {}
         sampling = sampling_overrides(str(getattr(provider, "provider_name", "") or ""), output_settings)
+        if instruct:
+            sampling = {**sampling, "instruct": instruct}
         result = provider.generate_audio(
             text,
             speaker=speaker,
@@ -371,7 +890,8 @@ def _generate_audio_bytes(text: str, *, speaker: str, payload: dict[str, Any]) -
             raise RuntimeError("TTS provider returned invalid base64 audio") from exc
         if not wav_bytes:
             raise RuntimeError("TTS provider returned empty speech audio")
-        adjustments = audio_adjustments(output_settings)
+        # Speed and pitch per segment; volume is applied once to the assembled take.
+        adjustments = {name: value for name, value in audio_adjustments(output_settings).items() if name != "volume"}
         if adjustments:
             wav_bytes = adjust_wav(wav_bytes, adjustments)
         timing = _wav_metadata(wav_bytes) if adjustments else {
@@ -382,8 +902,11 @@ def _generate_audio_bytes(text: str, *, speaker: str, payload: dict[str, Any]) -
             "provider_success": True,
             "provider_fallback": False,
             "provider_error": "",
-            "voice_controls": {"sampling": sampling, "audio": adjustments},
+            "voice_controls": {"sampling": {key: value for key, value in sampling.items() if key != "instruct"},
+                               "audio": adjustments},
         }
+    except TtsEngineNotLoaded:
+        raise
     except Exception as exc:
         raise RuntimeError(f"Real TTS generation failed for speaker '{speaker}': {exc}") from exc
 
@@ -432,63 +955,6 @@ def _tts_language_code(value: Any) -> str:
     return language_map.get(compact) or language_map.get(first_word) or raw
 
 
-def _fallback_wav(text: str) -> bytes:
-    sample_rate = 12000
-    duration = _fallback_duration(text)
-    frame_count = max(int(sample_rate * duration), sample_rate // 2)
-    buffer = BytesIO()
-    with wave.open(buffer, "wb") as wav_file:
-        wav_file.setnchannels(1)
-        wav_file.setsampwidth(2)
-        wav_file.setframerate(sample_rate)
-        frames = bytearray()
-        for index in range(frame_count):
-            t = index / sample_rate
-            envelope = min(1.0, index / max(sample_rate * 0.03, 1), (frame_count - index) / max(sample_rate * 0.03, 1))
-            value = int(32767 * 0.14 * envelope * (math.sin(2 * math.pi * 220 * t) + 0.45 * math.sin(2 * math.pi * 330 * t)))
-            frames.extend(value.to_bytes(2, byteorder="little", signed=True))
-        wav_file.writeframes(bytes(frames))
-    return buffer.getvalue()
-
-
-def _combine_segment_wavs(wav_chunks: list[bytes], fallback_text: str) -> tuple[bytes, dict[str, Any]]:
-    if not wav_chunks:
-        raise ValueError("No TTS audio segments were generated")
-    if len(wav_chunks) == 1:
-        metadata = _wav_metadata(wav_chunks[0])
-        metadata["segment_count"] = 1
-        return wav_chunks[0], metadata
-    try:
-        combined = _concat_wavs(wav_chunks)
-        metadata = _wav_metadata(combined)
-        metadata["segment_count"] = len(wav_chunks)
-        return combined, metadata
-    except Exception as exc:
-        raise ValueError("Voice Studio could not stitch generated speech segments") from exc
-
-
-def _concat_wavs(wav_chunks: list[bytes]) -> bytes:
-    params = None
-    frames = bytearray()
-    for wav_bytes in wav_chunks:
-        with wave.open(BytesIO(wav_bytes), "rb") as wav_file:
-            current_params = (wav_file.getnchannels(), wav_file.getsampwidth(), wav_file.getframerate())
-            if params is None:
-                params = current_params
-            if current_params != params:
-                raise ValueError("segment audio parameters do not match")
-            frames.extend(wav_file.readframes(wav_file.getnframes()))
-            frames.extend(b"\x00" * current_params[0] * current_params[1] * max(int(current_params[2] * 0.16), 1))
-    channels, sample_width, frame_rate = params or (1, 2, 12000)
-    buffer = BytesIO()
-    with wave.open(buffer, "wb") as output:
-        output.setnchannels(channels)
-        output.setsampwidth(sample_width)
-        output.setframerate(frame_rate)
-        output.writeframes(bytes(frames))
-    return buffer.getvalue()
-
-
 def _wav_metadata(wav_bytes: bytes) -> dict[str, Any]:
     with wave.open(BytesIO(wav_bytes), "rb") as wav_file:
         sample_rate = wav_file.getframerate()
@@ -496,11 +962,8 @@ def _wav_metadata(wav_bytes: bytes) -> dict[str, Any]:
     return {"sample_rate": sample_rate, "duration": frame_count / sample_rate if sample_rate else 0.0}
 
 
-def _fallback_duration(text: str) -> float:
-    return max(0.75, min(6.0, max(len(text.strip()), 1) / 16.0))
-
-
 def _script_segments(payload: dict[str, Any], text: str) -> list[dict[str, Any]]:
+    """The client's parsed segments when sent (the shared grammar), else the script parsed here."""
     raw_segments = payload.get("script_segments")
     segments: list[dict[str, Any]] = []
     if isinstance(raw_segments, list):
@@ -508,47 +971,26 @@ def _script_segments(payload: dict[str, Any], text: str) -> list[dict[str, Any]]
             if not isinstance(raw, dict):
                 continue
             segment_text = _text(raw.get("text"))
-            if segment_text:
-                segments.append({"index": int(raw.get("index") or index), "speaker": _text(raw.get("speaker")) or DEFAULT_UNTAGGED_SPEAKER, "text": segment_text})
+            if not segment_text:
+                continue
+            segment: dict[str, Any] = {
+                "index": int(raw.get("index") or index),
+                "speaker": _text(raw.get("speaker")) or DEFAULT_UNTAGGED_SPEAKER,
+                "text": segment_text,
+            }
+            pause = raw.get("pause_before_ms")
+            if isinstance(pause, (int, float)) and not isinstance(pause, bool) and pause >= 0 and segments:
+                segment["pause_before_ms"] = int(min(MAX_PAUSE_MS, pause))
+            instruction = _text(raw.get("delivery_instruction"))
+            if instruction:
+                segment["delivery_instruction"] = instruction[:500]
+            line_id = _text(raw.get("line_id"))
+            if line_id:
+                segment["line_id"] = line_id[:100]
+            segments.append(segment)
         if segments:
             return segments
-
-    segments = []
-    untagged: list[str] = []
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if not line:
-            continue
-        tagged = _parse_tagged_line(line)
-        if tagged:
-            if untagged:
-                segments.append({"index": len(segments), "speaker": DEFAULT_UNTAGGED_SPEAKER, "text": " ".join(untagged)})
-                untagged = []
-            segments.append({"index": len(segments), **tagged})
-        else:
-            untagged.append(line)
-    if untagged:
-        segments.append({"index": len(segments), "speaker": DEFAULT_UNTAGGED_SPEAKER, "text": " ".join(untagged)})
-    return segments or [{"index": 0, "speaker": DEFAULT_UNTAGGED_SPEAKER, "text": text.strip()}]
-
-
-def _parse_tagged_line(line: str) -> dict[str, str] | None:
-    colon = line.find(":")
-    if colon <= 0:
-        return None
-    speaker = line[:colon].strip()
-    content = line[colon + 1 :].strip()
-    if not speaker or not content or len(speaker) > 50:
-        return None
-    return {"speaker": speaker, "text": content}
-
-
-def _speakers_from_segments(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    counts: dict[str, int] = {}
-    for segment in segments:
-        speaker = _text(segment.get("speaker")) or DEFAULT_UNTAGGED_SPEAKER
-        counts[speaker] = counts.get(speaker, 0) + 1
-    return [{"name": speaker, "count": count} for speaker, count in counts.items()]
+    return parse_script(text) or [{"index": 0, "speaker": DEFAULT_UNTAGGED_SPEAKER, "text": text.strip()}]
 
 
 def _assignments_by_speaker(assignments: list[Any]) -> dict[str, dict[str, Any]]:

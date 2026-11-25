@@ -46,6 +46,8 @@ export type StreamingSttEndpointCandidate = {
   sequence: number;
   probability: number;
   modelTimeMs?: number;
+  /** Smart Turn: the probability, from how they sounded, that the speaker is done. */
+  turnComplete?: number;
 };
 
 export type StreamingSttPreviewResult = {
@@ -59,6 +61,16 @@ export type StreamingSttPreviewResult = {
   providerMetrics?: Record<string, number>;
 };
 
+/** How like the caller's voiceprint a final segment sounded (companion 2.2); it arrives after that final. */
+export type StreamingSttSpeakerScore = {
+  type: 'speaker_score';
+  segmentId: string;
+  sequence: number;
+  /** Cosine similarity, -1 to 1; null when the service could not say (its model did not load, say). */
+  similarity: number | null;
+  modelMs?: number;
+};
+
 export type StreamingSttProviderEvent = {
   type: 'flush_started' | 'flush_completed' | 'flush_cancelled';
   provider?: string;
@@ -70,13 +82,15 @@ export type StreamingSttProviderEvent = {
 
 export type StreamingSttMessage =
   | StreamingSttReady
-  | { type: 'session_ready'; sessionId: string; provider?: string; results?: SegmentedSttResult[] }
+  /** `speakerScores`: each final of 0.8 s or more will be followed by its `speaker_score` (companion 2.4). */
+  | { type: 'session_ready'; sessionId: string; provider?: string; results?: SegmentedSttResult[]; speakerScores?: boolean }
   | { type: 'text'; text: string; segmentId?: string; sequence?: number }
   | { type: 'partial'; text: string; segmentId: string; sequence: number }
   | StreamingSttWord
   | StreamingSttEndpointScore
   | StreamingSttEndpointCandidate
   | StreamingSttPreviewResult
+  | StreamingSttSpeakerScore
   | StreamingSttProviderEvent
   | LegacySttResult
   | { type: 'audio_buffered'; segmentId: string; sequence: number; acceptedThroughSample: number }
@@ -125,12 +139,14 @@ export type StreamingSttNegotiation = {
   language?: string;
 };
 
+export type StreamingSttSocketCloseEvent = { code?: number; reason?: string; wasClean?: boolean };
+
 export type StreamingSttSocketLike = {
   readyState: number;
   onopen: (() => void) | null;
   onmessage: ((event: { data: string }) => void) | null;
   onerror: ((event: unknown) => void) | null;
-  onclose: (() => void) | null;
+  onclose: ((event?: StreamingSttSocketCloseEvent) => void) | null;
   send(data: string | ArrayBuffer): void;
   close(): void;
 };
@@ -140,10 +156,18 @@ export type StreamingSttWebSocketCtor = {
   new (url: string): StreamingSttSocketLike;
 };
 
+/** Words the recognizer should listen for (a call's member names), and a way to hear when they change. */
+export type StreamingSttContextPhrases = {
+  current(): readonly string[];
+  subscribe(listener: () => void): () => void;
+};
+
 export type StreamingSttWebSocketClientOptions = {
   url: string;
   webSocketCtor: StreamingSttWebSocketCtor;
   chatSessionId?: string;
+  /** Sent with each hello and again whenever they change (segmented protocol only). */
+  contextPhrases?: StreamingSttContextPhrases;
   connectTimeoutMs?: number;
   reconnectDelayMs?: number;
   maxPendingChunks?: number;
@@ -156,15 +180,23 @@ export type StreamingSttWebSocketClientOptions = {
   onFinalRejected?: (reason: string, identity: Partial<AcceptedVoiceFinal>) => void;
   onStatusChange?: (status: StreamingSttConnectionStatus) => void;
   onError?: (message: string) => void;
+  onConnectionClosed?: (event: { code: number | null; reason: string; wasClean: boolean | null }) => void;
+  /** Mic audio that could not go to the recognizer now: held for the connection, losing its oldest, or thrown away. */
+  onAudioHeld?: (event: { reason: StreamingSttAudioHeldReason; pendingChunks: number }) => void;
   onSegmentStateChange?: (state: StreamingSttSegmentState) => void;
   onNegotiated?: (negotiation: StreamingSttNegotiation) => void;
   onEndpointScore?: (event: StreamingSttEndpointScore) => void;
   onEndpointCandidate?: (event: StreamingSttEndpointCandidate) => void;
   onPreviewTranscript?: (event: StreamingSttPreviewResult) => void;
   onProviderEvent?: (event: StreamingSttProviderEvent) => void;
+  onSpeakerScore?: (event: StreamingSttSpeakerScore) => void;
+  /** Whether this connection scores finals against the caller's voiceprint; told on each session_ready. */
+  onSpeakerScoresAvailable?: (available: boolean) => void;
 };
 
 export type StreamingSttConnectionStatus = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error';
+
+export type StreamingSttAudioHeldReason = 'buffered' | 'overflow' | 'discarded';
 
 export type StreamingSttSegmentState = {
   protocol: LiveSttProtocol;
@@ -415,6 +447,7 @@ export class StreamingSttWebSocketClient {
   private protocol: LiveSttProtocol = 'legacy';
   private negotiation: StreamingSttNegotiation | null = null;
   private pendingAudio: PendingAudioFrame[] = [];
+  private heldAudioReason: StreamingSttAudioHeldReason | null = null;
   private pendingFinal = false;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly sessionId = createRuntimeId('stt-session');
@@ -439,8 +472,34 @@ export class StreamingSttWebSocketClient {
   private legacySequence = 0;
   private legacyStartSample = 0;
   private legacyFinalize: LegacyFinalizeIdentity | null = null;
+  /** The context phrases this socket's server has, as a key; null until a hello carries them. */
+  private sentContextPhrases: string | null = null;
+  private stopContextPhrases: (() => void) | null = null;
 
   constructor(private readonly options: StreamingSttWebSocketClientOptions) {}
+
+  private currentContextPhrases(): string[] {
+    return [...(this.options.contextPhrases?.current() ?? [])];
+  }
+
+  private chatSessionField(): { chatSessionId?: string } {
+    return this.options.chatSessionId ? { chatSessionId: this.options.chatSessionId } : {};
+  }
+
+  private sendContextPhrases(): void {
+    if (!this.socket || this.socket.readyState !== this.options.webSocketCtor.OPEN) return;
+    // Only after hello: the server reads messages in order, so this one lands after the hello's own list.
+    if (this.protocol !== 'segmented-v1' || !this.serverReady || this.sentContextPhrases === null) return;
+    const contextPhrases = this.currentContextPhrases();
+    const key = JSON.stringify(contextPhrases);
+    if (key === this.sentContextPhrases) return;
+    this.sentContextPhrases = key;
+    // The chat names the call; the gateway replaces the names with that chat's seats (the browser's list is only
+    // the cue that the call's members changed).
+    this.socket.send(JSON.stringify({
+      type: 'context_phrases', sessionId: this.sessionId, ...this.chatSessionField(), contextPhrases,
+    }));
+  }
 
   get segmentedProtocolActive(): boolean {
     return this.protocol === 'segmented-v1' && this.serverReady && !this.awaitingSessionReady;
@@ -469,6 +528,9 @@ export class StreamingSttWebSocketClient {
     this.connecting = true;
     this.setStatus('connecting');
     this.clearReconnectTimer();
+    if (this.options.contextPhrases && !this.stopContextPhrases) {
+      this.stopContextPhrases = this.options.contextPhrases.subscribe(() => this.sendContextPhrases());
+    }
     await new Promise<void>((resolve, reject) => {
       const socket = new this.options.webSocketCtor(this.options.url);
       this.socket = socket;
@@ -504,11 +566,13 @@ export class StreamingSttWebSocketClient {
           this.setStatus('error');
         }
       };
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         clearTimeout(timeout);
+        this.options.onConnectionClosed?.({ code: event?.code ?? null, reason: event?.reason ?? '', wasClean: event?.wasClean ?? null });
         this.connecting = false;
         this.serverReady = false;
         this.awaitingSessionReady = false;
+        this.sentContextPhrases = null;
         this.socket = null;
         if (!opened) {
           failInitialConnection('Live voice WebSocket closed before connecting.');
@@ -527,6 +591,7 @@ export class StreamingSttWebSocketClient {
       this.bufferAudio(frame);
       return;
     }
+    this.heldAudioReason = null;
     this.sendPreparedAudio(frame);
   }
 
@@ -602,6 +667,8 @@ export class StreamingSttWebSocketClient {
   disconnect(): void {
     this.captureClosed = true;
     this.autoReconnect = false;
+    this.stopContextPhrases?.();
+    this.stopContextPhrases = null;
     this.clearReconnectTimer();
     this.pendingAudio = [];
     this.pendingFinal = false;
@@ -849,6 +916,7 @@ export class StreamingSttWebSocketClient {
         this.serverReady = true;
         if (this.protocol === 'segmented-v1') {
           this.awaitingSessionReady = true;
+          const contextPhrases = this.options.contextPhrases ? this.currentContextPhrases() : undefined;
           this.socket?.send(JSON.stringify({
             type: 'hello',
             protocol: SEGMENTED_PROTOCOL,
@@ -857,7 +925,9 @@ export class StreamingSttWebSocketClient {
             sampleRate: this.targetSampleRate,
             configVersion: this.negotiation.configVersion,
             language: this.negotiation.language,
+            ...(contextPhrases ? { ...this.chatSessionField(), contextPhrases } : {}),
           }));
+          if (contextPhrases) this.sentContextPhrases = JSON.stringify(contextPhrases);
         } else {
           this.flushPendingAudio();
           if (this.pendingFinal) {
@@ -872,6 +942,7 @@ export class StreamingSttWebSocketClient {
         for (const result of message.results ?? []) this.acceptResult(result, false);
         await this.commitOrderedResults();
         this.awaitingSessionReady = false;
+        this.options.onSpeakerScoresAvailable?.(message.speakerScores === true);
         dispatchSttDiagnostic('stt_session_restored', {
           provider: message.provider ?? this.negotiation?.provider,
           replayedResults: message.results?.length ?? 0,
@@ -918,6 +989,7 @@ export class StreamingSttWebSocketClient {
           sourceSequence: message.sequence,
           probability: message.probability,
           modelTimeMs: message.modelTimeMs,
+          turnComplete: message.turnComplete,
         });
         this.options.onEndpointCandidate?.(message);
         return;
@@ -932,6 +1004,16 @@ export class StreamingSttWebSocketClient {
           providerMetrics: message.providerMetrics,
         });
         this.options.onPreviewTranscript?.(message);
+        return;
+      case 'speaker_score':
+        dispatchSttDiagnostic('stt_speaker_score', {
+          provider: this.negotiation?.provider,
+          segmentId: message.segmentId,
+          sourceSequence: message.sequence,
+          speakerSimilarity: message.similarity,
+          modelMs: message.modelMs,
+        });
+        this.options.onSpeakerScore?.(message);
         return;
       case 'flush_started':
       case 'flush_completed':
@@ -1162,14 +1244,27 @@ export class StreamingSttWebSocketClient {
   }
 
   private bufferAudio(frame: PendingAudioFrame): void {
-    if (!this.connecting && !this.autoReconnect && !this.socket) return;
+    if (!this.connecting && !this.autoReconnect && !this.socket) {
+      this.reportHeldAudio('discarded');
+      return;
+    }
     this.pendingAudio.push(frame);
     const maxPendingChunks = this.options.maxPendingChunks ?? DEFAULT_MAX_PENDING_CHUNKS;
+    const overflowed = this.pendingAudio.length > maxPendingChunks;
     while (this.pendingAudio.length > maxPendingChunks) this.pendingAudio.shift();
+    this.reportHeldAudio(overflowed ? 'overflow' : 'buffered');
+  }
+
+  /** Once per change: this runs for every frame while the connection is away. */
+  private reportHeldAudio(reason: StreamingSttAudioHeldReason): void {
+    if (this.heldAudioReason === reason) return;
+    this.heldAudioReason = reason;
+    this.options.onAudioHeld?.({ reason, pendingChunks: this.pendingAudio.length });
   }
 
   private flushPendingAudio(): void {
     if (!this.socket || this.socket.readyState !== this.options.webSocketCtor.OPEN || !this.serverReady || !this.negotiation || this.awaitingSessionReady) return;
+    this.heldAudioReason = null;
     const pending = this.pendingAudio;
     this.pendingAudio = [];
     for (const frame of pending) this.sendPreparedAudio(frame);

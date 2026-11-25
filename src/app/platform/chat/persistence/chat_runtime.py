@@ -23,10 +23,17 @@ from app.platform.chat.compaction import ConversationSummary
 from app.persistence.document_schemas import register_document_schema
 from app.platform.chat.history_search import HistorySearchResult, HistorySearchStatus
 from app.platform.chat.memory_port import parse_memory_command
-from app.platform.chat.models import ChatMessage, ChatSession, ChatSessionListResponse, SendChatMessageRequest
+from app.platform.chat.models import (
+    ChatMessage,
+    ChatSession,
+    ChatSessionListResponse,
+    MessageContentPurpose,
+    SendChatMessageRequest,
+    project_message_content,
+)
 from app.platform.chat.prompt_assembly import PromptHistoryItem
 from app.platform.chat.prompt_store import ChatSessionStore as _PromptChatSessionStore
-from app.platform.chat.prompt_store import turn_completed_event
+from app.platform.chat.prompt_store import scene_line_delivered_event, turn_completed_event
 from app.platform.chat.retention_policy import transcript_retention_allowed
 from app.platform.chat.store import _context_source_summaries
 from app.conversation.contracts import (
@@ -164,6 +171,8 @@ def _persist_assistant_completion(
         assistant_metadata["assistant_turn_id"] = assistant_turn_id
     if generation_status == "interrupted":
         assistant_metadata["delivery_status"] = "interrupted"
+        # Interrupted replies render their delivered text only, with no UI.
+        assistant_metadata.pop("ui", None)
 
     assistant_id = _assistant_message_id(session.id, user_message.id)
     generated = content.strip()
@@ -341,6 +350,9 @@ def _begin_user_message_fast(
         message_metadata["research_mode"] = request.research_mode
     if request.workspace_root:
         message_metadata["workspace_root"] = request.workspace_root
+    if request.ui_action is not None:
+        # Validated at admission; it rebuilds the widget's state after a reload.
+        message_metadata["ui_action"] = request.ui_action.model_dump(mode="json", exclude_none=True)
     if context_sources:
         message_metadata["context_sources"] = context_sources
     if context_diagnostics:
@@ -642,7 +654,7 @@ class PostgresHistorySearchService:
             rows = connection.execute(
                 """
                 SELECT message.id, message.session_id, message.role,
-                       message.content, message.created_at
+                       message.content, message.created_at, message.metadata
                   FROM omnix_chat_messages AS message
                   JOIN omnix_chat_sessions AS session ON session.id = message.session_id
                  WHERE """
@@ -656,7 +668,14 @@ class PostgresHistorySearchService:
                     session_id=str(row[1]),
                     message_id=str(row[0]),
                     role=cast(Any, str(row[2])),
-                    content=str(row[3]),
+                    # Replies with generative UI are recalled as their text projection.
+                    content=project_message_content(
+                        ChatMessage(
+                            id=str(row[0]), role=cast(Any, str(row[2])), content=str(row[3]),
+                            created_at=row[4].isoformat(), metadata=dict(row[5] or {}),
+                        ),
+                        MessageContentPurpose.SEARCH,
+                    ),
                     created_at=row[4].isoformat(),
                 )
                 for row in rows
@@ -689,6 +708,24 @@ class PostgresChatSessionStore(_PromptChatSessionStore):
                 event_type=CHAT_TURN_COMPLETED,
                 payload=event.model_dump(mode="json"),
                 event_key=turn_completed_event_key(user_message_id),
+                skip_existing=True,
+            )
+            work.commit()
+
+    def publish_scene_line_delivered(self, session: ChatSession, message: Any, *, member_ids: list[str]) -> None:
+        """Append ``chat.scene_line.delivered`` to the outbox, once per stored line (companion 6.6)."""
+        from app.platform.chat.turn_events import CHAT_SCENE_LINE_DELIVERED, scene_line_delivered_event_key
+
+        context = self._repository.context
+        event = scene_line_delivered_event(session, message, user_id=context.user_id, member_ids=member_ids)
+        with unit_of_work(self._repository.database) as work:
+            work.outbox.append(
+                context,
+                aggregate_type="chat_session",
+                aggregate_id=session.id,
+                event_type=CHAT_SCENE_LINE_DELIVERED,
+                payload=event.model_dump(mode="json"),
+                event_key=scene_line_delivered_event_key(message.id),
                 skip_existing=True,
             )
             work.commit()
@@ -761,7 +798,28 @@ class PostgresChatSessionStore(_PromptChatSessionStore):
         self._repository.create_session(session)
 
     def delete_session(self, session_id: str) -> bool:
-        return self._repository.delete_session(session_id)
+        deleted = self._repository.delete_session(session_id)
+        if deleted:
+            self._publish_session_deleted(session_id)
+        return deleted
+
+    def _publish_session_deleted(self, session_id: str) -> None:
+        """Tell other modules a chat is gone, after its own transaction committed; a chat's memory goes with it."""
+        from app.platform.chat.turn_events import CHAT_SESSION_DELETED, ChatSessionDeleted
+
+        context = self._repository.context
+        event = ChatSessionDeleted(session_id=session_id, user_id=context.user_id)
+        with unit_of_work(self._repository.database) as work:
+            work.outbox.append(
+                context,
+                aggregate_type="chat_session",
+                aggregate_id=session_id,
+                event_type=CHAT_SESSION_DELETED,
+                payload=event.model_dump(mode="json"),
+                event_key=f"{CHAT_SESSION_DELETED}:{session_id}",
+                skip_existing=True,
+            )
+            work.commit()
 
     def update_delivery_metadata(
         self,
@@ -800,6 +858,21 @@ class PostgresChatSessionStore(_PromptChatSessionStore):
             session_id=session_id,
             message_id=message_id,
             metadata=metadata,
+        )
+
+    def claim_message_metadata(
+        self,
+        *,
+        session_id: str,
+        message_id: str,
+        require: dict[str, object],
+        patch: dict[str, object],
+    ) -> bool:
+        return self._repository.claim_message_metadata(
+            session_id=session_id,
+            message_id=message_id,
+            require=require,
+            patch=patch,
         )
 
     def delete_messages(self, session_id: str, message_ids: list[str]) -> int:
@@ -897,6 +970,20 @@ class PostgresCharacterChatSessionStore(_CharacterSessionMixin, PostgresChatSess
         if session is not None:
             prime_live_speculation_session(session)
         return session
+
+    def append_assistant_message(
+        self,
+        session_id: str,
+        content: str,
+        metadata: dict[str, Any],
+    ) -> tuple[ChatSession, ChatMessage, bool] | None:
+        """Append under the session's row lock, like a reply's commit.
+
+        A background result (call research) or a proactive turn can land while a live turn commits; loading after
+        the lock means the save sees the newest revision instead of failing as changed after it was loaded.
+        """
+        with _durable_session_mutation(self, session_id):
+            return super().append_assistant_message(session_id, content, metadata)
 
 
 @bounded_lru_cache(max_entries=1, ttl_seconds=3600.0)

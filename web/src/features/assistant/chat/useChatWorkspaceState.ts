@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { viewRuntimeIsReady, viewRuntimeReady } from '../../../app/viewRuntime';
 import { createAssistantWorkspaceRuntimeConfig, startLiveVoiceCall, toggleLiveVoiceCall, useAssistantPcmStream, useLiveCallPresentation, useLiveVoiceTranscript } from '../workspace';
 import { AssistantView, ChatbotFormValues, dedicatedLiveVoiceControllerInstalled, getLatestAssistantMessage, getSpeechRecognitionConstructor, personalityLabel, readAssistantToolReturn, selectedModelLabel, selectedProviderLabel, voiceLabelForId } from './chatbotWorkspaceModel';
 import { useChatLayout } from './useChatLayout';
@@ -18,6 +19,12 @@ import { useStickToLatestMessage } from './useStickToLatestMessage';
 import { liveChatMessagesFor } from './chatMessageModel';
 import { useChatCatalog } from './useChatCatalog';
 import { useChatMessageActions } from './useChatMessageActions';
+import type { ChatUiAction } from './generative-ui/uiActions';
+import { chatMessageText } from './generative-ui/chatMessageProjection';
+
+// How long a call's start waits for Chat's runtime to finish installing its controllers (it is never longer on a
+// warm load; a runtime that failed to load is logged, and the call starts without it).
+const LIVE_RUNTIME_READY_TIMEOUT_MS = 30_000;
 
 /** Wires Chat's hooks together: layout, sessions, sending, the live call, audio and message actions. */
 export function useChatWorkspaceState() {
@@ -97,10 +104,11 @@ export function useChatWorkspaceState() {
     selectedProviderId,
   });
 
-  const { liveCallRuntime, setLiveCallRuntime, liveCallRuntimeRef } = useLiveCallRuntime({
+  const { liveCallRuntime, liveCallRuntimeLoading, setLiveCallRuntime, liveCallRuntimeRef } = useLiveCallRuntime({
     selectedSessionId,
     selectedSessionSummary,
     interaction,
+    characterName: selectedCharacter?.display_name,
     liveVoiceActiveRef,
   });
 
@@ -134,6 +142,7 @@ export function useChatWorkspaceState() {
   const liveChatMessages = useMemo(() => liveChatMessagesFor(displayedMessages, liveVoiceTranscript), [displayedMessages, liveVoiceTranscript]);
 
   const liveCardRef = useRef<HTMLElement | null>(null);
+  const startingCallRef = useRef(false);
 
   const { toolExecutionRows, refreshActivityPanel, recordActivityEvent } = useChatActivity(runtimeConfig, activeSession);
 
@@ -207,9 +216,37 @@ export function useChatWorkspaceState() {
     setAudioStatus,
     ...audio,
     streamingMessageId: pcmStream.messageId,
-    continueFrom: (message) => applySuggestedPrompt(`Continue from: ${message.content.slice(0, 120)}`),
+    // A reply with generative UI is quoted as its text, never block JSON.
+    continueFrom: (message) => applySuggestedPrompt(`Continue from: ${chatMessageText(message).slice(0, 120)}`),
     openTools: () => { showAssistantView('tools'); setActiveUtilityPanel('tools'); },
+    chooseUiOption,
+    fillComposerFromUi,
   });
+
+  // A widget's action rides on the message only while the composer holds exactly the
+  // text the widget produced; an edited or replaced draft is an ordinary message.
+  const pendingUiActionRef = useRef<{ text: string; action: ChatUiAction } | null>(null);
+
+  // A choice sends its label on its own: the composer's draft and staged attachments stay put.
+  function chooseUiOption(text: string, action: ChatUiAction): void {
+    if (liveVoiceActiveRef.current) {
+      void submitVoiceTranscriptContent(text, { manual: true });
+      return;
+    }
+    setActiveView('chats');
+    sendChatMessage({ content: text, providerId: getValues('providerId'), modelId: getValues('modelId'), uiAction: action });
+  }
+
+  function fillComposerFromUi(text: string, action: ChatUiAction): void {
+    pendingUiActionRef.current = { text, action };
+    applySuggestedPrompt(text);
+  }
+
+  function takeUiAction(content: string): ChatUiAction | undefined {
+    const pending = pendingUiActionRef.current;
+    pendingUiActionRef.current = null;
+    return pending && pending.text.trim() === content.trim() ? pending.action : undefined;
+  }
 
   function applySuggestedPrompt(prompt: string): void {
     setActiveView('chats');
@@ -225,9 +262,13 @@ export function useChatWorkspaceState() {
   // The call controls start or end both the capture controller's microphone
   // stream (when installed) and Chat's call session.
   function toggleLiveCallFromControls(): void {
+    if (!liveVoiceActive) {
+      void startLiveCallFromControls();
+      return;
+    }
     const card = liveCardRef.current;
     if (card && dedicatedLiveVoiceControllerInstalled()) toggleLiveVoiceCall(card);
-    void (liveVoiceActive ? stopLiveCall() : startLiveCall());
+    void stopLiveCall();
   }
 
   function sendFromLiveChat(text: string): boolean {
@@ -238,18 +279,32 @@ export function useChatWorkspaceState() {
     return true;
   }
 
-  function startLiveCallFromControls(): Promise<void> {
+  // A call starts once Chat's runtime has installed its live-voice controllers: started before (a cold start, while
+  // they still load) it took the legacy browser path, with no streaming STT and no live TTS, and never began.
+  async function startLiveCallFromControls(): Promise<void> {
+    if (startingCallRef.current) return;
+    if (!viewRuntimeIsReady('chatbot')) {  // ready (a warm load): the call starts at once, as before
+      startingCallRef.current = true;
+      setAudioStatus('Preparing live voice…');
+      try {
+        await Promise.race([viewRuntimeReady('chatbot'),
+          new Promise<void>((resolve) => { setTimeout(resolve, LIVE_RUNTIME_READY_TIMEOUT_MS); })]);
+      } finally {
+        startingCallRef.current = false;
+      }
+    }
     const card = liveCardRef.current;
     if (card && dedicatedLiveVoiceControllerInstalled()) startLiveVoiceCall(card);
     return startLiveCall();
   }
 
   function submitComposerMessage(values: ChatbotFormValues): void {
+    const uiAction = takeUiAction(values.content);
     if (liveVoiceActiveRef.current) {
       void submitVoiceTranscriptContent(values.content, { manual: true });
       return;
     }
-    sendChatMessage(values);
+    sendChatMessage(uiAction ? { ...values, uiAction } : values);
   }
 
   return {
@@ -264,7 +319,7 @@ export function useChatWorkspaceState() {
     register, handleSubmit, reset, setValue, getValues, watch, control, errors, sendMutation, sendChatMessage,
     quickSearchProgress, pendingUserMessage, selectedProviderId, selectedModelId, providerPayload, chatProviders,
     chatModels, interaction, selectedCharacter, voiceProfiles, voiceProfilesLoading, liveCallRuntime,
-    setLiveCallRuntime, liveCallRuntimeRef, activeSession, activeMessageCount, providerLabel, modelLabel,
+    liveCallRuntimeLoading, setLiveCallRuntime, liveCallRuntimeRef, activeSession, activeMessageCount, providerLabel, modelLabel,
     recentMessages, sessionMessages, displayedMessages, displayedSessionId, messagesContainerRef, messagesEndRef,
     handleMessagesScroll, liveVoiceTranscript, livePresentation, pcmStream, liveChatMessages, liveCardRef,
     toolExecutionRows, refreshActivityPanel, recordActivityEvent, latestAssistantMessage, enabledToolCount,

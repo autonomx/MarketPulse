@@ -27,6 +27,8 @@ class AssistantSettingsProfile(BaseModel):
     auto_speak_replies: bool = Field(default=False, alias="autoSpeakReplies")
     speech_language: str = Field(default="en-US", alias="speechLanguage")
     streaming_audio: bool = Field(default=True, alias="streamingAudio")
+    # The live portrait's engine in calls (app.conversation.portrait_stream_contract.PORTRAIT_ENGINES).
+    live_portrait_engine: Literal["float", "flashhead-lite"] = Field(default="float", alias="livePortraitEngine")
 
     research_default_mode: ResearchMode = Field(default="disabled", alias="researchDefaultMode")
     research_provider: ResearchProvider = Field(
@@ -87,6 +89,12 @@ class AssistantSettingsProfile(BaseModel):
     desktop_companion_remote_vision_allowed: bool = Field(
         default=False,
         alias="desktopCompanionRemoteVisionAllowed",
+    )
+    # A screen shared in a call may go to a remote vision model only with its own consent: a screen holds far more
+    # private text than a camera picture (owner 2026-11-24).
+    live_call_screen_remote_vision_allowed: bool = Field(
+        default=False,
+        alias="liveCallScreenRemoteVisionAllowed",
     )
     desktop_companion_show_diagnostics: bool = Field(
         default=False,

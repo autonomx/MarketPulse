@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { VirtualList } from '../../../design/VirtualList';
 import { ChatIdentityModeControl } from './ChatIdentityModeControl';
 import { ResearchProgressCard } from './ResearchProgressCard';
@@ -8,6 +9,8 @@ import { ChatLiveVoiceCard } from './ChatLiveVoiceCard';
 import { ChatComposer } from './ChatComposer';
 import { AssistantWorkspaceView } from './AssistantWorkspaceView';
 import type { ChatWorkspaceModel } from './useChatWorkspace';
+import { chatMessageSpeech } from './generative-ui/chatMessageProjection';
+import { chatUiSubmissions } from './generative-ui/uiActions';
 
 /** The Chats view: the header, the transcript, research progress and the composer. */
 export function ChatConversation({ ws }: { ws: ChatWorkspaceModel }) {
@@ -15,13 +18,19 @@ export function ChatConversation({ ws }: { ws: ChatWorkspaceModel }) {
     activeMessageCount, activeSessionError, activeSessionLoading, applySuggestedPrompt, assistantMessageFeedback,
     assistantSettings, chatImageError, chatJobInProgress, chatModels, chatProviders, displayedMessages,
     displayedSessionId, enabledToolCount, errors, handleComposerPaste, handleMessagesScroll, handleSubmit,
-    isChatFullscreen, latestAssistantMessage, liveVoiceActive, messageActions, messagesContainerRef, messagesEndRef,
+    isChatFullscreen, latestAssistantMessage, liveCallRuntime, liveVoiceActive, messageActions, messagesContainerRef, messagesEndRef,
     openMessageActionMenuId, pastedChatImages, pastedChatTextFile, pcmStream, playAssistantResponseAudio,
     quickSearchProgress, refreshActivityPanel, register, runtimeConfig, selectedPersonalityLabel, selectedSessionId,
     sendMutation, sessionsLoading, setActiveUtilityPanel, setChatImageError, setIsChatFullscreen,
     setPastedChatImages, setPastedChatTextFile, setSelectedSessionId, showAssistantView, submitComposerMessage,
-    toggleLiveCallFromControls, ttsOutputLabel, updateAssistantSettings, voiceProfiles,
+    toggleLiveCallFromControls, ttsOutputLabel, updateAssistantSettings, voiceProfiles, getValues, setValue,
   } = ws;
+  // Widgets answer through user messages: the latest reply's widgets are active, and each
+  // widget shows the submission that answered it (GUI-5.1, GUI-5.3).
+  const uiSubmissions = useMemo(() => chatUiSubmissions(displayedMessages), [displayedMessages]);
+  const lastMessage = displayedMessages[displayedMessages.length - 1];
+  const activeUiMessageId = lastMessage?.role === 'assistant' && !sendMutation.isPending && !chatJobInProgress ? lastMessage.id : null;
+  const speakerName = liveCallRuntime?.display_name || 'System Assistant';
   return (
     <>
       <ChatHeader fullscreen={isChatFullscreen} onToggleFullscreen={() => setIsChatFullscreen((current) => !current)}>
@@ -50,6 +59,9 @@ export function ChatConversation({ ws }: { ws: ChatWorkspaceModel }) {
             menuOpen={openMessageActionMenuId === message.id}
             streaming={pcmStream.messageId === message.id}
             actions={messageActions}
+            uiActive={activeUiMessageId === message.id}
+            uiSubmissions={uiSubmissions.get(message.id)}
+            speakerName={speakerName}
           />
         )} /> : activeSessionLoading || sessionsLoading ? <div className="platform-empty" role="status">Loading chat messages...</div> : activeSessionError ? <div className="platform-empty" role="status">Chat messages failed to load.</div> : <div className="platform-empty" role="status">No chat messages yet.</div>}
         {quickSearchProgress ? <div className="assistant-quick-search-progress" role="status" aria-live="polite"><span className="assistant-quick-search-icon" aria-hidden="true">◎</span><span>Searching {quickSearchProgress}</span></div> : null}
@@ -66,7 +78,7 @@ export function ChatConversation({ ws }: { ws: ChatWorkspaceModel }) {
         onApplyPrompt={applySuggestedPrompt}
         ttsOutputLabel={ttsOutputLabel}
         canPlayLatestReply={Boolean(latestAssistantMessage)}
-        onPlayLatestReply={() => void playAssistantResponseAudio(latestAssistantMessage?.content ?? '')}
+        onPlayLatestReply={() => void playAssistantResponseAudio(latestAssistantMessage ? chatMessageSpeech(latestAssistantMessage) : '')}
         personalityLabel={selectedPersonalityLabel}
         permissionsLabel={codingApprovalOptions.find((option) => option.value === assistantSettings.codingApprovalPolicy)?.label}
         toolsLabel={runtimeConfig.features.toolExecution ? `${enabledToolCount} Active` : 'Off'}
@@ -88,6 +100,10 @@ export function ChatConversation({ ws }: { ws: ChatWorkspaceModel }) {
         onPaste={handleComposerPaste}
         liveVoiceActive={liveVoiceActive}
         onToggleCall={toggleLiveCallFromControls}
+        onDictated={(text) => {
+          const current = String(getValues('content') ?? '');
+          setValue('content', current.trim() ? `${current.replace(/\s+$/, '')} ${text}` : text, { shouldDirty: true, shouldValidate: true });
+        }}
         sendPending={sendMutation.isPending}
         chatJobInProgress={chatJobInProgress}
       />
@@ -99,7 +115,7 @@ export function ChatConversation({ ws }: { ws: ChatWorkspaceModel }) {
 export function ChatOtherViews({ ws }: { ws: ChatWorkspaceModel }) {
   const {
     activeView, assistantSettings, assistantToolReturn, chatProviders, enabledToolCount, modelLabel, providerLabel,
-    resetAssistantSettings, runtimeConfig, selectedSessionId, setActiveUtilityPanel, setSelectedSessionId,
+    activeSession, resetAssistantSettings, runtimeConfig, selectedSessionId, setActiveUtilityPanel, setSelectedSessionId,
     settingsStatus, speechInputLabel, startLiveCallFromControls, toolExecutionRows, ttsOutputLabel,
     updateAssistantSettings, voiceProfiles, voiceProfilesLoading,
   } = ws;
@@ -128,6 +144,7 @@ export function ChatOtherViews({ ws }: { ws: ChatWorkspaceModel }) {
         onUpdateAssistantSettings={updateAssistantSettings}
         onShowTools={() => setActiveUtilityPanel('tools')}
         selectedSessionId={selectedSessionId}
+        selectedSessionRichReplies={activeSession?.rich_replies}
       />
     </>
   );
@@ -147,6 +164,7 @@ export function ChatInlineStatus({ ws }: { ws: ChatWorkspaceModel }) {
         {audioStatus ? <span role="status">{audioStatus}</span> : null}
         {pcmStream.status ? <span role="status">{pcmStream.status}</span> : null}
         {livePresentation.streamStatus ? <span role="status" data-omnix-live-voice-stream-status="true">{livePresentation.streamStatus}</span> : null}
+        {livePresentation.callHealth ? <span role="status" data-omnix-live-call-health="true">{livePresentation.callHealth}</span> : null}
         {settingsStatus && activeView === 'settings' ? <span role="status">{settingsStatus}</span> : null}
         {sendMutation.data ? <span role="status">{chatJobQuery.data?.status === 'completed' ? 'Response ready' : chatJobQuery.data?.status === 'failed' ? 'Response failed' : chatJobQuery.data?.status === 'canceled' ? 'Response canceled' : 'Response job accepted'}: {sendMutation.data.job.id}</span> : null}
       </div>
@@ -158,7 +176,7 @@ export function ChatInlineStatus({ ws }: { ws: ChatWorkspaceModel }) {
 export function ChatLiveVoicePanel({ ws }: { ws: ChatWorkspaceModel }) {
   const {
     autoSpeakResponses, callElapsedMs, chatJobInProgress, clearVoiceTranscript, control, currentLiveCallVoiceId,
-    isAssistantSpeaking, liveCallRuntime, liveCardRef, liveDraftText, liveIdentityLabel, liveVoiceActive,
+    isAssistantSpeaking, liveCallRuntime, liveCallRuntimeLoading, liveCardRef, liveDraftText, liveIdentityLabel, liveVoiceActive,
     sendMutation, sendVoiceTranscript, setAutoSpeakResponses, speechInputLabel, startVoiceInput,
     toggleLiveCallFromControls, ttsOutputLabel, visibleVoiceTranscriptMessages, voiceCaptureMode,
   } = ws;
@@ -168,6 +186,7 @@ export function ChatLiveVoicePanel({ ws }: { ws: ChatWorkspaceModel }) {
         cardRef={liveCardRef}
         voiceId={currentLiveCallVoiceId()}
         liveCallRuntime={liveCallRuntime}
+        liveCallRuntimeLoading={liveCallRuntimeLoading}
         identityLabel={liveIdentityLabel}
         liveVoiceActive={liveVoiceActive}
         voiceCaptureMode={voiceCaptureMode}

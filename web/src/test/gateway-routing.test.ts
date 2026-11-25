@@ -48,6 +48,36 @@ describe('gateway routing policy', () => {
       url: '/api/tts/live-call/websocket', method: 'GET', headers: {},
     }, true)).toBe(false);
   });
+  it('keeps what a live call holds per process with the call, and on the worker without one', () => {
+    for (const url of ['/api/tts/live-call/avatar-websocket?token=t&session_id=a', '/api/live/speculation/tts-prefetch',
+      '/api/live/speculation/tts-prefetch/gen/accept', '/api/live/speculation/tts-prefetch/gen/cancel',
+      // A shared camera's glance is held where the call's turns and greeting read it.
+      '/api/chat/sessions/chat%3Aa/camera/glance', '/api/chat/sessions/chat%3Aa/live-call/greeting/stream?purpose=greeting',
+      // So are an early reply, which reads the glance, and its accept, which finds the reply where it was written.
+      '/api/live/speculation/sessions/chat%3Aa/stream', '/api/live/speculation/sessions/chat%3Aa/gen/accept']) {
+      const inCall = { url, method: 'POST', headers: { cookie: 'omnix_call_affinity=session-a' } };
+      expect(canUseApi(inCall, true)).toBe(true);
+      expect(canUseApi(inCall)).toBe(false);
+      expect(canUseApi({ url, method: 'POST', headers: {} }, true)).toBe(false);
+    }
+  });
+  it('sends every turn that reads a shared picture\'s glance where the glance went', () => {
+    const cookie = 'omnix_call_affinity=session-a';
+    // A call's spoken turn through the context route reads the glance like the chat route's.
+    const contextStream = { url: '/api/assistant/context/chat/sessions/a/messages/stream', method: 'POST', headers: { cookie } };
+    expect(canUseApi(contextStream, true)).toBe(true);
+    expect(canUseApi(contextStream)).toBe(false);
+    expect(canUseApi({ ...contextStream, headers: {} }, true)).toBe(false);
+    for (const url of ['/api/chat/sessions/a/messages', '/api/assistant/context/chat/sessions/a/messages']) {
+      // A sent message marked as carrying a shared picture follows the glance: the call's replica, else the worker.
+      const picture = { url, method: 'POST', headers: { cookie, 'x-omnix-shared-picture': '1' } };
+      expect(canUseApi(picture, true)).toBe(true);
+      expect(canUseApi(picture)).toBe(false);
+      expect(canUseApi({ url, method: 'POST', headers: { 'x-omnix-shared-picture': '1' } }, true)).toBe(false);
+    }
+    // An unmarked message keeps the API pool.
+    expect(canUseApi({ url: '/api/chat/sessions/a/messages', method: 'POST', headers: { cookie } })).toBe(true);
+  });
   it('balances only read operations for jobs and market data', () => {
     for (const url of ['/api/jobs', '/api/jobs/a', '/events?after_id=10', '/api/trading/bars']) {
       expect(canUseApi({ url, method: 'GET', headers: {} })).toBe(true);
@@ -212,6 +242,34 @@ describe('real Vite HTTP, SSE, and WebSocket proxy', () => {
     const selected = hits.slice(before);
     expect(new Set(selected.map((hit) => hit.label)).size).toBe(2);
     expect(selected.every((hit) => hit.path === '/api/tts/stream/websocket?test=1')).toBe(true);
+  });
+  it('sends a call\'s avatar websocket and speculative TTS to its TTS websocket\'s replica', async () => {
+    const upgradeRoute = async (path: string, cookie: string): Promise<string> => {
+      const req = request(base + path, { headers: {
+        Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13',
+        'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', Cookie: cookie,
+      } });
+      const upgraded = once(req, 'upgrade');
+      req.end();
+      const [response, socket] = await upgraded;
+      socket.destroy();
+      return response.headers['x-omnix-gateway-route'] as string;
+    };
+    for (const key of ['session-a', 'session-b', 'session-c', 'session-d']) {
+      const cookie = `omnix_call_affinity=${key}`;
+      const call = await upgradeRoute('/api/tts/live-call/websocket?portrait=1', cookie);
+      expect(call).toMatch(/^api-[12]$/u);
+      expect(await upgradeRoute('/api/tts/live-call/avatar-websocket?token=t&session_id=a', cookie)).toBe(call);
+      const prefetch = await fetch(base + '/api/live/speculation/tts-prefetch', {
+        method: 'POST', body: '{}', headers: { Cookie: cookie },
+      });
+      expect(prefetch.headers.get('x-omnix-gateway-route')).toBe(call);
+      // A call's first reply speculates before the cookie exists: the request names the call itself.
+      const named = await fetch(base + '/api/live/speculation/tts-prefetch', {
+        method: 'POST', body: '{}', headers: { 'X-Omnix-Call-Id': key },
+      });
+      expect(named.headers.get('x-omnix-gateway-route')).toBe(call);
+    }
   });
   it('rejects a private prefix during WebSocket upgrade', async () => {
     const before = hits.length;

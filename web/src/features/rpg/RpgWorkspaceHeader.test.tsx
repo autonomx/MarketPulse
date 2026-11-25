@@ -2,10 +2,10 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OmnixModuleDefinition } from '../../app/modules';
-import { RpgActionComposer } from './RpgActionComposer';
+import { RpgCampaignMenu } from './RpgCampaignMenu';
 import { RpgWorkspaceHeader } from './RpgWorkspaceHeader';
 import { resetRpgLauncherSlotsForTests, setRpgLauncherDialog, setRpgLauncherHomeGrid } from './rpgLauncherSlots';
-import { previewSessionSummary, quickActions } from './rpgUiState';
+import { previewSessionSummary } from './rpgUiPreview';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 function registration<TName extends 'sessionId' | 'command'>(name: TName): UseFormRegisterReturn<TName> {
@@ -44,6 +44,7 @@ describe('RpgWorkspaceHeader', () => {
     expect(screen.queryByLabelText('RPG runtime status')).not.toBeInTheDocument();
     expect(screen.queryByText('Replay-preserving')).not.toBeInTheDocument();
     expect(screen.queryByText('/rpg')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(screen.getByRole('button', { name: 'World Lore' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide player rail' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide world rail' })).toBeInTheDocument();
@@ -93,15 +94,10 @@ describe('RpgWorkspaceHeader', () => {
   it('opens the launcher it does not own and shows the world library once the launcher mounts', async () => {
     renderWithProviders(
       <>
-        <RpgActionComposer
-          canSaveGame={false}
-          commandRegistration={registration('command')}
-          hasCommandError={false}
+        <RpgCampaignMenu
           isPending={false}
-          onQuickAction={vi.fn()}
-          onSaveGame={async () => 'checkpoint:test'}
-          onSubmit={vi.fn()}
-          quickActions={quickActions}
+          liveSessionId=""
+          onTurnApplied={vi.fn()}
           renderNewCampaign={() => null}
           selectedSessionId=""
           sessionRegistration={registration('sessionId')}

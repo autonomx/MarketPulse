@@ -1,0 +1,251 @@
+/* RpgWorldRail's own styles (RQ-7.5). */
+@layer features {
+  .rpg-right-rail {
+    display: grid;
+    gap: 0.6rem;
+    min-height: 0;
+    min-width: 0;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .rpg-right-rail > .rpg-card {
+    gap: 0.55rem;
+    padding: 0.75rem;
+  }
+
+  .rpg-here-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .rpg-here-list button {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 4%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 22%, transparent);
+    border-radius: 999px;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    font-size: 0.8rem;
+    padding: 0.3rem 0.65rem;
+    text-align: left;
+    touch-action: manipulation;
+  }
+
+  .rpg-here-list button:hover {
+    background: color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
+  }
+
+  .rpg-here-list button:focus-visible {
+    border-color: color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
+    box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
+    outline: none;
+  }
+
+  .rpg-here-empty {
+    color: var(--fg-slate-730);
+    font-size: 0.8rem;
+    margin: 0;
+  }
+
+  .rpg-here-conditions {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0;
+  }
+
+  .rpg-here-conditions div {
+    display: flex;
+    font-size: 0.78rem;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .rpg-here-conditions dt {
+    color: var(--fg-slate-730);
+  }
+
+  .rpg-here-conditions dd {
+    color: var(--fg-slate-970-2);
+    margin: 0;
+    text-align: right;
+  }
+
+  .rpg-here-conditions .is-hazard dd {
+    color: var(--fg-yellow-910);
+  }
+
+  .rpg-map-card strong,
+  .rpg-world-state-row strong,
+  .rpg-relationship-row strong,
+  .rpg-job-row strong {
+    color: var(--fg-slate-970-2);
+  }
+
+  .rpg-relationship-row {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 42%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
+    border-radius: 0.68rem;
+    display: grid;
+    gap: 0.62rem;
+    min-width: 0;
+    padding: 0.62rem;
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(3.5rem, 0.65fr) auto;
+  }
+
+  .rpg-map-preview {
+    background: radial-gradient(circle at 72% 32%, color-mix(in srgb, var(--wash-neutral-1000) 34%, transparent), transparent 0.2rem),
+    radial-gradient(circle at 62% 48%, color-mix(in srgb, var(--c-sky-830) 24%, transparent), transparent 4rem),
+    linear-gradient(145deg, color-mix(in srgb, var(--bg-indigo-210) 92%, transparent), color-mix(in srgb, var(--bg-blue-280-2) 72%, transparent)),
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--wash-neutral-1000) 9%, transparent) 0 0.08rem, transparent 0.08rem 1rem);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.78rem;
+    box-shadow: inset 0 0 3rem color-mix(in srgb, var(--accent-indigo-210) 84%, transparent);
+    overflow: hidden;
+    position: relative;
+    min-height: 9rem;
+  }
+
+  .rpg-map-preview::before,
+  .rpg-map-preview::after {
+    background: linear-gradient(135deg, transparent 30%, color-mix(in srgb, var(--c-slate-930) 38%, transparent) 31% 39%, transparent 40%);
+    bottom: -1rem;
+    content: "";
+    height: 7rem;
+    position: absolute;
+    width: 9rem;
+  }
+
+  .rpg-map-preview::before {
+    left: -0.8rem;
+  }
+
+  .rpg-map-preview::after {
+    right: -1rem;
+    transform: scaleX(-1);
+  }
+
+  .rpg-map-pin {
+    background: var(--accent-indigo-600);
+    border: 0.24rem solid var(--accent-slate-940);
+    border-radius: 999px 999px 999px 0;
+    box-shadow: 0 0 1.4rem color-mix(in srgb, var(--accent-indigo-600) 95%, transparent);
+    height: 1.25rem;
+    left: 55%;
+    position: absolute;
+    top: 42%;
+    transform: rotate(-45deg);
+    width: 1.25rem;
+    z-index: 1;
+  }
+
+  .rpg-world-state {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .rpg-world-state-row {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 42%, transparent);
+    border-radius: 0.55rem;
+    display: grid;
+    padding: 0.55rem;
+    gap: 0.5rem;
+    grid-template-columns: auto minmax(4.7rem, 1fr) minmax(5.4rem, max-content);
+  }
+
+  .rpg-world-state-row strong {
+    justify-self: end;
+    text-align: right;
+  }
+
+  .rpg-relationship-row small:first-of-type {
+    color: var(--fg-green-870);
+  }
+
+  .rpg-job-row {
+    background: color-mix(in srgb, var(--bg-slate-130) 42%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
+    border-radius: 0.68rem;
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.65rem;
+  }
+
+  .rpg-job-row div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .rpg-job-error {
+    color: var(--fg-red-810);
+  }
+
+  .rpg-world-state,
+  .rpg-world-state-row {
+    min-width: 0;
+    overflow-wrap: normal;
+  }
+
+  .rpg-world-state-row > span:nth-child(2),
+  .rpg-world-state-row strong {
+    overflow-wrap: normal;
+    word-break: normal;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rpg-world-state-row strong {
+    justify-self: end;
+    max-width: 100%;
+    text-align: right;
+  }
+
+  .rpg-world-state,
+  .rpg-world-state-row {
+    overflow-wrap: normal;
+  }
+
+  .rpg-relationship-row strong,
+  .rpg-job-row strong,
+  .rpg-job-row small {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 1180px) {
+    .rpg-right-rail {
+      overflow: visible;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .rpg-relationship-row {
+      align-items: start;
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .rpg-relationship-row small:last-child {
+      grid-column: 1 / -1;
+    }
+
+    .rpg-world-state-row {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .rpg-world-state-row strong {
+      grid-column: 1 / -1;
+      justify-self: start;
+      text-align: left;
+    }
+
+    .rpg-map-preview {
+      min-height: 8rem;
+    }
+  }
+}

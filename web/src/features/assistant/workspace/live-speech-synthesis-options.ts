@@ -9,6 +9,7 @@ import type {
   SpeechPerformancePlan,
   SpeechSynthesisOptions,
 } from './live-speech-performance-contract';
+import type { LiveVoiceCueId } from './live-voice-cue-bank';
 import { decideResponseCue, type ResponseCueDecision } from './live-voice-cue-policy';
 import {
   humanizeSpeechPerformance,
@@ -32,6 +33,15 @@ const FALLBACK_LIVE_CONVERSATION_PROFILE: Readonly<LiveConversationProfile> = {
   emotional_attunement: 'subtle',
   topic_continuity: 'natural',
   max_idle_prompts: 1,
+  quiet_hours_enabled: false,
+  quiet_hours_start: '22:00',
+  quiet_hours_end: '08:00',
+  max_initiatives_per_hour: 4,
+  scene_talk_enabled: true,
+  scene_talk_level: 'sometimes',
+  scene_talk_attempts_per_hour: null,
+  scene_talk_max_lines: 6,
+  scene_memory_per_character: 5,
   duplex_mode: 'automatic',
   pronunciation_save_policy: 'ask',
   profile_version: 1,
@@ -80,16 +90,16 @@ export function createLiveSpeechSynthesisOptions(
 }
 
 export function selectLiveResponseCue(
+  tagCue: LiveVoiceCueId | null | undefined,
   text: string,
   plan: SpeechPerformancePlan | undefined,
-  phraseIndex: number,
   now = Date.now(),
 ): ResponseCueDecision {
   installResetListeners();
   const decision = decideResponseCue(
+    tagCue,
     text,
     plan,
-    phraseIndex,
     responseCueSequence,
     now,
     lastResponseCueAt,

@@ -1,0 +1,217 @@
+/* RpgLoadoutPanels's own styles (RQ-7.5). */
+@layer features {
+  .rpg-item-slot,
+  .rpg-hotbar button {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.7rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+  }
+
+  .rpg-item-slot:focus-visible,
+  .rpg-hotbar button:focus-visible {
+    border-color: color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
+    box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
+    outline: none;
+  }
+
+  .rpg-item-slot:hover,
+  .rpg-hotbar button:hover {
+    background: color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
+    border-color: color-mix(in srgb, var(--accent-violet-660) 42%, transparent);
+  }
+
+  /* Items as named tiles; the search for supplies and the ability quick slots below them. */
+  .rpg-inventory-column {
+    align-content: start;
+    display: grid;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+
+  .rpg-inventory-grid {
+    align-content: start;
+    display: grid;
+    gap: 0.45rem;
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  }
+
+  .rpg-item-slot {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 58%, transparent);
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+    min-height: 3rem;
+    padding: 0.4rem 0.6rem;
+    position: relative;
+    text-align: left;
+  }
+
+  .rpg-item-slot-icon {
+    font-size: 1.3rem;
+    line-height: 1;
+    text-align: center;
+  }
+
+  .rpg-item-slot-name {
+    font-size: 0.86rem;
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rpg-item-slot small {
+    color: var(--fg-slate-890);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rpg-item-slot small.rpg-item-worn {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 30%, transparent);
+    border-radius: 999px;
+    font-size: 0.68rem;
+    padding: 0 0.35rem;
+  }
+
+  .rpg-inventory-search {
+    justify-self: start;
+  }
+
+  .rpg-quick-slots {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .rpg-quick-slots h4 {
+    color: var(--omnix-muted-text);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    margin: 0;
+    text-transform: uppercase;
+  }
+
+  .rpg-hotbar button {
+    aspect-ratio: 1;
+    background: color-mix(in srgb, var(--bg-slate-130) 58%, transparent);
+    min-height: 3rem;
+    position: relative;
+  }
+
+  .rpg-hotbar small {
+    bottom: 0.28rem;
+    color: var(--fg-slate-890);
+    position: absolute;
+    right: 0.38rem;
+  }
+
+  .rpg-hotbar {
+    display: grid;
+    gap: 0.35rem;
+    grid-template-columns: repeat(6, minmax(2.4rem, 1fr));
+  }
+
+  .rpg-quick-slots > .rpg-hotbar {
+    grid-template-columns: repeat(auto-fill, minmax(2.8rem, 2.8rem));
+    justify-content: start;
+    min-width: 0;
+  }
+
+  .rpg-hotbar button span {
+    color: var(--fg-violet-710);
+    font-size: 1.2rem;
+  }
+
+  .rpg-hotbar-ability-tooltip {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--bg-indigo-200) 98%, transparent), color-mix(in srgb, var(--bg-slate-150-2) 98%, transparent));
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 38%, transparent);
+    border-radius: 0.75rem;
+    bottom: calc(100% + 0.55rem);
+    box-shadow: 0 1rem 2.4rem color-mix(in srgb, var(--c-neutral-0) 48%, transparent);
+    color: var(--fg-indigo-900);
+    display: none;
+    gap: 0.45rem;
+    left: 0;
+    padding: 0.75rem;
+    pointer-events: none;
+    position: absolute;
+    text-align: left;
+    width: min(20rem, 75vw);
+    z-index: 60;
+  }
+
+  .rpg-hotbar button:hover .rpg-hotbar-ability-tooltip,
+  .rpg-hotbar button:focus-visible .rpg-hotbar-ability-tooltip {
+    display: grid;
+  }
+
+  .rpg-hotbar-ability-tooltip strong {
+    color: var(--fg-slate-970-2);
+    font-size: 0.9rem;
+  }
+
+  .rpg-hotbar-ability-tooltip p {
+    color: var(--fg-slate-830);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  .rpg-hotbar .rpg-hotbar-ability-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .rpg-hotbar .rpg-hotbar-ability-meta span {
+    background: color-mix(in srgb, var(--accent-violet-710) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 18%, transparent);
+    border-radius: 999px;
+    color: var(--fg-indigo-900);
+    font-size: 0.68rem;
+    padding: 0.18rem 0.38rem;
+  }
+
+  @media (max-width: 980px) {
+    .rpg-inventory-grid {
+      grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    }
+
+    .rpg-hotbar {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .rpg-loadout-detail {
+    overflow-wrap: anywhere;
+    align-content: start;
+  }
+
+  .rpg-loadout-layout {
+    min-width: 0;
+  }
+
+  .rpg-inventory-grid,
+  .rpg-hotbar {
+    min-width: 0;
+  }
+
+  .rpg-item-slot,
+  .rpg-hotbar button,
+  .rpg-mini-button {
+    touch-action: manipulation;
+  }
+
+  @media (max-width: 760px) {
+    .rpg-hotbar,
+    .rpg-loadout-actions {
+      grid-template-columns: 1fr;
+    }
+
+    .rpg-inventory-grid {
+      grid-template-columns: repeat(auto-fill, minmax(3rem, 3rem));
+    }
+  }
+}

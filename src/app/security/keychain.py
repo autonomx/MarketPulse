@@ -10,10 +10,9 @@ from __future__ import annotations
 import base64
 import ctypes
 import ctypes.util
-import os
 import secrets
 import sys
-from typing import Protocol
+from typing import Any, Protocol
 
 from app.config.env import env_str
 
@@ -34,6 +33,8 @@ class KeychainBackend(Protocol):
 
 class SecurityFrameworkKeychain:
     """The login Keychain through Security.framework's generic-password calls."""
+
+    _security: Any
 
     def __init__(self) -> None:
         if sys.platform != "darwin":
@@ -92,7 +93,7 @@ def keychain() -> KeychainBackend:
 def keychain_available() -> bool:
     if _backend is not None:
         return True
-    if sys.platform != "darwin" or os.environ.get("OMNIX_KEYCHAIN_DISABLED") == "1":
+    if sys.platform != "darwin" or env_str("OMNIX_KEYCHAIN_DISABLED") == "1":
         return False
     try:
         keychain()

@@ -15,6 +15,7 @@ from typing import Any
 
 from fastapi import WebSocket, WebSocketDisconnect
 
+from app.observability.stt_stream_diagnostics import stt_stream_log
 from app.providers.live_stt_contracts import (
     CAP_AUTHORITATIVE_EOU,
     CAP_AUTHORITATIVE_FINAL,
@@ -30,8 +31,10 @@ from app.providers.live_stt_contracts import (
 from app.providers.nemotron_eou_streaming import (
     SAMPLE_RATE,
     NemotronEouModelManager,
+    clean_context_phrases,
     model_manager,
 )
+from app.providers.smart_turn import turn_complete_probability
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +46,11 @@ MAX_SEGMENT_BYTES = int(SAMPLE_RATE * 2 * MAX_SEGMENT_AUDIO_MS / 1_000)
 MAX_REPLAY_RESULTS = 64
 SESSION_TTL_SECONDS = 600.0
 MAX_SESSION_STATES = 64
+# A segment shorter than this says too little about the voice for a speaker score to mean anything.
+MIN_SCORED_SEGMENT_SECONDS = 0.8
+SPEAKER_PROFILE_MESSAGE = "speaker_profile"
+# The names said on this call (its members'), sent with ``hello`` or on their own when the call changes.
+CONTEXT_PHRASES_MESSAGE = "context_phrases"
 
 HYBRID_NEGOTIATION = LiveSttNegotiation(
     provider=PROVIDER_NAME,
@@ -63,7 +71,22 @@ HYBRID_NEGOTIATION = LiveSttNegotiation(
 )
 
 
+_LAST_LIVE_AUDIO = 0.0
+LIVE_AUDIO_QUIET_SECONDS = 1.5
+
+
+def live_audio_active() -> bool:
+    """True while live audio frames are arriving; batch transcription yields to them."""
+    return time.monotonic() - _LAST_LIVE_AUDIO < LIVE_AUDIO_QUIET_SECONDS
+
+
+def _mark_live_audio() -> None:
+    global _LAST_LIVE_AUDIO
+    _LAST_LIVE_AUDIO = time.monotonic()
+
+
 def _metric(event: str, **fields: Any) -> None:
+    stt_stream_log(event, **fields)
     logger.info("[STT_METRIC] "
         + json.dumps(
             {
@@ -79,6 +102,19 @@ def _metric(event: str, **fields: Any) -> None:
 
 def _field(data: dict[str, Any], camel: str, snake: str, default: Any = None) -> Any:
     return data.get(camel, data.get(snake, default))
+
+
+async def _set_context_phrases(manager: Any, data: dict[str, Any], connection_id: str) -> None:
+    setter = getattr(manager, "set_context_phrases", None)
+    if not callable(setter):
+        return
+    phrases = clean_context_phrases(_field(data, "contextPhrases", "context_phrases"))
+    # The account the call belongs to, from the gateway (it hashes the workspace): names never cross accounts.
+    scope = data.get("scope")
+    scope = scope[:64] if isinstance(scope, str) else ""
+    # Rebuilding the decoder takes the model lock: off the loop, so audio from other messages keeps flowing.
+    applied = await asyncio.to_thread(setter, phrases, owner=connection_id, scope=scope)
+    _metric("stt_context_phrases", connection_id=connection_id, phrase_count=len(phrases), applied=applied)
 
 
 def primary_pcm_slice(sample_start: int, primary_start_sample: int, payload: bytes) -> bytes:
@@ -294,6 +330,9 @@ async def _drain_stream_audio(
             # still active, a later true endpoint must still be deliverable.
             segment.eou_emitted = True
             segment.eou_candidate_count += 1
+            # Parakeet fires inside sentences too; how they sound says whether they are done (about 12 ms).
+            turn_started = time.perf_counter()
+            turn_complete = await asyncio.to_thread(turn_complete_probability, bytes(segment.primary_audio))
             endpoint = {
                 "provider": PROVIDER_NAME,
                 "segmentId": segment.segment_id,
@@ -302,6 +341,8 @@ async def _drain_stream_audio(
                 "modelTimeMs": model_time_ms,
                 "signal": "eou",
             }
+            if turn_complete is not None:
+                endpoint["turnComplete"] = round(turn_complete, 3)
             await _safe_send(websocket, send_lock, {"type": "endpoint_score", **endpoint})
             await _safe_send(websocket, send_lock, {"type": "endpoint_candidate", **endpoint})
             _metric(
@@ -312,6 +353,8 @@ async def _drain_stream_audio(
                 model_time_ms=model_time_ms,
                 nemotron_ms=round(update.nemotron_ms, 3),
                 eou_ms=round(update.eou_ms, 3),
+                turn_complete=endpoint.get("turnComplete"),
+                turn_ms=round((time.perf_counter() - turn_started) * 1000.0, 3),
             )
 
 
@@ -379,7 +422,63 @@ async def _settle_stream_for_final(
     return discarded_samples
 
 
-def install_nemotron_eou_websocket(app: Any, manager: NemotronEouModelManager = model_manager) -> None:
+def _speaker_profile_vector(data: dict[str, Any]) -> Any:
+    """The profile's unit embedding, or None when the message does not carry a usable one."""
+    import numpy as np
+
+    embedding = data.get("embedding")
+    if not isinstance(embedding, list) or not 64 <= len(embedding) <= 1024:
+        return None
+    try:
+        vector = np.asarray([float(value) for value in embedding], dtype=np.float64)
+    except (TypeError, ValueError):
+        return None
+    norm = float(np.linalg.norm(vector))
+    if not np.all(np.isfinite(vector)) or not math.isfinite(norm) or norm <= 0:
+        return None
+    return vector / norm
+
+
+async def _send_speaker_score(
+    websocket: WebSocket,
+    send_lock: asyncio.Lock,
+    scorer: Any,
+    profile: Any,
+    warmed: asyncio.Task[bool],
+    *,
+    connection_id: str,
+    segment_id: str,
+    sequence: int,
+    pcm16: bytes,
+) -> None:
+    """Score one final segment against the caller's print and send it after the final (companion 2.2).
+
+    Every scored-length segment gets one ``speaker_score``; ``similarity`` is null when there is no answer (the model
+    did not load, or the embedding failed), so a call that waits for the score (2.4) never waits for nothing.
+    """
+    started = time.perf_counter()
+    similarity = await asyncio.to_thread(scorer.similarity, pcm16, profile) if await warmed else None
+    model_ms = round((time.perf_counter() - started) * 1000.0, 3)
+    await _safe_send(websocket, send_lock, {
+        "type": "speaker_score",
+        "segmentId": segment_id,
+        "sequence": sequence,
+        "similarity": similarity,
+        "modelMs": model_ms,
+    })
+    if similarity is None:
+        _metric("stt_speaker_score_failed", connection_id=connection_id, segment_sequence=sequence)
+        return
+    _metric("stt_speaker_score", connection_id=connection_id, segment_sequence=sequence,
+            similarity=similarity, model_ms=model_ms, audio_ms=round(len(pcm16) / 2 / SAMPLE_RATE * 1000.0, 1))
+
+
+def install_nemotron_eou_websocket(
+    app: Any, manager: NemotronEouModelManager = model_manager, speaker_scorer: Any = None,
+) -> None:
+    """``speaker_scorer`` (``services.stt.speaker_scoring.SpeakerScorer``) scores each final segment against the
+    caller's voiceprint when the gateway sends one; without it, a profile is ignored."""
+
     @app.websocket("/ws/transcribe")
     async def websocket_transcribe(websocket: WebSocket) -> None:
         await websocket.accept()
@@ -387,6 +486,13 @@ def install_nemotron_eou_websocket(app: Any, manager: NemotronEouModelManager = 
         connection_id = uuid.uuid4().hex
         active_session_id = f"connection-{connection_id}"
         owned_segments: dict[str, HybridSessionState] = {}
+        close_code: int | None = None
+        first_message = True
+        speaker_profile: Any = None
+        speaker_held = False
+        speaker_warmed: asyncio.Task[bool] | None = None
+        score_tasks: set[asyncio.Task[None]] = set()
+        _metric("stt_connection_opened", connection_id=connection_id)
         await _safe_send(
             websocket,
             send_lock,
@@ -400,9 +506,28 @@ def install_nemotron_eou_websocket(app: Any, manager: NemotronEouModelManager = 
             while True:
                 data = await receive_client_message(websocket)
                 message_type = str(data.get("type", ""))
+                if message_type == SPEAKER_PROFILE_MESSAGE:
+                    # Only the gateway sends this, and only before anything else; a late one is ignored.
+                    vector = _speaker_profile_vector(data) if first_message and speaker_scorer else None
+                    first_message = False
+                    if vector is not None:
+                        speaker_profile = vector
+                        speaker_scorer.hold()
+                        speaker_held = True
+                        speaker_warmed = asyncio.create_task(asyncio.to_thread(speaker_scorer.warm))
+                    _metric("stt_speaker_profile", connection_id=connection_id, accepted=vector is not None)
+                    continue
+                first_message = False
+                if message_type == CONTEXT_PHRASES_MESSAGE or (
+                    message_type == "hello" and _field(data, "contextPhrases", "context_phrases") is not None
+                ):
+                    await _set_context_phrases(manager, data, connection_id)
+                    if message_type == CONTEXT_PHRASES_MESSAGE:
+                        continue
                 if message_type == "hello":
                     active_session_id = str(_field(data, "sessionId", "session_id", active_session_id))[:120]
                     state = _session_state(active_session_id)
+                    _metric("stt_session_ready", connection_id=connection_id, session_id=state.session_id)
                     await _safe_send(
                         websocket,
                         send_lock,
@@ -411,6 +536,8 @@ def install_nemotron_eou_websocket(app: Any, manager: NemotronEouModelManager = 
                             "sessionId": state.session_id,
                             "provider": PROVIDER_NAME,
                             "results": [state.results[key] for key in sorted(state.results)],
+                            # Each final of 0.8 s or more is followed by a speaker_score (companion 2.4).
+                            "speakerScores": speaker_profile is not None,
                         },
                     )
                     continue
@@ -450,7 +577,17 @@ def install_nemotron_eou_websocket(app: Any, manager: NemotronEouModelManager = 
                         )
                         state.segments[segment_id] = segment
                         owned_segments[segment_id] = state
+                        _metric(
+                            "stt_segment_opened",
+                            connection_id=connection_id,
+                            session_id=state.session_id,
+                            segment_id=segment_id,
+                            segment_sequence=sequence,
+                            capture_start_sample=capture_start,
+                            primary_start_sample=primary_start,
+                        )
                     try:
+                        _mark_live_audio()
                         payload = audio_message_pcm(data, validate=True)
                         accepted = segment.append(sample_start, payload)
                     except Exception:  # noqa: BLE001 - malformed frames become protocol errors
@@ -663,9 +800,25 @@ def install_nemotron_eou_websocket(app: Any, manager: NemotronEouModelManager = 
                         }
                         state.remember_result(result)
                         await _safe_send(websocket, send_lock, result)
+                        if (
+                            speaker_profile is not None
+                            and speaker_warmed is not None
+                            and len(segment.primary_audio) >= int(MIN_SCORED_SEGMENT_SECONDS * SAMPLE_RATE) * 2
+                        ):
+                            task = asyncio.create_task(_send_speaker_score(
+                                websocket, send_lock, speaker_scorer, speaker_profile, speaker_warmed,
+                                connection_id=connection_id, segment_id=segment.segment_id,
+                                sequence=segment.sequence, pcm16=bytes(segment.primary_audio),
+                            ))
+                            score_tasks.add(task)
+                            task.add_done_callback(score_tasks.discard)
                         _metric(
                             "stt_hybrid_final_completed",
+                            session_id=state.session_id,
+                            segment_id=segment.segment_id,
                             segment_sequence=segment.sequence,
+                            primary_start_sample=segment.primary_start_sample,
+                            accepted_through_sample=segment.accepted_through_sample,
                             transcript_chars=len(text),
                             finalize_ms=round(finalize_ms, 3),
                             stream_flush_ms=round(stream_flush_ms, 3),
@@ -709,7 +862,8 @@ def install_nemotron_eou_websocket(app: Any, manager: NemotronEouModelManager = 
                         state.segments.pop(segment_id, None)
                         owned_segments.pop(segment_id, None)
                     continue
-        except WebSocketDisconnect:
+        except WebSocketDisconnect as exc:
+            close_code = exc.code
             return
         except Exception as exc:  # noqa: BLE001 - top-level websocket fault containment
             _metric("stt_hybrid_websocket_failed", error_type=type(exc).__name__, error=str(exc))
@@ -718,6 +872,15 @@ def install_nemotron_eou_websocket(app: Any, manager: NemotronEouModelManager = 
                 "request_id": websocket.scope.get("state", {}).get("request_id", connection_id),
             })
         finally:
+            for task in tuple(score_tasks):
+                task.cancel()
+            if speaker_warmed is not None:
+                speaker_warmed.cancel()
+            if speaker_held:
+                speaker_scorer.release()
+            release_phrases = getattr(manager, "release_context_phrases", None)
+            if callable(release_phrases):
+                release_phrases(connection_id)
             released = 0
             for segment_id, state in tuple(owned_segments.items()):
                 segment = state.segments.pop(segment_id, None)
@@ -731,3 +894,10 @@ def install_nemotron_eou_websocket(app: Any, manager: NemotronEouModelManager = 
                     connection_id=connection_id,
                     released_segments=released,
                 )
+            _metric(
+                "stt_connection_closed",
+                connection_id=connection_id,
+                session_id=active_session_id,
+                close_code=close_code,
+                segments_released=released,
+            )

@@ -5,6 +5,7 @@ import {
   rpgWorldLibraryClient,
   type RpgScenarioRevision,
   type RpgWorldRelease,
+  type RpgWorldRevision,
 } from './api/rpgWorldLibraryClient';
 import './RpgWorldCampaignSetup.css';
 
@@ -158,9 +159,7 @@ export function RpgWorldCampaignSetup({
   }, [scenarioId, scenarios]);
 
   const selectedScenario = scenarios.find((scenario) => scenario.id === scenarioId);
-  const selectedRevision = latestScenarioRevision(
-    detailQuery.data?.scenario_revisions[scenarioId] ?? [],
-  );
+  const selectedRevision = latestScenarioRevision(detailQuery.data?.scenario_revisions[scenarioId] ?? []);
   const selectedRelease = matchingRelease(detailQuery.data?.releases ?? [], selectedRevision);
   const certification = record(record(selectedRelease?.document).certification);
   const launchReady = Boolean(selectedScenario && selectedRevision && selectedRelease && certification.launch_ready);
@@ -340,7 +339,6 @@ export function RpgWorldCampaignSetup({
                 <label><input type="checkbox" checked={companionsEnabled} onChange={(event) => setCompanionsEnabled(event.currentTarget.checked)} /><span>Companions enabled</span></label>
                 <label><input type="checkbox" checked={permadeath} onChange={(event) => setPermadeath(event.currentTarget.checked)} /><span>Permadeath</span></label>
               </div>
-
               <h4>Runtime features</h4>
               <div className="rpg-campaign-feature-grid">
                 {(Object.keys(features) as Array<keyof typeof features>).map((feature) => (
@@ -356,14 +354,44 @@ export function RpgWorldCampaignSetup({
                   <div><dt>Release</dt><dd>{selectedRelease ? `r${selectedRevision?.world_revision} / ${selectedRelease.release}` : 'Unavailable'}</dd></div>
                   <div><dt>Protagonist</dt><dd>{playerName} · {humanize(build)}</dd></div>
                   <div><dt>Gameplay</dt><dd>{humanize(difficulty)} · {humanize(worldActivity)}</dd></div>
+                  <div><dt>How it plays</dt><dd>{howItPlays(detailQuery.data?.revisions ?? [], selectedRevision?.world_revision)}</dd></div>
                   <div><dt>Certification</dt><dd>{launchReady ? 'Launch ready' : text((certification.missing_requirements as unknown[] | undefined)?.join(', '), 'Not ready')}</dd></div>
                 </dl>
               </section>
-              <button type="submit" disabled={!launchReady || launch.isPending}>{launch.isPending ? 'Launching…' : 'Launch Campaign'}</button>
+              <LaunchButton error={launch.error} pending={launch.isPending} ready={launchReady} />
             </form>
           )}
         </main>
       </div>
     </section>
   );
+}
+
+/** The launch button, with why a launch was refused beside it (the setup's feedback line may be out of view). */
+/** Launch readiness of how the world plays (RQ-4.1): the sections its author wrote, and those taken from its lore. */
+function howItPlays(revisions: RpgWorldRevision[], worldRevision: number | undefined): string {
+  const readiness = revisions.find((row) => row.revision === worldRevision)?.play_sections;
+  if (!readiness) return 'Unknown';
+  const written = Object.entries(readiness).filter(([, source]) => source === 'authored').map(([section]) => section);
+  if (!written.length) return 'From the world’s lore';
+  const derived = Object.keys(readiness).filter((section) => !written.includes(section));
+  return `Written: ${written.join(', ')}${derived.length ? ` · from lore: ${derived.join(', ')}` : ''}`;
+}
+
+function LaunchButton({ error, pending, ready }: { error: unknown; pending: boolean; ready: boolean }) {
+  return (
+    <>
+      <button type="submit" disabled={!ready || pending}>{pending ? 'Launching…' : 'Launch Campaign'}</button>
+      {error ? <p className="rpg-authoring-feedback" role="alert">{launchErrorText(error)}</p> : null}
+    </>
+  );
+}
+
+/** Why a launch was refused, in words. */
+function launchErrorText(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (message.includes('world_revision_authorship_untrusted')) {
+    return 'This world was made in another Omnix. Review and adopt it first: in Worlds, choose Review & adopt on its card.';
+  }
+  return message || 'Campaign could not be launched.';
 }

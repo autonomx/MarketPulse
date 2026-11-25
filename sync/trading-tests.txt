@@ -32,10 +32,12 @@ src/tests/trading/test_ai_shadow_circuit_persistence.py
 src/tests/trading/test_ai_shadow_v3_iex_book.py
 src/tests/trading/test_alpaca_sip_provider.py
 src/tests/trading/test_binding_authority.py
+src/tests/trading/test_canonical.py
 src/tests/trading/test_decision_inputs_read_only_filesystem.py
 src/tests/trading/test_evidence_storage.py
 src/tests/trading/test_execution_observation_monitor.py
 src/tests/trading/test_execution_observation_plane.py
+src/tests/trading/test_execution_standing_quote.py
 src/tests/trading/test_feature_qualification.py
 src/tests/trading/test_ibkr_live_bars.py
 src/tests/trading/test_ibkr_market_data_monitor.py
@@ -47,6 +49,7 @@ src/tests/trading/test_ibkr_web_api.py
 src/tests/trading/test_indicator_registry_goldens.py
 src/tests/trading/test_indicator_sources.py
 src/tests/trading/test_instrument_catalog_service.py
+src/tests/trading/test_interday_ai_shadow_replay.py
 src/tests/trading/test_interday_market_data_cache.py
 src/tests/trading/test_interday_replay_data_recovery.py
 src/tests/trading/test_interday_replay_dependency_v2.py
@@ -72,6 +75,7 @@ src/tests/trading/test_prospective_prediction_v42.py
 src/tests/trading/test_prospective_prediction_v42_action.py
 src/tests/trading/test_prospective_prediction_v43.py
 src/tests/trading/test_prospective_prediction_v43_action.py
+src/tests/trading/test_prospective_prediction_versions.py
 src/tests/trading/test_provider_http_pool.py
 src/tests/trading/test_provider_http_runtime_hardening.py
 src/tests/trading/test_provider_request_budgets.py
@@ -117,6 +121,7 @@ src/tests/trading/test_strategy_leader_momentum_funnel_and_control.py
 src/tests/trading/test_strategy_leader_momentum_research.py
 src/tests/trading/test_strategy_managed_finviz_shadow.py
 src/tests/trading/test_strategy_operations_interday_monitor_status.py
+src/tests/trading/test_strategy_overnight_filings.py
 src/tests/trading/test_strategy_overnight_shadow.py
 src/tests/trading/test_strategy_partial_runner_research.py
 src/tests/trading/test_strategy_registry.py
@@ -139,6 +144,9 @@ src/tests/trading/test_strategy_stoch_trend_capture.py
 src/tests/trading/test_strategy_stoch_trend_capture_monitor.py
 src/tests/trading/test_trading_aggregation_count_golden.py
 src/tests/trading/test_trading_ai_budget.py
+src/tests/trading/test_trading_ai_budget_pacing.py
+src/tests/trading/test_trading_ai_copilot.py
+src/tests/trading/test_trading_ai_range.py
 src/tests/trading/test_trading_alert_conditions.py
 src/tests/trading/test_trading_alert_email_push.py
 src/tests/trading/test_trading_alert_indicator_contract.py
@@ -159,6 +167,7 @@ src/tests/trading/test_trading_clock_aggregation.py
 src/tests/trading/test_trading_coinmarketcap.py
 src/tests/trading/test_trading_corporate_events.py
 src/tests/trading/test_trading_desktop_notifications.py
+src/tests/trading/test_trading_discovery_session_activity.py
 src/tests/trading/test_trading_document_paging.py
 src/tests/trading/test_trading_economic_calendar.py
 src/tests/trading/test_trading_evidence_execution_v3_migration.py
@@ -184,6 +193,8 @@ src/tests/trading/test_trading_intrabar.py
 src/tests/trading/test_trading_intrabar_indicators.py
 src/tests/trading/test_trading_intraday_learning.py
 src/tests/trading/test_trading_intraday_llm.py
+src/tests/trading/test_trading_leader_momentum_arm.py
+src/tests/trading/test_trading_local_reliability.py
 src/tests/trading/test_trading_macro.py
 src/tests/trading/test_trading_margin_call_notifications.py
 src/tests/trading/test_trading_market_breadth.py
@@ -191,6 +202,7 @@ src/tests/trading/test_trading_market_brief.py
 src/tests/trading/test_trading_market_evidence_v2.py
 src/tests/trading/test_trading_metric_data.py
 src/tests/trading/test_trading_metric_monitor.py
+src/tests/trading/test_trading_model_route.py
 src/tests/trading/test_trading_only_boot.py
 src/tests/trading/test_trading_options.py
 src/tests/trading/test_trading_paper_analytics.py
@@ -232,6 +244,7 @@ src/tests/trading/test_trading_research_monitor.py
 src/tests/trading/test_trading_research_novelty_shadow.py
 src/tests/trading/test_trading_research_outcome_monitor.py
 src/tests/trading/test_trading_research_validation.py
+src/tests/trading/test_trading_research_without_research_feature.py
 src/tests/trading/test_trading_roadmap_completion.py
 src/tests/trading/test_trading_scanner_metrics.py
 src/tests/trading/test_trading_screener_words.py
@@ -269,6 +282,7 @@ src/tests/trading/test_trading_structured_llm.py
 src/tests/trading/test_trading_trade_attempt_safety.py
 src/tests/trading/test_trading_trade_lifecycle_correlation.py
 src/tests/trading/test_trading_trade_logging.py
+src/tests/trading/test_trading_trend_t1.py
 src/tests/trading/test_trading_v3_holdout_protocol.py
 src/tests/trading/test_trading_watchlist_alerts.py
 src/tests/trading/test_trading_yahoo_analyst_metric.py

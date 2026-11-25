@@ -4,8 +4,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { omnixModules } from '../../app/modules';
 import { omnixTheme } from '../../design/theme';
-import { buildSubmittedTurnStoryMessages, RpgWorkspace } from './RpgWorkspace';
+import { RpgWorkspace } from './RpgWorkspace';
+import { buildSubmittedTurnStoryMessages } from './rpgWorkspaceSupport';
 import { createTestQueryClient } from '../../test/renderWithProviders';
+
+/** The campaign being played, as the turn form holds it. */
+function sessionField() {
+  return document.querySelector('input[name="sessionId"]');
+}
 
 function renderRpg() {
   const queryClient = createTestQueryClient();
@@ -158,7 +164,7 @@ describe('RpgWorkspace', () => {
 
     renderRpg();
 
-    await waitFor(() => expect(screen.getByLabelText('Session')).toHaveValue('ongoing-session'));
+    await waitFor(() => expect(sessionField()).toHaveValue('ongoing-session'));
     expect(window.localStorage.getItem('omnix:rpg:selected-session-id')).toBe('ongoing-session');
 
     await waitFor(() => {
@@ -213,7 +219,7 @@ describe('RpgWorkspace', () => {
 
     renderRpg();
 
-    await waitFor(() => expect(screen.getByLabelText('Session')).toHaveValue('indexed-session'));
+    await waitFor(() => expect(sessionField()).toHaveValue('indexed-session'));
     await waitFor(() => expect(window.localStorage.getItem('omnix:rpg:selected-session-id')).toBe('indexed-session'));
   });
 
@@ -261,16 +267,20 @@ describe('RpgWorkspace', () => {
 
     renderRpg();
 
-    expect(await screen.findByRole('heading', { name: 'Turn request' })).toBeInTheDocument();
-    expect(await screen.findByRole('option', { name: 'rpg-session-1' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'rpg_checkpoint / rpg' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByLabelText('Session')).toHaveValue('rpg-session-1'));
+    expect(await screen.findByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'rpg_checkpoint / rpg' })).not.toBeInTheDocument(); // a developer panel
+    await waitFor(() => expect(sessionField()).toHaveValue('rpg-session-1'));
 
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'Look around the tavern.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Queue RPG turn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit RPG turn' }));
 
-    expect(await screen.findByText('RPG turn job queued: job:rpg')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Queue RPG turn' })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Submit RPG turn' })).toBeEnabled());
+    // Players never see job ids; Developer tools shows them.
+    expect(screen.queryByText(/job:rpg/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Developer tools' }));
+    expect(await screen.findByText('Turn job: job:rpg')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Developer tools' })).toBeInTheDocument();
 
     await waitFor(() => {
       const createCall = fetchMock.mock.calls.find(
@@ -315,23 +325,23 @@ describe('RpgWorkspace', () => {
 
     renderRpg();
 
-    expect(await screen.findByRole('heading', { name: 'Turn request' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
 
     vi.useFakeTimers();
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'Look around the tavern.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Queue RPG turn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit RPG turn' }));
 
     await vi.waitFor(() => {
-      expect(screen.getByText('Queueing RPG turn job…')).toBeInTheDocument();
+      expect(screen.getByText('Sending your turn…')).toBeInTheDocument();
     });
 
     await vi.advanceTimersByTimeAsync(45_000);
 
     await vi.waitFor(() => {
-      expect(screen.getByText('Still checking the RPG job queue for this turn...')).toBeInTheDocument();
+      expect(screen.getByText('Still checking on your turn…')).toBeInTheDocument();
     });
     expect(screen.queryByText(/Gateway did not acknowledge/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Queueing RPG turn' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sending your turn' })).toBeDisabled();
   });
 
   it('recovers a timed out RPG turn queue request from the matching polled job', async () => {
@@ -390,11 +400,11 @@ describe('RpgWorkspace', () => {
 
     renderRpg();
 
-    expect(await screen.findByRole('heading', { name: 'Turn request' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByLabelText('Session')).toHaveValue('rpg-session-1'));
+    expect(await screen.findByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
+    await waitFor(() => expect(sessionField()).toHaveValue('rpg-session-1'));
 
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'Ask Bran how business is going.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Queue RPG turn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit RPG turn' }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
@@ -451,13 +461,13 @@ describe('RpgWorkspace', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderRpg();
-    await waitFor(() => expect(screen.getByLabelText('Session')).toHaveValue('rpg-session-1'));
+    await waitFor(() => expect(sessionField()).toHaveValue('rpg-session-1'));
 
     const conversation = screen.getByLabelText('Conversation');
     const previousResponse = await within(conversation).findByText('Bran nods at the ledger.');
 
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'Ask Bran how business is going.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Queue RPG turn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit RPG turn' }));
 
     const pendingCommand = await within(conversation).findByText('Ask Bran how business is going.');
     expect(previousResponse.compareDocumentPosition(pendingCommand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -501,9 +511,9 @@ describe('RpgWorkspace', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderRpg();
-    await waitFor(() => expect(screen.getByLabelText('Session')).toHaveValue('rpg-session-1'));
+    await waitFor(() => expect(sessionField()).toHaveValue('rpg-session-1'));
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'Ask Bran how business is going.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Queue RPG turn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit RPG turn' }));
 
     expect(await screen.findByText('Ask Bran how business is going.')).toBeInTheDocument();
     expect(await screen.findByText(/Business is steady enough tonight/)).toBeInTheDocument();
@@ -547,9 +557,9 @@ describe('RpgWorkspace', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderRpg();
-    await waitFor(() => expect(screen.getByLabelText('Session')).toHaveValue('rpg-session-1'));
+    await waitFor(() => expect(sessionField()).toHaveValue('rpg-session-1'));
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'Listen to the hearth-side conversation' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Queue RPG turn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit RPG turn' }));
 
     const conversation = screen.getByLabelText('Conversation');
     expect(await within(conversation).findByText('Listen to the hearth-side conversation')).toBeInTheDocument();
@@ -592,17 +602,17 @@ describe('RpgWorkspace', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderRpg();
-    await waitFor(() => expect(screen.getByLabelText('Session')).toHaveValue('rpg-session-1'));
+    await waitFor(() => expect(sessionField()).toHaveValue('rpg-session-1'));
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'Ask Bran about business.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Queue RPG turn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit RPG turn' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'RPG turn failed: Progression state is invalid',
     );
-    expect(screen.queryByText('RPG turn job queued: job:rpg-failed')).not.toBeInTheDocument();
+    expect(screen.queryByText('Turn job: job:rpg-failed')).not.toBeInTheDocument();
   });
 
-  it('wires checkpoint and autoplay controls through replay-safe APIs', async () => {
+  it('wires autoplay through replay-safe APIs, and saves only as save points', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = requestPath(input);
 
@@ -621,10 +631,6 @@ describe('RpgWorkspace', () => {
           ],
           diagnostics: [],
         });
-      }
-
-      if (path === '/api/replay/checkpoints' && init?.method === 'POST') {
-        return Response.json({ checkpoint_id: 'checkpoint:manual', metadata: {}, payload: {} });
       }
 
       if (path === '/api/jobs' && init?.method === 'POST') {
@@ -660,25 +666,87 @@ describe('RpgWorkspace', () => {
 
     expect(await screen.findByText('North Road')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create checkpoint' }));
-    expect(await screen.findByText('Checkpoint created: checkpoint:manual')).toBeInTheDocument();
+    // Saving is the campaign's own save points (the Campaign Menu), not a platform checkpoint.
+    expect(screen.queryByRole('button', { name: 'Create checkpoint' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start autoplay' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Developer tools' })); // autoplay is a developer's tool
+    fireEvent.click(await screen.findByRole('button', { name: 'Start autoplay' }));
 
     await waitFor(() => {
-      const checkpointCall = fetchMock.mock.calls.find(
-        ([input, init]) => requestPath(input as RequestInfo | URL) === '/api/replay/checkpoints' && init?.method === 'POST',
-      );
       const autoplayCall = fetchMock.mock.calls.find(
         ([input, init]) => requestPath(input as RequestInfo | URL) === '/api/jobs' && init?.method === 'POST',
       );
 
-      expect(String(checkpointCall?.[1]?.body)).toContain('"source":"rpg-workspace"');
-      expect(String(checkpointCall?.[1]?.body)).toContain('"session_id":"rpg-session-2"');
       expect(String(autoplayCall?.[1]?.body)).toContain('"type":"rpg.autoplay"');
       expect(String(autoplayCall?.[1]?.body)).toContain('"determinism_policy":"replay_preserving"');
       expect(String(autoplayCall?.[1]?.body)).toContain('"session_id":"rpg-session-2"');
     });
+  });
+
+  it('keeps everything but the story behind the play bar, one panel at a time', async () => {
+    stubEmptyWorkspaceFetch();
+
+    renderRpg();
+
+    expect(await screen.findByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Inventory item slots' })).not.toBeInTheDocument();
+
+    const bar = within(screen.getByRole('navigation', { name: 'Play panels' }));
+    fireEvent.click(bar.getByRole('button', { name: 'Inventory' }));
+    expect(within(screen.getByRole('region', { name: 'Inventory' })).getByRole('group', { name: 'Inventory item slots' })).toBeInTheDocument();
+
+    fireEvent.click(bar.getByRole('button', { name: 'Character' }));
+    expect(screen.queryByRole('region', { name: 'Inventory' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Character' })).getByRole('region', { name: 'Survival status' })).toBeInTheDocument();
+
+    fireEvent.click(bar.getByRole('button', { name: 'World' }));
+    const world = within(screen.getByRole('region', { name: 'World' }));
+    expect(world.queryByRole('tab', { name: 'Here' })).not.toBeInTheDocument(); // beside the story on a wide screen
+    fireEvent.click(world.getByRole('tab', { name: 'People' }));
+    expect(world.getByRole('button', { name: '+ Add companion' })).toBeInTheDocument();
+  });
+
+  it('puts a command chosen from a panel in the composer and closes the panel', async () => {
+    stubEmptyWorkspaceFetch();
+
+    renderRpg();
+
+    const bar = within(await screen.findByRole('navigation', { name: 'Play panels' }));
+    fireEvent.click(bar.getByRole('button', { name: 'Character' }));
+    fireEvent.click(within(screen.getByRole('region', { name: 'Survival status' })).getByRole('button', { name: 'Rest' }));
+
+    expect(screen.queryByRole('region', { name: 'Character' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Command' })).toHaveValue('I rest');
+  });
+
+  it('opens the quests from the goal, and the journal itself from the bar', async () => {
+    stubEmptyWorkspaceFetch();
+
+    renderRpg();
+
+    fireEvent.click(await screen.findByRole('button', { name: /The Frostbound Relic/ }));
+    expect(screen.getByRole('tab', { name: 'Quests' })).toHaveAttribute('aria-selected', 'true');
+
+    const bar = within(screen.getByRole('navigation', { name: 'Play panels' }));
+    fireEvent.click(bar.getByRole('button', { name: 'Journal' })); // closes it
+    fireEvent.click(bar.getByRole('button', { name: 'Journal' }));
+    expect(screen.getByRole('tab', { name: 'Journal' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('opens the game master from the composer and the voices from More', async () => {
+    stubEmptyWorkspaceFetch();
+
+    renderRpg();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the game master' }));
+    expect(screen.getByRole('region', { name: 'Game master' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voices' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Voices' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hide header' })).not.toBeInTheDocument(); // the menu closed behind it
   });
 
   it('keeps both rails expanded while preserving accessible hide controls', async () => {
@@ -686,29 +754,30 @@ describe('RpgWorkspace', () => {
 
     renderRpg();
 
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(screen.getByRole('button', { name: 'Hide header' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide player rail' })).toBeInTheDocument();
     expect(await screen.findByRole('complementary', { name: 'Player, party, and quests' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'World, jobs, and reports' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'World and places' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Contain player rail' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Contain world rail' })).not.toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'Player, party, and quests' })).toHaveClass('rpg-rail-expanded');
-    expect(screen.getByRole('complementary', { name: 'World, jobs, and reports' })).toHaveClass('rpg-rail-expanded');
+    expect(screen.getByRole('complementary', { name: 'World and places' })).toHaveClass('rpg-rail-expanded');
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide player rail' }));
     fireEvent.click(screen.getByRole('button', { name: 'Hide world rail' }));
 
     expect(screen.queryByRole('complementary', { name: 'Player, party, and quests' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('complementary', { name: 'World, jobs, and reports' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'World and places' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Show player rail' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Show world rail' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('heading', { name: 'Turn request' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Show player rail' }));
     fireEvent.click(screen.getByRole('button', { name: 'Show world rail' }));
 
     expect(screen.getByRole('complementary', { name: 'Player, party, and quests' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'World, jobs, and reports' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'World and places' })).toBeInTheDocument();
   });
 
   it('keeps campaign and layout controls in one header while runtime context can be hidden', async () => {
@@ -716,13 +785,15 @@ describe('RpgWorkspace', () => {
 
     renderRpg();
 
-    expect(await screen.findByRole('heading', { name: 'Turn request' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
     await waitFor(() => {
       expect(document.documentElement).not.toHaveClass('rpg-play-focus-mode');
     });
     expect(screen.queryByRole('button', { name: 'New Campaign' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Campaign Menu' })).toBeInTheDocument();
     expect(within(screen.getByRole('banner', { name: 'Campaign menu header' })).getByRole('button', { name: 'Campaign Menu' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hide player rail' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(screen.getByRole('button', { name: 'Hide player rail' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Expand live data' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Expand header' })).not.toBeInTheDocument();
@@ -737,7 +808,7 @@ describe('RpgWorkspace', () => {
     expect(screen.getByRole('button', { name: 'Campaign Menu' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide player rail' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Expand live data' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Turn request' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
   });
 
   it('surfaces live data empty and error states while keeping preview fallback usable', async () => {
@@ -766,6 +837,7 @@ describe('RpgWorkspace', () => {
 
     renderRpg();
 
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(screen.getByRole('button', { name: 'Expand live data' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('region', { name: 'RPG live data status' })).not.toBeInTheDocument();
 
@@ -778,6 +850,6 @@ describe('RpgWorkspace', () => {
     expect(screen.getByLabelText('Jobs status')).toHaveTextContent('Error');
     expect(screen.getByLabelText('Checkpoints status')).toHaveTextContent('Empty');
     expect(screen.getByLabelText('Reports status')).toHaveTextContent('Empty');
-    expect(screen.getByRole('heading', { name: 'Turn request' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
   });
 });

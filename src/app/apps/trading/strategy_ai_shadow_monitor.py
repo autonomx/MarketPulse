@@ -1,11 +1,11 @@
 """Interday SHADOW experiment: the AI arms of the substrategy group.
 
 A/B (deterministic V2 and Stoch trend capture) are produced by the canonical
-strategy monitor. This monitor adds C/D: a stateful every-minute AI policy and a
+strategy monitor. This monitor adds C/D: a stateful five-minute AI policy and a
 stateful event-driven AI policy over the identical frozen cohort. It never
 creates paper orders or protections. The linked standalone ``stoch-rsi-5min``,
-``stoch-rsi-5min-early-single`` and ``gap-pullback-v2-prospective-20260825``
-configurations are separate children; their deterministic monitors remain the
+``stoch-rsi-5min-early-single``, ``stoch-rsi-5min-fast`` and
+``gap-pullback-v2-prospective-20260825`` configurations are separate children; their deterministic monitors remain the
 owners of their own evidence.
 """
 
@@ -27,13 +27,20 @@ from typing import Any, cast
 from app.runtime.features import FeatureContext
 
 
-from .monitor_task import ScheduledTradingMonitor, TradingMonitorTask
+from .canonical import optional_decimal
+from .monitor_task import ScheduledTradingMonitor, TradingMonitorTask, monitor_switch
 from .execution_observation_plane import (
+    STANDING_QUOTE_MAX_AGE_SECONDS,
     ExecutionObservationPlane,
     default_execution_observation_plane,
+    first_causal_execution,
 )
+from .ibkr_settings import ibkr_live_quotes_authorized
 from .gapper_dataset import GapperCandidate
 from .indicator_signals import multi_timeframe_indicator_context
+from .held_quote_demand import default_held_quote_demand
+from .model_route import local_batch_rows
+from .paper import PaperExecutionPolicy
 from .market_evidence import (
     DEFAULT_MARKET_EVIDENCE_POLICY,
     ExecutionInputGap,
@@ -58,6 +65,7 @@ from .strategy_ai_shadow import (
     policy_feature_snapshot,
     simulate_ai_shadow_fill,
 )
+from .strategy_ai_shadow_provider import AIShadowLaneUnavailable
 from .strategy_intraday_learning import build_intraday_learning_snapshot
 from .strategy_evaluability import (
     assess_bar_coverage,
@@ -77,6 +85,7 @@ from .strategy_session_evidence import (
     _FullSessionMarketServiceProxy,
 )
 from .trade_logging import trade_log
+from .trading_ai_budget import research_decision_slot
 from app.apps.trading.us_equity_calendar import EASTERN as _ET
 from app.apps.trading.us_equity_calendar import after_regular_close
 
@@ -84,6 +93,10 @@ logger = logging.getLogger(__name__)
 
 
 _STATE_KEY = "_omnix_trading_ai_shadow_monitor"
+# A retried order uses a quote at most this old (simulate_ai_shadow_fill's capture lag), judged from just before it
+# (more than the 250 ms paper latency).
+RETRY_QUOTE_MAX_AGE = timedelta(seconds=60)
+RETRY_QUOTE_LEAD = timedelta(seconds=1)
 _EVENT_TYPES = (
     "state",
     "shadow_execution",
@@ -170,14 +183,7 @@ def _events_with_data_gap_aliases(events: list[StrategyEvent]) -> list[StrategyE
     return output
 
 
-def _flag(name: str, default: str = "1") -> bool:
-    return _env_str(name, default).strip().lower() in {"1", "true", "yes", "on"}
-
-
-def ai_shadow_monitor_enabled() -> bool:
-    if _env_str("OMNIX_PERSISTENCE_MODE", "").strip() == "legacy_test":
-        return _flag("OMNIX_TRADING_AI_SHADOW_MONITOR_IN_TESTS", "0")
-    return _flag("OMNIX_TRADING_AI_SHADOW_MONITOR", "1")
+ai_shadow_monitor_enabled = monitor_switch("OMNIX_TRADING_AI_SHADOW_MONITOR")
 
 
 def _interval_seconds() -> float:
@@ -190,16 +196,6 @@ def _interval_seconds() -> float:
 
 def _key(*parts: object) -> str:
     return hashlib.sha256("|".join(str(part) for part in parts).encode("utf-8")).hexdigest()
-
-
-def _decimal(value: object) -> Decimal | None:
-    if value in {None, ""}:
-        return None
-    try:
-        return Decimal(str(value))
-    except Exception:
-        logger.debug("suppressed error in %s", "_decimal", exc_info=True)
-        return None
 
 
 def _eligible(config: TradingStrategyConfigDocument) -> bool:
@@ -252,6 +248,48 @@ def _position_from_latest_fill(
         return AIShadowPositionState.model_validate(latest.payload["position_after"])
     except Exception:
         return AIShadowPositionState(policy=policy, instrument_id=instrument_id)
+
+
+def _has_open_work(events: list[StrategyEvent], policy: AIShadowPolicy, instrument_id: str) -> bool:
+    """A position, or an order still waiting to fill."""
+    return (
+        _position_from_latest_fill(events, policy=policy, instrument_id=instrument_id).is_long
+        or _pending_exit_intent(events, policy=policy, instrument_id=instrument_id) is not None
+        or _pending_entry_intent(events, policy=policy, instrument_id=instrument_id) is not None
+    )
+
+
+def _model_stop_price(
+    events: list[StrategyEvent],
+    *,
+    policy: AIShadowPolicy,
+    instrument_id: str,
+    position: AIShadowPositionState,
+) -> Decimal | None:
+    """The highest invalidation price the model has set for this open trade; it can raise a stop, never lower one."""
+    if not position.is_long or position.entry_time is None:
+        return None
+    decisions = sorted(
+        (
+            event
+            for event in events
+            if event.event_type == "ai_shadow_decision"
+            and event.instrument_id == instrument_id
+            and event.payload.get("policy") == policy
+            and isinstance(event.payload.get("decision"), dict)
+        ),
+        key=lambda event: event.observed_at,
+    )
+    entries = [event for event in decisions if event.observed_at <= position.entry_time and event.state == "enter"]
+    if not entries:
+        return None
+    started = entries[-1].observed_at
+    stops = [
+        Decimal(str(event.payload["decision"]["invalidation_price"]))
+        for event in decisions
+        if event.observed_at >= started and event.payload["decision"].get("invalidation_price") is not None
+    ]
+    return max(stops) if stops else None
 
 
 def _previous_decision(
@@ -538,7 +576,7 @@ def _batch_checkpoint_exists(
     target = observed_at.astimezone(timezone.utc)
     return any(
         event.event_type == "ai_shadow_batch"
-        and event.state in {"complete", "error"}
+        and event.state in {"complete", "error", "skipped"}
         and event.observed_at.astimezone(timezone.utc) == target
         and isinstance(event.payload, dict)
         and event.payload.get("policy") == policy
@@ -569,6 +607,290 @@ def _mfe_mae(
     return mfe, mae
 
 
+async def _session_events(
+    repository: TradingStrategyRepository,
+    config: TradingStrategyConfigDocument,
+    *,
+    session_date,
+    now: datetime,
+) -> list[StrategyEvent]:
+    start_et = datetime(
+        session_date.year,
+        session_date.month,
+        session_date.day,
+        tzinfo=_ET,
+    )
+    end = min(now + timedelta(seconds=1), start_et + timedelta(days=1))
+    return await asyncio.to_thread(
+        repository.events_by_types_between,
+        config.strategy_id,
+        event_types=_EVENT_TYPES,
+        start_time=start_et.astimezone(timezone.utc),
+        end_time=end.astimezone(timezone.utc),
+        limit=20_000,
+    )
+
+
+def _comparison_payload(
+    events: list[StrategyEvent],
+    *,
+    session_date,
+    cohort_candidate_count: int,
+    now: datetime,
+) -> tuple[dict[str, Any], str]:
+    """The after-close comparison of the four arms, and the signature that names this snapshot of it."""
+    deterministic_replays = sorted(
+        [
+            event for event in events if event.event_type == "v2_shadow_replay_trade"
+        ],
+        key=lambda event: str(event.payload.get("entry_time") or event.observed_at.isoformat()),
+    )
+    deterministic_r = [
+        value
+        for event in deterministic_replays
+        if (value := optional_decimal(event.payload.get("r_result"))) is not None
+    ]
+    deterministic_r_drawdown = _max_drawdown(deterministic_r)
+    entry_ready_events = [
+        event
+        for event in events
+        if event.event_type == "state" and event.state == "entry_ready"
+    ]
+    deterministic_shadow_execution = [
+        event
+        for event in events
+        if event.event_type == "shadow_execution"
+        and event.payload.get("strategy_version") == "2.0.0"
+    ]
+    deterministic_live_spreads: list[Decimal] = []
+    deterministic_live_eligible = 0
+    for event in deterministic_shadow_execution:
+        execution = event.payload.get("execution")
+        if not isinstance(execution, dict):
+            continue
+        if execution.get("execution_eligible") is True:
+            deterministic_live_eligible += 1
+        spread = optional_decimal(execution.get("spread_bps"))
+        if spread is not None:
+            deterministic_live_spreads.append(spread)
+
+    stoch_events = sorted(
+        [
+            event for event in events if event.event_type == "stoch_trend_execution_summary"
+        ],
+        key=lambda event: event.observed_at,
+    )
+    stoch_net: list[Decimal] = []
+    stoch_drag: list[Decimal] = []
+    for event in stoch_events:
+        policy_payload = event.payload.get("policy")
+        if not isinstance(policy_payload, dict) or policy_payload.get("complete") is not True:
+            continue
+        value = optional_decimal(policy_payload.get("net_execution_return_pct"))
+        if value is not None:
+            stoch_net.append(value)
+        drag = optional_decimal(policy_payload.get("execution_drag_pct"))
+        if drag is not None:
+            stoch_drag.append(drag)
+
+    def ai_arm(policy: AIShadowPolicy) -> dict[str, Any]:
+        all_trades = sorted(
+            [
+                event
+                for event in events
+                if event.event_type == "ai_shadow_trade"
+                and event.payload.get("policy") == policy
+            ],
+            key=lambda event: event.observed_at,
+        )
+        closed_trades = [event for event in all_trades if event.state == "closed"]
+        trades = [
+            event for event in closed_trades
+            if event.payload.get("degraded_execution") is not True
+        ]
+        hypothetical_trades = [
+            event for event in closed_trades
+            if event.payload.get("degraded_execution") is True
+        ]
+        incomplete_trades = [
+            event for event in all_trades if event.state == "incomplete"
+        ]
+        returns = [
+            value
+            for event in trades
+            if (value := optional_decimal(event.payload.get("net_execution_return_pct"))) is not None
+        ]
+        maes = [
+            value
+            for event in trades
+            if (value := optional_decimal(event.payload.get("mae_pct"))) is not None
+        ]
+        stabilities = [
+            value
+            for event in trades
+            if (value := optional_decimal(event.payload.get("decision_stability"))) is not None
+        ]
+        drags = [
+            value
+            for event in trades
+            if (value := optional_decimal(event.payload.get("execution_drag_pct"))) is not None
+        ]
+        policy_batches = [
+            event
+            for event in events
+            if event.event_type == "ai_shadow_batch"
+            and event.payload.get("policy") == policy
+        ]
+        batches = [event for event in policy_batches if event.state == "complete"]
+        error_batches = [event for event in policy_batches if event.state == "error"]
+        skipped_batches = [event for event in policy_batches if event.state == "skipped"]
+        total_decisions, total_action_changes, overall_stability = _policy_action_stats(
+            events,
+            policy=policy,
+        )
+        trade_decision_count = sum(
+            int(event.payload.get("decision_count") or 0) for event in trades
+        )
+        trade_action_changes = sum(
+            int(event.payload.get("action_change_count") or 0) for event in trades
+        )
+        return {
+            "trade_count": len(trades),
+            "hypothetical_trade_count": len(hypothetical_trades),
+            "total_closed_trade_count": len(closed_trades),
+            "incomplete_trade_count": len(incomplete_trades),
+            "win_count": sum(1 for value in returns if value > 0),
+            "mean_net_execution_return_pct": (
+                str(sum(returns, Decimal("0")) / Decimal(len(returns)))
+                if returns
+                else None
+            ),
+            "trade_sequence_max_drawdown_pct": (
+                str(_max_drawdown(returns)) if returns else None
+            ),
+            "worst_mae_pct": str(min(maes)) if maes else None,
+            "mean_execution_drag_pct": (
+                str(sum(drags, Decimal("0")) / Decimal(len(drags)))
+                if drags
+                else None
+            ),
+            "total_decisions": total_decisions,
+            "total_action_changes": total_action_changes,
+            "overall_decision_stability": (
+                str(overall_stability) if overall_stability is not None else None
+            ),
+            "trade_decision_count": trade_decision_count,
+            "trade_action_change_count": trade_action_changes,
+            "mean_trade_decision_stability": (
+                str(sum(stabilities, Decimal("0")) / Decimal(len(stabilities)))
+                if stabilities
+                else None
+            ),
+            "llm_call_count": len(batches),
+            "llm_error_count": len(error_batches),
+            "llm_skipped_count": len(skipped_batches),
+            "llm_total_tokens": sum(
+                int(event.payload.get("total_tokens") or 0) for event in batches
+            ),
+        }
+
+    data_gaps = [
+        event for event in events if event.event_type == "ai_shadow_data_gap"
+    ]
+    payload = {
+        "policy_version": AI_SHADOW_POLICY_VERSION,
+        "session_date": session_date.isoformat(),
+        "comparison_basis": "same frozen Finviz Top-5 cohort; causal SHADOW evidence",
+        "shared_data_quality": {
+            "cohort_candidate_count": cohort_candidate_count,
+            "market_data_gap_event_count": len(data_gaps),
+            "symbols_with_market_data_gaps": sorted(
+                {
+                    event.instrument_id
+                    for event in data_gaps
+                    if event.instrument_id != "__universe__"
+                }
+            ),
+        },
+        "arm_a_deterministic_v2": {
+            "entry_ready_event_count": len(entry_ready_events),
+            "live_shadow_execution_observation_count": len(deterministic_shadow_execution),
+            "live_execution_eligible_signal_count": deterministic_live_eligible,
+            "mean_live_entry_spread_bps": (
+                str(
+                    sum(deterministic_live_spreads, Decimal("0"))
+                    / Decimal(len(deterministic_live_spreads))
+                )
+                if deterministic_live_spreads
+                else None
+            ),
+            "replay_trade_count": len(deterministic_replays),
+            "mean_r_result": (
+                str(sum(deterministic_r, Decimal("0")) / Decimal(len(deterministic_r)))
+                if deterministic_r
+                else None
+            ),
+            "trade_sequence_max_drawdown_r": (
+                str(deterministic_r_drawdown)
+                if deterministic_r_drawdown is not None
+                else None
+            ),
+            "return_unit": "R",
+            "execution_model": "canonical_v2_postclose_replay_with_assumed_spread",
+            "assumed_spread_bps_values": sorted(
+                {
+                    str(value)
+                    for event in deterministic_replays
+                    if (
+                        value := optional_decimal(event.payload.get("assumed_spread_bps"))
+                    )
+                    is not None
+                }
+            ),
+        },
+        "arm_b_stoch_trend": {
+            "completed_trade_count": len(stoch_net),
+            "mean_net_execution_return_pct": (
+                str(sum(stoch_net, Decimal("0")) / Decimal(len(stoch_net)))
+                if stoch_net
+                else None
+            ),
+            "trade_sequence_max_drawdown_pct": (
+                str(_max_drawdown(stoch_net)) if stoch_net else None
+            ),
+            "mean_execution_drag_pct": (
+                str(sum(stoch_drag, Decimal("0")) / Decimal(len(stoch_drag)))
+                if stoch_drag
+                else None
+            ),
+            "return_unit": "percent",
+            "execution_model": "point_in_time_bid_ask_plus_paper_execution_v2",
+        },
+        "arm_c_ai_every_minute": {
+            **ai_arm("minute"),
+            "execution_model": "point_in_time_bid_ask_plus_paper_execution_v2",
+        },
+        "arm_d_ai_event_driven": {
+            **ai_arm("event"),
+            "execution_model": "point_in_time_bid_ask_plus_paper_execution_v2",
+        },
+        "cross_arm_return_units_harmonized": False,
+        "cross_arm_execution_models_harmonized": False,
+        "ranking_deferred_until_risk_normalized": True,
+        "research_only": True,
+        "execution_authority": False,
+    }
+    identity_signature = _key(
+        len(deterministic_replays),
+        len(deterministic_shadow_execution),
+        len(stoch_net),
+        payload["shared_data_quality"],
+        payload["arm_c_ai_every_minute"],
+        payload["arm_d_ai_event_driven"],
+    )
+    return payload, identity_signature
+
+
 class TradingAIShadowMonitor(ScheduledTradingMonitor):
     error_event = "ai_shadow_monitor_error"
 
@@ -586,6 +908,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
         self.market_service_factory = market_service_factory
         self.analyzer_factory = analyzer_factory
         self.execution_plane = execution_plane or default_execution_observation_plane()
+        self._retry_attempted_at: dict[tuple[str, str, str], datetime] = {}
         self.now_factory = now_factory
         self.interval_seconds = interval_seconds or _interval_seconds()
         self.last_run_at: datetime | None = None
@@ -644,40 +967,6 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                 payload=payload,
             ),
         )
-
-    async def _session_events(
-        self,
-        repository: TradingStrategyRepository,
-        config: TradingStrategyConfigDocument,
-        *,
-        session_date,
-        now: datetime,
-    ) -> list[StrategyEvent]:
-        start_et = datetime(
-            session_date.year,
-            session_date.month,
-            session_date.day,
-            tzinfo=_ET,
-        )
-        end = min(now + timedelta(seconds=1), start_et + timedelta(days=1))
-        if hasattr(repository, "events_by_types_between"):
-            return await asyncio.to_thread(
-                repository.events_by_types_between,
-                config.strategy_id,
-                event_types=_EVENT_TYPES,
-                start_time=start_et.astimezone(timezone.utc),
-                end_time=end.astimezone(timezone.utc),
-                limit=20_000,
-            )
-        recent = await asyncio.to_thread(repository.recent_events, config.strategy_id, 20_000)
-        return [
-            event
-            for event in recent
-            if event.event_type in _EVENT_TYPES
-            and start_et.astimezone(timezone.utc)
-            <= event.observed_at.astimezone(timezone.utc)
-            < end.astimezone(timezone.utc)
-        ]
 
     async def _apply_decision(
         self,
@@ -895,12 +1184,17 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
         if execution_override is not None:
             execution = dict(execution_override)
         else:
-            selection = self.execution_plane.first_causal_after(
+            selection = first_causal_execution(
+                self.execution_plane,
                 candidate.instrument_id,
                 decision_completed_at=completed_at,
                 actionable_at=completed_at,
                 market_snapshot_as_of=observed_at,
                 binding_id=candidate.binding_id,
+                ibkr_live=await asyncio.to_thread(ibkr_live_quotes_authorized),
+                standing_max_age_seconds=STANDING_QUOTE_MAX_AGE_SECONDS,
+                standing_latency_seconds=Decimal(PaperExecutionPolicy().latency_ms) / 1000,
+                now=self.now_factory(),
             )
             if selection is None:
                 if side == "buy" and pending_entry is None:
@@ -986,6 +1280,10 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                 )
                 return
             execution = _execution_payload(selection.observation)
+            if selection.selection_basis == "standing":
+                # The line check proved this book still stood when the order became active,
+                # so the order is priced on it at that moment.
+                execution["source_time"] = selection.priced_at
             execution["causal_execution_selection"] = selection.model_dump(mode="json")
 
         if side == "buy":
@@ -1097,6 +1395,8 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
             "side": side,
             "requested_units": str(units),
             "simulation": simulation.model_dump(mode="json"),
+            # Which quote priced the fill: the one standing on a live line, or the first after.
+            "causal_execution_selection": execution.get("causal_execution_selection"),
             "position_before": position.model_dump(mode="json"),
             "position_after": persisted_after.model_dump(mode="json"),
             "closed_position": after.model_dump(mode="json") if closed_trade else None,
@@ -1448,11 +1748,12 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                     market_service.execution_observation(
                         candidate.instrument_id,
                         candidate.binding_id,
+                        live_first=True,
                     )
                 except Exception as exc:
                     readiness = classify_provider_exception(
                         exc,
-                        provider=DEFAULT_MARKET_EVIDENCE_POLICY.execution_provider,
+                        provider=DEFAULT_MARKET_EVIDENCE_POLICY.paper_fill_observation_fallback_provider,
                         observed_at=observed_at,
                     )
             if readiness is None:
@@ -1546,6 +1847,32 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
             market_service=market_service,
         )
 
+    def _retry_actionable_at(self, policy: str, instrument_id: str, original: datetime) -> datetime:
+        """The moment a retried order is judged from: just before the newest quote, when one is fresh and new.
+
+        A retry once took the first quote after its last attempt. Passes run minutes apart and quotes arrive sparsely,
+        so that quote was often more than a minute past the moment it was judged from and was refused as too late,
+        every time (an exit waited 40 minutes on 2026-11-10). The newest quote known now is used instead, if it
+        arrived after the last attempt and is at most a minute old; otherwise the retry waits for one.
+        """
+        now = self.now_factory().astimezone(timezone.utc)
+        original = original.astimezone(timezone.utc)
+        key = (policy, instrument_id, original.isoformat())
+        previous = self._retry_attempted_at.get(key)
+        self._retry_attempted_at[key] = now
+        if previous is None:
+            # First the rule every order has: the first quote after the decision, when it came within the age limit.
+            early = self.execution_plane.latest(instrument_id, as_of=min(now, original + RETRY_QUOTE_MAX_AGE))
+            if early is not None and early.recorded_at >= original:
+                return original
+        envelope = self.execution_plane.latest(instrument_id, as_of=now)
+        if envelope is not None:
+            quoted_at = envelope.observation.source_time.astimezone(timezone.utc)
+            new_since_last_attempt = previous is None or envelope.recorded_at > previous
+            if new_since_last_attempt and now - quoted_at <= RETRY_QUOTE_MAX_AGE:
+                return max(original, quoted_at - RETRY_QUOTE_LEAD)
+        return max(original, previous or original, now - RETRY_QUOTE_MAX_AGE)
+
     async def _run_policy(
         self,
         *,
@@ -1556,6 +1883,16 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
         market_service: TradingMarketDataService,
         events: list[StrategyEvent],
     ) -> None:
+        traded = {
+            event.instrument_id
+            for event in events
+            if event.event_type in {"ai_shadow_fill", "ai_shadow_entry_intent", "ai_shadow_exit_intent"}
+            and event.payload.get("policy") == policy
+        }
+        default_held_quote_demand().hold(
+            (instrument_id for instrument_id in traded if _has_open_work(events, policy, instrument_id)),
+            now=self.now_factory(),
+        )
         rows = await self._prepare_policy_rows(
             policy=policy,
             rows=rows,
@@ -1565,6 +1902,8 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
         )
         if not rows:
             return
+
+        rows = local_batch_rows(rows, is_open=lambda row: _has_open_work(events, policy, row["candidate"].instrument_id))
 
         due: list[dict[str, Any]] = []
         reasons_by_id: dict[str, tuple[str, ...]] = {}
@@ -1620,7 +1959,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                     batch_result=None,
                     trigger_reasons=("durable_exit_retry",),
                     record_decision=False,
-                    decision_completed_at=actionable_at,
+                    decision_completed_at=self._retry_actionable_at(policy, candidate.instrument_id, actionable_at),
                 )
                 continue
             if not position.is_long and pending_entry is not None:
@@ -1700,10 +2039,36 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                     batch_result=None,
                     trigger_reasons=("durable_entry_retry",),
                     record_decision=False,
-                    decision_completed_at=actionable_at,
-                    reference_price_override=_decimal(
+                    decision_completed_at=self._retry_actionable_at(policy, candidate.instrument_id, actionable_at),
+                    reference_price_override=optional_decimal(
                         pending_entry.payload.get("reference_price")
                     ),
+                )
+                continue
+            stop = _model_stop_price(events, policy=policy, instrument_id=candidate.instrument_id, position=position)
+            if stop is not None and row["bars"] and row["bars"][-1].close <= stop:
+                await self._apply_decision(
+                    policy=policy,
+                    decision=AIShadowDecision(
+                        instrument_id=candidate.instrument_id,
+                        action="exit",
+                        confidence=100,
+                        market_regime="unresolved",
+                        expected_horizon_minutes=1,
+                        thesis="The model's own invalidation price was breached.",
+                        reason=f"A finished bar closed at or below the invalidation price {stop}.",
+                        invalidation_price=None,
+                    ),
+                    row=row,
+                    candidate=candidate,
+                    bars=row["bars"],
+                    config=config,
+                    repository=repository,
+                    market_service=market_service,
+                    events=events,
+                    result=row["learning"],
+                    batch_result=None,
+                    trigger_reasons=("model_stop_breached",),
                 )
                 continue
             if not position.is_long:
@@ -1731,6 +2096,9 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                 policy=policy,
                 instrument_id=candidate.instrument_id,
             )
+            # A model call can take over a minute. Stops, fills and retries above still run on every pass.
+            if previous is not None and research_decision_slot(previous.observed_at) >= research_decision_slot(observed_at):
+                continue
             previous_feature = (
                 previous.payload.get("feature_snapshot")
                 if previous is not None
@@ -1752,7 +2120,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                 if not reasons:
                     continue
             else:
-                reasons = ("completed_1m_bar",)
+                reasons = ("five_minute_slot",)
 
             analyzer_row = {
                 "instrument_id": candidate.instrument_id,
@@ -1774,7 +2142,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
         requested_instrument_ids = [
             member["instrument_id"] for member in request_members
         ]
-        # A persisted complete/error batch checkpoints the exact causal request,
+        # A persisted complete/error/skipped batch checkpoints the exact causal request,
         # not merely the latest minute. Symbols can finalize asynchronously; a
         # later due set at the same max minute must still receive its decision.
         if _batch_checkpoint_exists(
@@ -1797,13 +2165,19 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                 rows=[row["analyzer_row"] for row in due],
             )
         except Exception as exc:
+            # No model call behind a busy lane or an open circuit: a skip,
+            # not a provider error.
+            skipped = isinstance(exc, AIShadowLaneUnavailable)
+            state = "skipped" if skipped else "error"
             await self._append(
                 repository,
                 config,
                 instrument_id="__universe__",
                 event_type="ai_shadow_batch",
-                state="error",
-                reason_code="AI_SHADOW_LLM_BATCH_ERROR",
+                state=state,
+                reason_code=(
+                    "AI_SHADOW_LLM_BATCH_SKIPPED" if skipped else "AI_SHADOW_LLM_BATCH_ERROR"
+                ),
                 observed_at=observed_at,
                 payload={
                     "policy": policy,
@@ -1819,12 +2193,12 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                     policy,
                     observed_at.astimezone(timezone.utc).isoformat(),
                     request_signature,
-                    "error",
+                    state,
                 ),
             )
             trade_log(
                 "auto_trading",
-                "ai_shadow_llm_error",
+                "ai_shadow_llm_skipped" if skipped else "ai_shadow_llm_error",
                 strategy_id=config.strategy_id,
                 policy=policy,
                 error_type=type(exc).__name__,
@@ -1924,6 +2298,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                 )
                 forced_row = dict(row)
                 forced_row["observed_at"] = now
+                forced_row["feature_snapshot"] = row["feature_by_policy"][policy]
                 pending_exit = _pending_exit_intent(
                     events,
                     policy=policy,
@@ -1948,9 +2323,13 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                     ),
                     record_decision=pending_exit is None,
                     decision_completed_at=(
-                        _payload_datetime(
-                            pending_exit.payload.get("execution_actionable_at"),
-                            pending_exit.observed_at,
+                        self._retry_actionable_at(
+                            policy,
+                            candidate.instrument_id,
+                            _payload_datetime(
+                                pending_exit.payload.get("execution_actionable_at"),
+                                pending_exit.observed_at,
+                            ),
                         )
                         if pending_exit is not None
                         else now
@@ -2110,6 +2489,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
             ]
             complete_batches = [event for event in policy_batches if event.state == "complete"]
             error_batches = [event for event in policy_batches if event.state == "error"]
+            skipped_batches = [event for event in policy_batches if event.state == "skipped"]
             data_gaps = [
                 event for event in events if event.event_type == "ai_shadow_data_gap"
             ]
@@ -2153,6 +2533,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                 ),
                 "llm_call_count": len(complete_batches),
                 "llm_error_count": len(error_batches),
+                "llm_skipped_count": len(skipped_batches),
                 "llm_total_tokens": sum(
                     int(event.payload.get("total_tokens") or 0)
                     for event in complete_batches
@@ -2202,252 +2583,11 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
         if not after_regular_close(now):
             return
 
-        deterministic_replays = sorted(
-            [
-                event for event in events if event.event_type == "v2_shadow_replay_trade"
-            ],
-            key=lambda event: str(event.payload.get("entry_time") or event.observed_at.isoformat()),
-        )
-        deterministic_r = [
-            value
-            for event in deterministic_replays
-            if (value := _decimal(event.payload.get("r_result"))) is not None
-        ]
-        deterministic_r_drawdown = _max_drawdown(deterministic_r)
-        entry_ready_events = [
-            event
-            for event in events
-            if event.event_type == "state" and event.state == "entry_ready"
-        ]
-        deterministic_shadow_execution = [
-            event
-            for event in events
-            if event.event_type == "shadow_execution"
-            and event.payload.get("strategy_version") == "2.0.0"
-        ]
-        deterministic_live_spreads: list[Decimal] = []
-        deterministic_live_eligible = 0
-        for event in deterministic_shadow_execution:
-            execution = event.payload.get("execution")
-            if not isinstance(execution, dict):
-                continue
-            if execution.get("execution_eligible") is True:
-                deterministic_live_eligible += 1
-            spread = _decimal(execution.get("spread_bps"))
-            if spread is not None:
-                deterministic_live_spreads.append(spread)
-
-        stoch_events = sorted(
-            [
-                event for event in events if event.event_type == "stoch_trend_execution_summary"
-            ],
-            key=lambda event: event.observed_at,
-        )
-        stoch_net: list[Decimal] = []
-        stoch_drag: list[Decimal] = []
-        for event in stoch_events:
-            policy_payload = event.payload.get("policy")
-            if not isinstance(policy_payload, dict) or policy_payload.get("complete") is not True:
-                continue
-            value = _decimal(policy_payload.get("net_execution_return_pct"))
-            if value is not None:
-                stoch_net.append(value)
-            drag = _decimal(policy_payload.get("execution_drag_pct"))
-            if drag is not None:
-                stoch_drag.append(drag)
-
-        def ai_arm(policy: AIShadowPolicy) -> dict[str, Any]:
-            all_trades = sorted(
-                [
-                    event
-                    for event in events
-                    if event.event_type == "ai_shadow_trade"
-                    and event.payload.get("policy") == policy
-                ],
-                key=lambda event: event.observed_at,
-            )
-            closed_trades = [event for event in all_trades if event.state == "closed"]
-            trades = [
-                event for event in closed_trades
-                if event.payload.get("degraded_execution") is not True
-            ]
-            hypothetical_trades = [
-                event for event in closed_trades
-                if event.payload.get("degraded_execution") is True
-            ]
-            incomplete_trades = [
-                event for event in all_trades if event.state == "incomplete"
-            ]
-            returns = [
-                value
-                for event in trades
-                if (value := _decimal(event.payload.get("net_execution_return_pct"))) is not None
-            ]
-            maes = [
-                value
-                for event in trades
-                if (value := _decimal(event.payload.get("mae_pct"))) is not None
-            ]
-            stabilities = [
-                value
-                for event in trades
-                if (value := _decimal(event.payload.get("decision_stability"))) is not None
-            ]
-            drags = [
-                value
-                for event in trades
-                if (value := _decimal(event.payload.get("execution_drag_pct"))) is not None
-            ]
-            policy_batches = [
-                event
-                for event in events
-                if event.event_type == "ai_shadow_batch"
-                and event.payload.get("policy") == policy
-            ]
-            batches = [event for event in policy_batches if event.state == "complete"]
-            error_batches = [event for event in policy_batches if event.state == "error"]
-            total_decisions, total_action_changes, overall_stability = _policy_action_stats(
-                events,
-                policy=policy,
-            )
-            trade_decision_count = sum(
-                int(event.payload.get("decision_count") or 0) for event in trades
-            )
-            trade_action_changes = sum(
-                int(event.payload.get("action_change_count") or 0) for event in trades
-            )
-            return {
-                "trade_count": len(trades),
-                "hypothetical_trade_count": len(hypothetical_trades),
-                "total_closed_trade_count": len(closed_trades),
-                "incomplete_trade_count": len(incomplete_trades),
-                "win_count": sum(1 for value in returns if value > 0),
-                "mean_net_execution_return_pct": (
-                    str(sum(returns, Decimal("0")) / Decimal(len(returns)))
-                    if returns
-                    else None
-                ),
-                "trade_sequence_max_drawdown_pct": (
-                    str(_max_drawdown(returns)) if returns else None
-                ),
-                "worst_mae_pct": str(min(maes)) if maes else None,
-                "mean_execution_drag_pct": (
-                    str(sum(drags, Decimal("0")) / Decimal(len(drags)))
-                    if drags
-                    else None
-                ),
-                "total_decisions": total_decisions,
-                "total_action_changes": total_action_changes,
-                "overall_decision_stability": (
-                    str(overall_stability) if overall_stability is not None else None
-                ),
-                "trade_decision_count": trade_decision_count,
-                "trade_action_change_count": trade_action_changes,
-                "mean_trade_decision_stability": (
-                    str(sum(stabilities, Decimal("0")) / Decimal(len(stabilities)))
-                    if stabilities
-                    else None
-                ),
-                "llm_call_count": len(batches),
-                "llm_error_count": len(error_batches),
-                "llm_total_tokens": sum(
-                    int(event.payload.get("total_tokens") or 0) for event in batches
-                ),
-            }
-
-        data_gaps = [
-            event for event in events if event.event_type == "ai_shadow_data_gap"
-        ]
-        payload = {
-            "policy_version": AI_SHADOW_POLICY_VERSION,
-            "session_date": session_date.isoformat(),
-            "comparison_basis": "same frozen Finviz Top-5 cohort; causal SHADOW evidence",
-            "shared_data_quality": {
-                "cohort_candidate_count": cohort_candidate_count,
-                "market_data_gap_event_count": len(data_gaps),
-                "symbols_with_market_data_gaps": sorted(
-                    {
-                        event.instrument_id
-                        for event in data_gaps
-                        if event.instrument_id != "__universe__"
-                    }
-                ),
-            },
-            "arm_a_deterministic_v2": {
-                "entry_ready_event_count": len(entry_ready_events),
-                "live_shadow_execution_observation_count": len(deterministic_shadow_execution),
-                "live_execution_eligible_signal_count": deterministic_live_eligible,
-                "mean_live_entry_spread_bps": (
-                    str(
-                        sum(deterministic_live_spreads, Decimal("0"))
-                        / Decimal(len(deterministic_live_spreads))
-                    )
-                    if deterministic_live_spreads
-                    else None
-                ),
-                "replay_trade_count": len(deterministic_replays),
-                "mean_r_result": (
-                    str(sum(deterministic_r, Decimal("0")) / Decimal(len(deterministic_r)))
-                    if deterministic_r
-                    else None
-                ),
-                "trade_sequence_max_drawdown_r": (
-                    str(deterministic_r_drawdown)
-                    if deterministic_r_drawdown is not None
-                    else None
-                ),
-                "return_unit": "R",
-                "execution_model": "canonical_v2_postclose_replay_with_assumed_spread",
-                "assumed_spread_bps_values": sorted(
-                    {
-                        str(value)
-                        for event in deterministic_replays
-                        if (
-                            value := _decimal(event.payload.get("assumed_spread_bps"))
-                        )
-                        is not None
-                    }
-                ),
-            },
-            "arm_b_stoch_trend": {
-                "completed_trade_count": len(stoch_net),
-                "mean_net_execution_return_pct": (
-                    str(sum(stoch_net, Decimal("0")) / Decimal(len(stoch_net)))
-                    if stoch_net
-                    else None
-                ),
-                "trade_sequence_max_drawdown_pct": (
-                    str(_max_drawdown(stoch_net)) if stoch_net else None
-                ),
-                "mean_execution_drag_pct": (
-                    str(sum(stoch_drag, Decimal("0")) / Decimal(len(stoch_drag)))
-                    if stoch_drag
-                    else None
-                ),
-                "return_unit": "percent",
-                "execution_model": "point_in_time_bid_ask_plus_paper_execution_v2",
-            },
-            "arm_c_ai_every_minute": {
-                **ai_arm("minute"),
-                "execution_model": "point_in_time_bid_ask_plus_paper_execution_v2",
-            },
-            "arm_d_ai_event_driven": {
-                **ai_arm("event"),
-                "execution_model": "point_in_time_bid_ask_plus_paper_execution_v2",
-            },
-            "cross_arm_return_units_harmonized": False,
-            "cross_arm_execution_models_harmonized": False,
-            "ranking_deferred_until_risk_normalized": True,
-            "research_only": True,
-            "execution_authority": False,
-        }
-        identity_signature = _key(
-            len(deterministic_replays),
-            len(deterministic_shadow_execution),
-            len(stoch_net),
-            payload["shared_data_quality"],
-            payload["arm_c_ai_every_minute"],
-            payload["arm_d_ai_event_driven"],
+        payload, identity_signature = _comparison_payload(
+            events,
+            session_date=session_date,
+            cohort_candidate_count=cohort_candidate_count,
+            now=now,
         )
         await self._append(
             repository,
@@ -2488,7 +2628,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
         )
         if universe is None:
             return
-        events = await self._session_events(
+        events = await _session_events(
             repository,
             config,
             session_date=universe.session_date,
@@ -2663,7 +2803,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
 
         # Refresh events after ordinary policy decisions/fills before a possible
         # force-flat retry or session summary.
-        events = await self._session_events(
+        events = await _session_events(
             repository,
             config,
             session_date=universe.session_date,
@@ -2677,7 +2817,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
             events=events,
             now=now,
         )
-        events = await self._session_events(
+        events = await _session_events(
             repository,
             config,
             session_date=universe.session_date,
@@ -2690,7 +2830,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
             session_date=universe.session_date,
             now=now,
         )
-        events = await self._session_events(
+        events = await _session_events(
             repository,
             config,
             session_date=universe.session_date,
@@ -2703,7 +2843,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
             session_date=universe.session_date,
             now=now,
         )
-        events = await self._session_events(
+        events = await _session_events(
             repository,
             config,
             session_date=universe.session_date,

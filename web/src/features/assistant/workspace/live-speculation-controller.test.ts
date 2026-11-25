@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
+  afterPrefetchOperation,
   normalizeSpeculationWords,
   shouldStartExtendedHypothesis,
   speculationCandidateCanStart,
+  speculativeTtsHeaders,
   speculativeTtsPrefetchEnabled,
   speculativeTtsPrefetchWindowOpen,
   transcriptCorrectionNeedsStability,
@@ -83,10 +85,33 @@ describe('live speculation hypothesis policy', () => {
     expect(speculativeTtsPrefetchWindowOpen('final transcript', true)).toBe(true);
   });
 
+  it('names the call on speculative TTS requests, in the form the audio session\'s affinity cookie uses', () => {
+    expect(speculativeTtsHeaders('chat:one', { Accept: 'application/json' })).toEqual({
+      Accept: 'application/json',
+      'X-Omnix-Call-Id': 'chat%3Aone',
+    });
+  });
+
   it('keeps speculative TTS enabled by default but allows an explicit TTS-only opt out', () => {
     expect(speculativeTtsPrefetchEnabled(undefined)).toBe(true);
     expect(speculativeTtsPrefetchEnabled('true')).toBe(true);
     expect(speculativeTtsPrefetchEnabled('FALSE')).toBe(false);
     expect(speculativeTtsPrefetchEnabled(' false ')).toBe(false);
+  });
+
+  it('sends the speculative TTS accept in the same task once its prefetch request has settled', async () => {
+    const send = vi.fn(() => Promise.resolve());
+    void afterPrefetchOperation({ prefetchPromise: Promise.resolve(), prefetchSettled: true }, send);
+    expect(send).toHaveBeenCalledTimes(1);
+
+    let finishPrefetch: () => void = () => undefined;
+    const prefetchPromise = new Promise<void>((resolve) => { finishPrefetch = resolve; });
+    const waiting = vi.fn(() => Promise.resolve());
+    const accepted = afterPrefetchOperation({ prefetchPromise, prefetchSettled: false }, waiting);
+    await Promise.resolve();
+    expect(waiting).not.toHaveBeenCalled();
+    finishPrefetch();
+    await accepted;
+    expect(waiting).toHaveBeenCalledTimes(1);
   });
 });

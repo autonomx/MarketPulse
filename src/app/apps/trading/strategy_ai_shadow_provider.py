@@ -15,7 +15,6 @@ import copy
 import hashlib
 import inspect
 import json
-import threading
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -25,6 +24,7 @@ from typing import Any, cast
 from pydantic import ValidationError
 
 from app.config.env import environment
+from app.persistence.runtime import is_legacy_test_persistence
 from app.providers.service import get_provider
 from app.providers import ChatMessage, ConnectionError as ProviderConnectionError, get_registry
 from app.providers.structured.contracts import StructuredMode
@@ -33,6 +33,8 @@ from app.providers.structured.errors import StructuredDecodeError
 from app.providers.structured.parsing import decode_json_object
 
 from . import strategy_ai_shadow as shadow
+from .local_batch import per_instrument_format
+from .model_route import LOCAL_MODEL_LANE, is_local_provider, local_output_limit, no_thinking_options, trading_provider
 from .structured_llm import sends_json_schema
 from .strategy_repository import StrategyEvent, default_strategy_repository
 
@@ -43,6 +45,9 @@ AI_SHADOW_TOTAL_CALL_BUDGET_SECONDS = 60.0
 AI_SHADOW_PRIMARY_ATTEMPT_SECONDS = 30.0
 AI_SHADOW_MIN_RETRY_BUDGET_SECONDS = 5.0
 AI_SHADOW_CIRCUIT_BACKOFF_SECONDS = (120, 300, 600)
+# How long a batch waits for the shared research lane while v2 or the intraday
+# LLM holds it. The call budget starts only once the batch holds the lane.
+AI_SHADOW_LANE_WAIT_SECONDS = 60.0
 
 
 class AIShadowReliabilityError(RuntimeError):
@@ -50,6 +55,13 @@ class AIShadowReliabilityError(RuntimeError):
         self.code = code
         self.detail = detail
         super().__init__(f"{code}:{detail}" if detail else code)
+
+
+class AIShadowLaneUnavailable(AIShadowReliabilityError):
+    """No model call was made: the circuit is open or the lane stayed busy.
+
+    Monitors record this as a skipped batch, not a provider error.
+    """
 
 
 @dataclass
@@ -76,7 +88,7 @@ class _CircuitState:
 
 
 def _circuit_persistence_enabled() -> bool:
-    if environment().get("OMNIX_PERSISTENCE_MODE", "").strip() == "legacy_test":
+    if is_legacy_test_persistence():
         return False
     return environment().get(
         "OMNIX_TRADING_AI_SHADOW_CIRCUIT_PERSISTENCE",
@@ -208,7 +220,7 @@ class PersistentCircuitState(_CircuitState):
         self._hydrated = True
 
 
-_PROVIDER_LOCK = threading.RLock()
+_PROVIDER_LOCK = LOCAL_MODEL_LANE  # one lane with every other trading call to a local model
 _PROVIDER_INSTANCE = None
 _PROVIDER_KEY: tuple[object, ...] | None = None
 _CIRCUIT = PersistentCircuitState()
@@ -250,7 +262,7 @@ def get_trading_research_provider():
     """Return a provider instance isolated from foreground Chat/Agent traffic."""
 
     global _PROVIDER_INSTANCE, _PROVIDER_KEY
-    foreground = get_provider()
+    foreground = trading_provider(get_provider)
     if foreground is None:
         return None
     key = _provider_key(foreground)
@@ -284,7 +296,15 @@ def _uses_dedicated_lane(analyzer: shadow.AIShadowPolicyAnalyzer) -> bool:
     return analyzer.provider_factory is get_trading_research_provider
 
 
+def _request_rejected(exc: BaseException) -> bool:
+    """The provider answered and refused this request (too long for its context, say): it is not down."""
+    text = str(exc).casefold()
+    return "http error 400" in text and "failed to load" not in text
+
+
 def _transport_failure(exc: BaseException) -> bool:
+    if _request_rejected(exc):
+        return False
     if isinstance(exc, (ProviderConnectionError, TimeoutError, OSError)):
         return True
     text = str(exc).casefold()
@@ -314,7 +334,7 @@ def assess_ai_shadow_v2_with_shared_circuit(
     with _PROVIDER_LOCK:
         now = time.monotonic()
         if _CIRCUIT.is_open(now):
-            raise AIShadowReliabilityError(
+            raise AIShadowLaneUnavailable(
                 "ai_shadow_v2_provider_circuit_open",
                 f"retry_after_seconds={_CIRCUIT.retry_after(now)};failure_count={_CIRCUIT.failure_count}",
             )
@@ -360,7 +380,7 @@ def assess_intraday_with_shared_circuit(
     with _PROVIDER_LOCK:
         now = time.monotonic()
         if _CIRCUIT.is_open(now):
-            raise AIShadowReliabilityError(
+            raise AIShadowLaneUnavailable(
                 "intraday_llm_provider_circuit_open",
                 f"retry_after_seconds={_CIRCUIT.retry_after(now)};failure_count={_CIRCUIT.failure_count}",
             )
@@ -429,7 +449,7 @@ def _chat_call_unlocked(
     dedicated = _uses_dedicated_lane(analyzer)
     now = time.monotonic()
     if dedicated and _CIRCUIT.is_open(now):
-        raise AIShadowReliabilityError(
+        raise AIShadowLaneUnavailable(
             "ai_shadow_provider_circuit_open",
             f"retry_after_seconds={_CIRCUIT.retry_after(now)};failure_count={_CIRCUIT.failure_count}",
         )
@@ -455,7 +475,8 @@ def _chat_call_unlocked(
                     response_format=response_format,
                     request_timeout_seconds=attempt_timeout,
                     temperature=0,
-                    max_tokens=max_tokens,
+                    max_tokens=local_output_limit(provider, max_tokens),
+                    **no_thinking_options(provider),
                 )
             else:
                 # Compatibility is selected before the call; never interpret an
@@ -478,13 +499,17 @@ def _chat_call_unlocked(
                 continue
             break
 
+    if last_error is None:
+        # The budget ran out before any attempt: the provider was never asked,
+        # so this says nothing about its health and must not trip the circuit.
+        raise AIShadowReliabilityError("ai_shadow_call_budget_exhausted", "attempts=0")
     if dedicated:
         delay = _CIRCUIT.trip(time.monotonic())
     else:
         delay = 0
     detail = (
         f"attempts=2;retry_after_seconds={delay};"
-        f"last={type(last_error).__name__ if last_error else 'timeout'}:{last_error or 'budget exhausted'}"
+        f"last={type(last_error).__name__}:{last_error}"
     )
     raise AIShadowReliabilityError("ai_shadow_transport_exhausted", detail)
 
@@ -574,8 +599,8 @@ def _output_error(content: str, requested_ids: set[str]):
 def _cadence(policy: shadow.AIShadowPolicy) -> str:
     if policy == "minute":
         return (
-            "You are the PURE EVERY-MINUTE policy. Re-evaluate each supplied symbol "
-            "on every completed one-minute bar using only the generic causal market, "
+            "You are the PURE FIVE-MINUTE policy. Re-evaluate each supplied symbol "
+            "every five minutes using only the generic causal market, "
             "indicator, cohort and execution evidence supplied to you. You are not "
             "given the canonical deterministic strategy state or its intraday-learning "
             "classification. Preserve the prior thesis unless the new evidence justifies "
@@ -635,6 +660,26 @@ def _reliable_assess(
     if not rows:
         return shadow.AIShadowResult(policy=policy, decisions=(), provider="none")
 
+    # v2 and the intraday LLM hold the lane for a whole call. Time queued
+    # behind them is not provider time, so a batch that never gets the lane is
+    # skipped rather than counted against the provider.
+    if not _PROVIDER_LOCK.acquire(timeout=AI_SHADOW_LANE_WAIT_SECONDS):
+        raise AIShadowLaneUnavailable(
+            "ai_shadow_provider_lane_busy",
+            f"waited_seconds={AI_SHADOW_LANE_WAIT_SECONDS:.0f}",
+        )
+    try:
+        return _assess_holding_lane(self, policy=policy, rows=rows)
+    finally:
+        _PROVIDER_LOCK.release()
+
+
+def _assess_holding_lane(
+    self: shadow.AIShadowPolicyAnalyzer,
+    *,
+    policy: shadow.AIShadowPolicy,
+    rows: list[dict[str, Any]],
+) -> shadow.AIShadowResult:
     payload = shadow._build_payload(rows, policy=policy)
     requested_ids = {str(row["instrument_id"]) for row in rows}
     base_messages = _messages(policy, payload)
@@ -657,7 +702,8 @@ def _reliable_assess(
         if output_attempt:
             messages.append(
                 ChatMessage(
-                    role="system",
+                    # Not "system": a local model's template (Qwen's) refuses a system message after the first turn.
+                    role="user",
                     content=(
                         "STRUCTURED OUTPUT REPAIR: the prior response failed validation "
                         f"with {first_output_error.code if first_output_error else 'unknown_error'}. "
@@ -671,6 +717,13 @@ def _reliable_assess(
         if provider is None:
             raise AIShadowReliabilityError("ai_shadow_provider_unavailable")
         model = getattr(getattr(provider, "config", None), "model", None) or None
+        if native_schema and is_local_provider(provider):
+            response_format = per_instrument_format(
+                shadow.AIShadowDecision,
+                [str(row["instrument_id"]) for row in rows],
+                requires={},
+                schema_name="ai_shadow_batch_response",
+            )
         provider, response = _chat_call(
             self,
             messages=messages,
@@ -741,8 +794,10 @@ atexit.register(_retire_trading_research_provider)
 
 
 __all__ = [
+    "AIShadowLaneUnavailable",
     "AIShadowReliabilityError",
     "AI_SHADOW_CIRCUIT_BACKOFF_SECONDS",
+    "AI_SHADOW_LANE_WAIT_SECONDS",
     "get_trading_research_provider",
     "reset_ai_shadow_reliability_state",
 ]

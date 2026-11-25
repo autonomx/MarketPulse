@@ -14,9 +14,11 @@ from app.apps.trading.strategy_ai_shadow import (
     AIShadowResult,
 )
 from app.apps.trading.strategy_ai_shadow_monitor import TradingAIShadowMonitor
+from app.apps.trading.strategy_ai_shadow_provider import AIShadowLaneUnavailable
 from app.apps.trading.strategy_managed_finviz_shadow import managed_finviz_shadow_document
 from app.apps.trading.strategy_repository import StrategyEvent
 
+pytestmark = pytest.mark.anyio
 
 INSTRUMENT = "equity:NASDAQ:TEST"
 START = datetime(2026, 9, 3, 14, 0, tzinfo=timezone.utc)
@@ -74,6 +76,18 @@ class FailingAnalyzer:
         raise RuntimeError("fixture invalid json")
 
 
+class LaneUnavailableAnalyzer:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def assess(self, *, policy, rows):
+        del policy, rows
+        self.calls += 1
+        raise AIShadowLaneUnavailable(
+            "ai_shadow_provider_circuit_open", "retry_after_seconds=90;failure_count=1"
+        )
+
+
 def _feature(price: str = "10") -> dict[str, object]:
     return {
         "deterministic": {"state": "second_pullback"},
@@ -124,8 +138,7 @@ def _row(
     }
 
 
-@pytest.mark.anyio
-async def test_minute_policy_runs_each_new_bar_but_event_policy_requires_change() -> None:
+async def test_minute_policy_runs_each_new_slot_but_event_policy_requires_change() -> None:
     repository = MemoryRepository()
     analyzer = RecordingAnalyzer()
     monitor = TradingAIShadowMonitor(
@@ -154,7 +167,7 @@ async def test_minute_policy_runs_each_new_bar_but_event_policy_requires_change(
         events=events,
     )
 
-    second = _row(START + timedelta(minutes=1), _feature())
+    second = _row(START + timedelta(minutes=5), _feature())
     await monitor._run_policy(
         policy="minute",
         rows=[second],
@@ -196,7 +209,6 @@ async def test_minute_policy_runs_each_new_bar_but_event_policy_requires_change(
     assert not any(event.event_type == "entry_order_submitted" for event in repository.events)
 
 
-@pytest.mark.anyio
 async def test_flat_ai_arm_stops_calling_after_entry_window_closes() -> None:
     repository = MemoryRepository()
     analyzer = RecordingAnalyzer()
@@ -221,7 +233,6 @@ async def test_flat_ai_arm_stops_calling_after_entry_window_closes() -> None:
     assert repository.events == []
 
 
-@pytest.mark.anyio
 async def test_one_trade_per_symbol_stops_flat_reentry_calls() -> None:
     repository = MemoryRepository()
     analyzer = RecordingAnalyzer()
@@ -261,7 +272,6 @@ async def test_one_trade_per_symbol_stops_flat_reentry_calls() -> None:
     assert repository.events == []
 
 
-@pytest.mark.anyio
 async def test_one_trade_cap_survives_missing_trade_summary_if_closing_fill_persisted() -> None:
     repository = MemoryRepository()
     analyzer = RecordingAnalyzer()
@@ -340,7 +350,6 @@ def _open_position_fill(config, instrument_id: str, trade_id: str) -> StrategyEv
     )
 
 
-@pytest.mark.anyio
 async def test_max_positions_blocks_new_ai_shadow_entry_before_execution_call() -> None:
     repository = MemoryRepository()
     monitor = TradingAIShadowMonitor(interval_seconds=5)
@@ -383,7 +392,6 @@ async def test_max_positions_blocks_new_ai_shadow_entry_before_execution_call() 
     assert "AI_SHADOW_MAX_POSITIONS" in persisted[0].payload["action_normalization_reasons"]
 
 
-@pytest.mark.anyio
 async def test_max_trades_per_day_blocks_new_ai_shadow_entry() -> None:
     repository = MemoryRepository()
     monitor = TradingAIShadowMonitor(interval_seconds=5)
@@ -423,7 +431,6 @@ async def test_max_trades_per_day_blocks_new_ai_shadow_entry() -> None:
     assert "AI_SHADOW_MAX_TRADES_PER_DAY" in repository.events[0].payload["action_normalization_reasons"]
 
 
-@pytest.mark.anyio
 async def test_event_policy_reacts_to_material_state_change() -> None:
     repository = MemoryRepository()
     analyzer = RecordingAnalyzer()
@@ -452,7 +459,7 @@ async def test_event_policy_reacts_to_material_state_change() -> None:
         "session_high": "11.2",
         "current_volume_ratio_to_prior10": "2.0",
     }
-    second = _row(START + timedelta(minutes=1), changed)
+    second = _row(START + timedelta(minutes=5), changed)
     await monitor._run_policy(
         policy="event",
         rows=[second],
@@ -474,7 +481,6 @@ async def test_event_policy_reacts_to_material_state_change() -> None:
     assert "vwap_side_changed" in decisions[-1].payload["trigger_reasons"]
 
 
-@pytest.mark.anyio
 async def test_postclose_comparison_preserves_spread_cost_and_data_quality_boundaries() -> None:
     repository = MemoryRepository()
     monitor = TradingAIShadowMonitor(interval_seconds=5)
@@ -560,6 +566,21 @@ async def test_postclose_comparison_preserves_spread_cost_and_data_quality_bound
             payload={
                 "policy": "minute",
                 "total_tokens": 125,
+                "execution_authority": False,
+            },
+        ),
+        StrategyEvent(
+            strategy_id=config.strategy_id,
+            event_id="minute-batch-skipped",
+            run_id="fixture",
+            instrument_id="__universe__",
+            event_type="ai_shadow_batch",
+            state="skipped",
+            reason_code="AI_SHADOW_LLM_BATCH_SKIPPED",
+            observed_at=START,
+            idempotency_key="minute-batch-skipped",
+            payload={
+                "policy": "minute",
                 "execution_authority": False,
             },
         ),
@@ -662,13 +683,15 @@ async def test_postclose_comparison_preserves_spread_cost_and_data_quality_bound
     assert arm_c["llm_call_count"] == 1
     assert arm_c["llm_total_tokens"] == 125
     assert arm_c["total_decisions"] == 1
+    assert arm_c["llm_error_count"] == 0
+    assert arm_c["llm_skipped_count"] == 1
     assert arm_d["llm_error_count"] == 1
+    assert arm_d["llm_skipped_count"] == 0
     assert comparison["cross_arm_return_units_harmonized"] is False
     assert comparison["cross_arm_execution_models_harmonized"] is False
     assert comparison["ranking_deferred_until_risk_normalized"] is True
 
 
-@pytest.mark.anyio
 async def test_ai_shadow_failure_checkpoint_prevents_retries_for_same_market_minute() -> None:
     repository = MemoryRepository()
     analyzer = FailingAnalyzer()
@@ -718,7 +741,35 @@ async def test_ai_shadow_failure_checkpoint_prevents_retries_for_same_market_min
     assert analyzer.calls == 2
 
 
-@pytest.mark.anyio
+async def test_lane_unavailable_batch_is_a_skip_checkpoint_not_an_error() -> None:
+    repository = MemoryRepository()
+    analyzer = LaneUnavailableAnalyzer()
+    monitor = TradingAIShadowMonitor(
+        analyzer_factory=lambda: analyzer,
+        interval_seconds=5,
+    )
+    config = managed_finviz_shadow_document("shadow-account")
+    row = _row(START, _feature())
+
+    for _ in range(2):
+        await monitor._run_policy(
+            policy="minute",
+            rows=[row],
+            config=config,
+            repository=repository,
+            market_service=object(),
+            events=list(repository.events),
+        )
+
+    batches = [event for event in repository.events if event.event_type == "ai_shadow_batch"]
+    assert [(event.state, event.reason_code) for event in batches] == [
+        ("skipped", "AI_SHADOW_LLM_BATCH_SKIPPED"),
+    ]
+    assert batches[0].payload["error_type"] == "AIShadowLaneUnavailable"
+    # The skip checkpoints the minute like an error did: no re-request storm.
+    assert analyzer.calls == 1
+
+
 async def test_same_max_minute_allows_late_symbol_request_signature() -> None:
     repository = MemoryRepository()
     analyzer = RecordingAnalyzer()
@@ -735,7 +786,7 @@ async def test_same_max_minute_allows_late_symbol_request_signature() -> None:
         policy="minute",
         rows=[
             _row(minute_one, _feature("10.1"), instrument_id=instrument_a),
-            _row(START, _feature("9.9"), instrument_id=instrument_b),
+            _row(START - timedelta(minutes=5), _feature("9.9"), instrument_id=instrument_b),
         ],
         config=config,
         repository=repository,
@@ -796,7 +847,6 @@ def _pending_exit_event(config, *, trade_id: str, observed_at: datetime) -> Stra
     )
 
 
-@pytest.mark.anyio
 async def test_pending_exit_skips_llm_and_retries_execution_deterministically() -> None:
     repository = MemoryRepository()
     analyzer = RecordingAnalyzer()
@@ -867,7 +917,6 @@ async def test_pending_exit_skips_llm_and_retries_execution_deterministically() 
     )
 
 
-@pytest.mark.anyio
 async def test_unfilled_exit_intent_is_marked_unresolved_at_session_end() -> None:
     repository = MemoryRepository()
     monitor = TradingAIShadowMonitor(interval_seconds=5)
@@ -902,7 +951,6 @@ async def test_unfilled_exit_intent_is_marked_unresolved_at_session_end() -> Non
 
 
 
-@pytest.mark.anyio
 async def test_pending_entry_waits_for_first_causal_quote_without_second_llm_call() -> None:
     repository = MemoryRepository()
     analyzer = RecordingAnalyzer()
@@ -994,7 +1042,6 @@ async def test_pending_entry_waits_for_first_causal_quote_without_second_llm_cal
 
 
 
-@pytest.mark.anyio
 async def test_pending_entry_is_cancelled_when_entry_window_closes_before_quote() -> None:
     repository = MemoryRepository()
     analyzer = RecordingAnalyzer()
@@ -1059,3 +1106,84 @@ async def test_pending_entry_is_cancelled_when_entry_window_closes_before_quote(
         event.event_type == "ai_shadow_fill" and event.state == "filled"
         for event in repository.events
     )
+
+
+async def test_arms_c_and_d_fill_from_the_live_line_quote_standing_at_the_decision(monkeypatch) -> None:
+    """Owner decision 2026-11-12: a quiet book on a confirmed live IBKR line fills at once."""
+    from app.apps.trading import strategy_ai_shadow_monitor as monitor_module
+    from app.apps.trading.execution import assess_execution_observation
+
+    monkeypatch.setattr(monitor_module, "ibkr_live_quotes_authorized", lambda: True)
+    repository = MemoryRepository()
+    plane = ExecutionObservationPlane()
+    quoted_at = START - timedelta(seconds=20)  # the book has not changed since
+    plane.record(
+        assess_execution_observation(
+            ExecutionObservation(
+                instrument_id=INSTRUMENT,
+                binding_id="ibkr:TEST",
+                provider="ibkr",
+                binding_purpose="LIVE_DATA",
+                bid=Decimal("9.99"),
+                ask=Decimal("10.01"),
+                last=Decimal("10.00"),
+                bid_size=Decimal("1000"),
+                ask_size=Decimal("1000"),
+                source_time=quoted_at,
+                received_at=quoted_at,
+                session="regular",
+                freshness_mode="live",
+                market_data_type="LIVE",
+                live_entitled=True,
+            ),
+            binding_purpose="LIVE_DATA",
+        ),
+        recorded_at=quoted_at,
+    )
+    plane.confirm_line(
+        INSTRUMENT,
+        binding_id="ibkr:TEST",
+        up_since=START - timedelta(minutes=5),
+        confirmed_at=START + timedelta(seconds=5),
+    )
+    monitor = TradingAIShadowMonitor(
+        analyzer_factory=RecordingAnalyzer,
+        execution_plane=plane,
+        now_factory=lambda: START + timedelta(seconds=6),
+        interval_seconds=5,
+    )
+    row = _row(START, _feature())
+    decision = AIShadowDecision(
+        instrument_id=INSTRUMENT,
+        action="enter",
+        confidence=90,
+        market_regime="trend_continuation",
+        expected_horizon_minutes=30,
+        thesis="Constructive continuation.",
+        reason="Enter on the standing quote.",
+        invalidation_price=Decimal("9.50"),
+    )
+
+    await monitor._apply_decision(
+        policy="minute",
+        decision=decision,
+        row=row,
+        candidate=row["candidate"],
+        bars=[],
+        config=managed_finviz_shadow_document("shadow-account"),
+        repository=repository,
+        market_service=object(),
+        events=[],
+        result=SimpleNamespace(current_price=Decimal("10")),
+        batch_result=None,
+        trigger_reasons=("completed_1m_bar",),
+        decision_completed_at=START + timedelta(seconds=2),
+    )
+
+    [fill] = [event for event in repository.events if event.event_type == "ai_shadow_fill"]
+    assert fill.state == "filled", fill.reason_code
+    assert fill.payload["causal_execution_selection"]["selection_basis"] == "standing"
+    # Priced as the book standing when the order became active: the decision plus 0.25 s.
+    assert fill.observed_at == START + timedelta(seconds=2.25)
+    assert Decimal(fill.payload["simulation"]["fill_price"]) >= Decimal("10.01")
+    assert not any(event.event_type == "ai_shadow_entry_intent" for event in repository.events)

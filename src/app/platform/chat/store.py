@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from .concurrency import serialized_chat_mutation
-from app.providers.catalog import CONVERSATION_SESSIONS, provider_supports
+from app.providers.model_route import model_name_of
+from app.providers.catalog import CONVERSATION_SESSIONS, provider_supports, provider_id_of
 
 from .models import (
     ChatMessage,
@@ -18,7 +19,9 @@ from .models import (
     ChatSessionListResponse,
     ChatSessionSummary,
     CreateChatSessionRequest,
+    MessageContentPurpose,
     SendChatMessageRequest,
+    project_message_content,
 )
 from .routing_deadline import provider_turn_deadline, remaining_turn_seconds
 
@@ -28,20 +31,8 @@ def _utcnow() -> str:
 
 
 def _provider_key(value: str | None) -> str | None:
-    text = (value or "").strip()
-    if not text:
-        return None
-    return text.split(":", 1)[1] if text.startswith("llm:") else text
-
-
-def _model_key(value: str | None) -> str | None:
-    text = (value or "").strip()
-    if not text:
-        return None
-    parts = text.split(":", 2)
-    if len(parts) == 3 and parts[0] == "llm":
-        return parts[2] or None
-    return text
+    """The catalog provider id, or None when no provider is named (the default one serves)."""
+    return provider_id_of(value) or None
 
 
 def _context_source_summaries(context_items: list[dict[str, Any]]) -> list[dict[str, str]]:
@@ -163,6 +154,12 @@ class ChatSessionStore:
                 return session
         return None
 
+    def get_session_window(self, session_id: str, *, through_message_id: str | None = None) -> ChatSession | None:
+        """The transcript a prompt can read. A file store keeps whole sessions, so this is the whole session;
+        the PostgreSQL store loads only its newest part (WP-5.7)."""
+        del through_message_id
+        return self.get_session(session_id)
+
     @serialized_chat_mutation
     def delete_session(self, session_id: str) -> bool:
         return self._delete_session(session_id)
@@ -212,6 +209,9 @@ class ChatSessionStore:
             message_metadata["research_mode"] = request.research_mode
         if request.workspace_root:
             message_metadata["workspace_root"] = request.workspace_root
+        if request.ui_action is not None:
+            # Validated at admission; it rebuilds the widget's state after a reload.
+            message_metadata["ui_action"] = request.ui_action.model_dump(mode="json", exclude_none=True)
         if context_sources:
             message_metadata["context_sources"] = context_sources
         if context_diagnostics:
@@ -301,6 +301,9 @@ class ChatSessionStore:
             message_metadata["research_mode"] = request.research_mode
         if request.workspace_root:
             message_metadata["workspace_root"] = request.workspace_root
+        if request.ui_action is not None:
+            # Validated at admission; it rebuilds the widget's state after a reload.
+            message_metadata["ui_action"] = request.ui_action.model_dump(mode="json", exclude_none=True)
         if context_sources:
             message_metadata["context_sources"] = context_sources
         if context_diagnostics:
@@ -363,7 +366,7 @@ class ChatSessionStore:
                 raise RuntimeError("Chat provider is not available")
 
             messages = self._provider_messages(session, user_message, context_items or [])
-            model_name = _model_key(model_id)
+            model_name = model_name_of(model_id) or None
             completion_kwargs: dict[str, Any] = (
                 {"conversation_id": session.id}
                 if provider_supports(provider_name, CONVERSATION_SESSIONS)
@@ -530,6 +533,7 @@ class ChatSessionStore:
         self._save_session(session)
         return session
 
+    @serialized_chat_mutation
     def update_message_metadata(
         self,
         *,
@@ -544,6 +548,28 @@ class ChatSessionStore:
         if message is None or not metadata:
             return False
         message.metadata.update(metadata)
+        self._save_session(session)
+        return True
+
+    @serialized_chat_mutation
+    def claim_message_metadata(
+        self,
+        *,
+        session_id: str,
+        message_id: str,
+        require: dict[str, Any],
+        patch: dict[str, Any],
+    ) -> bool:
+        """Merge ``patch`` only while every ``require`` condition holds (``message_claims``); whether it did."""
+        from app.platform.chat.message_claims import conditions_hold
+
+        session = self.get_session(session_id)
+        if session is None or not patch:
+            return False
+        message = next((item for item in session.messages if item.id == message_id), None)
+        if message is None or not conditions_hold(message.metadata, require):
+            return False
+        message.metadata.update(patch)
         self._save_session(session)
         return True
 
@@ -592,13 +618,14 @@ class ChatSessionStore:
         request: SendChatMessageRequest,
         context_items: list[dict[str, Any]],
     ) -> dict[str, Any]:
-        from app.platform.chat.contracts import route_typed_turn as route_typed_chat_turn
+        from app.platform.chat.turn_routing import route_typed_turn
 
         routing_deadline_at = provider_turn_deadline(
             provider_id,
             session_provider_id=getattr(session, "provider_id", None),
         )
-        generalized = route_typed_chat_turn(
+        generalized = route_typed_turn(
+            self,
             session,
             user_message,
             provider_id=provider_id,
@@ -686,7 +713,7 @@ class ChatSessionStore:
 
             messages = self._provider_messages(session, user_message, context_items)
 
-            model_name = _model_key(model_id)
+            model_name = model_name_of(model_id) or None
             completion_kwargs: dict[str, Any] = (
                 {"conversation_id": session.id}
                 if provider_supports(provider_name, CONVERSATION_SESSIONS)
@@ -735,6 +762,8 @@ class ChatSessionStore:
         session: ChatSession,
         user_message: ChatMessage,
         context_items: list[dict[str, Any]],
+        *,
+        live_turn: bool = False,  # unused: these messages have no part that changes between turns
     ):
         from app.providers import ChatMessage as ProviderMessage
         from app.providers.service import get_global_system_prompt
@@ -745,7 +774,12 @@ class ChatSessionStore:
         for message in session.messages:
             if message.id == user_message.id:
                 continue
-            messages.append(_provider_message(message))
+            # A reply with generative UI is history as its text projection (invariant 5).
+            projected = (
+                project_message_content(message, MessageContentPurpose.MODEL)
+                if message.metadata.get("ui") else None
+            )
+            messages.append(_provider_message(message, content=projected))
         messages.append(
             _provider_message(
                 user_message,
@@ -786,6 +820,9 @@ class ChatSessionStore:
             temporary.unlink(missing_ok=True)
 
     def _save_session(self, session: ChatSession) -> None:
+        from app.conversation.scene import refuse_scene_view
+
+        refuse_scene_view(session)
         sessions = self._load_sessions()
         for index, existing in enumerate(sessions):
             if existing.id == session.id:
@@ -832,7 +869,7 @@ class ChatSessionStore:
         )
 
 
-def _provider_message(message, *, content: str | None = None):
+def _provider_message(message, *, content: str | None = None, per_turn: bool = False):
     """Convert a stored chat message while preserving user attachments."""
 
     from app.providers import ChatMessage as ProviderMessage
@@ -846,6 +883,7 @@ def _provider_message(message, *, content: str | None = None):
         role=message.role,
         content=f"{message.content if content is None else content}{attachment_text}",
         vision_images=vision_images,
+        per_turn=per_turn,
     )
 
 

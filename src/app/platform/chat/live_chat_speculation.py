@@ -18,6 +18,9 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from app.providers.model_route import model_name_of
+from app.conversation.contracts import VOICE_SEGMENT_PREFIX, VOICE_USER_TURN_PREFIX
+from app.conversation.sound_tags import split_sound_tags
 from app.providers.service import provider_lease
 from app.platform.chat import (
     ChatMessage,
@@ -25,9 +28,14 @@ from app.platform.chat import (
     SendChatMessageRequest,
     default_chat_store,
 )
-from app.platform.chat.store import _model_key, _provider_key
+from app.platform.chat.camera_glance import LIVE_TURN_WAIT_SECONDS, camera_share_look
+from app.platform.chat.live_agent_store import has_pending_proposal, is_proposal_answer
+from app.platform.chat.live_call_camera import record_camera_snapshot
+from app.platform.chat.screen_glance import SCREEN_SNAPSHOT_KEY, screen_share_look
+from app.platform.chat.scene import has_scene_guests, scenes_available, seats_taken
+from app.platform.chat.store import _provider_key
 from app.providers import ChatMessage as ProviderMessage
-from app.providers.catalog import CANCELLATION, RUNTIME_STATS, THINKING_TOGGLE, provider_supports
+from app.providers.catalog import CANCELLATION, LIVE_TURNS, RUNTIME_STATS, THINKING_TOGGLE, provider_supports
 
 from app.runtime.live_voice_config import resolve_live_voice_chat_route
 from app.observability.tts_stream_diagnostics import stream_log
@@ -55,6 +63,10 @@ class LiveSpeculationRequest(BaseModel):
     model_id: str | None = None
     segment_id: str = Field(min_length=1, max_length=180)
     source_sequence: int = Field(ge=0)
+    # The person shares their camera (camera share): the early reply takes the glance's description like the turn.
+    camera_shared: bool = False
+    # The person shares their screen in the call (D2): the early reply takes the screen glance's description too.
+    screen_shared: bool = False
 
 
 class LiveSpeculationAcceptRequest(BaseModel):
@@ -75,6 +87,13 @@ class _Speculation:
     source_sequence: int
     created_at: float
     execution_lane: str = "session"
+    # A character chat can gain guests before the accept; with guests the server chooses the speaker (5.2).
+    scene_possible: bool = False
+    camera_shared: bool = False
+    # The camera description the reply was written with, kept on the person's message once it is accepted.
+    camera_snapshot: dict[str, str] | None = None
+    screen_shared: bool = False
+    screen_snapshot: dict[str, str] | None = None
     content: str = ""
     metadata: dict[str, Any] = field(default_factory=dict)
     completed: bool = False
@@ -181,6 +200,9 @@ def register_live_chat_speculation_routes(router: APIRouter,
         )
         if session is None:
             raise HTTPException(status_code=404, detail="chat session not found")
+        if is_proposal_answer(request.content) and has_pending_proposal(session):
+            raise HTTPException(status_code=409, detail="speculation_answers_proposal")
+        scene_possible = await refuse_speculation_in_scene(session)
         provider_id, model_id, execution_lane = resolve_live_voice_chat_route(
             request.provider_id or session.provider_id,
             request.model_id or session.model_id,
@@ -206,6 +228,9 @@ def register_live_chat_speculation_routes(router: APIRouter,
             source_sequence=request.source_sequence,
             created_at=time.time(),
             execution_lane=execution_lane,
+            scene_possible=scene_possible,
+            camera_shared=request.camera_shared,
+            screen_shared=request.screen_shared,
         )
         with _SPECULATION_LOCK:
             _prune_speculations()
@@ -272,7 +297,14 @@ def register_live_chat_speculation_routes(router: APIRouter,
             if not transcripts_are_compatible(speculation.candidate_text, request.final_text):
                 raise HTTPException(status_code=409, detail="speculation_transcript_mismatch")
 
+        if speculation.scene_possible and await asyncio.to_thread(seats_taken, session_id):
+            raise HTTPException(status_code=409, detail="speculation_in_scene")
         store = chat_store_factory()
+        if is_proposal_answer(request.final_text):
+            # The primed copy may predate the proposal; read the session as it is now.
+            current = await asyncio.to_thread(store.get_session, session_id)
+            if current is not None and has_pending_proposal(current):
+                raise HTTPException(status_code=409, detail="speculation_answers_proposal")
         persist_started = time.perf_counter()
         begin_started = time.perf_counter()
         appended = await asyncio.to_thread(
@@ -292,6 +324,15 @@ def register_live_chat_speculation_routes(router: APIRouter,
         if appended is None:
             raise HTTPException(status_code=404, detail="chat session not found")
         _, user_message = appended
+        if speculation.camera_snapshot is not None:
+            await asyncio.to_thread(
+                record_camera_snapshot, store, session_id, user_message, speculation.camera_snapshot,
+            )
+        if speculation.screen_snapshot is not None:
+            await asyncio.to_thread(
+                record_camera_snapshot, store, session_id, user_message, speculation.screen_snapshot,
+                key=SCREEN_SNAPSHOT_KEY,
+            )
         complete_started = time.perf_counter()
         completed = await asyncio.to_thread(
             store.complete_streamed_reply,
@@ -335,6 +376,15 @@ def register_live_chat_speculation_routes(router: APIRouter,
             execution_lane=speculation.execution_lane,
         )
         return payload
+
+
+async def refuse_speculation_in_scene(session: Any) -> bool:
+    """Refuse (409) a speculation while the chat's call has guests: a speculated reply is the host's, and with guests
+    the server chooses who answers (companion 5.2). Every route that starts one calls this. The result is the
+    speculation's ``scene_possible``: whether guests could still join before the accept, which then checks again."""
+    if await asyncio.to_thread(has_scene_guests, session):
+        raise HTTPException(status_code=409, detail="speculation_in_scene")
+    return scenes_available(session)
 
 
 async def _resolve_speculation_session(
@@ -417,17 +467,34 @@ def _generate_side_effect_free(
                 "side_effects_allowed": False,
                 "tools_allowed": False,
                 "memory_writes_allowed": False,
-                "user_turn_id": f"voice-user-turn:{speculation.generation_id}"[:160],
-                "speech_segment_id": f"voice-segment:{speculation.segment_id}"[:160],
+                "user_turn_id": f"{VOICE_USER_TURN_PREFIX}{speculation.generation_id}"[:160],
+                "speech_segment_id": f"{VOICE_SEGMENT_PREFIX}{speculation.segment_id}"[:160],
                 "live_execution_lane": speculation.execution_lane,
             },
         )
-        assembly, rendered = store.build_provider_prompt(session, user_message, [])
+        context_items: list[dict[str, Any]] = []
+        # Camera and screen glances are described at once: one deadline for both, not a wait for each.
+        deadline = time.monotonic() + LIVE_TURN_WAIT_SECONDS
+        if speculation.camera_shared:
+            # A shared camera: the newest description, or the previous one while a glance is still described. The
+            # person is usually still speaking, so waiting as long as the turn would costs the reply nothing.
+            look = camera_share_look(speculation.session_id, wait_seconds=max(0.0, deadline - time.monotonic()))
+            context_items, speculation.camera_snapshot = look.items, look.snapshot
+            # Before any text: a reply written while the picture was still being described is not reused, so the
+            # final turn, a moment later, can see what this one could not.
+            yield _sse({"type": "camera", "generation_id": speculation.generation_id, "looking": look.looking})
+        if speculation.screen_shared:
+            # A shared screen in the call (D2): the same glance rule as the camera, never a vision call here.
+            screen = screen_share_look(speculation.session_id, wait_seconds=max(0.0, deadline - time.monotonic()))
+            context_items, speculation.screen_snapshot = [*context_items, *screen.items], screen.snapshot
+            yield _sse({"type": "screen", "generation_id": speculation.generation_id, "looking": screen.looking})
+        assembly, rendered = store.build_provider_prompt(session, user_message, context_items)
+        live_turn = provider_supports(provider, LIVE_TURNS)
         messages = [
-            ProviderMessage(role=item.role, content=item.content)
+            ProviderMessage(role=item.role, content=item.content, per_turn=live_turn and item.per_turn)
             for item in rendered.messages
         ]
-        provider_kwargs: dict[str, Any] = {}
+        provider_kwargs: dict[str, Any] = {"live_turn": True} if live_turn else {}
         if cancel_event is not None and provider_supports(provider, CANCELLATION):
             provider_kwargs["cancel"] = cancel_event
         if provider_supports(provider, THINKING_TOGGLE):
@@ -436,17 +503,25 @@ def _generate_side_effect_free(
             provider_kwargs["include_metrics"] = True
         raw_response = provider.chat_completion(
             messages=messages,
-            model=_model_key(speculation.model_id),
+            model=model_name_of(speculation.model_id) or None,
             stream=True,
             **provider_kwargs,
         )
         response = live_voice.observe_live_voice_provider_stream(raw_response)
         chunker = live_voice.new_text_chunker()
         full_text = ""
+        # An early start never runs an ability: one that asks to look something up stops before anything is said,
+        # and the turn itself runs the request.
+        gate = live_voice.new_request_gate()
         for chunk in response:
             if cancel_event is not None and cancel_event.is_set():
                 return
-            text = getattr(chunk, "content", "") or ""
+            text = gate.push(getattr(chunk, "content", "") or "")
+            if gate.request is not None:
+                close = getattr(raw_response, "close", None)
+                if callable(close):
+                    close()
+                raise RuntimeError("speculation_needs_a_lookup")
             if not text:
                 continue
             full_text += text
@@ -458,6 +533,11 @@ def _generate_side_effect_free(
                 })
         if cancel_event is not None and cancel_event.is_set():
             return
+        tail = gate.finish()
+        if tail:
+            full_text += tail
+            for ready in chunker.push(tail):
+                yield _sse({"type": "text_chunk", "generation_id": speculation.generation_id, "text": ready})
         remaining = chunker.flush()
         if remaining:
             yield _sse({
@@ -465,9 +545,11 @@ def _generate_side_effect_free(
                 "generation_id": speculation.generation_id,
                 "text": remaining,
             })
+        content, sound_tags = split_sound_tags(full_text.strip())
         with _SPECULATION_LOCK:
-            speculation.content = full_text.strip()
+            speculation.content = content
             speculation.metadata = {
+                **({"sound_tags": [{"tag": tag.tag, "at": tag.at} for tag in sound_tags]} if sound_tags else {}),
                 "provider_id": speculation.provider_id,
                 "model_id": speculation.model_id,
                 "resolved_model": speculation.model_id,

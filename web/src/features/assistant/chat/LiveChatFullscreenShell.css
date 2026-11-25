@@ -1,14 +1,14 @@
 @layer features {
   .live-chat-fullscreen-shell {
-    --immersive-bg: var(--c-slate-150-2);
-    --immersive-panel: color-mix(in srgb, var(--c-indigo-200) 92%, transparent);
-    --immersive-panel-soft: color-mix(in srgb, var(--c-violet-230) 72%, transparent);
-    --immersive-border: color-mix(in srgb, var(--c-violet-710) 20%, transparent);
-    --immersive-text: var(--c-slate-970-2);
-    --immersive-muted: var(--c-slate-730);
+    --immersive-bg: var(--accent-slate-150-2);
+    --immersive-panel: color-mix(in srgb, var(--accent-indigo-200) 92%, transparent);
+    --immersive-panel-soft: color-mix(in srgb, var(--accent-violet-230) 72%, transparent);
+    --immersive-border: color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
+    --immersive-text: var(--accent-slate-970-2);
+    --immersive-muted: var(--accent-slate-730);
     --immersive-accent: var(--c-pink-600);
     background:
-      radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--c-violet-470) 24%, transparent), transparent 32rem),
+      radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--accent-violet-470) 24%, transparent), transparent 32rem),
       radial-gradient(circle at 82% 92%, color-mix(in srgb, var(--c-blue-460-2) 16%, transparent), transparent 30rem),
       var(--immersive-bg);
     color: var(--immersive-text);
@@ -47,8 +47,8 @@
 
   .live-chat-fullscreen-brand > span {
     align-items: center;
-    background: color-mix(in srgb, var(--c-violet-570) 15%, transparent);
-    border: 1px solid color-mix(in srgb, var(--c-violet-660) 28%, transparent);
+    background: color-mix(in srgb, var(--accent-violet-570) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 28%, transparent);
     border-radius: 50%;
     display: flex;
     height: 2.25rem;
@@ -81,7 +81,7 @@
   }
 
   .live-chat-fullscreen-topbar-actions > span {
-    background: color-mix(in srgb, var(--c-indigo-220) 78%, transparent);
+    background: color-mix(in srgb, var(--bg-indigo-220) 78%, transparent);
     border: 1px solid var(--immersive-border);
     border-radius: 999px;
     gap: 0.45rem;
@@ -133,9 +133,9 @@
 
   .live-chat-character-stage {
     background:
-      linear-gradient(180deg, color-mix(in srgb, var(--c-indigo-170) 8%, transparent), color-mix(in srgb, var(--c-slate-150-2) 72%, transparent)),
-      radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--c-violet-650) 34%, transparent), transparent 35%),
-      linear-gradient(145deg, var(--c-indigo-220), var(--c-indigo-170));
+      linear-gradient(180deg, color-mix(in srgb, var(--bg-indigo-170) 8%, transparent), color-mix(in srgb, var(--bg-slate-150-2) 72%, transparent)),
+      radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--accent-violet-650) 34%, transparent), transparent 35%),
+      linear-gradient(145deg, var(--bg-indigo-220), var(--bg-indigo-170));
     background-position: center;
     background-size: cover;
     display: grid;
@@ -145,7 +145,7 @@
   }
 
   .live-chat-character-stage::before {
-    background: linear-gradient(110deg, transparent 0 18%, color-mix(in srgb, var(--c-violet-810) 6%, transparent) 18.2% 18.5%, transparent 18.7% 100%);
+    background: linear-gradient(110deg, transparent 0 18%, color-mix(in srgb, var(--accent-violet-810) 6%, transparent) 18.2% 18.5%, transparent 18.7% 100%);
     content: '';
     inset: 0;
     pointer-events: none;
@@ -156,7 +156,7 @@
   .live-chat-stage-stars {
     background-image:
       radial-gradient(circle, color-mix(in srgb, var(--c-neutral-1000) 80%, transparent) 0 1px, transparent 1.2px),
-      radial-gradient(circle, color-mix(in srgb, var(--c-violet-830) 56%, transparent) 0 0.8px, transparent 1px);
+      radial-gradient(circle, color-mix(in srgb, var(--accent-violet-830) 56%, transparent) 0 0.8px, transparent 1px);
     background-position: 0 0, 2.3rem 1.6rem;
     background-size: 5.7rem 5.7rem, 7.4rem 7.4rem;
     inset: 0;
@@ -189,7 +189,7 @@
 
   .live-chat-character-stage .eyebrow,
   .live-chat-fullscreen-rail .eyebrow {
-    color: var(--c-violet-830);
+    color: var(--fg-violet-830);
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.13em;
@@ -198,10 +198,10 @@
   }
 
   .live-chat-character-stage > header > span {
-    background: color-mix(in srgb, var(--c-indigo-170) 58%, transparent);
+    background: color-mix(in srgb, var(--bg-indigo-170) 58%, transparent);
     border: 1px solid var(--immersive-border);
     border-radius: 999px;
-    color: var(--c-slate-890);
+    color: var(--fg-slate-890);
     font-size: 0.72rem;
     padding: 0.45rem 0.7rem;
   }
@@ -218,11 +218,20 @@
   .live-chat-stage-avatar > .assistant-live-character-avatar {
     align-self: stretch;
     aspect-ratio: auto;
-    border-color: color-mix(in srgb, var(--c-violet-810) 24%, transparent);
+    border-color: color-mix(in srgb, var(--accent-violet-810) 24%, transparent);
     box-shadow: none;
     height: 100%;
     min-height: 0;
     width: min(100%, 42rem);
+  }
+
+  /* The whole portrait, however the stage is shaped: its frames are square and carry the head's motion. */
+  .live-chat-fullscreen-shell .live-chat-stage-avatar > .assistant-live-character-avatar[data-renderer='portrait'] img,
+  .live-chat-fullscreen-shell .live-chat-stage-avatar > .assistant-live-character-avatar[data-renderer='portrait'] canvas {
+    animation: none;
+    filter: none;
+    object-fit: contain;
+    object-position: center;
   }
 
   .live-chat-character-stage > .assistant-live2d-zoom-control {
@@ -255,10 +264,10 @@
 
   .live-chat-stage-fallback span {
     align-items: center;
-    background: radial-gradient(circle at 35% 30%, var(--c-violet-650), var(--c-indigo-340-2) 68%);
-    border: 1px solid color-mix(in srgb, var(--c-violet-830) 34%, transparent);
+    background: radial-gradient(circle at 35% 30%, var(--accent-violet-650), var(--bg-indigo-340-2) 68%);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-830) 34%, transparent);
     border-radius: 50%;
-    box-shadow: 0 0 5rem color-mix(in srgb, var(--c-violet-570) 28%, transparent);
+    box-shadow: 0 0 5rem color-mix(in srgb, var(--accent-violet-570) 28%, transparent);
     display: flex;
     font-family: Georgia, 'Times New Roman', serif;
     font-size: clamp(5rem, 12vw, 10rem);
@@ -268,7 +277,7 @@
   }
 
   .live-chat-stage-fallback i {
-    border: 1px solid color-mix(in srgb, var(--c-violet-810) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-810) 18%, transparent);
     border-radius: 50%;
     height: min(51vh, 31rem);
     position: absolute;
@@ -277,8 +286,8 @@
 
   .live-chat-stage-caption {
     align-items: center;
-    background: color-mix(in srgb, var(--c-indigo-200) 72%, transparent);
-    border: 1px solid color-mix(in srgb, var(--c-violet-810) 20%, transparent);
+    background: color-mix(in srgb, var(--bg-indigo-200) 72%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-810) 20%, transparent);
     border-radius: 999px;
     display: flex;
     gap: 0.55rem;
@@ -294,8 +303,129 @@
     font-weight: 700;
   }
 
+  /* Everyone on a call with guests gets a tile, as in a video call; the one speaking is outlined. */
+  .live-chat-stage-room {
+    display: grid;
+    gap: 0.75rem;
+    grid-auto-rows: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 0;
+    padding: 0.75rem 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .live-chat-stage-room[data-members='3'] {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Four on a call share a 2 by 2 grid; with five the host keeps the tall tile and the four guests sit beside it. */
+  .live-chat-stage-room[data-members='4'] {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .live-chat-stage-room[data-members='5'] {
+    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .live-chat-stage-room[data-members='3'] > [data-role='host'],
+  .live-chat-stage-room[data-members='5'] > [data-role='host'] {
+    grid-row: span 2;
+  }
+
+  .live-chat-stage-tile {
+    background: var(--immersive-panel-soft);
+    border: 1px solid var(--immersive-border);
+    border-radius: 1rem;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .live-chat-stage-tile[data-speaking='true'] {
+    border-color: var(--immersive-accent);
+    box-shadow: 0 0 0 2px var(--immersive-accent), 0 0 1.6rem color-mix(in srgb, var(--immersive-accent) 30%, transparent);
+  }
+
+  .live-chat-stage-tile > .live-chat-stage-avatar,
+  .live-chat-stage-tile-picture {
+    min-height: 0;
+  }
+
+  .live-chat-stage-tile-picture {
+    align-items: end;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .live-chat-stage-tile-picture img {
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+
+  /* A portrait guest's face, live while it speaks: square frames, sized as its picture. */
+  .live-chat-stage-tile-picture[data-renderer='portrait'] canvas {
+    aspect-ratio: 1;
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  .live-chat-stage-tile .live-chat-stage-fallback {
+    min-height: 0;
+  }
+
+  .live-chat-stage-tile .live-chat-stage-fallback span,
+  .live-chat-stage-tile-initial span {
+    align-items: center;
+    background: radial-gradient(circle at 35% 30%, var(--accent-violet-650), var(--bg-indigo-340-2) 68%);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-830) 34%, transparent);
+    border-radius: 50%;
+    display: flex;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    height: min(24vh, 12rem);
+    justify-content: center;
+    width: min(24vh, 12rem);
+  }
+
+  .live-chat-stage-tile .live-chat-stage-fallback i {
+    display: none;
+  }
+
+  .live-chat-stage-tile-initial {
+    align-items: center;
+    align-self: stretch;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .live-chat-stage-tile-name {
+    background: color-mix(in srgb, var(--bg-indigo-170) 72%, transparent);
+    font-size: 0.78rem;
+    font-weight: 700;
+    overflow: hidden;
+    padding: 0.4rem 0.7rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .live-chat-stage-tile-name small {
+    color: var(--immersive-accent);
+    font-size: inherit;
+  }
+
   .live-chat-character-stage > footer {
-    border-top: 1px solid color-mix(in srgb, var(--c-violet-810) 12%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--accent-violet-810) 12%, transparent);
     color: var(--immersive-muted);
     font-size: 0.69rem;
     padding-top: 0.7rem;
@@ -310,7 +440,7 @@
 
   .live-chat-fullscreen-rail > header {
     align-items: flex-start;
-    border-bottom: 1px solid color-mix(in srgb, var(--c-violet-810) 12%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--accent-violet-810) 12%, transparent);
     display: flex;
     justify-content: space-between;
     padding-bottom: 0.85rem;
@@ -325,12 +455,12 @@
     gap: 0.65rem;
     overflow-y: auto;
     padding: 0.9rem 0.2rem 0.9rem 0;
-    scrollbar-color: color-mix(in srgb, var(--c-indigo-750) 35%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--accent-indigo-750) 35%, transparent) transparent;
   }
 
   .live-chat-fullscreen-transcript article {
-    background: color-mix(in srgb, var(--c-indigo-260-2) 62%, transparent);
-    border: 1px solid color-mix(in srgb, var(--c-violet-810) 10%, transparent);
+    background: color-mix(in srgb, var(--bg-indigo-260-2) 62%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-810) 10%, transparent);
     border-radius: 0.75rem;
     display: grid;
     gap: 0.35rem;
@@ -339,7 +469,7 @@
   }
 
   .live-chat-fullscreen-transcript article.user {
-    background: color-mix(in srgb, var(--c-indigo-340) 56%, transparent);
+    background: color-mix(in srgb, var(--bg-indigo-340) 56%, transparent);
     justify-self: end;
   }
 
@@ -357,7 +487,7 @@
   .live-chat-fullscreen-transcript article strong,
   .live-chat-fullscreen-transcript article time,
   .live-chat-fullscreen-transcript article header span {
-    color: var(--c-indigo-780);
+    color: var(--fg-indigo-780);
     font-size: 0.64rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -386,26 +516,60 @@
 
   .live-chat-fullscreen-call-card {
     background: var(--immersive-panel-soft);
-    border: 1px solid color-mix(in srgb, var(--c-violet-810) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-810) 14%, transparent);
     border-radius: 0.85rem;
     display: grid;
     gap: 0.65rem;
     padding: 0.75rem;
   }
 
-  .live-chat-fullscreen-call-card > div {
+  .live-chat-fullscreen-call-card > div:first-child {
     display: grid;
     gap: 0.18rem;
   }
 
-  .live-chat-fullscreen-call-card > div span {
+  .live-chat-fullscreen-call-card > div:first-child span {
     color: var(--immersive-muted);
     font-size: 0.7rem;
   }
 
-  .live-chat-fullscreen-call-card > button {
+  .live-chat-fullscreen-call-buttons {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  /* Mute and quiet keep their width; the call button takes the rest. */
+  .live-chat-fullscreen-call-buttons > button:last-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .live-chat-fullscreen-call-buttons > button.live-mute-button {
+    background: var(--immersive-panel-soft);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-810) 24%, transparent);
+    color: inherit;
+    padding: 0 1rem;
+  }
+
+  .live-chat-fullscreen-call-buttons > button.live-mute-button.muted {
+    background: linear-gradient(100deg, var(--c-red-640), var(--c-red-640));
+    border-color: transparent;
+    color: var(--c-neutral-1000);
+  }
+
+  .live-chat-fullscreen-call-buttons > button.live-quiet-button.quiet {
+    background: color-mix(in srgb, var(--accent-violet-810) 45%, transparent);
+    border-color: color-mix(in srgb, var(--accent-violet-810) 70%, transparent);
+  }
+
+  .live-chat-fullscreen-call-buttons > button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .live-chat-fullscreen-call-buttons > button {
     align-items: center;
-    background: linear-gradient(100deg, var(--c-pink-600), var(--c-purple-500));
+    background: linear-gradient(100deg, var(--c-pink-600), var(--accent-purple-500));
     border: 0;
     border-radius: 0.65rem;
     color: var(--c-neutral-1000);
@@ -417,8 +581,8 @@
     min-height: 2.75rem;
   }
 
-  .live-chat-fullscreen-call-card > button.danger {
-    background: linear-gradient(100deg, var(--c-pink-530), var(--c-purple-480));
+  .live-chat-fullscreen-call-buttons > button.danger {
+    background: linear-gradient(100deg, var(--c-pink-530), var(--accent-purple-480));
   }
 
   .live-chat-fullscreen-composer {
@@ -440,8 +604,8 @@
   }
 
   .live-chat-fullscreen-composer textarea {
-    background: color-mix(in srgb, var(--c-slate-150-2) 76%, transparent);
-    border: 1px solid color-mix(in srgb, var(--c-violet-810) 18%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-150-2) 76%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-810) 18%, transparent);
     border-radius: 0.7rem;
     color: inherit;
     font: inherit;
@@ -451,8 +615,8 @@
   }
 
   .live-chat-fullscreen-composer > button {
-    background: color-mix(in srgb, var(--c-violet-650-2) 18%, transparent);
-    border: 1px solid color-mix(in srgb, var(--c-violet-810) 22%, transparent);
+    background: color-mix(in srgb, var(--accent-violet-650-2) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-810) 22%, transparent);
     border-radius: 0.7rem;
     color: inherit;
     cursor: pointer;
@@ -517,13 +681,36 @@
     .live-chat-stage-avatar img {
       max-height: 34dvh;
     }
+
+    .live-chat-stage-room .live-chat-stage-avatar img,
+    .live-chat-stage-tile-picture img {
+      max-height: 26dvh;
+    }
+
+    /* A phone keeps two columns: five members take three rows, so every tile is shorter. */
+    .live-chat-stage-room[data-members='5'] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+    }
+
+    .live-chat-stage-room[data-members='5'] > [data-role='host'] {
+      grid-column: span 2;
+      grid-row: auto;
+    }
+
+    .live-chat-stage-room[data-members='4'] .live-chat-stage-avatar img,
+    .live-chat-stage-room[data-members='4'] .live-chat-stage-tile-picture img,
+    .live-chat-stage-room[data-members='5'] .live-chat-stage-avatar img,
+    .live-chat-stage-room[data-members='5'] .live-chat-stage-tile-picture img {
+      max-height: 17dvh;
+    }
   }
 
 
   /* Omnix light appearance: fullscreen Live Voice */
   :root[data-omnix-appearance='light'] .live-chat-fullscreen-shell {
     --immersive-bg: var(--c-slate-930);
-    --immersive-panel: color-mix(in srgb, var(--c-slate-970-2) 90%, transparent);
+    --immersive-panel: color-mix(in srgb, var(--accent-slate-970-2) 90%, transparent);
     --immersive-panel-soft: color-mix(in srgb, var(--c-slate-950) 74%, transparent);
     --immersive-border: color-mix(in srgb, var(--c-blue-560) 22%, transparent);
     --immersive-text: var(--c-blue-310);
@@ -560,7 +747,7 @@
   :root[data-omnix-appearance='light'] .live-chat-fullscreen-topbar-actions > span,
   :root[data-omnix-appearance='light'] .live-chat-character-stage > header > span,
   :root[data-omnix-appearance='light'] .live-chat-stage-caption {
-    background: color-mix(in srgb, var(--c-slate-970-2) 72%, transparent);
+    background: color-mix(in srgb, var(--accent-slate-970-2) 72%, transparent);
     border-color: var(--immersive-border);
     color: var(--immersive-text);
   }
@@ -600,7 +787,7 @@
   :root[data-omnix-appearance='light'] .live-chat-fullscreen-call-card,
   :root[data-omnix-appearance='light'] .live-chat-fullscreen-composer textarea,
   :root[data-omnix-appearance='light'] .live-chat-fullscreen-composer > button {
-    background: color-mix(in srgb, var(--c-slate-970-2) 70%, transparent);
+    background: color-mix(in srgb, var(--accent-slate-970-2) 70%, transparent);
     border-color: var(--immersive-border);
     color: var(--immersive-text);
   }

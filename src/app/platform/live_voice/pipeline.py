@@ -8,14 +8,18 @@ effective call order here as ordinary feature-owned stages.
 """
 from __future__ import annotations
 
+from app.conversation.contracts import is_live_voice_message
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+import logging
 import time
 from typing import Any
 from contextvars import Token
 
 from app.platform.chat.contracts import ChatMessage, ChatSession, PromptAssembly, RenderedPrompt
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(slots=True)
@@ -26,6 +30,7 @@ class LiveVoicePromptContext:
     context_items: list[dict[str, Any]] | None
     assembly: PromptAssembly | None = None
     rendered: RenderedPrompt | None = None
+    profile: Any | None = None  # the person's Live Chat settings, read once per turn
     settings_scope: AbstractContextManager[None] | None = None
     dependency_token: Token[dict[str, Any] | None] | None = None
     dependency_timings: dict[str, Any] | None = None
@@ -38,15 +43,6 @@ class LiveVoicePromptContext:
 class LiveVoicePromptStage:
     name: str
     apply: Callable[[LiveVoicePromptContext], LiveVoicePromptContext]
-
-
-def is_live_voice_message(user_message: Any) -> bool:
-    metadata = getattr(user_message, "metadata", None)
-    if not isinstance(metadata, dict):
-        return False
-    speech_segment_id = str(metadata.get("speech_segment_id") or "").strip()
-    user_turn_id = str(metadata.get("user_turn_id") or "").strip()
-    return bool(speech_segment_id or user_turn_id.startswith("voice-user-turn:"))
 
 
 def _profile_selection_stage(
@@ -84,13 +80,15 @@ def _prompt_cache_stage(
 def _companion_context_stage(
     context: LiveVoicePromptContext,
 ) -> LiveVoicePromptContext:
-    from app.platform.live_voice.prompt.companion_context import build_companion_prompt
+    from app.platform.live_voice.prompt.companion_context import build_companion_prompt, load_live_profile
 
+    context.profile = load_live_profile(context.session.id)
     context.assembly, context.rendered = build_companion_prompt(
         context.store,
         context.session,
         context.user_message,
         context.context_items,
+        profile=context.profile,
     )
     return context
 
@@ -105,9 +103,124 @@ def _spoken_style_stage(
 
     if context.assembly is None or context.rendered is None:
         raise RuntimeError("live_voice_prompt_assembly_missing")
-    apply_live_voice_spoken_style(context.rendered)
+    apply_live_voice_spoken_style(context.rendered, context.profile)
     record_spoken_style_diagnostics(context.assembly, context.rendered)
+    _add_call_abilities(context)
+    _add_sound_tags(context)
+    _add_cut_off_reply(context)
     return context
+
+
+def _add_cut_off_reply(context: LiveVoicePromptContext) -> None:
+    """The unheard rest of a reply the person cut into, offered to this turn once (``chat.live_call_resume``, D1).
+
+    Per turn, with the other system messages ahead of the history; the model decides whether to pick it up.
+    """
+    from app.conversation.contracts import estimate_tokens
+    from app.platform.chat.contracts import RenderedPromptMessage, cut_off_reply, cut_off_reply_prompt
+
+    rendered = context.rendered
+    if rendered is None:
+        return
+    try:
+        reply = cut_off_reply(context.session, context.user_message)
+    except Exception:  # noqa: BLE001 - the turn goes on without it
+        logger.warning("live voice: the cut-off reply could not be read", exc_info=True)
+        return
+    if reply is None:
+        return
+    instructions = cut_off_reply_prompt(reply)
+    first_turn = next(
+        (index for index, message in enumerate(rendered.messages) if message.role in {"user", "assistant"}),
+        len(rendered.messages),
+    )
+    rendered.messages.insert(first_turn, RenderedPromptMessage(role="system", content=instructions, per_turn=True))
+    tokens = estimate_tokens(instructions)
+    rendered.diagnostics.estimated_tokens += tokens
+    rendered.diagnostics.section_tokens["live_voice_cut_off_reply"] = tokens
+    if context.assembly is not None:
+        context.assembly.diagnostics["live_voice_cut_off_reply"] = {
+            "message_id": reply.message_id, "unheard_chars": len(reply.unheard), "tokens": tokens,
+        }
+
+
+def _add_sound_tags(context: LiveVoicePromptContext) -> None:
+    """Offer the sound tags the call's voice has clips for (``prompt.sound_tags``), after the abilities."""
+    from app.conversation.contracts import estimate_tokens
+    from app.platform.chat.contracts import RenderedPromptMessage
+    from app.platform.live_voice.prompt.cache import resolve_live_voice_speaker_cached
+    from app.platform.live_voice.prompt.sound_tags import offered_sound_tags, sound_tags_prompt
+    from app.platform.live_voice.transport.cue_asset_routes import voice_cue_ids
+
+    rendered = context.rendered
+    if rendered is None:
+        return
+    tags = offered_sound_tags(context.profile, voice_cue_ids(resolve_live_voice_speaker_cached(context.session)))
+    instructions = sound_tags_prompt(tags)
+    if not instructions:
+        return
+    first_turn = next(
+        (index for index, message in enumerate(rendered.messages) if message.role in {"user", "assistant"}),
+        len(rendered.messages),
+    )
+    rendered.messages.insert(first_turn, RenderedPromptMessage(role="system", content=instructions))
+    tokens = estimate_tokens(instructions)
+    rendered.diagnostics.estimated_tokens += tokens
+    rendered.diagnostics.section_tokens["live_voice_sound_tags"] = tokens
+    if context.assembly is not None:
+        context.assembly.diagnostics["live_voice_sound_tags"] = {"tags": list(tags), "tokens": tokens}
+
+
+def _add_call_abilities(context: LiveVoicePromptContext) -> None:
+    """How to ask for the abilities the speaker was granted (``llm.call_tools``), after the spoken style.
+
+    Stable across a call's turns, so the system prompt still chooses the waiting process. None granted: nothing added.
+    The actions on offer, the current time and the call's tasks change between turns, so they go in the per-turn part.
+    """
+    from app.conversation.contracts import estimate_tokens
+    from app.platform.chat.contracts import RenderedPromptMessage
+    from app.platform.live_voice.llm.call_tools import abilities_prompt, actions_catalog, offered_abilities
+
+    offered = offered_abilities(context.session)
+    instructions = abilities_prompt(offered)
+    rendered = context.rendered
+    if rendered is None:
+        return
+    added = []
+    if instructions:
+        added.append(RenderedPromptMessage(role="system", content=instructions))
+        catalog = actions_catalog(offered)
+        if catalog:
+            added.append(RenderedPromptMessage(role="system", content=catalog, per_turn=True))
+    # Tasks still running are told even when the ability was withdrawn mid-call.
+    tasks = _call_tasks_state(context.session)
+    if tasks:
+        added.append(RenderedPromptMessage(role="system", content=tasks, per_turn=True))
+    if not added:
+        return
+    first_turn = next(
+        (index for index, message in enumerate(rendered.messages) if message.role in {"user", "assistant"}),
+        len(rendered.messages),
+    )
+    rendered.messages[first_turn:first_turn] = added
+    tokens = sum(estimate_tokens(message.content) for message in added)
+    rendered.diagnostics.estimated_tokens += tokens
+    rendered.diagnostics.section_tokens["live_voice_abilities"] = tokens
+    if context.assembly is not None:
+        context.assembly.diagnostics["live_voice_abilities"] = {
+            **{ability: True for ability, on in offered.items() if on}, "tasks": bool(tasks), "tokens": tokens,
+        }
+
+
+def _call_tasks_state(session: Any) -> str | None:
+    """The call's tasks as their records say (``chat.live_call_tasks``); a failed read leaves them out of this turn."""
+    from app.platform.chat.contracts import call_tasks_prompt
+
+    try:
+        return call_tasks_prompt(session)
+    except Exception:  # noqa: BLE001 - the turn goes on without the task list
+        logger.warning("live voice: the call's tasks could not be read", exc_info=True)
+        return None
 
 
 def _finish_prompt_stages(context: LiveVoicePromptContext) -> None:

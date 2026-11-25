@@ -5,11 +5,13 @@ import base64
 import binascii
 import re
 from enum import Enum
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
 from app.conversation.contracts import (
+    VOICE_SEGMENT_PREFIX,
+    VOICE_USER_TURN_PREFIX,
     DEFAULT_PROFILE_ID,  # noqa: F401 - compatibility re-export
     DEFAULT_WORKSPACE_ID,  # noqa: F401 - compatibility re-export
     ChatMessage,
@@ -18,6 +20,7 @@ from app.conversation.contracts import (
     ChatSessionSummary,
     InteractionMode,
     ResearchMode,
+    RichRepliesMode,
     SharedMemoryAccess,
     TranscriptPolicy,
 )
@@ -26,6 +29,8 @@ from app.jobs import JobRecord
 _LIVE_VOICE_TURN_ID_PATTERN = re.compile(r"voice-turn:[A-Za-z0-9_.:-]+")
 _MAX_CHAT_IMAGE_DATA_URL_CHARS = 8_000_000
 _MAX_CHAT_IMAGE_ATTACHMENTS = 8
+# One front-camera picture for a live call's turn (companion 4.2); see chat.live_call_camera.
+_MAX_CAMERA_IMAGE_DATA_URL_CHARS = 3_000_000
 _MAX_CHAT_TEXT_ATTACHMENT_CHARS = 100_000
 _SUPPORTED_CHAT_IMAGE_PREFIXES = (
     "data:image/png;base64,",
@@ -86,6 +91,8 @@ def parse_explicit_research_command(content: str) -> tuple[str, ResearchMode] | 
 
 
 class MessageContentPurpose(str, Enum):
+    # History for a turn with rich replies enabled: raw content, omnix-ui fences included.
+    MODEL_RICH = "model_rich"
     MODEL = "model"
     MEMORY = "memory"
     SUMMARY = "summary"
@@ -95,11 +102,27 @@ class MessageContentPurpose(str, Enum):
     EXPORT = "export"
 
 
+_RAW_PURPOSES = frozenset({MessageContentPurpose.AUDIT, MessageContentPurpose.EXPORT})
+
+
 def project_message_content(message: ChatMessage, purpose: MessageContentPurpose) -> str:
+    """The text of a message a consumer may see for ``purpose``.
+
+    An assistant reply with compiled generative UI (``metadata.ui``) projects to
+    its ``ui.text`` everywhere except audit, export and rich-enabled model
+    history, which see the raw content (roadmap §6.4). An interrupted voice
+    reply projects to its delivered text; interrupted replies carry no UI.
+    """
     content = message.content
-    if message.role != "assistant" or message.metadata.get("delivery_status") != "interrupted":
+    if message.role != "assistant":
         return content
-    if purpose in {MessageContentPurpose.AUDIT, MessageContentPurpose.EXPORT}:
+    if message.metadata.get("delivery_status") != "interrupted":
+        ui = message.metadata.get("ui")
+        ui_text = ui.get("text") if isinstance(ui, dict) else None
+        if not isinstance(ui_text, str) or purpose in _RAW_PURPOSES or purpose == MessageContentPurpose.MODEL_RICH:
+            return content
+        return ui_text
+    if purpose in _RAW_PURPOSES:
         return content
     metadata = _delivery_metadata(message)
     key = "visual_delivered_text_end" if purpose == MessageContentPurpose.TRANSCRIPT else "context_delivered_text_end"
@@ -197,6 +220,18 @@ class UpdateChatResearchModeRequest(BaseModel):
     research_mode_override: ResearchMode | None = None
 
 
+class UpdateChatRichRepliesRequest(BaseModel):
+    """Turn generative UI in replies on or off for one session; None returns to the default (off)."""
+
+    rich_replies: RichRepliesMode | None = None
+
+
+class ChatRichRepliesResponse(BaseModel):
+    ok: bool = True
+    session_id: str
+    rich_replies: RichRepliesMode | None = None
+
+
 class ChatTextAttachment(BaseModel):
     """A small, UTF-8 text file attached to a chat turn.
 
@@ -218,6 +253,25 @@ class ChatTextAttachment(BaseModel):
         return normalized
 
 
+class ChatUiAction(BaseModel):
+    """A reply widget the message answers (chat generative UI, GUI-5.4).
+
+    It carries no authority: the server checks it against the referenced
+    reply and strips it when it does not match, and the message is then an
+    ordinary chat turn either way.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_message_id: str = Field(min_length=1, max_length=200)
+    block_id: str = Field(min_length=1, max_length=64)
+    action: Literal["choose", "submit"]
+    option_index: int | None = Field(default=None, ge=0, le=5)
+    values: dict[Annotated[str, Field(max_length=32)], Annotated[str, Field(max_length=200)] | float | bool] | None = Field(
+        default=None, max_length=8,
+    )
+
+
 class SendChatMessageRequest(BaseModel):
     content: str = Field(min_length=1)
     image_data_url: str | None = Field(default=None, max_length=_MAX_CHAT_IMAGE_DATA_URL_CHARS)
@@ -236,6 +290,27 @@ class SendChatMessageRequest(BaseModel):
     research_mode: ResearchMode | None = None
     user_turn_id: str | None = Field(default=None, min_length=1, max_length=160)
     speech_segment_id: str | None = Field(default=None, min_length=1, max_length=160)
+    # A voice turn the person began after a call's report started playing: that report's turn id. It lets the turn
+    # answer the report's question (``live_call_tasks.proposal_confirmable``); it grants nothing by itself.
+    heard_turn_id: str | None = Field(default=None, min_length=1, max_length=160)
+    ui_action: ChatUiAction | None = None
+    # A picture shown through the front camera in a live call (companion 4.2). Only its description is kept: the
+    # field is never serialised (``exclude``), so it is not in the job's payload, the message or a later prompt.
+    camera_image: str | None = Field(default=None, max_length=_MAX_CAMERA_IMAGE_DATA_URL_CHARS, exclude=True)
+    # The person shares their front camera (camera share, 2026-11-21): the turn takes the newest glance's
+    # description (``chat.camera_glance``). It carries no image and grants nothing.
+    camera_shared: bool = False
+    # The person shares their screen in a live call (D2, 2026-11-23): the turn takes the newest screen glance's
+    # description (``chat.screen_glance``). It carries no image and grants nothing.
+    screen_shared: bool = False
+    # Set by admission, never by the client (companion 6.5): the person's words mostly repeat a character's line
+    # the microphone heard. The turn is still answered; memory and conversation readings skip it.
+    _suspected_echo: bool = PrivateAttr(default=False)
+
+    @field_validator("camera_image")
+    @classmethod
+    def validate_camera_image(cls, value: str | None) -> str | None:
+        return _normalize_chat_image_data_url(value)
 
     @field_validator("image_data_url")
     @classmethod
@@ -294,8 +369,8 @@ class SendChatMessageRequest(BaseModel):
             or _LIVE_VOICE_TURN_ID_PATTERN.fullmatch(live_turn_id) is None
         ):
             return payload
-        payload.setdefault("user_turn_id", f"voice-user-turn:{live_turn_id}")
-        payload.setdefault("speech_segment_id", f"voice-segment:{live_turn_id}")
+        payload.setdefault("user_turn_id", f"{VOICE_USER_TURN_PREFIX}{live_turn_id}")
+        payload.setdefault("speech_segment_id", f"{VOICE_SEGMENT_PREFIX}{live_turn_id}")
         return payload
 
 

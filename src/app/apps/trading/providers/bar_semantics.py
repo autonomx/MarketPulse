@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
-from app.apps.trading.us_equity_calendar import regular_close_time
+from app.apps.trading.us_equity_calendar import REGULAR_OPEN, regular_close_time
 
 
 _INTERVAL = re.compile(r"^(?P<count>[1-9][0-9]*)(?P<unit>mo|m|h|d|w)$", re.IGNORECASE)
@@ -41,7 +41,7 @@ def equity_session_bounds(
     timezone_name: str,
 ) -> tuple[datetime, datetime]:
     zone = ZoneInfo(timezone_name)
-    session_open = datetime.combine(session_date, time(9, 30), tzinfo=zone)
+    session_open = datetime.combine(session_date, REGULAR_OPEN, tzinfo=zone)
     session_close = datetime.combine(session_date, regular_close_time(session_date), tzinfo=zone)
     return session_open.astimezone(timezone.utc), session_close.astimezone(timezone.utc)
 
@@ -63,7 +63,7 @@ def equity_bar_times(
 
     end = timestamp + interval_duration(interval)
     local_time = local.timetz().replace(tzinfo=None)
-    if local_time < time(9, 30):
+    if local_time < REGULAR_OPEN:
         session = "extended_pre"
     elif local_time >= regular_close_time(local.date()):
         session = "extended_post"
@@ -74,3 +74,15 @@ def equity_bar_times(
 
 def is_final_bar(end_time: datetime, received_at: datetime) -> bool:
     return normalized_utc(end_time) <= normalized_utc(received_at)
+
+
+def is_whole_minute(timestamp: datetime) -> bool:
+    """Whether an intraday provider timestamp starts on a minute boundary.
+
+    Yahoo stamps its still-forming intraday row with the latest trade time
+    (for example 13:42:30), and on a thin tape that row can outlive its own
+    minute. Finished Yahoo rows always start on a whole minute, so an
+    off-minute row is the forming candle and never a final bar.
+    """
+
+    return timestamp.second == 0 and timestamp.microsecond == 0

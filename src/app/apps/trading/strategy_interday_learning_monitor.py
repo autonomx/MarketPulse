@@ -9,7 +9,7 @@ from datetime import datetime, time, timezone
 from app.runtime.features import FeatureContext
 
 
-from .monitor_task import ScheduledTradingMonitor, TradingMonitorTask
+from .monitor_task import ScheduledTradingMonitor, TradingMonitorTask, monitor_switch
 from .service import TradingMarketDataService, default_market_data_service
 from .strategy_dynamic_discovery import AttributionEvent, INTERDAY_TRADING_STRATEGY_ID
 from .strategy_dynamic_discovery_learning import build_daily_discovery_report
@@ -35,14 +35,7 @@ logger = logging.getLogger(__name__)
 _STATE_KEY = "_omnix_interday_learning_monitor"
 
 
-def _flag(name: str, default: str = "1") -> bool:
-    return _env_str(name, default).strip().lower() in {"1", "true", "yes", "on"}
-
-
-def interday_learning_monitor_enabled() -> bool:
-    if _env_str("OMNIX_PERSISTENCE_MODE", "").strip() == "legacy_test":
-        return _flag("OMNIX_TRADING_INTERDAY_LEARNING_IN_TESTS", "0")
-    return _flag("OMNIX_TRADING_INTERDAY_LEARNING", "1")
+interday_learning_monitor_enabled = monitor_switch("OMNIX_TRADING_INTERDAY_LEARNING")
 
 
 def _interval_seconds() -> float:
@@ -57,6 +50,11 @@ def _interval_seconds() -> float:
 
 def _same_session(event_time: datetime, session_date) -> bool:
     return event_time.astimezone(_ET).date() == session_date
+
+
+def _session_events(repo: TradingStrategyRepository, strategy_id: str, session_date) -> list[StrategyEvent]:
+    rows = repo.recent_events(strategy_id, 10_000)
+    return [row for row in rows if _same_session(row.observed_at, session_date)]
 
 
 async def _run_interday_learning_once_core(
@@ -94,10 +92,10 @@ async def _run_interday_learning_once_core(
     }
     events_by_strategy: dict[str, list[StrategyEvent]] = {}
     for strategy_id in sorted(strategy_ids):
-        rows = await asyncio.to_thread(repo.recent_events, strategy_id, 10_000)
-        events_by_strategy[strategy_id] = [
-            row for row in rows if _same_session(row.observed_at, session_date)
-        ]
+        # Up to 10,000 rows: the filter runs on the worker thread with the read, not on the loop.
+        events_by_strategy[strategy_id] = await asyncio.to_thread(
+            _session_events, repo, strategy_id, session_date
+        )
     bridged = await asyncio.to_thread(
         bridge_strategy_events,
         repo,

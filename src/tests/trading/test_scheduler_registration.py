@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from logging import getLogger
 from types import SimpleNamespace
 
+import pytest
+
 from app.config.runtime import RuntimeConfig
 from app.runtime.capabilities import RuntimeCapabilities, RuntimeCapability
 from app.runtime.features import FeatureContext
@@ -12,14 +14,23 @@ from app.runtime.scheduler import ScheduledTaskSpec, TaskContext
 from app.apps.trading.feature import FEATURE
 
 
+@pytest.fixture(autouse=True)
+def _fresh_trading_loop():
+    # Work a test leaves on the trading loop (a blocked cycle, a cancelled one) never runs into the next test.
+    from app.apps.trading.monitor_task import close_trading_loop
+
+    yield
+    close_trading_loop()
+
+
 def test_all_trading_monitors_are_declared_as_unique_scheduler_tasks(monkeypatch):
     monkeypatch.setenv("OMNIX_PERSISTENCE_MODE", "legacy_test")
     monkeypatch.setenv("OMNIX_ALLOW_LEGACY_TEST_PERSISTENCE", "1")
     assert FEATURE.background_workers == ()
-    # 25 monitors (with the alert notification outbox, TVP-0.5a, market breadth, TVP-6.6, SEC fundamentals, TVP-9.1,
-    # and the overnight SHADOW group; the Solana AI experiment is retired), the generic strategy runner and the
+    # 27 monitors (with the alert notification outbox, TVP-0.5a, market breadth, TVP-6.6, SEC fundamentals, TVP-9.1,
+    # the overnight SHADOW group and the Stoch close sweep; the Solana AI experiment is retired), the generic strategy runner and the
     # prospective-gap input import (WP-8.3).
-    assert len(FEATURE.scheduled_tasks) == 27
+    assert len(FEATURE.scheduled_tasks) == 29
     config = RuntimeConfig()
     context = FeatureContext(
         feature_id="trading",
@@ -41,7 +52,7 @@ def test_all_trading_monitors_are_declared_as_unique_scheduler_tasks(monkeypatch
 
     assert all(isinstance(task, ScheduledTaskSpec) for task in tasks)
     task_ids = [task.task_id for task in tasks]
-    assert len(task_ids) == len(set(task_ids)) == 25
+    assert len(task_ids) == len(set(task_ids)) == 27
     assert all(task.interval_seconds > 0 for task in tasks)
     assert any(task.executor.value == "async" for task in tasks)
     assert any(task.executor.value == "thread" for task in tasks)
@@ -63,7 +74,7 @@ def test_all_trading_monitors_are_declared_as_unique_scheduler_tasks(monkeypatch
 
 
 def test_alpaca_status_stream_starts_from_its_scheduled_task(monkeypatch):
-    """The stream task needs the scheduler's event loop, so the cycle must not run on a thread."""
+    """The stream task needs an event loop that outlives the cycle: the trading loop, never a worker thread."""
     from app.apps.trading.providers import alpaca_iex_status
 
     sessions = []
@@ -102,10 +113,15 @@ def test_alpaca_status_stream_starts_from_its_scheduled_task(monkeypatch):
                 scheduled_at=datetime.now(timezone.utc),
             )
         )
-        await asyncio.sleep(0)
-        await monitor.stop()
+        await asyncio.sleep(0.05)
+        # The scheduler stops it through the task's shutdown, on the loop the stream runs on.
+        for callback in task.on_shutdown:
+            result = callback()
+            if asyncio.iscoroutine(result):
+                await result
 
     asyncio.run(scheduled_cycle())
+    assert monitor._task is None
 
     assert sessions == [monitor]
 
@@ -130,7 +146,7 @@ def test_monitors_share_the_scheduled_base_and_have_no_loops_of_their_own(monkey
     for factory in FEATURE.scheduled_tasks[:-2]:
         factory(context)
     monitors = list(vars(state).values())
-    assert len(monitors) == 25
+    assert len(monitors) == 27
     # Stream owners keep a connection open under their task; they are not loops.
     streams = {"AlpacaIexStatusMonitor"}
     for monitor in monitors:
@@ -175,6 +191,118 @@ def test_a_failed_cycle_is_logged_with_the_monitor_event_and_reaches_the_schedul
     for callback in spec.on_shutdown:
         callback()
     assert monitor.scheduled is False
+
+
+def test_a_cycle_runs_on_the_trading_loop_and_a_blocking_one_never_stalls_the_gateways():
+    import contextvars
+    import threading
+
+    from app.apps.trading.monitor_task import ScheduledTradingMonitor, TradingMonitorTask, scheduled_task_spec
+
+    tenant = contextvars.ContextVar("tests_tenant", default=None)
+    seen = {}
+    release = threading.Event()
+
+    class Blocking(ScheduledTradingMonitor):
+        async def run_once(self):
+            seen["thread"] = threading.current_thread().name
+            seen["tenant"] = tenant.get()
+            # A synchronous read or provider call inside the cycle: only the gateway's ticking ends it.
+            seen["released"] = release.wait(5)
+
+        async def prepare_for_scheduled_execution(self):
+            seen["startup"] = threading.current_thread().name
+
+    spec = scheduled_task_spec(TradingMonitorTask(name="tests.blocking", monitor=Blocking(), enabled=lambda: True))
+    context = TaskContext(task_id=spec.task_id, workspace_id="w", scheduled_at=datetime.now(timezone.utc))
+
+    async def gateway():
+        for callback in spec.on_startup:
+            result = callback()
+            if asyncio.iscoroutine(result):
+                await result
+        ticks = 0
+        tenant.set("workspace-a")
+        cycle = asyncio.create_task(spec.run(context))
+        while not cycle.done():
+            await asyncio.sleep(0.02)
+            ticks += 1
+            if ticks == 5:
+                release.set()
+        await cycle
+        return ticks
+
+    ticks = asyncio.run(gateway())
+    # The gateway's loop kept ticking through the block (on its loop the wait would time out), and the cycle saw the
+    # scheduler's context.
+    assert ticks >= 5
+    assert seen == {
+        "startup": "omnix-trading-loop", "thread": "omnix-trading-loop", "tenant": "workspace-a", "released": True,
+    }
+
+
+def test_a_timed_out_cycle_is_cancelled_on_the_trading_loop_and_waited_out():
+    from app.apps.trading.monitor_task import on_trading_loop
+
+    events = []
+
+    async def cycle():
+        try:
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            await asyncio.sleep(0.05)  # it cleans up before it stops
+            events.append("cleaned up")
+            raise
+
+    async def scheduler():
+        try:
+            await asyncio.wait_for(on_trading_loop(cycle), timeout=0.1)
+        except asyncio.TimeoutError:
+            events.append("timed out")
+
+    asyncio.run(scheduler())
+    assert events == ["cleaned up", "timed out"]
+
+    async def failing():
+        raise ValueError("provider down")
+
+    async def caller():
+        try:
+            await on_trading_loop(failing)
+        except ValueError as error:
+            return str(error)
+
+    assert asyncio.run(caller()) == "provider down"
+
+
+def test_a_second_cancel_still_waits_the_cycle_out_before_shutdown():
+    # The review of 2026-11-20: a shutdown cancelling the scheduler while a timed-out cycle stopped returned at once,
+    # and the runner closed beside a cycle still running on the trading loop.
+    from app.apps.trading.monitor_task import on_trading_loop
+
+    events = []
+
+    async def cycle():
+        try:
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            await asyncio.sleep(0.2)
+            events.append("cycle stopped")
+            raise
+
+    async def scheduler():
+        task = asyncio.create_task(on_trading_loop(cycle))
+        await asyncio.sleep(0.05)
+        task.cancel()  # the cycle timed out
+        await asyncio.sleep(0.05)
+        task.cancel()  # and the process shuts down
+        try:
+            await task
+        except asyncio.CancelledError:
+            events.append("caller returned")
+
+    asyncio.run(scheduler())
+    assert events == ["cycle stopped", "caller returned"]
 
 
 def test_monitor_cycles_get_a_trading_timeout_and_retry_after_one():
@@ -245,3 +373,35 @@ def test_proposals_never_wait_on_the_intraday_llm():
     evaluation = source_inspect.getsource(evaluate_candidates)
     assert "await monitor._run_intraday_llm" not in evaluation
     assert "intraday_llm_annotations.start" in evaluation
+
+
+def test_closing_the_trading_loop_cancels_its_work_and_the_next_use_starts_a_fresh_one():
+    from app.apps.trading import monitor_task
+
+    first = monitor_task._TRADING_LOOP.loop()
+    thread = monitor_task._TRADING_LOOP._thread
+    left = asyncio.run_coroutine_threadsafe(asyncio.sleep(60), first)  # work a test left behind
+    monitor_task.close_trading_loop()
+
+    assert left.cancelled() and not thread.is_alive() and first.is_closed()
+    assert monitor_task._TRADING_LOOP.loop() is not first
+    monitor_task.close_trading_loop()
+    monitor_task.close_trading_loop()  # closing twice is nothing
+
+
+def test_a_monitor_switch_is_on_by_default_and_off_in_tests_unless_asked(monkeypatch):
+    # One switch for every monitor (deep-modules wave 2): the name turns it off, <name>_IN_TESTS turns it on under pytest.
+    from app.apps.trading.monitor_task import monitor_switch
+
+    enabled = monitor_switch("OMNIX_TRADING_EXAMPLE_MONITOR")
+    monkeypatch.setenv("OMNIX_PERSISTENCE_MODE", "postgres")
+    monkeypatch.delenv("OMNIX_TRADING_EXAMPLE_MONITOR", raising=False)
+    assert enabled() is True
+    monkeypatch.setenv("OMNIX_TRADING_EXAMPLE_MONITOR", "off")
+    assert enabled() is False
+
+    monkeypatch.setenv("OMNIX_PERSISTENCE_MODE", "legacy_test")
+    monkeypatch.delenv("OMNIX_TRADING_EXAMPLE_MONITOR", raising=False)
+    assert enabled() is False
+    monkeypatch.setenv("OMNIX_TRADING_EXAMPLE_MONITOR_IN_TESTS", "1")
+    assert enabled() is True

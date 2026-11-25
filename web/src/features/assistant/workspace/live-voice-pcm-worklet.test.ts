@@ -143,6 +143,145 @@ describe('live voice PCM worklet state machine', () => {
     ]);
   });
 
+  it('reports the active segment every 20 ms while the portrait clock is on', () => {
+    const processor = createProcessor();
+    send(processor, {
+      type: 'push_segment_samples',
+      segmentId: 'speech-0',
+      segmentKind: 'speech',
+      phraseIndex: 0,
+      samples: new Float32Array(2_048).fill(0.2),
+    });
+    render(processor);
+    expect(events(processor, 'portrait_clock')).toHaveLength(0);
+
+    send(processor, { type: 'set_portrait_clock', enabled: true });
+    // 20 ms at 24 kHz is 480 samples: the fourth 128-sample quantum crosses it.
+    for (let quantum = 0; quantum < 4; quantum += 1) render(processor);
+    expect(events(processor, 'portrait_clock')).toEqual([
+      expect.objectContaining({
+        segment_id: 'speech-0',
+        segment_played_samples: 640,
+        sample_rate: 24_000,
+        // The fifth quantum's end: 640 samples of render clock.
+        audio_context_time_seconds: 640 / 24_000,
+      }),
+    ]);
+
+    send(processor, { type: 'set_portrait_clock', enabled: false });
+    for (let quantum = 0; quantum < 4; quantum += 1) render(processor);
+    expect(events(processor, 'portrait_clock')).toHaveLength(1);
+
+    // A browser's `currentTime` is the quantum's start: the count holds one quantum later.
+    vi.stubGlobal('currentTime', 2);
+    send(processor, { type: 'set_portrait_clock', enabled: true });
+    for (let quantum = 0; quantum < 4; quantum += 1) render(processor);
+    expect(events(processor, 'portrait_clock').at(-1)?.audio_context_time_seconds).toBeCloseTo(2 + 128 / 24_000, 9);
+  });
+
+  it('holds a turn start for its first portrait frames, at most the cap, and never mid-reply', () => {
+    const processor = createProcessor();
+    send(processor, { type: 'set_portrait_clock', enabled: true, startHoldSamples: 512 });
+    const speech = (segmentId: string, generationEpoch: number) => {
+      send(processor, {
+        type: 'push_segment_samples', segmentId, segmentKind: 'speech', phraseIndex: 0, outputId: segmentId,
+        generationEpoch, samples: new Float32Array(256).fill(0.2),
+      });
+      send(processor, { type: 'segment_end', segmentId });
+    };
+    speech('speech-0', 1);
+    render(processor);
+    render(processor);
+    expect(events(processor, 'started')).toHaveLength(0);
+    send(processor, { type: 'portrait_frames_ready', segmentId: 'speech-0' });
+    expect(events(processor, 'started')).toHaveLength(1);
+    expect(events(processor, 'start_hold')).toEqual([
+      expect.objectContaining({ segment_id: 'speech-0', held_samples: 256, released_by: 'frames' }),
+    ]);
+
+    // Drained and idle, the same turn's next phrase starts at once: no hold mid-reply.
+    for (let quantum = 0; quantum < 4; quantum += 1) render(processor);
+    speech('speech-1', 1);
+    expect(events(processor, 'started')).toHaveLength(2);
+
+    // A new turn without frames waits only up to the cap.
+    for (let quantum = 0; quantum < 4; quantum += 1) render(processor);
+    speech('speech-2', 2);
+    for (let quantum = 0; quantum < 5; quantum += 1) render(processor);
+    expect(events(processor, 'start_hold').at(-1)).toEqual(
+      expect.objectContaining({ segment_id: 'speech-2', held_samples: 512, released_by: 'cap' }));
+    expect(events(processor, 'started')).toHaveLength(3);
+  });
+
+  it("holds a start until the frames cover the engine's lead, or nearly all of a shorter phrase", () => {
+    // FlashHead (D-5, revised 2026-11-21): a start on its first frames ran late, so it waits for a pass ahead.
+    const processor = createProcessor();
+    send(processor, { type: 'set_portrait_clock', enabled: true, startHoldSamples: 8_192, startLeadSamples: 4_096 });
+    const push = (segmentId: string, generationEpoch: number, length: number) => send(processor, {
+      type: 'push_segment_samples', segmentId, segmentKind: 'speech', phraseIndex: 0, outputId: segmentId,
+      generationEpoch, samples: new Float32Array(length).fill(0.2),
+    });
+    push('speech-0', 1, 6_000);
+    render(processor);
+    send(processor, { type: 'portrait_frames_ready', segmentId: 'speech-0', coveredSamples: 2_048 });
+    render(processor);
+    expect(events(processor, 'started')).toHaveLength(0); // its first frames only
+    send(processor, { type: 'portrait_frames_ready', segmentId: 'speech-0', coveredSamples: 4_096 });
+    expect(events(processor, 'started')).toHaveLength(1);
+    expect(events(processor, 'start_hold').at(-1)).toEqual(expect.objectContaining({ released_by: 'frames' }));
+    send(processor, { type: 'segment_end', segmentId: 'speech-0' });
+
+    // A phrase shorter than the lead, all its audio in: frames to within 80 ms (1,920 samples) of its end suffice.
+    for (let quantum = 0; quantum < 60; quantum += 1) render(processor);
+    push('speech-1', 2, 3_000);
+    send(processor, { type: 'segment_end', segmentId: 'speech-1' });
+    render(processor);
+    send(processor, { type: 'portrait_frames_ready', segmentId: 'speech-1', coveredSamples: 1_000 });
+    expect(events(processor, 'started')).toHaveLength(1);
+    send(processor, { type: 'portrait_frames_ready', segmentId: 'speech-1', coveredSamples: 1_080 });
+    expect(events(processor, 'started')).toHaveLength(2);
+  });
+
+  it('starts a fresh hold for the next turn when a held turn is cancelled', () => {
+    // Review finding (2026-10-31): the given-up hold's start carried over, so the next turn's hold ended at once.
+    const processor = createProcessor();
+    send(processor, { type: 'set_portrait_clock', enabled: true, startHoldSamples: 512 });
+    const speech = (segmentId: string, outputId: string, generationEpoch: number) => {
+      send(processor, {
+        type: 'push_segment_samples', segmentId, segmentKind: 'speech', phraseIndex: 0, outputId,
+        generationEpoch, samples: new Float32Array(256).fill(0.2),
+      });
+      send(processor, { type: 'segment_end', segmentId });
+    };
+    speech('speech-0', 'turn-0', 1);
+    render(processor);
+    render(processor); // held 256 of its 512
+    send(processor, { type: 'cancel_output', outputId: 'turn-0', generationEpoch: 1, reason: 'barge_in' });
+    for (let quantum = 0; quantum < 10; quantum += 1) render(processor); // well past the cap
+    speech('speech-1', 'turn-1', 2);
+    render(processor);
+    expect(events(processor, 'started')).toHaveLength(0); // its own hold, from now
+    send(processor, { type: 'portrait_frames_ready', segmentId: 'speech-1' });
+    expect(events(processor, 'start_hold')).toEqual([
+      expect.objectContaining({ segment_id: 'speech-1', held_samples: 128, released_by: 'frames' }),
+    ]);
+  });
+
+  it('reports no portrait clock while playback waits, so a count is never given a later time', () => {
+    // Review finding (2026-10-31): during an underrun the count stood still with newer times, which ran the heard
+    // position back by the output latency.
+    const processor = createProcessor({ rebufferSamples: 4_096, maxRebufferSamples: 4_096 });
+    send(processor, { type: 'set_portrait_clock', enabled: true });
+    send(processor, {
+      type: 'push_segment_samples', segmentId: 'speech-0', segmentKind: 'speech', phraseIndex: 0,
+      samples: new Float32Array(640).fill(0.2),
+    });
+    for (let quantum = 0; quantum < 5; quantum += 1) render(processor); // plays its 640 samples, then runs dry
+    const reported = events(processor, 'portrait_clock').length;
+    for (let quantum = 0; quantum < 12; quantum += 1) render(processor); // an underrun: waiting for more audio
+    expect(events(processor, 'portrait_clock')).toHaveLength(reported);
+  });
+
   it('waits before a planned pause until following canonical speech is buffered', () => {
     const processor = createProcessor();
     send(processor, {

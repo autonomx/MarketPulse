@@ -27,15 +27,24 @@ describe('stable live voice clauses', () => {
     expect(accumulator.pendingText()).toBe('text');
   });
 
-  it('does not commit a punctuated first prefix below its configured audio floor', () => {
+  it('ends a reply\'s first clauses at every sentence, however short', () => {
+    // Played as made with nothing to check them against, packed short sentences lost words ("Right. No. Not really.
+    // I had one once," played "Right." and near-silence); one take per sentence heard 96.7% of words against 88.7%.
     const accumulator = new StableClauseAccumulator({
       firstClauseMinimumCharacters: 8,
       firstClauseDeadlineMs: 20,
     });
 
-    expect(accumulator.append('Right.', 0)).toEqual([]);
-    expect(accumulator.append(' Let me check.', 5)).toEqual([
-      { text: 'Right. Let me check.', reason: 'strong-boundary' },
+    expect(accumulator.append('Right.', 0)).toEqual([{ text: 'Right.', reason: 'strong-boundary' }]);
+    expect(accumulator.append(' No. Not really. I had one once, a long time ago.', 5)).toEqual([
+      { text: 'No.', reason: 'strong-boundary' },
+      { text: 'Not really.', reason: 'strong-boundary' },
+      { text: 'I had one once, a long time ago.', reason: 'strong-boundary' },
+    ]);
+    // From the fourth clause on, audio is queued ahead and checked, so short sentences pack together again.
+    expect(accumulator.append(' Then it went wrong.', 10)).toEqual([]);
+    expect(accumulator.append(' So I stopped.', 12)).toEqual([
+      { text: 'Then it went wrong. So I stopped.', reason: 'strong-boundary' },
     ]);
   });
 
@@ -51,6 +60,26 @@ describe('stable live voice clauses', () => {
       { text: 'The second clause has enough words to', reason: 'deadline' },
     ]);
     expect(accumulator.pendingText()).toBe('split');
+  });
+
+  it('does not hand the engine fragments too short to be spoken reliably after the first clause', () => {
+    const accumulator = new StableClauseAccumulator();
+    expect(accumulator.append('Hey Ehsan!', 0)).toEqual([{ text: 'Hey Ehsan!', reason: 'strong-boundary' }]);
+
+    // Both came out nearly silent as "can't complain." and "after all the" + "work stress,".
+    expect(accumulator.append("Doing good yaar, can't complain.", 10)).toEqual([
+      { text: "Doing good yaar, can't complain.", reason: 'strong-boundary' },
+    ]);
+    expect(accumulator.append('after all the', 20)).toEqual([]);
+    expect(accumulator.takeReady(1_000)).toEqual([]);
+    expect(accumulator.append('work stress, just need to chill', 1_010)).toEqual([
+      { text: 'after all the work stress,', reason: 'stable-boundary' },
+    ]);
+  });
+
+  it('keeps the first clause fast: it alone may be short', () => {
+    const accumulator = new StableClauseAccumulator();
+    expect(accumulator.append('Hey Ehsan!', 0)).toEqual([{ text: 'Hey Ehsan!', reason: 'strong-boundary' }]);
   });
 
   it('uses lookahead before committing weaker punctuation', () => {
@@ -154,6 +183,42 @@ describe('stable live voice clauses', () => {
       'okay—trying this out feels weirdly fun? Like... honestly? '
       + 'I love that you asked. It feels surprisingly natural.',
     );
+  });
+
+  it.each([
+    ['Haha. So what kind of stuff are you into then?', 'So what kind of stuff are you into then?'],
+    ['Haha! My brother is handling the fish pond.', 'My brother is handling the fish pond.'],
+    ['Hahaha, my brother is handling the fish pond.', 'my brother is handling the fish pond.'],
+    ['Haha yeah man, that is crazy.', 'yeah man, that is crazy.'],
+    ['Hehe, my brother is handling the fish pond.', 'my brother is handling the fish pond.'],
+    ['Ha ha. That is crazy.', 'That is crazy.'],
+    ['Haha. Hehe. That is crazy.', 'That is crazy.'],
+  ])('does not open a phrase with written laughter, which brings on a wrong voice: %s', (written, spoken) => {
+    expect(sanitizeLiveVoiceSpokenText(written)).toBe(spoken);
+  });
+
+  it.each(['Haha.', 'Hahaha!', 'Hehe', 'haha...'])('drops a phrase that is only written laughter: %s', (written) => {
+    expect(sanitizeLiveVoiceSpokenText(written)).toBe('');
+  });
+
+  it.each([
+    'It is not for everyone, you know? Haha.',
+    'It is not for everyone, you know? Haha. My brother is handling it.',
+    'Been too long since I went there last time haha.',
+    'Lol, my brother is handling the fish pond.',
+    'Ha. That is what I thought.',
+    'Hahn is a common surname.',
+    'He said he would come.',
+  ])('keeps laughter later in a phrase, and words that only look like it: %s', (written) => {
+    expect(sanitizeLiveVoiceSpokenText(written)).toBe(written);
+  });
+
+  it('commits what follows dropped laughter as the clause', () => {
+    const accumulator = new StableClauseAccumulator();
+
+    expect(accumulator.append('Haha. So what kind of stuff are you into then?', 0)).toEqual([
+      { text: 'So what kind of stuff are you into then?', reason: 'strong-boundary' },
+    ]);
   });
 
   it('preserves ordinary parenthetical language while removing stage directions', () => {

@@ -1,19 +1,25 @@
 /** Per-frame speech detection and turn finalization: when a pause ends the user's turn, the final transcript is requested. */
+import { liveConversationStore } from './live-conversation-store';
 import { liveSttUsesAuthoritativeEou } from './live-stt-capability-state';
 import { type ConversationPace, assessSemanticTurn, reduceUserFloor, semanticFinalizeDelay } from './live-voice-floor-manager';
 import { calculateRms } from './live-voice-websocket';
 import { FINAL_RESPONSE_TIMEOUT_MS, INTERRUPT_CONFIRMATION_FRAMES, LiveVoiceSession, PROVIDER_ENDPOINT_MIN_SILENCE_MS, ProviderEndpointCandidate, controller, dispatchLiveVoicePerfEvent, liveVoiceAssistantIsSpeaking, liveVoiceAssistantOwnsFloor, liveVoiceSpeechThreshold, readConversationPace, renderTranscript, setPanelStatus, updateVoiceVisualizer } from './live-voice-controller-state';
-import { assessOverlapCandidate, clearAuthoritativePreview, scheduleAuthoritativePreview } from './live-voice-preview';
+import { createMicLevelWindow } from './live-voice-mic-level';
+import { assessOverlapCandidate, clearAuthoritativePreview, overlapAwaitsInterruption, scheduleAuthoritativePreview } from './live-voice-preview';
 import { resetTurnState, stopLiveVoice } from './live-voice-session-lifecycle';
 import { ASSISTANT_LIVE_VOICE_USER_SPEECH_EVENT, emitOmnixEvent } from '../../../events/bus';
+
+const micLevelWindows = new WeakMap<LiveVoiceSession, ReturnType<typeof createMicLevelWindow>>();
+const TURN_VERDICT_TAIL_MS = 400;
 
 export function semanticFinalizationRemainingMs(
   text: string,
   pace: ConversationPace,
   pauseElapsedMs: number,
   transcriptStableMs: number = Number.POSITIVE_INFINITY,
+  turnComplete: number | null = null,
 ): number {
-  const targetDelayMs = semanticFinalizeDelay(text, pace);
+  const targetDelayMs = semanticFinalizeDelay(text, pace, turnComplete);
   const pauseRemainingMs = targetDelayMs - Math.max(0, pauseElapsedMs);
   // When authoritative EOU is negotiated, the semantic timeout is only a
   // watchdog for a missed or delayed EOU. Nemotron partials can legitimately
@@ -26,6 +32,16 @@ export function semanticFinalizationRemainingMs(
     ? targetDelayMs - Math.max(0, transcriptStableMs)
     : 0;
   return Math.max(0, pauseRemainingMs, transcriptRemainingMs);
+}
+
+/**
+ * Smart Turn's verdict as a pause begins. Parakeet often fires on the tail of the voice, before the browser hears the
+ * pause (11 of 23 verdicts on 2026-11-06 came within 10 ms of it), so a verdict from that tail still counts; one
+ * older than the tail was about an earlier pause they talked through.
+ */
+export function turnVerdictAtPause(turnComplete: number | null, verdictAt: number | null, pauseStartedAt: number): number | null {
+  if (turnComplete === null || verdictAt === null) return null;
+  return pauseStartedAt - verdictAt > TURN_VERDICT_TAIL_MS ? null : turnComplete;
 }
 
 export function processAudioFrame(session: LiveVoiceSession, audio: Float32Array): void {
@@ -43,7 +59,10 @@ export function processAudioFrame(session: LiveVoiceSession, audio: Float32Array
     return;
   }
   const speechWasDetected = session.speechDetected;
-  if (!speechWasDetected) session.preSpeechBuffer.push(audio);
+  if (!speechWasDetected) {
+    session.preSpeechBuffer.push(audio);
+    reportMicLevel(session, rms, assistantSpeaking);
+  }
   const speechStarted = rms >= liveVoiceSpeechThreshold();
   session.speechFrameCount = speechStarted ? session.speechFrameCount + 1 : 0;
   const confirmedSpeech = session.speechFrameCount >= INTERRUPT_CONFIRMATION_FRAMES;
@@ -68,7 +87,10 @@ export function processAudioFrame(session: LiveVoiceSession, audio: Float32Array
     });
   }
   if (confirmedSpeech) {
-    if (session.pauseStartedAt !== null) clearAuthoritativePreview(session, true);
+    if (session.pauseStartedAt !== null) {
+      clearAuthoritativePreview(session, true);
+      session.turnComplete = null;  // they went on after a pause: what was heard of it no longer holds
+    }
     session.speechDetected = true;
     session.pauseStartedAt = null;
     if (!assistantOwnsFloor) {
@@ -85,6 +107,7 @@ export function processAudioFrame(session: LiveVoiceSession, audio: Float32Array
     }
   } else if (session.speechDetected && !session.silenceTimer) {
     session.pauseStartedAt = performance.now();
+    session.turnComplete = turnVerdictAtPause(session.turnComplete, session.turnCompleteAt, session.pauseStartedAt);
     session.floorState = reduceUserFloor(session.floorState, { type: 'pause' });
     scheduleSemanticFinalization(session);
     scheduleAuthoritativePreview(session);
@@ -93,6 +116,14 @@ export function processAudioFrame(session: LiveVoiceSession, audio: Float32Array
   if (!speechWasDetected) {
     const preSpeechFrames = session.preSpeechBuffer.drain();
     const preSpeechSamples = preSpeechFrames.reduce((total, frame) => total + frame.length, 0);
+    session.reporter.record('stt_turn_opened', {
+      rms,
+      threshold: liveVoiceSpeechThreshold(),
+      pre_speech_samples: preSpeechSamples,
+      assistant_speaking: assistantSpeaking,
+      assistant_owns_floor: assistantOwnsFloor,
+      overlap_intent: session.overlapIntent,
+    }, 'live_voice_controller');
     dispatchLiveVoicePerfEvent({
       stage: 'stt_pre_speech_buffer_flushed',
       timestamp: new Date().toISOString(),
@@ -105,6 +136,27 @@ export function processAudioFrame(session: LiveVoiceSession, audio: Float32Array
     return;
   }
   session.client.sendAudio(audio, session.audioContext.sampleRate);
+}
+
+function reportMicLevel(session: LiveVoiceSession, rms: number, assistantSpeaking: boolean): void {
+  const now = performance.now();
+  let window = micLevelWindows.get(session);
+  if (!window) {
+    window = createMicLevelWindow(now);
+    micLevelWindows.set(session, window);
+  }
+  const report = window.observe(rms, liveVoiceSpeechThreshold(), now);
+  if (!report) return;
+  const track = session.stream.getAudioTracks()[0];
+  session.reporter.record('mic_level_window', {
+    ...report,
+    assistant_speaking: assistantSpeaking,
+    duplex_mode: liveConversationStore.getState().duplex.resolvedMode,
+    track_enabled: track?.enabled,
+    track_muted: track?.muted,
+    track_state: track?.readyState,
+    audio_context_state: session.audioContext.state,
+  }, 'live_voice_controller');
 }
 
 export function handleFinalizationBufferOverflow(session: LiveVoiceSession, bufferedSamples: number, maxSamples: number): void {
@@ -140,7 +192,7 @@ export function armSemanticFinalizationTimer(
   const now = performance.now();
   const pace = readConversationPace();
   const assessment = assessSemanticTurn(session.partialTranscript, pace);
-  const targetDelayMs = semanticFinalizeDelay(session.partialTranscript, pace);
+  const targetDelayMs = semanticFinalizeDelay(session.partialTranscript, pace, session.turnComplete);
   const pauseElapsedMs = session.pauseStartedAt === null
     ? 0
     : Math.max(0, now - session.pauseStartedAt);
@@ -150,6 +202,7 @@ export function armSemanticFinalizationTimer(
     pace,
     pauseElapsedMs,
     transcriptStableMs,
+    session.turnComplete,
   );
   if (session.silenceTimer) clearTimeout(session.silenceTimer);
   dispatchLiveVoicePerfEvent({
@@ -182,6 +235,7 @@ export function shouldDeferSemanticTimeout(session: LiveVoiceSession): boolean {
     pace,
     pauseElapsedMs,
     transcriptStableMs,
+    session.turnComplete,
   );
   if (remainingMs <= 1) return false;
   const assessment = assessSemanticTurn(session.partialTranscript, pace);
@@ -213,7 +267,7 @@ export function requestFinalTranscript(
   session.silenceTimer = null;
   session.previewTimer = null;
   session.pauseStartedAt = null;
-  if (session.floorState === 'overlap_candidate' && session.partialTranscript) assessOverlapCandidate(session);
+  if (overlapAwaitsInterruption(session) && session.partialTranscript) assessOverlapCandidate(session);
   session.floorState = reduceUserFloor(session.floorState, { type: 'commit' });
   session.finalRequested = true;
   session.perfTurnId ??= `voice-turn:${Date.now()}`;
@@ -250,6 +304,12 @@ export function requestFinalTranscript(
   session.client.sendFinal();
   session.finalResponseTimer = setTimeout(() => {
     if (controller.activeSession !== session) return;
+    // The turn is given up on here: without this record it would leave no trace at all.
+    session.reporter.record('stt_final_timed_out', {
+      timeout_ms: FINAL_RESPONSE_TIMEOUT_MS,
+      trigger,
+      transcript_chars: session.partialTranscript.length,
+    }, 'live_voice_controller');
     const continuation = session.finalizationBuffer.drain();
     resetTurnState(session);
     setPanelStatus(session.card, 'connected');

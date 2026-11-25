@@ -51,6 +51,17 @@ def setting_text(value: Any) -> str:
     return str(value or "").strip()
 
 
+def task_override(profile: SettingsProfile, key: str) -> tuple[str, str]:
+    """The provider and model text a routing override stores for ``key``; empty when it names none.
+
+    ``app.providers.model_route.task_override_route`` parses it; settings is a kernel package and does not.
+    """
+    row = profile.global_settings.routing.task_overrides.get(key)
+    if not isinstance(row, dict):
+        return "", ""
+    return _override_value(row, "providerId", "provider_id"), _override_value(row, "modelId", "model_id")
+
+
 def _missing(value: Any) -> bool:
     return value is None or (isinstance(value, str) and not value.strip())
 
@@ -71,7 +82,7 @@ def _override_value(row: dict[str, Any], camel: str, snake: str) -> str:
 
 
 def _configured_provider_model(profile: SettingsProfile, provider_id: str) -> str:
-    provider_key = setting_text(provider_id).removeprefix("llm:")
+    provider_key = setting_text(provider_id).casefold().removeprefix("llm:")
     config_by_provider = {
         "lmstudio": profile.provider_configs.lmstudio.model,
         "openrouter": profile.provider_configs.openrouter.model,
@@ -157,7 +168,6 @@ def _apply_voice_defaults(payload: dict[str, Any], profile: SettingsProfile) -> 
 def _apply_stt_defaults(payload: dict[str, Any], profile: SettingsProfile) -> None:
     set_if_missing(payload, "provider_id", profile.global_settings.providers.stt)
     set_if_missing(payload, "language", profile.stt.language)
-    set_if_missing(payload, "alignment", profile.stt.alignment)
     set_if_missing(payload, "save_transcript", profile.stt.save_transcript)
 
 

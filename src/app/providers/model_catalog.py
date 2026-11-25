@@ -12,7 +12,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal
 
 logger = logging.getLogger(__name__)
 
@@ -81,10 +81,40 @@ def _refresh(provider_id: str, provider_lookup: ProviderLookup) -> None:
             _REFRESHING.discard(provider_id)
 
 
+RichUiLevel = Literal["none", "basic", "full"]
+
+# How well a model writes chat generative UI blocks (chat generative UI, GUI-3.3):
+# "full" may use every block, "basic" only stats and charts, "none" gets no block
+# instructions. Every model starts at "none"; an entry is added only from a dated
+# evaluation report in docs/roadmap/ that passed the gate for that level. Keys are
+# (provider, model) without the "llm:" prefixes.
+RICH_UI_CAPABILITIES: dict[tuple[str, str], RichUiLevel] = {
+    # docs/roadmap/evaluations/GUI_EVAL_2026-10-19_claude_cli_haiku_full.md: passed.
+    ("claude_cli", "haiku"): "full",
+    # docs/roadmap/evaluations/GUI_EVAL_2026-10-19_claude_cli_sonnet_full.md: passed.
+    ("claude_cli", "sonnet"): "full",
+}
+
+
+def rich_ui_capability(provider_id: str | None, model_id: str | None) -> RichUiLevel:
+    """The model's evaluated generative UI level; "none" for every model not in the table."""
+    from app.providers.model_route import ModelRoute
+
+    route = ModelRoute.parse(provider_id, model_id)
+    return RICH_UI_CAPABILITIES.get((route.provider, route.model.casefold()), "none")
+
+
 def clear_model_catalog() -> None:
     """Forget cached model facts (tests, provider reconfiguration)."""
     with _LOCK:
         _WINDOWS.clear()
 
 
-__all__ = ["CACHE_SECONDS", "advertised_context_window", "clear_model_catalog"]
+__all__ = [
+    "CACHE_SECONDS",
+    "RICH_UI_CAPABILITIES",
+    "RichUiLevel",
+    "advertised_context_window",
+    "clear_model_catalog",
+    "rich_ui_capability",
+]
