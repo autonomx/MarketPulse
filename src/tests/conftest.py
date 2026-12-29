@@ -11,6 +11,7 @@ import argparse
 import inspect
 import os
 import sys
+import tempfile
 from typing import TYPE_CHECKING
 from datetime import datetime, timezone
 from pathlib import Path
@@ -58,6 +59,8 @@ def pytest_configure(config) -> None:
     # The RPG turn ceiling counts every turn on the shared test database in the
     # last hour, which a suite exceeds; tests that are about it set it themselves.
     os.environ.setdefault("OMNIX_RPG_TURNS_PER_HOUR", "0")
+    # The graphics card's lock is shared by every program of this user: a test never takes the real one.
+    os.environ.setdefault("OMNIX_GPU_LOCK_DIR", os.path.join(tempfile.gettempdir(), f"omnix-test-gpu-{os.getpid()}"))
     # Before anything reads a database URL: each xdist worker gets its own database.
     from tests.conftest_databases import configure_worker_database
 
@@ -351,6 +354,18 @@ def pytest_addoption(parser):
         action="store",
         default=BASE_URL,
         help="Base URL for the running Omnix application",
+    )
+    parser.addoption(
+        "--prompts",
+        action="store",
+        default="",
+        help="RPG playthrough: write every model call's record, whole, as JSON under this folder (one per test)",
+    )
+    parser.addoption(
+        "--canaries",
+        action="store_true",
+        default=False,
+        help="RPG playthrough: mark every secret of each campaign and fail a test whose prompts hold one",
     )
     try:
         parser.addoption(

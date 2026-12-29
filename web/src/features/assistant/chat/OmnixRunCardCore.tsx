@@ -1,9 +1,16 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- baseline WP-9.x */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { renderMarkdownHtml } from './markdownRenderer';
 import './OmnixRunCard.css';
-import { assistantApiClient, type AgentRunSnapshot, type TaskGraphRunSnapshot } from '../api/assistantClient';
+import {
+  assistantApiClient,
+  type AgentApproval,
+  type AgentEvidenceReceipt,
+  type AgentEvidenceSet,
+  type AgentRunSnapshot,
+  type AgentTaskRevision,
+  type TaskGraphRunSnapshot,
+} from '../api/assistantClient';
 
 type Metadata = Record<string, unknown>;
 
@@ -35,12 +42,37 @@ function stringField(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
+const AGENT_STATUS_LABELS: Record<string, string> = {
+  queued: 'starting',
+  starting: 'starting',
+  running: 'working',
+  completed: 'done',
+  resume_requested: 'recovering',
+  pause_requested: 'pausing',
+  cancel_requested: 'cancelling',
+  waiting_for_input: 'waiting for your input',
+  waiting_for_approval: 'needs your approval',
+  waiting_for_children: 'waiting on sub-tasks',
+};
+
 function displayRunStatus(value: string): string {
-  if (value === 'resume_requested') return 'recovering';
-  if (value === 'pause_requested') return 'pausing';
-  if (value === 'cancel_requested') return 'cancelling';
-  if (value === 'waiting_for_input') return 'waiting for your input';
-  return value;
+  return AGENT_STATUS_LABELS[value] ?? value.replace(/_/g, ' ');
+}
+
+type RunStatusTone = 'live' | 'success' | 'failure' | 'attention' | 'neutral';
+
+function runStatusTone(status: string): RunStatusTone {
+  if (status === 'completed') return 'success';
+  if (status === 'failed') return 'failure';
+  if (status === 'waiting_for_input' || status === 'waiting_for_approval') return 'attention';
+  if (status === 'cancelled' || status === 'paused') return 'neutral';
+  return 'live';
+}
+
+/** "personal-assistant" reads as "Personal assistant". */
+function profileLabel(profile: string): string {
+  const words = profile.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return words ? `${words.charAt(0).toUpperCase()}${words.slice(1)}` : 'Agent';
 }
 
 function resultSummary(value: unknown, depth = 0): string {
@@ -120,10 +152,6 @@ type ActivitySection =
       tools: ToolActivityItem[];
     };
 
-function compactText(value: string, limit = 96): string {
-  const text = value.replace(/\s+/g, ' ').trim();
-  return text.length <= limit ? text : `${text.slice(0, Math.max(1, limit - 1))}…`;
-}
 function prettyValue(value: unknown): string {
   if (value == null) return '';
   let text = '';
@@ -226,7 +254,14 @@ function activityItems(
     const key = stringField(event.event_id) || `${event.event_type}-${index}`;
     if (event.event_type === 'model.message') {
       const text = stringField(event.payload.text).trim();
-      if (text) rows.push({ kind: 'message', key, text });
+      // Pi reports a turn's message again when the turn ends, after the turn's tool calls (and a recovered
+      // message may repeat it once more). The tools already sit under the first copy, so show the text once.
+      let previous: ActivityItem | undefined;
+      for (let at = rows.length - 1; at >= 0 && !previous; at -= 1) {
+        if (rows[at].kind !== 'tool') previous = rows[at];
+      }
+      const repeat = previous?.kind === 'message' && previous.text === text;
+      if (text && !repeat) rows.push({ kind: 'message', key, text });
       return;
     }
     if (event.event_type === 'tool.started') {
@@ -267,14 +302,6 @@ function activityItems(
     if (status) rows.push({ kind: 'status', key, ...status });
   });
   return rows;
-}
-
-function activitySummary(items: ActivityItem[]): string {
-  const latest = items.at(-1);
-  if (!latest) return '';
-  if (latest.kind === 'message') return compactText(latest.text, 88);
-  if (latest.kind === 'tool') return latest.title;
-  return latest.label;
 }
 
 function activitySections(items: ActivityItem[]): ActivitySection[] {
@@ -455,6 +482,20 @@ function terminalSummary(
   return null;
 }
 
+/** A finished non-coding run's answer: its last assistant message, when no tool call came after it. */
+function finalAnswer(
+  events: Array<{ event_type: string; payload: Metadata }>,
+): TerminalSummary | null {
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index];
+    if (event.event_type === 'tool.started' || event.event_type === 'tool.completed') return null;
+    if (isTerminalAssistantMessage(event)) {
+      return { text: stringField(event.payload.text).trim(), eventIndex: index };
+    }
+  }
+  return null;
+}
+
 function runElapsedLabel(
   events: Array<{ event_type: string; created_at?: string }>,
 ): string {
@@ -630,11 +671,383 @@ function StallWarning({ reason, pending, onRecover }: { reason: string; pending:
   );
 }
 
+function ActivityStream({ sections }: { sections: ActivitySection[] }) {
+  return (
+    <div role="group" className="assistant-runtime-thinking-stream" aria-label="Agent activity">
+      {sections.map((section) => {
+        if (section.kind === 'thinking') {
+          return (
+            <div className="assistant-runtime-thinking-entry" key={section.key}>
+              <p className="assistant-runtime-thinking-message">{section.text}</p>
+              {section.tools.length ? <ToolCallGroup tools={section.tools} /> : null}
+            </div>
+          );
+        }
+        if (section.kind === 'status') {
+          return (
+            <div className="assistant-runtime-thinking-status" data-tone={section.tone} key={section.key}>
+              <span aria-hidden="true">
+                {section.tone === 'success' ? '✓' : section.tone === 'failure' ? '✕' : '·'}
+              </span>
+              <span>{section.label}</span>
+            </div>
+          );
+        }
+        return <ToolCallGroup key={section.key} tools={section.tools} />;
+      })}
+    </div>
+  );
+}
+
+/**
+ * What the agent did. A live run shows its thinking as it happens; a finished run folds it
+ * into one "Worked for …" row, which starts open only when there is no answer to read instead.
+ */
+function RunActivity({ activity, live, thinkingLive, elapsed, startOpen }: {
+  activity: ActivityItem[];
+  live: boolean;
+  thinkingLive: boolean;
+  elapsed: string;
+  startOpen: boolean;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  if (!activity.length) return null;
+  const rendered = showAll ? activity : activity.slice(-ACTIVITY_RENDER_LIMIT);
+  const hiddenToolCalls = activity
+    .slice(0, activity.length - rendered.length)
+    .filter((item) => item.kind === 'tool').length;
+  const totalToolCalls = activity.filter((item) => item.kind === 'tool').length;
+  const content = (
+    <>
+      {activity.length > ACTIVITY_RENDER_LIMIT ? (
+        <div className="assistant-runtime-actions">
+          <button type="button" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
+            {showAll
+              ? `Show latest ${ACTIVITY_RENDER_LIMIT} activity items`
+              : `Show earlier activity${hiddenToolCalls ? ` (${hiddenToolCalls} tool calls)` : ''}`}
+          </button>
+        </div>
+      ) : null}
+      <ActivityStream sections={activitySections(rendered)} />
+    </>
+  );
+  if (live) {
+    return (
+      <section className="assistant-runtime-thinking" data-live={thinkingLive ? 'true' : 'false'} aria-label="Agent thinking and tools">
+        <div className="assistant-runtime-thinking-heading">
+          <span className="assistant-runtime-thinking-indicator" aria-hidden="true" />
+          <strong>Thinking</strong>
+          {totalToolCalls ? (
+            <small>{totalToolCalls === 1 ? '1 total tool call' : `${totalToolCalls} total tool calls`}</small>
+          ) : null}
+        </div>
+        {content}
+      </section>
+    );
+  }
+  return (
+    <details className="assistant-runtime-thinking assistant-runtime-worklog" aria-label="Agent thinking and tools" open={startOpen}>
+      <summary className="assistant-runtime-thinking-heading">
+        <strong>{elapsed ? `Worked for ${elapsed}` : 'How the agent worked'}</strong>
+        {totalToolCalls ? <small>{totalToolCalls === 1 ? 'used 1 tool' : `used ${totalToolCalls} tools`}</small> : null}
+      </summary>
+      {content}
+    </details>
+  );
+}
+
+function ChangedFileRow({ file }: { file: DiffFileStat }) {
+  return (
+    <div className="assistant-runtime-changed-file">
+      <code title={file.path}>{file.path}</code>
+      <span><b>+{file.additions}</b> <i>-{file.deletions}</i></span>
+    </div>
+  );
+}
+
+/** The run's outcome, read first: its answer (and, for coding, the files it edited). */
+function RunAnswer({ coding, text, changedFiles }: { coding: boolean; text: string; changedFiles: DiffFileStat[] }) {
+  const totalAdditions = changedFiles.reduce((total, file) => total + file.additions, 0);
+  const totalDeletions = changedFiles.reduce((total, file) => total + file.deletions, 0);
+  return (
+    <section
+      className="assistant-runtime-completion"
+      aria-label={coding ? 'Coding agent completion summary' : 'Agent answer'}
+    >
+      <div
+        className="assistant-runtime-final-summary"
+        dangerouslySetInnerHTML={{ __html: renderMarkdownHtml(text) }}
+      />
+      {changedFiles.length ? (
+        <div className="assistant-runtime-changed-files">
+          <header>
+            <strong>Edited {changedFiles.length} {changedFiles.length === 1 ? 'file' : 'files'}</strong>
+            <span><b>+{totalAdditions}</b> <i>-{totalDeletions}</i></span>
+          </header>
+          {changedFiles.slice(0, 3).map((file) => <ChangedFileRow file={file} key={file.path} />)}
+          {changedFiles.length > 3 ? (
+            <details>
+              <summary>Show {changedFiles.length - 3} more {changedFiles.length - 3 === 1 ? 'file' : 'files'}</summary>
+              {changedFiles.slice(3).map((file) => <ChangedFileRow file={file} key={file.path} />)}
+            </details>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function CodingEvidence({ diffPreview, tests }: {
+  diffPreview: string;
+  tests: Array<{ id: string; command: string; status: string; detail: string }>;
+}) {
+  if (!diffPreview && !tests.length) return null;
+  return (
+    <div className="assistant-runtime-evidence">
+      {diffPreview ? (
+        <details>
+          <summary>View diff</summary>
+          <pre>{diffPreview}</pre>
+        </details>
+      ) : null}
+      {tests.length ? (
+        <details>
+          <summary>View tests</summary>
+          <div className="assistant-runtime-test-list">
+            {tests.map((test) => (
+              <div key={test.id}>
+                <strong>{test.status}</strong>
+                <div>
+                  <code>{test.command}</code>
+                  {test.detail ? <pre className="assistant-runtime-test-output">{test.detail}</pre> : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+function AgentApprovals({ approvals, pending, onDecide }: {
+  approvals: AgentApproval[];
+  pending: boolean;
+  onDecide: (type: 'approve' | 'reject', approvalId: string) => void;
+}) {
+  return (
+    <>
+      {approvals.map((approval) => (
+        <div className="assistant-runtime-approval" key={approval.approval_id}>
+          <div>
+            <strong>Needs your approval</strong>
+            <span>{approval.capability_id}</span>
+            {typeof approval.request_payload?.command === 'string'
+              ? <code className="assistant-runtime-approval-command">{approval.request_payload.command}</code>
+              : typeof approval.request_payload?.path === 'string'
+                ? <code className="assistant-runtime-approval-command">{approval.request_payload.path}</code>
+                : null}
+          </div>
+          <div>
+            <button type="button" disabled={pending} onClick={() => onDecide('approve', approval.approval_id)}>Approve</button>
+            <button type="button" disabled={pending} onClick={() => onDecide('reject', approval.approval_id)}>Reject</button>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+type RunEvidenceData = {
+  revisions?: AgentTaskRevision[];
+  evidence?: AgentEvidenceSet;
+  receipts?: AgentEvidenceReceipt[];
+};
+
+function AuthorityEvidence({ run, revisions, evidence, receipts }: { run: AgentRunView } & RunEvidenceData) {
+  const latestRevision = (revisions ?? []).at(-1);
+  const requestMode = asRecord(run.spec.request_mode);
+  const evidencePolicy = asRecord(run.spec.evidence_policy);
+  const evidenceRequirements = Array.isArray(evidencePolicy?.requirements)
+    ? evidencePolicy.requirements.map(asRecord).filter((value): value is Metadata => Boolean(value))
+    : [];
+  const attributionRefs = evidence?.attribution_refs ?? [];
+  if (!requestMode && !latestRevision && !evidenceRequirements.length && !evidence) return null;
+  return (
+    <details className="assistant-runtime-policy">
+      <summary>Authority & evidence</summary>
+      <div className="assistant-runtime-policy-grid">
+        {requestMode ? <div><strong>Mode</strong><span>{stringField(requestMode.mode)} · {stringField(requestMode.source)}</span></div> : null}
+        {latestRevision ? <div><strong>Task revision</strong><span>#{latestRevision.sequence} · {latestRevision.evidence_decision?.reason}</span></div> : null}
+        <div><strong>Evidence</strong><span>{evidence?.passed ? 'satisfied' : evidenceRequirements.length ? 'required' : 'not required'}</span></div>
+        {evidenceRequirements.map((requirement, index) => {
+          const subject = asRecord(requirement.subject);
+          const evaluation = evidence?.requirements?.find((row) => row.requirement_id === stringField(requirement.id));
+          return (
+            <div key={stringField(requirement.id) || `requirement-${index}`}>
+              <strong>{stringField(requirement.source_class) || 'evidence'}</strong>
+              <span>
+                {evaluation?.status ?? 'pending'}
+                {subject ? ` · ${stringField(subject.display_name) || stringField(subject.canonical_id)}` : ''}
+                {requirement.freshness ? ` · ${String(requirement.freshness)}` : ''}
+              </span>
+            </div>
+          );
+        })}
+        {(receipts ?? []).slice(-5).map((receipt) => (
+          <div key={receipt.receipt_id}>
+            <strong>Receipt · {receipt.source_class}</strong>
+            <span>{receipt.provider ?? receipt.origin ?? receipt.capability_id} · {receipt.trust_level}</span>
+          </div>
+        ))}
+        {attributionRefs.slice(-5).map((reference) => (
+          <div key={`attribution-${reference}`}>
+            <strong>Source reference</strong>
+            <span>{reference}</span>
+          </div>
+        ))}
+        {run.superseded_by_run_id ? <div><strong>Superseded by</strong><span>{run.superseded_by_run_id}</span></div> : null}
+        {run.spec.supersedes_run_id ? <div><strong>Supersedes</strong><span>{run.spec.supersedes_run_id}</span></div> : null}
+      </div>
+    </details>
+  );
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String) : [];
+}
+
+function RoutingCompiler({ routing }: { routing?: Metadata }) {
+  const semanticTask = asRecord(routing?.semantic_task);
+  const turnPlan = asRecord(routing?.turn_plan);
+  const semanticCompilation = asRecord(routing?.semantic_compilation);
+  const routingDecision = asRecord(routing?.routing_decision) ?? asRecord(routing?.routing_shadow);
+  const authorityCompilation = asRecord(routing?.authority_compilation);
+  if (!turnPlan && !semanticTask && !semanticCompilation && !routingDecision && !authorityCompilation) return null;
+  const legacyRoute = asRecord(routingDecision?.legacy);
+  const semanticV2Route = asRecord(routingDecision?.semantic_v2);
+  const parserDiagnostics = asRecord(routingDecision?.parser);
+  const semanticActions = stringList(semanticCompilation?.action_intents);
+  const semanticAnomalies = Array.isArray(semanticCompilation?.anomalies)
+    ? semanticCompilation.anomalies.map(asRecord).filter((value): value is Metadata => Boolean(value))
+    : [];
+  const issuedLocal = stringList(authorityCompilation?.issued_local);
+  const issuedExternal = stringList(authorityCompilation?.issued_external);
+  const deniedActions = stringList(authorityCompilation?.denied_actions);
+  const productionRouter = stringField(routingDecision?.production_router)
+    || stringField(routingDecision?.production)
+    || 'semantic_v2';
+  const productionLane = stringField(routingDecision?.production_lane)
+    || (productionRouter === 'semantic_v2' ? stringField(semanticV2Route?.lane) : stringField(legacyRoute?.lane))
+    || stringField(asRecord(routing?.omnix_route)?.lane);
+  const turnPlanAuthorityDelta = stringList(turnPlan?.authority_delta);
+  return (
+    <details className="assistant-runtime-policy">
+      <summary>Routing & compiler</summary>
+      <div className="assistant-runtime-policy-grid">
+        {turnPlan ? (
+          <div>
+            <strong>Turn plan</strong>
+            <span>
+              {stringField(turnPlan.lane) || 'chat'}
+              {stringField(turnPlan.profile_id) ? ` · ${stringField(turnPlan.profile_id)}` : ''}
+              {stringField(turnPlan.disposition) ? ` · ${stringField(turnPlan.disposition)}` : ''}
+              {stringField(turnPlan.run_action) ? ` · ${stringField(turnPlan.run_action)}` : ''}
+              {turnPlanAuthorityDelta.length ? ` · authority=${turnPlanAuthorityDelta.join(', ')}` : ''}
+            </span>
+          </div>
+        ) : null}
+        {semanticTask ? (
+          <div>
+            <strong>Semantic task</strong>
+            <span>
+              {stringField(semanticTask.reason_code) || stringField(semanticTask.intent) || 'parsed'}
+              {semanticTask.ambiguity ? ` · ${String(semanticTask.ambiguity)}` : ''}
+            </span>
+          </div>
+        ) : null}
+        {semanticCompilation ? (
+          <div>
+            <strong>Compiled domain</strong>
+            <span>
+              {stringField(semanticCompilation.profile_id) || stringField(semanticCompilation.lane) || 'chat'}
+              {semanticActions.length ? ` · ${semanticActions.join(', ')}` : ''}
+            </span>
+          </div>
+        ) : null}
+        {parserDiagnostics ? (
+          <div>
+            <strong>Semantic parser</strong>
+            <span>
+              {stringField(parserDiagnostics.model) || stringField(parserDiagnostics.provider) || 'configured model'}
+              {parserDiagnostics.latency_ms != null ? ` · ${String(parserDiagnostics.latency_ms)}ms` : ''}
+              {parserDiagnostics.cache_hit === true ? ' · cache hit' : ''}
+            </span>
+          </div>
+        ) : null}
+        {authorityCompilation ? (
+          <div>
+            <strong>Issued authority</strong>
+            <span>
+              {issuedLocal.length ? `local=${issuedLocal.join(', ')}` : 'local=none'}
+              {issuedExternal.length ? ` · external=${issuedExternal.join(', ')}` : ' · external=none'}
+              {deniedActions.length ? ` · denied=${deniedActions.join(', ')}` : ''}
+            </span>
+          </div>
+        ) : null}
+        {routingDecision ? (
+          <div>
+            <strong>Production route</strong>
+            <span>
+              {productionRouter}
+              {productionLane ? ` · lane=${productionLane}` : ''}
+            </span>
+          </div>
+        ) : null}
+        {semanticAnomalies.map((anomaly, index) => (
+          <div key={`semantic-anomaly-${index}`}>
+            <strong>Semantic anomaly</strong>
+            <span>{stringField(anomaly.code)}{anomaly.detail ? ` · ${String(anomaly.detail)}` : ''}</span>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+/** Everything about how the run ran, for whoever wants it: closed until opened. */
+function RunDetails({ run, elapsed, routing, ...evidence }: {
+  run: AgentRunView;
+  elapsed: string;
+  routing?: Metadata;
+} & RunEvidenceData) {
+  const inputTokens = formatTokenCount(run.usage?.input_tokens, run.usage?.input_tokens_reported);
+  const outputTokens = formatTokenCount(run.usage?.output_tokens, run.usage?.output_tokens_reported);
+  return (
+    <details className="assistant-runtime-details">
+      <summary>Run details</summary>
+      <div className="assistant-runtime-details-body">
+        <div role="group" className="assistant-runtime-metrics" aria-label="Run metrics">
+          <div><strong>Duration</strong><span>{elapsed || 'not available'}</span></div>
+          <div><strong>Input tokens</strong><span title={run.usage?.input_tokens_reported ? undefined : 'Not reported'}>{inputTokens}</span></div>
+          <div><strong>Output tokens</strong><span title={run.usage?.output_tokens_reported ? undefined : 'Not reported'}>{outputTokens}</span></div>
+        </div>
+        <div className="assistant-runtime-policy-grid">
+          <div><strong>Task</strong><span>{run.spec.task}</span></div>
+          <div><strong>Agent profile</strong><span>{run.spec.profile}</span></div>
+          <div><strong>Run ID</strong><span>{run.run_id}</span></div>
+        </div>
+        <AuthorityEvidence run={run} {...evidence} />
+        <RoutingCompiler routing={routing} />
+      </div>
+    </details>
+  );
+}
+
 function AgentRunCard({ initial, routing }: { initial: Metadata; routing?: Metadata }) {
   const id = runId(initial);
   const queryClient = useQueryClient();
   const [steeringMessage, setSteeringMessage] = useState('');
-  const [showAllActivity, setShowAllActivity] = useState(false);
   const query = useQuery<AgentRunView>({
     queryKey: ['agent-run', id],
     queryFn: () => assistantApiClient.getAgentRun(id),
@@ -695,7 +1108,8 @@ function AgentRunCard({ initial, routing }: { initial: Metadata; routing?: Metad
       void queryClient.invalidateQueries({ queryKey: ['agent-run', id, 'events'] });
     },
   });
-  const canSteer = query.data.spec.profile === 'coding'
+  const coding = query.data.spec.profile === 'coding';
+  const canSteer = coding
     && live
     && status !== 'waiting_for_approval'
     && status !== 'waiting_for_input';
@@ -715,89 +1129,31 @@ function AgentRunCard({ initial, routing }: { initial: Metadata; routing?: Metad
         && (event.payload.requires_user_input === true || stringField(event.payload.text).trim())
       ))
     : undefined;
-  const completionSummary = status === 'completed' && query.data.spec.profile === 'coding'
-    ? terminalSummary(runEvents)
-      ?? { text: fallbackCompletionSummary(query.data.spec.task, testEvidence(runEvents)), eventIndex: -1 }
-    : null;
-  const finalSummary = completionSummary?.text ?? '';
-  const summaryEventIndex = completionSummary?.eventIndex ?? -1;
-  const activity = activityItems(
-    summaryEventIndex >= 0
-      ? runEvents.filter((_event, index) => index !== summaryEventIndex)
-      : runEvents,
-  );
-  const renderedActivity = showAllActivity ? activity : activity.slice(-ACTIVITY_RENDER_LIMIT);
-  const hiddenActivity = activity.slice(0, Math.max(0, activity.length - renderedActivity.length));
-  const hiddenToolCalls = hiddenActivity.filter((item) => item.kind === 'tool').length;
-  const totalToolCalls = activity.filter((item) => item.kind === 'tool').length;
-  const sections = activitySections(renderedActivity);
-  const latestActivity = activitySummary(activity);
-  const tests = testEvidence(runEvents);
+  const completion = status !== 'completed'
+    ? null
+    : coding
+      ? terminalSummary(runEvents)
+        ?? { text: fallbackCompletionSummary(query.data.spec.task, testEvidence(runEvents)), eventIndex: -1 }
+      : finalAnswer(runEvents);
+  const finalSummary = completion?.text ?? '';
+  // The answer shows once, under the work log: keep it, and Pi's repeats of it, out of the activity.
+  const activity = activityItems(runEvents.filter((event, index) => (
+    !completion
+    || (index !== completion.eventIndex
+      && !(event.event_type === 'model.message' && stringField(event.payload.text).trim() === finalSummary))
+  )));
   const diff = (artifacts.data ?? []).filter((artifact) => artifact.kind === 'diff').at(-1);
   const diffPreview = stringField(diff?.metadata?.preview);
-  const changedFiles = diffFileStats(diff?.metadata ?? {}, diffPreview);
-  const totalAdditions = changedFiles.reduce((total, file) => total + file.additions, 0);
-  const totalDeletions = changedFiles.reduce((total, file) => total + file.deletions, 0);
   const elapsed = runDurationLabel(query.data.started_at, query.data.completed_at, runEvents);
-  const inputTokens = formatTokenCount(query.data.usage?.input_tokens, query.data.usage?.input_tokens_reported);
-  const outputTokens = formatTokenCount(query.data.usage?.output_tokens, query.data.usage?.output_tokens_reported);
-  const latestRevision = (revisions.data ?? []).at(-1);
-  const requestMode = asRecord(query.data.spec.request_mode);
-  const evidencePolicy = asRecord(query.data.spec.evidence_policy);
-  const evidenceRequirements = Array.isArray(evidencePolicy?.requirements)
-    ? evidencePolicy.requirements.map(asRecord).filter((value): value is Metadata => Boolean(value))
-    : [];
-  const attributionRefs = evidence.data?.attribution_refs ?? [];
-  const semanticTask = asRecord(routing?.semantic_task);
-  const turnPlan = asRecord(routing?.turn_plan);
-  const semanticCompilation = asRecord(routing?.semantic_compilation);
-  const routingDecision = asRecord(routing?.routing_decision) ?? asRecord(routing?.routing_shadow);
-  const authorityCompilation = asRecord(routing?.authority_compilation);
-  const legacyRoute = asRecord(routingDecision?.legacy);
-  const semanticV2Route = asRecord(routingDecision?.semantic_v2);
-  const parserDiagnostics = asRecord(routingDecision?.parser);
-  const semanticActions = Array.isArray(semanticCompilation?.action_intents)
-    ? semanticCompilation.action_intents.map(String)
-    : [];
-  const semanticAnomalies = Array.isArray(semanticCompilation?.anomalies)
-    ? semanticCompilation.anomalies.map(asRecord).filter((value): value is Metadata => Boolean(value))
-    : [];
-  const issuedLocal = Array.isArray(authorityCompilation?.issued_local)
-    ? authorityCompilation.issued_local.map(String)
-    : [];
-  const issuedExternal = Array.isArray(authorityCompilation?.issued_external)
-    ? authorityCompilation.issued_external.map(String)
-    : [];
-  const deniedActions = Array.isArray(authorityCompilation?.denied_actions)
-    ? authorityCompilation.denied_actions.map(String)
-    : [];
-  const productionRouter = stringField(routingDecision?.production_router)
-    || stringField(routingDecision?.production)
-    || 'semantic_v2';
-  const productionLane = stringField(routingDecision?.production_lane)
-    || (productionRouter === 'semantic_v2' ? stringField(semanticV2Route?.lane) : stringField(legacyRoute?.lane))
-    || stringField(asRecord(routing?.omnix_route)?.lane);
-  const turnPlanAuthorityDelta = Array.isArray(turnPlan?.authority_delta)
-    ? turnPlan.authority_delta.map(String)
-    : [];
-  const showRouting = Boolean(turnPlan || semanticTask || semanticCompilation || routingDecision || authorityCompilation);
 
   return (
-    <section className="assistant-runtime-card" aria-label="Agent run">
+    <section className="assistant-runtime-card" aria-label="Agent run" data-run-status={status}>
       <header>
-        <span>Agent · {query.data.spec.profile}</span>
-        <strong data-run-status={status}>{displayRunStatus(status)}</strong>
+        <span>Agent · {profileLabel(query.data.spec.profile)}</span>
+        <strong data-run-status={status} data-tone={runStatusTone(status)}>{displayRunStatus(status)}</strong>
       </header>
-      <p>{query.data.spec.task}</p>
-      <small>{id}</small>
-      <div role="group" className="assistant-runtime-metrics" aria-label="Run metrics">
-        <div><strong>Duration</strong><span>{elapsed || 'not available'}</span></div>
-        <div><strong>Input tokens</strong><span title={query.data.usage?.input_tokens_reported ? undefined : 'Not reported'}>{inputTokens}</span></div>
-        <div><strong>Output tokens</strong><span title={query.data.usage?.output_tokens_reported ? undefined : 'Not reported'}>{outputTokens}</span></div>
-      </div>
-      {query.data.last_error ? <p className="assistant-runtime-error">{query.data.last_error}</p> : null}
       <UnsandboxedRunWarning events={runEvents} />
-      {stallWarning && query.data.spec.profile === 'coding' && live ? (
+      {stallWarning && coding && live ? (
         <StallWarning
           reason={stringField(stallWarning.reason)}
           pending={command.isPending}
@@ -807,6 +1163,26 @@ function AgentRunCard({ initial, routing }: { initial: Metadata; routing?: Metad
           })}
         />
       ) : null}
+      <RunActivity
+        activity={activity}
+        live={live}
+        thinkingLive={thinkingLive}
+        elapsed={elapsed}
+        startOpen={!finalSummary}
+      />
+      {query.data.last_error ? <p className="assistant-runtime-error">{query.data.last_error}</p> : null}
+      {status === 'waiting_for_input' ? (
+        <section className="assistant-runtime-input-request" aria-live="polite" aria-label="Agent clarification">
+          <strong>Waiting for your response</strong>
+          <p>{stringField(clarificationQuestion?.payload.text) || 'The Agent needs clarification before it can continue.'}</p>
+          <small>Reply in the chat composer below to continue this run.</small>
+        </section>
+      ) : null}
+      <AgentApprovals
+        approvals={approvals.data ?? []}
+        pending={command.isPending}
+        onDecide={(type, approvalId) => command.mutate({ type, payload: { approval_id: approvalId } })}
+      />
       {canSteer ? (
         <form
           className="assistant-runtime-steering"
@@ -836,267 +1212,32 @@ function AgentRunCard({ initial, routing }: { initial: Metadata; routing?: Metad
           </div>
         </form>
       ) : null}
-      {status === 'waiting_for_input' ? (
-        <section className="assistant-runtime-input-request" aria-live="polite" aria-label="Agent clarification">
-          <strong>Waiting for your response</strong>
-          <p>{stringField(clarificationQuestion?.payload.text) || 'The Agent needs clarification before it can continue.'}</p>
-          <small>Reply in the chat composer below to continue this run.</small>
-        </section>
-      ) : null}
-      {(requestMode || latestRevision || evidenceRequirements.length || evidence.data) ? (
-        <details className="assistant-runtime-policy">
-          <summary>Authority & evidence</summary>
-          <div className="assistant-runtime-policy-grid">
-            {requestMode ? <div><strong>Mode</strong><span>{stringField(requestMode.mode)} · {stringField(requestMode.source)}</span></div> : null}
-            {latestRevision ? <div><strong>Task revision</strong><span>#{latestRevision.sequence} · {latestRevision.evidence_decision?.reason}</span></div> : null}
-            <div><strong>Evidence</strong><span>{evidence.data?.passed ? 'satisfied' : evidenceRequirements.length ? 'required' : 'not required'}</span></div>
-            {evidenceRequirements.map((requirement, index) => {
-              const subject = asRecord(requirement.subject);
-              const evaluation = evidence.data?.requirements?.find((row) => row.requirement_id === stringField(requirement.id));
-              return (
-                <div key={stringField(requirement.id) || `requirement-${index}`}>
-                  <strong>{stringField(requirement.source_class) || 'evidence'}</strong>
-                  <span>
-                    {evaluation?.status ?? 'pending'}
-                    {subject ? ` · ${stringField(subject.display_name) || stringField(subject.canonical_id)}` : ''}
-                    {requirement.freshness ? ` · ${String(requirement.freshness)}` : ''}
-                  </span>
-                </div>
-              );
-            })}
-            {(receipts.data ?? []).slice(-5).map((receipt) => (
-              <div key={receipt.receipt_id}>
-                <strong>Receipt · {receipt.source_class}</strong>
-                <span>{receipt.provider ?? receipt.origin ?? receipt.capability_id} · {receipt.trust_level}</span>
-              </div>
-            ))}
-            {attributionRefs.slice(-5).map((reference) => (
-              <div key={`attribution-${reference}`}>
-                <strong>Source reference</strong>
-                <span>{reference}</span>
-              </div>
-            ))}
-            {query.data.superseded_by_run_id ? <div><strong>Superseded by</strong><span>{query.data.superseded_by_run_id}</span></div> : null}
-            {query.data.spec.supersedes_run_id ? <div><strong>Supersedes</strong><span>{query.data.spec.supersedes_run_id}</span></div> : null}
-          </div>
-        </details>
-      ) : null}
-
-      {showRouting ? (
-        <details className="assistant-runtime-policy">
-          <summary>Routing & compiler</summary>
-          <div className="assistant-runtime-policy-grid">
-            {turnPlan ? (
-              <div>
-                <strong>Turn plan</strong>
-                <span>
-                  {stringField(turnPlan.lane) || 'chat'}
-                  {stringField(turnPlan.profile_id) ? ` · ${stringField(turnPlan.profile_id)}` : ''}
-                  {stringField(turnPlan.disposition) ? ` · ${stringField(turnPlan.disposition)}` : ''}
-                  {stringField(turnPlan.run_action) ? ` · ${stringField(turnPlan.run_action)}` : ''}
-                  {turnPlanAuthorityDelta.length ? ` · authority=${turnPlanAuthorityDelta.join(', ')}` : ''}
-                </span>
-              </div>
-            ) : null}
-            {semanticTask ? (
-              <div>
-                <strong>Semantic task</strong>
-                <span>
-                  {stringField(semanticTask.reason_code) || stringField(semanticTask.intent) || 'parsed'}
-                  {semanticTask.ambiguity ? ` · ${String(semanticTask.ambiguity)}` : ''}
-                </span>
-              </div>
-            ) : null}
-            {semanticCompilation ? (
-              <div>
-                <strong>Compiled domain</strong>
-                <span>
-                  {stringField(semanticCompilation.profile_id) || stringField(semanticCompilation.lane) || 'chat'}
-                  {semanticActions.length ? ` · ${semanticActions.join(', ')}` : ''}
-                </span>
-              </div>
-            ) : null}
-            {parserDiagnostics ? (
-              <div>
-                <strong>Semantic parser</strong>
-                <span>
-                  {stringField(parserDiagnostics.model) || stringField(parserDiagnostics.provider) || 'configured model'}
-                  {parserDiagnostics.latency_ms != null ? ` · ${String(parserDiagnostics.latency_ms)}ms` : ''}
-                  {parserDiagnostics.cache_hit === true ? ' · cache hit' : ''}
-                </span>
-              </div>
-            ) : null}
-            {authorityCompilation ? (
-              <div>
-                <strong>Issued authority</strong>
-                <span>
-                  {issuedLocal.length ? `local=${issuedLocal.join(', ')}` : 'local=none'}
-                  {issuedExternal.length ? ` · external=${issuedExternal.join(', ')}` : ' · external=none'}
-                  {deniedActions.length ? ` · denied=${deniedActions.join(', ')}` : ''}
-                </span>
-              </div>
-            ) : null}
-            {routingDecision ? (
-              <div>
-                <strong>Production route</strong>
-                <span>
-                  {productionRouter}
-                  {productionLane ? ` · lane=${productionLane}` : ''}
-                </span>
-              </div>
-            ) : null}
-            {semanticAnomalies.map((anomaly, index) => (
-              <div key={`semantic-anomaly-${index}`}>
-                <strong>Semantic anomaly</strong>
-                <span>{stringField(anomaly.code)}{anomaly.detail ? ` · ${String(anomaly.detail)}` : ''}</span>
-              </div>
-            ))}
-          </div>
-        </details>
-      ) : null}
-
-      {activity.length ? (
-        <section className="assistant-runtime-thinking" data-live={thinkingLive ? 'true' : 'false'} aria-label="Agent thinking and tools">
-          <div className="assistant-runtime-thinking-heading">
-            <span className="assistant-runtime-thinking-indicator" aria-hidden="true" />
-            <strong>Thinking</strong>
-            {totalToolCalls ? (
-              <small>{totalToolCalls === 1 ? '1 total tool call' : `${totalToolCalls} total tool calls`}</small>
-            ) : null}
-          </div>
-          {activity.length > ACTIVITY_RENDER_LIMIT ? (
-            <div className="assistant-runtime-actions">
-              <button
-                type="button"
-                aria-expanded={showAllActivity}
-                onClick={() => setShowAllActivity((value) => !value)}
-              >
-                {showAllActivity
-                  ? `Show latest ${ACTIVITY_RENDER_LIMIT} activity items`
-                  : `Show earlier activity${hiddenToolCalls ? ` (${hiddenToolCalls} tool calls)` : ''}`}
-              </button>
-            </div>
-          ) : null}
-          <div role="group" className="assistant-runtime-thinking-stream" aria-label="Agent activity">
-            {sections.map((section) => {
-              if (section.kind === 'thinking') {
-                return (
-                  <div className="assistant-runtime-thinking-entry" key={section.key}>
-                    <p className="assistant-runtime-thinking-message">{section.text}</p>
-                    {section.tools.length ? <ToolCallGroup tools={section.tools} /> : null}
-                  </div>
-                );
-              }
-              if (section.kind === 'status') {
-                const item = section;
-                return (
-                  <div
-                    className="assistant-runtime-thinking-status"
-                    data-tone={section.tone}
-                    key={section.key}
-                  >
-                    <span aria-hidden="true">
-                      {item.tone === 'success' ? '✓' : item.tone === 'failure' ? '✕' : '·'}
-                    </span>
-                    <span>{section.label}</span>
-                  </div>
-                );
-              }
-              if (section.kind === 'tool-group') {
-                return <ToolCallGroup key={section.key} tools={section.tools} />;
-              }
-              return null;
-            })}
-          </div>
-        </section>
-      ) : null}
-
       {finalSummary ? (
-        <section className="assistant-runtime-completion" aria-label="Coding agent completion summary">
-          {elapsed ? <div className="assistant-runtime-elapsed">Worked for {elapsed}</div> : null}
-          <div
-            className="assistant-runtime-final-summary"
-            dangerouslySetInnerHTML={{ __html: renderMarkdownHtml(finalSummary) }}
-          />
-          {changedFiles.length ? (
-            <div className="assistant-runtime-changed-files">
-              <header>
-                <strong>Edited {changedFiles.length} {changedFiles.length === 1 ? 'file' : 'files'}</strong>
-                <span><b>+{totalAdditions}</b> <i>-{totalDeletions}</i></span>
-              </header>
-              {changedFiles.slice(0, 3).map((file) => (
-                <div className="assistant-runtime-changed-file" key={file.path}>
-                  <code title={file.path}>{file.path}</code>
-                  <span><b>+{file.additions}</b> <i>-{file.deletions}</i></span>
-                </div>
-              ))}
-              {changedFiles.length > 3 ? (
-                <details>
-                  <summary>Show {changedFiles.length - 3} more {changedFiles.length - 3 === 1 ? 'file' : 'files'}</summary>
-                  {changedFiles.slice(3).map((file) => (
-                    <div className="assistant-runtime-changed-file" key={file.path}>
-                      <code title={file.path}>{file.path}</code>
-                      <span><b>+{file.additions}</b> <i>-{file.deletions}</i></span>
-                    </div>
-                  ))}
-                </details>
-              ) : null}
-            </div>
-          ) : null}
-        </section>
+        <RunAnswer
+          coding={coding}
+          text={finalSummary}
+          changedFiles={diffFileStats(diff?.metadata ?? {}, diffPreview)}
+        />
       ) : null}
-
-      {(diffPreview || tests.length) ? (
-        <div className="assistant-runtime-evidence">
-          {diffPreview ? (
-            <details>
-              <summary>View diff</summary>
-              <pre>{diffPreview}</pre>
-            </details>
-          ) : null}
-          {tests.length ? (
-            <details>
-              <summary>View tests</summary>
-              <div className="assistant-runtime-test-list">
-                {tests.map((test) => (
-                  <div key={test.id}>
-                    <strong>{test.status}</strong>
-                    <div>
-                      <code>{test.command}</code>
-                      {test.detail ? <pre className="assistant-runtime-test-output">{test.detail}</pre> : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </details>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="assistant-runtime-actions">
-        {status === 'paused'
-          ? <button type="button" disabled={command.isPending} onClick={() => command.mutate({ type: 'resume' })}>Resume</button>
-          : !TERMINAL.has(status) && status !== 'waiting_for_approval' && status !== 'waiting_for_input'
-            ? <button type="button" disabled={command.isPending} onClick={() => command.mutate({ type: 'pause' })}>Pause</button>
-            : null}
-        {!TERMINAL.has(status) ? <button type="button" disabled={command.isPending} onClick={() => command.mutate({ type: 'cancel' })}>Cancel</button> : null}
-      </div>
-      {approvals.data?.map((approval) => (
-        <div className="assistant-runtime-approval" key={approval.approval_id}>
-          <div>
-            <span>Permission: {approval.capability_id}</span>
-            {typeof approval.request_payload?.command === 'string'
-              ? <code className="assistant-runtime-approval-command">{approval.request_payload.command}</code>
-              : typeof approval.request_payload?.path === 'string'
-                ? <code className="assistant-runtime-approval-command">{approval.request_payload.path}</code>
+      <CodingEvidence diffPreview={diffPreview} tests={testEvidence(runEvents)} />
+      {live ? (
+        <div className="assistant-runtime-actions">
+          {status === 'paused'
+            ? <button type="button" disabled={command.isPending} onClick={() => command.mutate({ type: 'resume' })}>Resume</button>
+            : status !== 'waiting_for_approval' && status !== 'waiting_for_input'
+              ? <button type="button" disabled={command.isPending} onClick={() => command.mutate({ type: 'pause' })}>Pause</button>
               : null}
-          </div>
-          <div>
-            <button type="button" disabled={command.isPending} onClick={() => command.mutate({ type: 'approve', payload: { approval_id: approval.approval_id } })}>Approve</button>
-            <button type="button" disabled={command.isPending} onClick={() => command.mutate({ type: 'reject', payload: { approval_id: approval.approval_id } })}>Reject</button>
-          </div>
+          <button type="button" disabled={command.isPending} onClick={() => command.mutate({ type: 'cancel' })}>Cancel</button>
         </div>
-      ))}
+      ) : null}
+      <RunDetails
+        run={query.data}
+        elapsed={elapsed}
+        routing={routing}
+        revisions={revisions.data}
+        evidence={evidence.data}
+        receipts={receipts.data}
+      />
     </section>
   );
 }

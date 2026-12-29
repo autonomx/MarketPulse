@@ -113,6 +113,13 @@ class PasswordChangeResponse(BaseModel):
     signed_out_sessions: int
 
 
+class PasswordResetRequest(BaseModel):
+    """A reset link's token (``/login?reset=...``, issued by the operator) and the new password."""
+
+    token: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
+
+
 class EmailChangeRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     display_name: str | None = Field(default=None, max_length=200)
@@ -431,6 +438,17 @@ def create_auth_router(get_service: Callable[[], AuthService | None]) -> APIRout
         except ReauthenticationRequired as exc:
             record_auth_rejection("reauthentication_required")
             raise HTTPException(status_code=401, detail=str(exc)) from exc
+        return PasswordChangeResponse(signed_out_sessions=revoked)
+
+    @router.post("/password/reset", response_model=PasswordChangeResponse, dependencies=[Depends(login_rate_limit)])
+    def reset_password(body: PasswordResetRequest) -> PasswordChangeResponse:
+        """Use a one-time reset link: a new password, and every session of the account signed out. The link is the
+        credential: no session is needed, and an unknown, used or expired one is refused alike (403)."""
+        service = service_for(AuthMode.LOCAL)
+        try:
+            revoked = service.reset_password(body.token, new_password=body.new_password)
+        except AccountError as exc:
+            raise account_failure(exc) from exc
         return PasswordChangeResponse(signed_out_sessions=revoked)
 
     @router.post("/email", status_code=204, dependencies=[Depends(login_rate_limit)])

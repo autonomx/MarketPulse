@@ -9,6 +9,8 @@ copy too. Replayed chunks say whether the portrait has them (``speculation_portr
 """
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import re
 import threading
 import time
@@ -502,7 +504,8 @@ def _start_prefetch(
             )
 
     threading.Thread(
-        target=produce,
+        target=copy_context().run,
+        args=(produce,),
         name=f"omnix-live-lane-tts-{generation_id[-20:]}",
         daemon=True,
     ).start()

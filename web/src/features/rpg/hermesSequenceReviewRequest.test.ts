@@ -3,7 +3,6 @@ import { buildHermesSequenceReviewRequest } from './hermesSequenceReviewRequest'
 
 const selectedSessionSummary = {
   id: 'session-1',
-  source: 'live' as const,
   title: 'Glimmerdeep',
   location: 'Glimmerdeep Pass',
   summary: '',

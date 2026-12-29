@@ -197,7 +197,7 @@ describe('TradingWatchlist add symbol', () => {
 
     expect(await screen.findByText('100.00')).toBeInTheDocument();
     resolveRefresh({ price: '105' });
-    await waitFor(() => expect(screen.getByText('105.00')).toBeInTheDocument());
+    await waitFor(() => expect(within(screen.getByRole('treegrid', { name: 'Watchlist symbols' })).getByText('105.00')).toBeInTheDocument());
   });
 
   it('reorders symbols immediately with the row arrows and persists the new order', async () => {
@@ -407,6 +407,12 @@ const sectionedRecord = {
   },
 } as unknown as TradingDocument;
 
+/** Opens the watchlist switcher (FCV-6) when it is closed and picks a list. */
+const pickWatchlist = (name: string) => {
+  const trigger = screen.getByRole('button', { name: 'Switch watchlist' });
+  if (trigger.getAttribute('aria-expanded') !== 'true') fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('menuitemradio', { name: `Select watchlist ${name}` }));
+};
 const symbolNames = () => screen.getAllByRole('button', { name: /^Select / }).map((button) => button.querySelector('strong')?.textContent);
 
 describe('TradingWatchlist save queue', () => {
@@ -556,7 +562,9 @@ describe('TradingWatchlist sections and flags', () => {
     );
 
     await screen.findByRole('button', { name: 'Select GME' });
-    expect(screen.queryByRole('option', { name: 'Red flags' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Switch watchlist' }));
+    expect(screen.queryByRole('menuitemradio', { name: 'Select watchlist Red flags' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Switch watchlist' }));
     fireEvent.click(screen.getByRole('button', { name: 'Flag GME' }));
     fireEvent.click(within(screen.getByRole('menu', { name: 'Flag GME' })).getByRole('menuitemradio', { name: 'Red flag' }));
 
@@ -566,7 +574,7 @@ describe('TradingWatchlist sections and flags', () => {
     }));
     expect(screen.getByRole('img', { name: 'Red flag' })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Watchlist' }), { target: { value: 'flag:red' } });
+    pickWatchlist('Red flags');
     await waitFor(() => expect(symbolNames()).toEqual(['GME']));
     expect(screen.queryByRole('button', { name: 'Move GME up' })).not.toBeInTheDocument();
   });
@@ -587,8 +595,8 @@ describe('TradingWatchlist sections and flags', () => {
       <TradingWatchlist instruments={[apple]} activeInstrumentId={apple.instrument_id} interval="1m" onSelect={vi.fn()} />,
     );
 
-    await screen.findByRole('option', { name: 'Green flags' });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Watchlist' }), { target: { value: 'flag:green' } });
+    await screen.findByRole('button', { name: 'Select AAPL' });
+    await waitFor(() => pickWatchlist('Green flags'));
     fireEvent.click(await screen.findByRole('button', { name: 'Remove AAPL' }));
 
     await waitFor(() => expect(update).toHaveBeenCalledWith('watchlist-flags', flagSet, { schemaVersion: 1, flags: [] }));
@@ -624,7 +632,7 @@ describe('TradingWatchlist columns', () => {
     expect(screen.getByRole('menuitemcheckbox', { name: /^Vol volume/ })).toHaveAttribute('aria-checked', 'true');
 
     expect(await screen.findByText('5M')).toBeInTheDocument();
-    expect(screen.getByText('1K')).toBeInTheDocument();
+    expect(within(screen.getByRole('treegrid', { name: 'Watchlist symbols' })).getByText('1K')).toBeInTheDocument();
     await waitFor(() => expect(symbolNames()).toEqual(['AAPL', 'GME']));
     fireEvent.click(screen.getByRole('button', { name: 'Sort watchlist by volume descending' }));
     await waitFor(() => expect(symbolNames()).toEqual(['GME', 'AAPL']));
@@ -820,7 +828,7 @@ describe('TradingWatchlist keyboard and import', () => {
       ],
       instrumentIds: [gameStop.instrument_id, apple.instrument_id],
     });
-    expect(screen.getByRole('combobox', { name: 'Watchlist' })).toHaveDisplayValue('Swing ideas');
+    expect(screen.getByRole('button', { name: 'Switch watchlist' })).toHaveTextContent('Swing ideas');
     expect(screen.getByRole('button', { name: 'Collapse section Later' })).toBeInTheDocument();
   });
 
@@ -880,5 +888,45 @@ describe('TradingWatchlist Alt+W (TVP-2.3)', () => {
     const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
     grid.querySelector<HTMLElement>('[data-row-key]')!.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
+  });
+});
+
+describe('TradingWatchlist in FirstChartView\'s look (FCV-6)', () => {
+  it('switches lists from the heading menu, which counts each list\'s symbols', async () => {
+    const swing = { ...record, record_id: 'swing', payload: { name: 'Swing ideas', instrumentIds: [apple.instrument_id, gameStop.instrument_id] } } as unknown as TradingDocument;
+    mockDocuments([record, swing]);
+    mockMarketData();
+
+    render(<TradingWatchlist instruments={[apple, gameStop]} activeInstrumentId={apple.instrument_id} interval="1m" onSelect={vi.fn()} />);
+
+    await screen.findByRole('button', { name: 'Select AAPL' });
+    fireEvent.click(screen.getByRole('button', { name: 'Switch watchlist' }));
+    const menu = screen.getByRole('menu', { name: 'Watchlists' });
+    expect(within(menu).getByRole('menuitemradio', { name: 'Select watchlist Default Watchlist' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(menu).getByRole('menuitemradio', { name: 'Select watchlist Swing ideas' })).toHaveTextContent('2');
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Select watchlist Swing ideas' }));
+
+    expect(screen.queryByRole('menu', { name: 'Watchlists' })).not.toBeInTheDocument();
+    await waitFor(() => expect(symbolNames()).toEqual(['AAPL', 'GME']));
+    expect(screen.getByRole('button', { name: 'Switch watchlist' })).toHaveTextContent('Swing ideas');
+  });
+
+  it('shows Last, Chg and Chg% by default and the chart symbol\'s details under the list', async () => {
+    mockDocuments([record]);
+    vi.spyOn(tradingApi, 'quote').mockImplementation(async (instrumentId) => fixture({ price: instrumentId === gameStop.instrument_id ? '20' : '110' }));
+    vi.spyOn(tradingApi, 'bars').mockResolvedValue({
+      bars: [{ open: '100', close: '110', high: '112', low: '99', volume: '2500', start_time: '2026-01-01T00:00:00Z' }],
+      binding: { supported_intervals: ['1m'] },
+    } as unknown as BarsResponse);
+
+    // The chart shows GME, which the open list doesn't hold: the card still quotes it.
+    render(<TradingWatchlist instruments={[apple, gameStop]} activeInstrumentId={gameStop.instrument_id} interval="1m" onSelect={vi.fn()} />);
+
+    await screen.findByRole('button', { name: 'Select AAPL' });
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim())).toEqual(['Symbol', 'Last', 'Chg', 'Chg%', 'Actions']);
+    const details = screen.getByRole('region', { name: 'GME details' });
+    expect(within(details).getByRole('heading')).toHaveTextContent('GME / USD · NYSE');
+    expect(within(details).getByText('Equity · Equity')).toBeInTheDocument();
+    await waitFor(() => expect(details.querySelector('.trading-watchlist-details-price')).toHaveTextContent('20.00 USD'));
   });
 });

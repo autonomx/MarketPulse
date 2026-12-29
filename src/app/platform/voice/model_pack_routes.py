@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 # Bundle capability -> the gateway's service endpoint that serves it.
 _SERVICE_OF_CAPABILITY = {"live_stt": "stt", "stt_batch": "stt", "tts": "tts", "image": "image",
-                          "live_portrait": "portrait"}
+                          "live_portrait": "portrait", "music": "music", "music_voices": "audio"}
 
 
 class PackOptionLicence(BaseModel):
@@ -190,8 +190,10 @@ class SelectionRequest(BaseModel):
 
 def _require_desktop() -> None:
     from app.models.packs import desktop_mode
+    from app.runtime.config import is_cloud_profile
 
-    if not desktop_mode():
+    # A shared server loads no local model, for any account or its operator (cloud plan 5.4).
+    if not desktop_mode() or is_cloud_profile():
         raise HTTPException(status_code=404, detail="model_packs_not_available")
 
 
@@ -229,23 +231,14 @@ def capabilities() -> dict[str, Any]:
     from app.models import packs
 
     catalog = model_catalog.load()
-    platform = model_catalog.current_platform()
     answers: dict[str, bool] = {}
     found: dict[str, Any] = {}
     for bundle in catalog.bundles.values():
         service = _SERVICE_OF_CAPABILITY.get(bundle.capability, "")
         if service and service not in answers:
             answers[service] = _service_answers(service)
-        installed = True
-        if packs.desktop_mode():
-            variant = bundle.variant(platform)
-            if variant is None:
-                installed = False
-            else:
-                runtimes, models = packs.runtime_store(catalog), packs.model_store(catalog)
-                installed = variant.satisfied(models.installed) and all(
-                    runtimes.runnable(pack.id) for pack in catalog.runtime_closure(variant.runtimes))
-        found[bundle.capability] = {"bundle": bundle.id, "label": bundle.label, "installed": installed,
+        found[bundle.capability] = {"bundle": bundle.id, "label": bundle.label,
+                                    "installed": packs.capability_installed(bundle.capability, catalog),
                                     "running": answers.get(service, False)}
     return {"desktop": packs.desktop_mode(), "capabilities": found}
 

@@ -22,6 +22,10 @@ from .unit_of_work import unit_of_work
 logger = logging.getLogger(__name__)
 
 LIVE_KINDS = frozenset({"live_call", "read_aloud", "realtime"})
+VOICE_PHASES = frozenset({"swapping", "active", "restoring"})
+# The GPU is lent to a song (tts_music_turns): voice jobs finish, the voice is parked, it is away, music runs beside it,
+# music goes and the voice comes back.
+MUSIC_PHASES = frozenset({"music_draining", "music_parking", "music_parked", "music_beside", "music_leaving"})
 
 
 @dataclass(frozen=True)
@@ -40,6 +44,10 @@ class SwapState:
     @property
     def idle(self) -> bool:
         return self.phase == "idle"
+
+    @property
+    def for_music(self) -> bool:
+        return self.phase in MUSIC_PHASES
 
 
 class SwapFenceLost(RuntimeError):
@@ -306,19 +314,22 @@ def swap_state() -> SwapState:
     return _state(row)
 
 
-def begin_swap(holder_id: str, *, engine: str, restore_engine: str, lease_seconds: float) -> int | None:
+def begin_swap(holder_id: str, *, engine: str, restore_engine: str, lease_seconds: float,
+               phase: str = "swapping") -> int | None:
     """Take the swap lease if no live swap holds it; returns the new fence token, or ``None``."""
+    if phase not in VOICE_PHASES | MUSIC_PHASES:
+        raise ValueError(f"bad swap phase: {phase}")
     with unit_of_work() as work:
         row = work.connection.execute(
             """UPDATE omnix_tts_swap_state
-                  SET fence_token = fence_token + 1, phase = 'swapping', holder_id = %s, engine = %s,
+                  SET fence_token = fence_token + 1, phase = %s, holder_id = %s, engine = %s,
                       restore_engine = %s, interrupted = FALSE, detail = '',
                       lease_expires_at = clock_timestamp() + (%s * INTERVAL '1 second'),
                       group_started_at = clock_timestamp(), updated_at = clock_timestamp()
                 WHERE model_class = 'tts'
                   AND (phase = 'idle' OR lease_expires_at IS NULL OR lease_expires_at <= clock_timestamp())
                 RETURNING fence_token""",
-            (holder_id[:255], engine, restore_engine, max(5.0, float(lease_seconds))),
+            (phase, holder_id[:255], engine, restore_engine, max(5.0, float(lease_seconds))),
         ).fetchone()
         work.commit()
     return int(row[0]) if row else None
@@ -330,7 +341,7 @@ def update_swap(fence_token: int, *, phase: str | None = None, lease_seconds: fl
     assignments: list[str] = ["updated_at = clock_timestamp()"]
     values: list[Any] = []
     if phase is not None:
-        if phase not in {"swapping", "active", "restoring"}:
+        if phase not in VOICE_PHASES | MUSIC_PHASES:
             raise ValueError(f"bad swap phase: {phase}")
         assignments.append("phase = %s")
         values.append(phase)
@@ -373,6 +384,7 @@ def end_swap(fence_token: int, *, detail: str = "", interrupted: bool = False) -
 
 __all__ = [
     "LIVE_KINDS",
+    "MUSIC_PHASES",
     "LiveSpeechLease",
     "SwapFenceLost",
     "SwapState",

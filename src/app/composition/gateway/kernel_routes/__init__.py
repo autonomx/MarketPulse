@@ -40,6 +40,7 @@ from app.composition.gateway.settings_control import (
     SettingsPayload,
     SettingsSaveResponse,
     get_settings_payload,
+    openrouter_key_check,
     save_settings_payload,
 )
 from app.prompts import (
@@ -61,7 +62,7 @@ from app.runtime.worker_health import (
     get_worker_payload_policy,
 )
 from app.settings.api import settings_payload, save_settings_patch
-from app.settings.models import SettingsProfileSaveRequest
+from app.settings.models import OpenRouterKeyCheck, SettingsProfileSaveRequest
 from app.persistence.document_store import DocumentRevisionConflict
 from app.settings.service import SettingRevisionConflict, SettingsPatch
 from app.settings.access import load_settings
@@ -194,7 +195,7 @@ def create_kernel_router(
         tags=["providers"],
     )
     def chatgpt_codex_auth_status() -> CodexAuthStatus:
-        return CodexAuthStatus.model_validate(ChatGPTCodexProvider.auth_status(_configured_codex_path()))
+        return CodexAuthStatus.model_validate(ChatGPTCodexProvider.auth_status(_codex_path_off_cloud()))
 
     @router.post(
         "/api/providers/chatgpt-codex/login",
@@ -202,7 +203,7 @@ def create_kernel_router(
         tags=["providers"],
     )
     def chatgpt_codex_login() -> CodexAuthStatus:
-        return CodexAuthStatus.model_validate(ChatGPTCodexProvider.start_login(_configured_codex_path()))
+        return CodexAuthStatus.model_validate(ChatGPTCodexProvider.start_login(_codex_path_off_cloud()))
 
     @router.post(
         "/api/providers/refresh", response_model=JobRecord, tags=["providers"]
@@ -234,6 +235,9 @@ def create_kernel_router(
             return save_settings_patch(service, request)
         except SettingRevisionConflict as exc:
             raise HTTPException(status_code=409, detail="settings_revision_conflict") from exc
+        except PermissionError as exc:
+            # A read-only setting, or one a shared server does not offer (settings.cloud).
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
         except (KeyError, TypeError, ValueError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -246,6 +250,11 @@ def create_kernel_router(
     @router.post("/api/settings/profile", response_model=SettingsSaveResponse, tags=["settings"])
     def save_settings_profile(request: SettingsProfileSaveRequest) -> SettingsSaveResponse:
         return save_settings_payload(request.model_dump(by_alias=True, exclude_none=True))
+
+    @router.get("/api/settings/openrouter-key", response_model=OpenRouterKeyCheck, tags=["settings"])
+    def check_openrouter_key() -> OpenRouterKeyCheck:
+        """The workspace's own OpenRouter key: set or not, and what OpenRouter says it has left (plan 5.1)."""
+        return openrouter_key_check()
 
     @router.get(
         "/api/sessions",
@@ -393,7 +402,11 @@ def create_kernel_router(
     def delete_voice_clone_asset(asset_id: str) -> dict[str, Any]:
         store = get_asset_store()
         asset = _asset_by_id(store, asset_id)
-        if asset is None and asset_id.startswith("voice-cloning:"):
+        from app.runtime.config import is_cloud_profile
+
+        # On the cloud the voice folder is the server's, shared and read-only: only the workspace's own asset goes.
+        cloud = is_cloud_profile()
+        if asset is None and asset_id.startswith("voice-cloning:") and not cloud:
             from app.assets.canonical_voice_clones import (
                 discover_canonical_voice_clone_assets,
             )
@@ -411,7 +424,7 @@ def create_kernel_router(
         if asset.type != AssetType.VOICE_PROFILE or asset.module != "voice-cloning":
             raise HTTPException(status_code=409, detail="asset_not_voice_clone")
         shared_result = store.delete_asset(asset_id)
-        legacy_result = delete_legacy_voice_clone_files(asset)
+        legacy_result = {} if cloud else delete_legacy_voice_clone_files(asset)
         deleted = (
             bool(shared_result.get("deleted"))
             or bool(legacy_result.get("manifest_deleted"))
@@ -449,6 +462,15 @@ def create_kernel_router(
     )
 
     return router
+
+
+def _codex_path_off_cloud() -> str:
+    """The workspace's Codex path; on a shared server the Codex routes do not exist (no program runs there)."""
+    from app.runtime.config import is_cloud_profile
+
+    if is_cloud_profile():
+        raise HTTPException(status_code=404, detail="not_offered_on_this_server")
+    return _configured_codex_path()
 
 
 def _configured_codex_path() -> str:

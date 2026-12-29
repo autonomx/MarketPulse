@@ -819,6 +819,21 @@ function setPrefetchOperation(active: ActiveSpeculation, operation: Promise<void
 }
 
 /**
+ * The stream events a reused speculation ends with. The person's message is under `message`, as the gateway's own
+ * stream names it: the call's audio reads the reply's turn id from it, and without it a reused reply that was cut off
+ * kept its unheard words in the chat's history (owner's game call 2026-11-28).
+ */
+export function acceptedSpeculationEvents(
+  accepted: Pick<AcceptedSpeculation, 'user_message' | 'session'>,
+): Record<string, unknown>[] {
+  return [
+    { type: 'user_message', message: accepted.user_message },
+    { type: 'session', session: accepted.session },
+    { type: 'done', speculative_reuse: true },
+  ];
+}
+
+/**
  * Sends after the speculation's prefetch request (start or cancel) has settled. It usually has long before the final
  * transcript, and then the send leaves in this task: its round trip overlaps the page's work on the final instead of
  * following it, and a reused reply's first chunk waits for the accept.
@@ -946,9 +961,7 @@ function createAcceptedSpeculationResponse(
           throw new Error(`Speculation accept failed with status ${acceptedResponse.status}.`);
         }
         const accepted = await acceptedResponse.json() as AcceptedSpeculation;
-        emit({ type: 'user_message', user_message: accepted.user_message });
-        emit({ type: 'session', session: accepted.session });
-        emit({ type: 'done', speculative_reuse: true });
+        for (const event of acceptedSpeculationEvents(accepted)) emit(event);
         dispatchPerformance('llm_speculation_committed', {
           sessionId: active.sessionId,
           generationId: active.generationId,

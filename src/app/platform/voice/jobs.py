@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import logging
@@ -17,11 +18,13 @@ from typing import Any, Literal
 from urllib.parse import quote
 
 from app.assets import AssetRecord, AssetType, default_asset_store
+from app.gpu.lock import GpuTaken, gpu_job
 from app.providers.tts_service import voice_stem
 from app.persistence.blob_store import default_blob_store
 from app.runtime.paths import resources_data_root
 
 from app.jobs.errors import JobClaimConflict
+from app.jobs.gpu_turns import step_back_for
 from app.jobs.handlers import JobFailure, JobResult, JobRun
 from app.jobs.models import JobProgress, JobRecord
 from app.jobs.inline_execution import require_execution_authority
@@ -86,8 +89,11 @@ def _defer_for_swap(job_store: Any, job: JobRecord, exc: Exception) -> JobRecord
 
     Only with the TTS service (swaps need it) and a worker that can defer. A
     request the controller already failed (the engine does not fit, or would
-    not load) fails the job with that reason instead of waiting again.
+    not load) fails the job with that reason instead of waiting again. A job
+    that found a song being made only waits for it.
     """
+    if isinstance(exc, GpuTaken):
+        return step_back_for(job_store, job, exc)
     from app.providers.exceptions import TtsEngineNotLoaded
 
     from .swap_controller import swaps_enabled
@@ -101,6 +107,7 @@ def _defer_for_swap(job_store: Any, job: JobRecord, exc: Exception) -> JobRecord
     failure = swap_request_failure(job.id)
     if failure:
         exc.args = (f"{exc.requested} could not be swapped in: {failure}",)
+        exc.swap_failure = failure
         return None
     if swap_wait_seconds(job.id) > SWAP_WAIT_LIMIT_SECONDS:  # timed from its first request, not its queueing
         exc.args = (f"{exc.requested} was not swapped in within {SWAP_WAIT_LIMIT_SECONDS / 60:.0f} minutes",)
@@ -238,7 +245,7 @@ def execute_clone_profile(job: JobRecord, payload: dict[str, Any], audio_bytes: 
     audio_bytes, cleaned_suffix, sample_report = clean_sample(audio_bytes, quality=_text(payload.get("quality")))
     suffix = cleaned_suffix or suffix
 
-    voice_id = _safe_segment(profile_name)
+    voice_id = _workspace_voice_id(_safe_segment(profile_name))
     section = _best_section(payload, audio_bytes, cleaned_suffix, sample_report)
     if section is not None and section.audio is not None:
         # The whole cleaned sample stays, outside the voice folder (the library lists every audio file in it).
@@ -275,8 +282,9 @@ def execute_clone_profile(job: JobRecord, payload: dict[str, Any], audio_bytes: 
         "transcript_path": str(transcript_path) if transcript_path else "",
         "stt_provider_id": stt_provider,
     }
-    require_execution_authority(job_store, job.id)
-    _upsert_legacy_voice_manifest(voice_id, profile_name, enriched_payload, clone_path)
+    if not _cloud_voices():
+        require_execution_authority(job_store, job.id)
+        _upsert_legacy_voice_manifest(voice_id, profile_name, enriched_payload, clone_path)
 
     require_execution_authority(job_store, job.id)
     asset = _upsert_asset(
@@ -351,6 +359,8 @@ def _best_section(payload: dict[str, Any], audio: bytes, cleaned_suffix: str | N
 
 def _keep_whole_sample(voice_id: str, audio: bytes) -> None:
     folder = resources_data_root() / "voice_clone_sources"
+    if _cloud_voices():
+        folder = folder / _workspace_folder()
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{voice_id}.wav").write_bytes(audio)
 
@@ -368,13 +378,14 @@ def _prepare_sample(audio: bytes, filename: str, payload: dict[str, Any]) -> dic
     from .audio_service import AudioServiceClient
 
     client = AudioServiceClient()
-    if payload.get("isolate_vocals"):
-        stems = client.isolate(audio, filename, model="roformer")
-        audio, filename = stems.vocals, "vocals.wav"
-        steps.append(f"isolated vocals ({stems.model})")
-    if payload.get("enhance_sample"):
-        audio, details = client.enhance(audio, filename)
-        steps.append(f"enhanced ({details.get('model') or 'speech enhancement'})")
+    with gpu_job("separation") if payload.get("isolate_vocals") else contextlib.nullcontext():
+        if payload.get("isolate_vocals"):
+            stems = client.isolate(audio, filename, model="roformer")
+            audio, filename = stems.vocals, "vocals.wav"
+            steps.append(f"isolated vocals ({stems.model})")
+        if payload.get("enhance_sample"):
+            audio, details = client.enhance(audio, filename)
+            steps.append(f"enhanced ({details.get('model') or 'speech enhancement'})")
     return {"audio": audio, "steps": steps}
 
 
@@ -905,7 +916,7 @@ def _generate_audio_bytes(
             "voice_controls": {"sampling": {key: value for key, value in sampling.items() if key != "instruct"},
                                "audio": adjustments},
         }
-    except TtsEngineNotLoaded:
+    except (TtsEngineNotLoaded, GpuTaken):
         raise
     except Exception as exc:
         raise RuntimeError(f"Real TTS generation failed for speaker '{speaker}': {exc}") from exc
@@ -1097,9 +1108,46 @@ def _upsert_legacy_voice_manifest(voice_id: str, profile_name: str, payload: dic
 
 
 def _voice_clone_dir() -> Path:
+    """The folder a cloned voice's file is written to: the voice library on a local installation; on the cloud
+    profile a folder of the workspace's own outside it (the library is the server's, read by every account), the
+    workspace's asset being the voice."""
+    if _cloud_voices():
+        return resources_data_root() / "workspace_voices" / _workspace_folder()
     from app.runtime.paths import VOICE_CLONES_DIR
 
     return Path(VOICE_CLONES_DIR)
+
+
+def _cloud_voices() -> bool:
+    from app.runtime.config import is_cloud_profile
+
+    return is_cloud_profile()
+
+
+def _workspace_folder() -> str:
+    """The pushed workspace's folder name; refused without one, so a job never writes as the installation."""
+    from app.runtime.tenant_context import LOCAL_WORKSPACE_ID, pushed_tenant
+
+    tenant = pushed_tenant()
+    if tenant is None or tenant.workspace_id == LOCAL_WORKSPACE_ID:
+        raise PermissionError("voice_clone_requires_workspace")
+    return _safe_segment(tenant.workspace_id)
+
+
+def workspace_voice_folders(workspace_id: str) -> tuple[Path, ...]:
+    """The folders a workspace's voices are written to on the cloud profile, for deleting its account (CH-10)."""
+    segment = _safe_segment(workspace_id)
+    root = resources_data_root()
+    return (root / "workspace_voices" / segment, root / "voice_clone_sources" / segment)
+
+
+def _workspace_voice_id(voice_id: str) -> str:
+    """On the cloud profile a voice's id carries a mark of its workspace: asset ids are unique across the server, so
+    two accounts naming a voice alike must not meet on one id."""
+    if not _cloud_voices():
+        return voice_id
+    mark = hashlib.sha256(_workspace_folder().encode("utf-8")).hexdigest()[:8]
+    return f"{voice_id}-{mark}"
 
 
 def _upsert_asset(asset: AssetRecord) -> AssetRecord:

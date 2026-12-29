@@ -1,0 +1,39 @@
+@layer features {
+  /* The world's things a new hero may pick for their pack (Q-59). */
+  .rpg-starting-item-grid {
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  }
+
+  .rpg-starting-item {
+    align-items: start;
+    background: color-mix(in srgb, var(--wash-neutral-1000) 3.5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 13%, transparent);
+    border-radius: 0.7rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    display: flex;
+    gap: 0.55rem;
+    padding: 0.62rem;
+  }
+
+  .rpg-starting-item.is-picked {
+    border-color: color-mix(in srgb, var(--c-sky-750) 55%, transparent);
+  }
+
+  .rpg-starting-item input {
+    accent-color: var(--c-sky-750);
+    margin-top: 0.15rem;
+  }
+
+  .rpg-starting-item span {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .rpg-starting-item small {
+    color: var(--fg-violet-830);
+    font-size: 0.78rem;
+  }
+}

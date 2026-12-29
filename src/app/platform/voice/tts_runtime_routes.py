@@ -2,8 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from functools import wraps
-from typing import Any, Callable, Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -13,7 +12,9 @@ from app.providers.service import get_tts_provider
 from .tts_engines import select_tts_engine, tts_engines
 from .tts_runtime_actions import unload_tts_runtime, warm_tts_runtime
 from .tts_runtime_state import STATE, STATE_LOCK, WARMUP_STREAM_ID, snapshot, startup_warmup_enabled
+from app.gpu.lock import ask_music_to_leave, music_has_gpu
 from app.observability.tts_stream_diagnostics import stream_log
+from app.persistence.tts_music_turns import song_was_stopped
 
 _ROUTE_SENTINEL = "_omnix_tts_runtime_routes_registered"
 
@@ -53,6 +54,12 @@ class TtsEngineSwitch(BaseModel):
     phase: Literal["idle", "unloading", "preparing_voices", "loading", "ready", "failed"]
     error: str | None
     voices: VoiceTranscriptPreparation
+
+
+class VoiceSong(BaseModel):
+    """``away``: a song is being made, so a reply can't be spoken."""
+
+    away: bool
 
 
 class TtsEnginesResponse(BaseModel):
@@ -104,6 +111,19 @@ def register_tts_runtime_routes(router: APIRouter, state: Any) -> None:
     @router.post("/api/tts/runtime/unload")
     async def unload() -> dict[str, Any]:
         return await asyncio.to_thread(unload_tts_runtime, "api")
+
+    @router.get("/api/tts/song", response_model=VoiceSong)
+    def song() -> VoiceSong:
+        """Whether speech waits for a song: read by a page whose reply was refused (``music_has_gpu``)."""
+        return VoiceSong(away=music_has_gpu())
+
+    @router.post("/api/tts/song/stop", response_model=VoiceSong)
+    def stop_song() -> VoiceSong:
+        """The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits
+        until the model is loaded again."""
+        song_was_stopped()
+        ask_music_to_leave("now", "stop button")
+        return VoiceSong(away=music_has_gpu())
 
     @router.get("/api/tts/engines", response_model=TtsEnginesResponse)
     def engines() -> dict[str, Any]:

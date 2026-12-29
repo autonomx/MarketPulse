@@ -81,7 +81,7 @@ describe('ModelPacksPanel', () => {
       'Nemotron streaming 0.6B · 2.5 GB · NVIDIA Open Model License',
       'Parakeet realtime EOU · 0.4 GB · NVIDIA Open Model License',
     ]);
-    expect(within(voice).getByText(/2\.5 GB of it is the shared GPU runtime, downloaded once/)).toBeInTheDocument();
+    expect(within(voice).getByText(/2\.5 GB of it is the GPU runtime, downloaded once/)).toBeInTheDocument();
     expect(screen.getByText(/NVIDIA GeForce RTX 4080 · 16 GB VRAM · driver 560\.94/)).toBeInTheDocument();
   });
 

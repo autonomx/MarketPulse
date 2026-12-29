@@ -102,7 +102,7 @@ class PostgresSharedAssetStoreAdapter:
             return self._asset(record)
 
         source = materialize_asset(asset)  # FileNotFoundError when absent
-        storage_key = f"assets/{self._safe(asset.id)}/{source.name}"
+        storage_key = f"assets/{self._workspace_segment()}{self._safe(asset.id)}/{source.name}"
         blob = self.blob_store.put_file(storage_key, source)
         try:
             with unit_of_work(self.database) as work:
@@ -240,6 +240,18 @@ class PostgresSharedAssetStoreAdapter:
     @staticmethod
     def _enum_value(value: Any) -> str:
         return str(getattr(value, "value", value))
+
+    @staticmethod
+    def _workspace_segment() -> str:
+        """A folder per workspace for a new asset's blob, other than the installation's own (whose keys stay as they
+        were). A blob key is not row-level secured: without it, a second workspace's asset of the same id would
+        replace the first one's file before its own insert failed, then delete it while cleaning up."""
+        from app.runtime.tenant_context import LOCAL_WORKSPACE_ID, current_tenant
+
+        workspace_id = current_tenant().workspace_id
+        if workspace_id == LOCAL_WORKSPACE_ID:
+            return ""
+        return f"{PostgresSharedAssetStoreAdapter._safe(workspace_id)}/"
 
     @staticmethod
     def _safe(value: str) -> str:

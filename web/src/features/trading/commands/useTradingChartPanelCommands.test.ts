@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TradingChartAdapter } from '../chart/chartAdapter';
 import { defaultTradingPriceScaleMenuState, type TradingPriceScaleMenuState } from '../TradingPriceScaleMenu';
 import { useTradingChartPanelCommands } from './useTradingChartPanelCommands';
-import { useTradingCommandDispatcher } from './useTradingCommands';
+import { runTradingCommand, useTradingCommandDispatcher } from './useTradingCommands';
 
 const download = vi.hoisted(() => ({ downloadUrl: vi.fn() }));
 vi.mock('../../../shared/download', () => download);
@@ -37,6 +37,7 @@ function mount(active: boolean, replayMode = false) {
   const selectedRangeRef = { current: 30 as number | undefined | null };
   const setSelectedRangeLabel = vi.fn();
   const copySnapshotLink = vi.fn(async () => 'http://localhost/api/trading/snapshots/x.png');
+  const setSettingsVisible = vi.fn();
   const hook = renderHook(() => {
     useTradingCommandDispatcher();
     const [priceScaleSettings, setPriceScaleSettings] = useState<TradingPriceScaleMenuState>(defaultTradingPriceScaleMenuState);
@@ -53,10 +54,11 @@ function mount(active: boolean, replayMode = false) {
       setAlertPlacement,
       latest: { start_time: '2026-10-08T14:00:00.000Z', close: '101.5' } as never,
       copySnapshotLink,
+      setSettingsVisible,
     });
     return priceScaleSettings;
   });
-  return { ...fake, hook, openGoToDate, setAlertPlacement, selectedRangeRef, setSelectedRangeLabel, copySnapshotLink };
+  return { ...fake, hook, openGoToDate, setAlertPlacement, selectedRangeRef, setSelectedRangeLabel, copySnapshotLink, setSettingsVisible };
 }
 
 const press = (init: KeyboardEventInit) => act(() => { fireEvent.keyDown(document.body, init); });
@@ -139,6 +141,16 @@ describe('chart panel shortcuts (TVP-2.1)', () => {
     press({ key: 'a', code: 'KeyA', altKey: true });
     expect(chart.setAlertPlacement).not.toHaveBeenCalled();
     chart.hook.unmount();
+  });
+
+  it("opens the active chart's settings from the top bar", () => {
+    const chart = mount(true);
+    act(() => { expect(runTradingCommand('chart.settings')).toBe(true); });
+    expect(chart.setSettingsVisible).toHaveBeenCalledWith(true);
+    chart.hook.unmount();
+    const inactive = mount(false);
+    expect(runTradingCommand('chart.settings')).toBe(false);
+    inactive.hook.unmount();
   });
 
   it('leaves inactive charts alone', () => {

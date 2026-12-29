@@ -13,11 +13,11 @@ from typing import Any, Iterable
 
 from app.assets.content import AssetContentUnavailable, asset_available, open_asset
 from app.assets import AssetListResponse, AssetRecord, AssetType, default_asset_store, iter_assets
+from app.platform.image.contracts import REFERENCE_ASSET_MODULE
 from app.runtime.paths import resources_data_root
 
 logger = logging.getLogger(__name__)
 
-REFERENCE_ASSET_MODULE = "image-reference"
 SUPPORTED_REFERENCE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_REFERENCE_UPLOAD_BYTES = 12 * 1024 * 1024
 MAX_REFERENCE_COUNT = 2

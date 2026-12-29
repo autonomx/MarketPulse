@@ -8,8 +8,7 @@ describe('RpgLorePanel', () => {
     window.localStorage.clear();
   });
 
-  it('shows the complete lore navigation and discovered dossiers', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
+  it('shows the headings that have known lore and the discovered dossiers', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
       ok: true,
       session_id: 'campaign:test',
@@ -33,15 +32,20 @@ describe('RpgLorePanel', () => {
       },
     }), { status: 200 })));
 
-    render(<RpgLorePanel />);
+    render(<RpgLorePanel sessionId="campaign:test" />);
 
     await waitFor(() => expect(screen.getByRole('region', { name: 'Campaign Bible summary' })).toBeInTheDocument());
     expect(screen.getAllByText('PostgreSQL authority')).toHaveLength(2);
     expect(screen.getByText('Lore generated and stored')).toBeInTheDocument();
 
-    for (const category of ['World Lore', 'Areas', 'Points of Interest', 'Characters', 'Races', 'Classes', 'Monsters', 'Items', 'Spells', 'Feats', 'Quests', 'Discoveries']) {
+    for (const category of ['Characters', 'Locations', 'Factions']) {
       expect(screen.getByRole('region', { name: category })).toBeInTheDocument();
     }
+    // A heading with nothing known under it is left out: a world has only some kinds of lore.
+    for (const category of ['World Lore', 'Races', 'Classes', 'Monsters', 'Spells', 'Feats']) {
+      expect(screen.queryByRole('region', { name: category })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText('No known entries yet')).not.toBeInTheDocument();
 
     expect(screen.getByText('Bran')).toBeInTheDocument();
     expect(screen.getAllByText('Rusty Flagon Tavern').length).toBeGreaterThan(0);
@@ -52,7 +56,6 @@ describe('RpgLorePanel', () => {
   });
 
   it('regenerates a selected page with an optional user direction', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const summary = {
       document_id: 'lore:cosmology',
       title: 'Cosmology',
@@ -95,7 +98,7 @@ describe('RpgLorePanel', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<RpgLorePanel />);
+    render(<RpgLorePanel sessionId="campaign:test" />);
     fireEvent.click(await screen.findByRole('button', { name: /Cosmology/ }));
     const direction = await screen.findByLabelText('Optional generation direction');
     fireEvent.change(direction, { target: { value: 'Focus on rituals beneath both moons.' } });
@@ -113,7 +116,6 @@ describe('RpgLorePanel', () => {
   });
 
   it('creates runtime rules and matching lore from the overview', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const baseLore = {
       ok: true,
       session_id: 'campaign:test',
@@ -158,7 +160,7 @@ describe('RpgLorePanel', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<RpgLorePanel />);
+    render(<RpgLorePanel sessionId="campaign:test" />);
     const materializer = await screen.findByRole('region', { name: 'Materialize runtime lore' });
     fireEvent.change(screen.getByLabelText('Name', { selector: '#rpg-runtime-lore-name' }), {
       target: { value: 'Echo Wolf' },
@@ -181,7 +183,6 @@ describe('RpgLorePanel', () => {
   });
 
   it('clears stale page content while the newly selected topic loads', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const makeSummary = (documentId: string, title: string) => ({
       document_id: documentId,
       title,
@@ -221,7 +222,7 @@ describe('RpgLorePanel', () => {
       return new Response(JSON.stringify(lore), { status: 200 });
     }));
 
-    render(<RpgLorePanel />);
+    render(<RpgLorePanel sessionId="campaign:test" />);
     fireEvent.click(await screen.findByRole('button', { name: /Echo Wolf/ }));
     await screen.findByText('Echo Wolf target details.');
 

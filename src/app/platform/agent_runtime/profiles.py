@@ -88,7 +88,7 @@ _PROFILES = {
         context_sources=("assistant_memory",),
         requires_workspace=False,
     ),
-    "personal-assistant": AgentProfile(id="personal-assistant", description="Governed email, calendar, and contacts.", external_capabilities=("gmail.read_email", "gmail.create_draft", "gmail.send_email", "calendar.read_availability", "calendar.create_event", "contacts.search_contacts", "contacts.resolve_recipient"), context_sources=("assistant_memory",)),
+    "personal-assistant": AgentProfile(id="personal-assistant", description="Governed email, calendar, contacts, and new songs.", external_capabilities=("gmail.read_email", "gmail.create_draft", "gmail.send_email", "calendar.read_availability", "calendar.create_event", "contacts.search_contacts", "contacts.resolve_recipient"), optional_external_capabilities=("music.make_song",), context_sources=("assistant_memory",)),
     "ops": AgentProfile(id="ops", description="Workspace-scoped diagnostics and controlled commands.", capabilities=(*_READ, "workspace.command", "workspace.test"), requires_workspace=True, isolation_policy="docker_strong"),
     "trading-research": AgentProfile(
         id="trading-research",

@@ -29,6 +29,10 @@ def generation_class(priority: TtsPriority) -> Iterator[None]:
         _CURRENT.reset(token)
 
 
+def current_generation_class() -> TtsPriority:
+    return _CURRENT.get()
+
+
 def other_process_priority_pending() -> bool:
     """Report persisted realtime or interactive requests waiting on TTS capacity."""
     service = default_device_permit_service()
@@ -50,6 +54,7 @@ def generation_slot() -> Iterator[None]:
 
 __all__ = [
     "TtsPriority",
+    "current_generation_class",
     "generation_class",
     "generation_slot",
     "other_process_priority_pending",

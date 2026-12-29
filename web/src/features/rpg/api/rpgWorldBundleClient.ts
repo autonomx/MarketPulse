@@ -1,25 +1,11 @@
 import { pipelineFetch } from '../../../api/fetchPipeline';
+import { refusedRequest } from './rpgRequest';
 import type { components } from './generated';
 export type RpgWorldBundleImportResponse = components['schemas']['RpgWorldBundleImportResponse'];
 
 export interface RpgWorldBundleDownload {
   blob: Blob;
   filename: string;
-}
-
-async function errorFromResponse(response: Response): Promise<Error> {
-  const text = await response.text();
-  let detail = text;
-  try {
-    const parsed = JSON.parse(text) as { detail?: unknown; error?: unknown };
-    const candidate = parsed.detail ?? parsed.error;
-    detail = typeof candidate === 'string' ? candidate : JSON.stringify(candidate);
-  } catch {
-    // Preserve the raw response body.
-  }
-  return new Error(
-    `Omnix API request failed with status ${response.status}${detail ? `: ${detail}` : ''}`,
-  );
 }
 
 function filenameFromDisposition(value: string | null, fallback: string): string {
@@ -30,7 +16,7 @@ function filenameFromDisposition(value: string | null, fallback: string): string
 export const rpgWorldBundleClient = {
   async exportWorld(worldId: string): Promise<RpgWorldBundleDownload> {
     const response = await pipelineFetch(`/api/rpg/worlds/${encodeURIComponent(worldId)}/export`);
-    if (!response.ok) throw await errorFromResponse(response);
+    if (!response.ok) throw refusedRequest(response.status, await response.text());
     return {
       blob: await response.blob(),
       filename: filenameFromDisposition(
@@ -50,7 +36,7 @@ export const rpgWorldBundleClient = {
       headers: { 'Content-Type': 'application/zip' },
       body: file,
     });
-    if (!response.ok) throw await errorFromResponse(response);
+    if (!response.ok) throw refusedRequest(response.status, await response.text());
     return response.json() as Promise<RpgWorldBundleImportResponse>;
   },
 };

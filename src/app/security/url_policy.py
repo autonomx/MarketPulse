@@ -84,11 +84,20 @@ def allowed_private_networks() -> list[Network] | None:
     return [] if resolve_auth_settings().enforced else None
 
 
+def _cloud() -> bool:
+    from app.runtime.config import is_cloud_profile
+
+    return is_cloud_profile()
+
+
 def check_address(address: IPAddress, *, strict: bool = False) -> None:
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
         address = address.ipv4_mapped
     if address.is_link_local:
         raise UrlPolicyError("link_local_address_blocked")
+    # A shared server is strict for every outbound address: no account reaches the server's own network or ports
+    # (cloud hosting plan 5.4), unless the operator listed that network.
+    strict = strict or _cloud()
     if strict and not address.is_global:
         # Only networks the operator named; never everything because sign-in is off. Not-global also covers
         # shared address space (100.64.0.0/10: carrier NAT, Tailscale, some cloud metadata services).

@@ -1,6 +1,8 @@
 /* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { populationSettings } from './RpgWorldPopulationPanel';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { lazyWithRetry } from '../../app/RouteErrorBoundary';
 import {
   rpgWorldAuthoringClient,
   type RpgAuthoringEntityCard,
@@ -8,7 +10,7 @@ import {
   type RpgAuthoringPage,
   type RpgAuthoringSection,
 } from './api/rpgWorldAuthoringClient';
-import type { RpgWorldSummary } from './api/rpgWorldLibraryClient';
+import type { RpgWorldGenerationRun, RpgWorldSummary } from './api/rpgWorldLibraryClient';
 import { RpgWorldAdvancedPanel } from './RpgWorldAdvancedPanel';
 import { RpgWorldAuthoringPage } from './RpgWorldAuthoringPage';
 import {
@@ -18,17 +20,30 @@ import {
 } from './RpgWorldCompletionModels';
 import { RpgWorldGenerationDashboard } from './RpgWorldGenerationDashboard';
 import { RpgWorldImagesPanel } from './RpgWorldImagesPanel';
-import { RpgWorldPlaySectionsPanel } from './RpgWorldPlaySectionsPanel';
+import { RpgWorldNextStepStrip } from './RpgWorldNextStepStrip';
 import { RpgLoreReviewPanel } from './RpgLoreReviewPanel';
 import { RpgWorldScenarioAuthoringPanel } from './RpgWorldScenarioAuthoringPanel';
+import { RpgWorldDrawnMaps } from './RpgWorldDrawnMaps';
+import { RpgWorldBeliefPanel } from './RpgWorldBeliefPanel';
+import { RpgWorldPlaceWorksPanel } from './RpgWorldPlaceWorksPanel';
+import { RpgWorldPolitiesPanel } from './RpgWorldPolitiesPanel';
+import { RpgWorldProgressionPanel } from './RpgWorldProgressionPanel';
 import { RpgWorldVisualMapPanel } from './RpgWorldVisualMapPanel';
 import './RpgWorldFinalizedDesign.css';
 import './RpgWorldCompletionDesign.css';
 import './RpgWorldShellDesign.css';
 import './RpgWorldShellInteractions.css';
+import { humanize } from './rpgValues';
+import { worldState } from './rpgWorldAuthoringData';
+
+// Its forms are an author's, so a player entering the RPG does not download them (play-screen-look.md, section 7.1).
+const RpgWorldPlaySectionsPanel = lazyWithRetry(() => import('./RpgWorldPlaySectionsPanel')
+  .then((module) => ({ default: module.RpgWorldPlaySectionsPanel })));
 
 interface RpgWorldEditorShellProps {
   backLabel?: string;
+  /** Beside a campaign being played the world is only looked at: the address stays the campaign's. */
+  isInPlay?: boolean;
   onBack: () => void;
   onPlay: () => void;
   runtimeLoreCards?: RpgAuthoringEntityCard[];
@@ -43,13 +58,40 @@ const GROUPS: Array<{ id: RpgAuthoringGroup; label: string }> = [
   { id: 'game-master', label: 'Game Master' },
 ];
 
-const DEDICATED_SECTIONS = ['advanced', 'generation', 'images', 'map', 'play', 'scenarios'];
+const DEDICATED_SECTIONS = ['advanced', 'belief', 'generation', 'images', 'map', 'place_works', 'play', 'polities', 'progression', 'scenarios'];
+
+// The world's own settings a dedicated page shows (the game master's stories, dynamic-quests.md Q-21).
+interface WorldSettings {
+  world: RpgWorldSummary;
+  saving: boolean;
+  onSaveWorld: (changes: Record<string, unknown>) => void;
+}
 
 // The dedicated pages that need only the world: images, the map, how it plays (RQ-4.1) and its scenarios.
-const WORLD_PANELS: Record<string, (worldId: string) => ReactNode> = {
+const WORLD_PANELS: Record<string, (worldId: string, settings: WorldSettings) => ReactNode> = {
   images: (worldId) => <RpgWorldImagesPanel worldId={worldId} />,
-  map: (worldId) => <RpgWorldVisualMapPanel worldId={worldId} />,
-  play: (worldId) => <RpgWorldPlaySectionsPanel worldId={worldId} />,
+  // The maps drawn in code from the world's atlas first (docs/rpg/design/maps.md), then its picture atlas.
+  map: (worldId) => <><RpgWorldDrawnMaps key={worldId} worldId={worldId} /><RpgWorldVisualMapPanel worldId={worldId} /></>,
+  play: (worldId, { world, saving, onSaveWorld }) => (
+    <Suspense fallback={<p role="status">Loading how this world plays…</p>}>
+      <RpgWorldPlaySectionsPanel
+        worldId={worldId}
+        storyQuests={(world.metadata as Record<string, unknown> | undefined)?.story_quests !== false}
+        storyQuestsSaving={saving}
+        onStoryQuests={(on) => onSaveWorld({ metadata: { story_quests: on } })}
+        population={populationSettings(world.metadata as Record<string, unknown> | undefined)}
+        onPopulation={(population) => onSaveWorld({ metadata: { population } })}
+      />
+    </Suspense>
+  ),
+  // Who governs: each faction's polity block (politics.md, section 23).
+  polities: (worldId) => <RpgWorldPolitiesPanel key={worldId} worldId={worldId} />,
+  // What its people believe: creeds, cultures and the places' shares (belief-and-culture.md, section 13).
+  belief: (worldId) => <RpgWorldBeliefPanel key={worldId} worldId={worldId} />,
+  // Its buildings, ruins, plots and public works (building-and-places.md, section 12).
+  place_works: (worldId) => <RpgWorldPlaceWorksPanel key={worldId} worldId={worldId} />,
+  // How its heroes grow: the world's growth tree (ability-trees.md, Q-41).
+  progression: (worldId) => <RpgWorldProgressionPanel key={worldId} worldId={worldId} />,
   review: (worldId) => <RpgLoreReviewPanel worldId={worldId} />,
   scenarios: (worldId) => <RpgWorldScenarioAuthoringPanel worldId={worldId} />,
 };
@@ -62,6 +104,9 @@ const SECTION_ICONS: Record<string, string> = {
   regions: '◈',
   races: '✥',
   factions: '♜',
+  polities: '♛',
+  belief: '✺',
+  place_works: '⌗',
   classes: '✣',
   spells: '✦',
   feats: '✧',
@@ -78,26 +123,16 @@ const SECTION_ICONS: Record<string, string> = {
   cultures: '♙',
   institutions: '▤',
   pantheon: '✺',
+  creeds: '✺',
   hero_system: '✵',
   current_conflicts: '⚔',
   npcs: '♟',
   quests: '✎',
   scenarios: '▶',
   play: '⚖',
+  progression: '⟰',
   advanced: '⋯',
 };
-
-function statusLabel(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function worldState(world: RpgWorldSummary): string {
-  const generation = world.generation;
-  if (world.status === 'archived') return 'Archived';
-  if (generation?.status === 'running' || generation?.status === 'planned') return 'Generating';
-  if (generation?.status === 'failed') return 'Generation failed';
-  return world.status === 'published' ? 'Published' : 'Draft';
-}
 
 function icon(sectionId: string): string {
   return SECTION_ICONS[sectionId] ?? SECTION_ICONS[sectionId.replace(/s$/, '')] ?? '✦';
@@ -114,6 +149,7 @@ const RUNTIME_TOPIC_SECTION_ALIASES: Record<string, string[]> = {
   networks: ['networks'],
   quests: ['quests'],
   regions: ['regions'],
+  creeds: ['creeds', 'pantheon'],
   cultures: ['cultures'],
 };
 
@@ -146,27 +182,54 @@ export function mergeRuntimeLoreCards(
   return { ...page, entities: Array.from(cards.values()) };
 }
 
+/** The place in this world that the address names. */
+function routeInto(worldId: string) {
+  const route = parseWorldEditorRoute();
+  return route?.worldId === worldId ? route : null;
+}
+
+/** Escape, or a press anywhere else, closes what is open. */
+function useDismissed(open: boolean, onClose: () => void, shown: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    const dismissOutside = (event: PointerEvent) => {
+      if (!shown.current?.contains(event.target as Node)) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', dismiss);
+    window.addEventListener('pointerdown', dismissOutside);
+    return () => {
+      window.removeEventListener('keydown', dismiss);
+      window.removeEventListener('pointerdown', dismissOutside);
+    };
+  }, [open]);
+}
+
 export function RpgWorldEditorShell({
   backLabel = 'Back to Worlds',
+  isInPlay = false,
   onBack,
   onPlay,
   runtimeLoreCards = [],
   world,
   worldId,
 }: RpgWorldEditorShellProps) {
-  const initialRoute = parseWorldEditorRoute();
   const queryClient = useQueryClient();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsRef = useRef<HTMLElement>(null);
-  const [sectionId, setSectionId] = useState(
-    initialRoute?.worldId === worldId ? initialRoute.sectionId : 'overview',
-  );
-  const [entityId, setEntityId] = useState<string | null>(
-    initialRoute?.worldId === worldId ? initialRoute.entityId ?? null : null,
-  );
+  const [profileUnsaved, setProfileUnsaved] = useState(false);
+  // Counted up by each press of "Review topics": the generation page scrolls to its list when it changes.
+  const [topicsAsked, setTopicsAsked] = useState(0);
+  const routed = isInPlay ? null : routeInto(worldId);
+  const [sectionId, setSectionId] = useState(routed ? routed.sectionId : 'overview');
+  const [entityId, setEntityId] = useState<string | null>(routed?.entityId ?? null);
   const manifestQuery = useQuery({
     queryKey: ['feature', 'rpg', 'world-authoring-manifest', worldId],
     queryFn: () => rpgWorldAuthoringClient.manifest(worldId),
@@ -179,7 +242,7 @@ export function RpgWorldEditorShell({
     ?? sections.find((section) => section.id === 'overview')
     ?? ({
       id: sectionId,
-      label: statusLabel(sectionId),
+      label: humanize(sectionId),
       group: 'workspace',
       page_kind: 'document',
       topic_ids: [],
@@ -214,13 +277,14 @@ export function RpgWorldEditorShell({
     setEntityId(nextEntityId);
     setSearchOpen(false);
     setNotificationsOpen(false);
-    pushWorldEditorRoute({ worldId, sectionId: nextSectionId, entityId: nextEntityId ?? undefined }, replace);
+    if (nextSectionId !== 'generation') setTopicsAsked(0);
+    if (!isInPlay) pushWorldEditorRoute({ worldId, sectionId: nextSectionId, entityId: nextEntityId ?? undefined }, replace);
   };
 
   useEffect(() => {
     const syncRoute = () => {
-      const route = parseWorldEditorRoute();
-      if (!route || route.worldId !== worldId) return;
+      const route = isInPlay ? null : routeInto(worldId);
+      if (!route) return;
       setSectionId(route.sectionId || 'overview');
       setEntityId(route.entityId ?? null);
     };
@@ -230,25 +294,9 @@ export function RpgWorldEditorShell({
       window.removeEventListener('popstate', syncRoute);
       window.removeEventListener('hashchange', syncRoute);
     };
-  }, [worldId]);
+  }, [isInPlay, worldId]);
 
-  useEffect(() => {
-    if (!notificationsOpen) return undefined;
-    const dismiss = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setNotificationsOpen(false);
-    };
-    const dismissOutside = (event: PointerEvent) => {
-      if (!notificationsRef.current?.contains(event.target as Node)) {
-        setNotificationsOpen(false);
-      }
-    };
-    window.addEventListener('keydown', dismiss);
-    window.addEventListener('pointerdown', dismissOutside);
-    return () => {
-      window.removeEventListener('keydown', dismiss);
-      window.removeEventListener('pointerdown', dismissOutside);
-    };
-  }, [notificationsOpen]);
+  useDismissed(notificationsOpen, () => setNotificationsOpen(false), notificationsRef);
 
   useEffect(() => {
     if (sections.length && !sections.some((section) => section.id === sectionId)) {
@@ -257,8 +305,7 @@ export function RpgWorldEditorShell({
   }, [sectionId, sections]);
 
   useEffect(() => {
-    const route = parseWorldEditorRoute();
-    if (!route || route.worldId !== worldId) navigate(sectionId, entityId, true);
+    if (!routeInto(worldId)) navigate(sectionId, entityId, true);
   }, [worldId]);
 
   const updateWorld = useMutation({
@@ -280,7 +327,7 @@ export function RpgWorldEditorShell({
     sections.filter((section) => section.group === group.id),
   ])), [sections]);
   const currentWorld = manifestQuery.data?.world ?? world;
-  const selectedGroup = GROUPS.find((group) => group.id === selectedSection.group)?.label ?? statusLabel(selectedSection.group);
+  const selectedGroup = GROUPS.find((group) => group.id === selectedSection.group)?.label ?? humanize(selectedSection.group);
   const profileInitial = currentWorld.title.trim().slice(0, 1).toUpperCase() || 'W';
   const searchResults = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -322,7 +369,7 @@ export function RpgWorldEditorShell({
                       onClick={() => navigate(section.id)}
                     >
                       <span className="rpg-world-nav-icon" aria-hidden="true">{icon(section.id)}</span>
-                      <span className="rpg-world-nav-copy"><span>{section.label}</span><small>{statusLabel(section.operational_status)}{section.entity_count ? ` · ${section.entity_count}` : ''}</small></span>
+                      <span className="rpg-world-nav-copy"><span>{section.label}</span><small>{humanize(section.operational_status)}{section.entity_count ? ` · ${section.entity_count}` : ''}</small></span>
                     </button>
                   ))}
                 </section>
@@ -352,7 +399,7 @@ export function RpgWorldEditorShell({
               <span>{selectedGroup}</span>
               <span>›</span>
               <strong>{selectedSection.label}</strong>
-              {entityId ? <><span>›</span><strong>{statusLabel(entityId.split(':').slice(-1)[0])}</strong></> : null}
+              {entityId ? <><span>›</span><strong>{humanize(entityId.split(':').slice(-1)[0])}</strong></> : null}
             </nav>
             <div className="rpg-world-topbar-actions">
               <button aria-expanded={searchOpen} aria-label="Search world" className="rpg-world-icon-button" type="button" onClick={() => { setSearchOpen((value) => !value); setNotificationsOpen(false); }}>⌕</button>
@@ -369,7 +416,7 @@ export function RpgWorldEditorShell({
             <aside className="rpg-world-command-popover is-search" aria-label="Search world sections">
               <label><span>Search this world</span><input autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.currentTarget.value)} placeholder="Regions, factions, history…" /></label>
               <div>
-                {searchResults.map((candidate) => <button key={candidate.id} type="button" onClick={() => navigate(candidate.id)}><span>{icon(candidate.id)}</span><strong>{candidate.label}</strong><small>{statusLabel(candidate.group)} · {statusLabel(candidate.operational_status)}</small></button>)}
+                {searchResults.map((candidate) => <button key={candidate.id} type="button" onClick={() => navigate(candidate.id)}><span>{icon(candidate.id)}</span><strong>{candidate.label}</strong><small>{humanize(candidate.group)} · {humanize(candidate.operational_status)}</small></button>)}
                 {!searchResults.length ? <p>No matching sections.</p> : null}
               </div>
             </aside>
@@ -378,11 +425,25 @@ export function RpgWorldEditorShell({
           {notificationsOpen ? (
             <aside className="rpg-world-command-popover is-notifications" aria-label="World notifications" ref={notificationsRef}>
               <header><strong>World activity</strong><span>{notificationCount || 'All clear'}</span><button aria-label="Close world activity" className="rpg-world-popover-close" type="button" onClick={() => setNotificationsOpen(false)}>×</button></header>
-              {generationRun ? <button type="button" onClick={() => navigate('generation')}><span>⚙</span><strong>Generation {statusLabel(generationRun.status)}</strong><small>Open run diagnostics and activity.</small></button> : null}
-              {attentionSections.map((candidate) => <button key={candidate.id} type="button" onClick={() => navigate(candidate.id)}><span>{icon(candidate.id)}</span><strong>{candidate.label}</strong><small>{statusLabel(candidate.operational_status)} · {statusLabel(candidate.editorial_status)}</small></button>)}
+              {generationRun ? <button type="button" onClick={() => navigate('generation')}><span>⚙</span><strong>Generation {humanize(generationRun.status)}</strong><small>Open run diagnostics and activity.</small></button> : null}
+              {attentionSections.map((candidate) => <button key={candidate.id} type="button" onClick={() => navigate(candidate.id)}><span>{icon(candidate.id)}</span><strong>{candidate.label}</strong><small>{humanize(candidate.operational_status)} · {humanize(candidate.editorial_status)}</small></button>)}
               {!generationRun && !attentionSections.length ? <p>No generation failures, stale sections, or pending reviews.</p> : null}
             </aside>
           ) : null}
+
+          {isInPlay ? null : (
+            <RpgWorldNextStepStrip
+              key={worldId}
+              loaded={manifestQuery.data !== undefined}
+              onOpen={navigate} onPlay={onPlay}
+              onReview={() => { navigate('generation'); setTopicsAsked((asked) => asked + 1); }}
+              profileShown={selectedSection.id === 'generation'}
+              profileUnsaved={profileUnsaved}
+              run={generationRun as RpgWorldGenerationRun | undefined}
+              sections={sections}
+              world={currentWorld}
+            />
+          )}
 
           <main className="rpg-world-content-canvas">
             {selectedSection.id === 'advanced' ? (
@@ -392,12 +453,16 @@ export function RpgWorldEditorShell({
                 generation={manifestQuery.data?.generation}
                 onOpenImages={() => navigate('images')}
                 onOpenSection={(nextSectionId) => navigate(nextSectionId)}
+                onProfileUnsaved={setProfileUnsaved}
                 sections={sections}
+                topicsAsked={topicsAsked}
                 tokenUsage={manifestQuery.data?.token_usage}
                 worldId={worldId}
               />
             ) : WORLD_PANELS[selectedSection.id] ? (
-              WORLD_PANELS[selectedSection.id](worldId)
+              WORLD_PANELS[selectedSection.id](worldId, {
+                world: currentWorld, saving: updateWorld.isPending, onSaveWorld: (changes) => updateWorld.mutate(changes),
+              })
             ) : (
               <RpgWorldAuthoringPage
                 error={pageQuery.error instanceof Error ? pageQuery.error.message : undefined}

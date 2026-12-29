@@ -62,6 +62,33 @@ describe('LoginPage', () => {
     });
   });
 
+  it('sets a new password from a reset link, then offers sign-in', async () => {
+    const fetchMock = vi.spyOn(window, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/auth/session') return signedOut();
+      if (url === '/api/auth/password/reset') return Response.json({ signed_out_sessions: 2 });
+      throw new Error(`unexpected ${url}`);
+    });
+    renderLogin('?reset=tok-123');
+    expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/email/i)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/new password/i), { target: { value: 'a brand new passphrase' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set password' }));
+    expect(await screen.findByText(/your password is set/i)).toBeInTheDocument();
+    expect(bodyOf(fetchMock, '/api/auth/password/reset')).toEqual({ token: 'tok-123', new_password: 'a brand new passphrase' });
+  });
+
+  it('says when a reset link is spent', async () => {
+    vi.spyOn(window, 'fetch').mockImplementation(async (input) => {
+      if (String(input) === '/api/auth/session') return signedOut();
+      return new Response('{"detail":"reset_invalid"}', { status: 403 });
+    });
+    renderLogin('?reset=old');
+    fireEvent.change(await screen.findByLabelText(/new password/i), { target: { value: 'a brand new passphrase' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set password' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('expired or was already used');
+  });
+
   it('reports a wrong password without saying which part was wrong', async () => {
     vi.spyOn(window, 'fetch').mockImplementation(async (input) => {
       if (String(input) === '/api/auth/session') return signedOut();

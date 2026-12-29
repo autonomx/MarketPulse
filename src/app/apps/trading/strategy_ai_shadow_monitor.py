@@ -54,9 +54,11 @@ from .strategies import evaluate_gap_pullback
 from .strategy_ai_shadow import (
     AI_SHADOW_POLICY_VERSION,
     AIShadowDecision,
+    AIShadowLastSale,
     AIShadowPolicy,
     AIShadowPolicyAnalyzer,
     AIShadowPositionState,
+    AIShadowSampling,
     apply_fill,
     desired_fill,
     event_trigger_reasons,
@@ -194,6 +196,30 @@ def _interval_seconds() -> float:
     return max(5.0, value)
 
 
+AI_SHADOW_THINKING_DEFAULT = "low"
+# A thinking call took 28 s on average and 50 s at most on Gemma 4 12B (FCUV replay, 2026-11-13); 60 s cut it short.
+AI_SHADOW_THINKING_CALL_BUDGET_SECONDS = 150.0
+
+
+def ai_shadow_sampling() -> AIShadowSampling:
+    """How the live arms ask the model: thinking on by default, one sample.
+
+    On the 2026-11-13 replays thinking turned FCUV from -24% to +5% and a three-sample vote added little for three
+    times the tokens. A model with only on and off thinks fully at any effort other than "off".
+    """
+    thinking = _env_str("OMNIX_TRADING_AI_SHADOW_THINKING", AI_SHADOW_THINKING_DEFAULT).strip().lower()
+    if thinking not in {"off", "low", "medium", "high"}:
+        logger.warning("ai_shadow_thinking_setting_invalid value=%s", thinking)
+        thinking = AI_SHADOW_THINKING_DEFAULT
+    if thinking == "off":
+        return AIShadowSampling()
+    return AIShadowSampling(thinking=thinking, call_budget_seconds=AI_SHADOW_THINKING_CALL_BUDGET_SECONDS)
+
+
+def default_ai_shadow_analyzer() -> AIShadowPolicyAnalyzer:
+    return AIShadowPolicyAnalyzer(sampling=ai_shadow_sampling())
+
+
 def _key(*parts: object) -> str:
     return hashlib.sha256("|".join(str(part) for part in parts).encode("utf-8")).hexdigest()
 
@@ -248,6 +274,37 @@ def _position_from_latest_fill(
         return AIShadowPositionState.model_validate(latest.payload["position_after"])
     except Exception:
         return AIShadowPositionState(policy=policy, instrument_id=instrument_id)
+
+
+def _last_sale(
+    events: list[StrategyEvent],
+    *,
+    policy: AIShadowPolicy,
+    instrument_id: str,
+) -> AIShadowLastSale | None:
+    """The arm's latest filled sale of a stock, so the model knows the price it last sold at."""
+
+    sales = [
+        event
+        for event in events
+        if event.event_type == "ai_shadow_fill"
+        and event.state == "filled"
+        and event.instrument_id == instrument_id
+        and event.payload.get("policy") == policy
+        and event.payload.get("side") == "sell"
+        and isinstance(event.payload.get("simulation"), dict)
+        and event.payload["simulation"].get("fill_price") is not None
+    ]
+    if not sales:
+        return None
+    latest = max(sales, key=lambda event: (event.observed_at, event.event_id))
+    simulation = latest.payload["simulation"]
+    return AIShadowLastSale(
+        price=Decimal(str(simulation["fill_price"])),
+        at=latest.observed_at,
+        units=Decimal(str(simulation.get("filled_units") or "0")),
+        closed_position=isinstance(latest.payload.get("closed_position"), dict),
+    )
 
 
 def _has_open_work(events: list[StrategyEvent], policy: AIShadowPolicy, instrument_id: str) -> bool:
@@ -899,7 +956,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
         *,
         strategy_repository_factory: Callable[[], TradingStrategyRepository] = default_strategy_repository,
         market_service_factory: Callable[[], TradingMarketDataService] = default_market_data_service,
-        analyzer_factory: Callable[[], AIShadowPolicyAnalyzer] = AIShadowPolicyAnalyzer,
+        analyzer_factory: Callable[[], AIShadowPolicyAnalyzer] = default_ai_shadow_analyzer,
         execution_plane: ExecutionObservationPlane | None = None,
         now_factory: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
         interval_seconds: float | None = None,
@@ -2225,6 +2282,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                 "output_tokens": batch.output_tokens,
                 "total_tokens": batch.total_tokens,
                 "usage_source": batch.usage_source,
+                "sampling": getattr(analyzer, "sampling", AIShadowSampling()).model_dump(mode="json"),
                 "request_signature": request_signature,
                 "requested_instrument_ids": requested_instrument_ids,
                 "requested_observations": request_members,
@@ -2698,6 +2756,10 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                     )
                     for policy in ("minute", "event")
                 }
+                last_sales = {
+                    policy: _last_sale(events, policy=policy, instrument_id=candidate.instrument_id)
+                    for policy in ("minute", "event")
+                }
                 rows.append(
                     {
                         "candidate": candidate,
@@ -2710,6 +2772,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                         "universe_id": universe.universe_id,
                         "rank": rank,
                         "positions": positions,
+                        "last_sales": last_sales,
                     }
                 )
             except Exception as exc:
@@ -2762,6 +2825,7 @@ class TradingAIShadowMonitor(ScheduledTradingMonitor):
                     execution=row["execution"],
                     cohort_rank=int(row["rank"]),
                     position=position,
+                    last_sale=row["last_sales"][policy],
                 )
                 row["feature_by_policy"][policy] = policy_feature_snapshot(
                     shared_snapshot,

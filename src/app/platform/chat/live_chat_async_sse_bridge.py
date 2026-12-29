@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import contextvars
 import threading
 import time
 from collections.abc import AsyncIterator, Callable, Iterable, Iterator
@@ -42,8 +43,10 @@ class _EagerAsyncSseBridge:
         self._consumer_attached = False
         self._first_item_enqueued = False
         self._diagnostic_context = dict(diagnostic_context or {})
+        # The producer runs as the request that opened the stream: its tenant, and so its rows and its key.
         self._thread = threading.Thread(
-            target=self._run,
+            target=contextvars.copy_context().run,
+            args=(self._run,),
             name="omnix-live-chat-accepted-stream",
             daemon=True,
         )

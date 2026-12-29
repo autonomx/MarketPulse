@@ -14,7 +14,7 @@ from app.platform.chat.live_call_tasks import (
 )
 from app.platform.chat.live_call_camera import CAMERA_IMAGE_MAX_CHARS
 from app.platform.chat.live_call_recap import LiveCallRecapRequest, LiveCallRecapStart, begin_call_recap
-from app.platform.chat.models import _normalize_chat_image_data_url
+from app.platform.chat.models import ScreenFrames, _normalize_chat_image_data_url
 from .live_call_open_loops import open_loop_candidate
 
 LIVE_CALL_TASKS_PATH = "/api/chat/sessions/{session_id}/live-call/tasks"
@@ -52,8 +52,10 @@ class CameraGlanceRequest(BaseModel):
 class CameraGlanceResult(BaseModel):
     """Whether the frame is being described; it is described in the background and joins the next turn."""
 
+    # ``reply_sees``: the shared screen only (2026-11-28). The call's own model takes pictures, so nothing is
+    # described; the call's turns carry the frames instead (``SendChatMessageRequest.screen_frames``).
     status: Literal["started", "in_progress", "vision_not_configured", "remote_vision_not_allowed",
-                    "vision_unavailable"]
+                    "vision_unavailable", "reply_sees"]
 
 
 class CallProposalDecisionRequest(BaseModel):
@@ -185,13 +187,19 @@ def register_live_call_task_routes(router: APIRouter, *, chat_store_factory: Cal
         return await asyncio.to_thread(start)
 
     @router.post(SCREEN_GLANCE_PATH, response_model=CameraGlanceResult)
-    async def post_screen_glance(session_id: str, request: CameraGlanceRequest) -> CameraGlanceResult:
-        """A frame from the screen the person shares in a call (D2), described in the background for their next turn."""
-        from app.platform.chat.screen_glance import begin_screen_glance
+    async def post_screen_glance(session_id: str, request: ScreenFrames) -> CameraGlanceResult:
+        """The screen the person shares in a call (D2): its frame now and the seconds before it, described in the
+        background for their next turn, or not at all when the call's own model sees pictures (2026-11-28)."""
+        from app.platform.chat.screen_frames import call_reply_sees_screen
+        from app.platform.chat.screen_glance import begin_screen_glance, glance_history
 
         def start() -> CameraGlanceResult:
             _session(session_id)
-            return CameraGlanceResult(status=begin_screen_glance(session_id, request.image))
+            if call_reply_sees_screen(chat_store_factory()):
+                return CameraGlanceResult(status="reply_sees")
+            return CameraGlanceResult(status=begin_screen_glance(
+                session_id, request.image, history=glance_history(request),
+            ))
 
         return await asyncio.to_thread(start)
 

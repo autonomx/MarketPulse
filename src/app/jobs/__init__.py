@@ -4,19 +4,6 @@ Feature execution is registered through FeatureModule.job_handlers. Importing
 this package performs no feature installation or class mutation.
 """
 
-from .models import (
-    CancelJobRequest,
-    ClaimJobRequest,
-    ClaimJobResponse,
-    CompleteJobRequest,
-    CreateJobRequest,
-    FailJobRequest,
-    JobListResponse,
-    JobRecord,
-    JobStatus,
-    ReleaseJobRequest,
-    ResourceClass,
-)
 from .executor import LocalJobExecutor
 from .handlers import (
     AnyJobInput,
@@ -31,16 +18,29 @@ from .handlers import (
     PermanentJobError,
     RetryableJobError,
 )
+from .models import (
+    CancelJobRequest,
+    ClaimJobRequest,
+    ClaimJobResponse,
+    CompleteJobRequest,
+    CreateJobRequest,
+    FailJobRequest,
+    JobListResponse,
+    JobRecord,
+    JobStatus,
+    ReleaseJobRequest,
+    ResourceClass,
+)
 from .provider_control import (
     create_worker_model_control_hooks,
     evict_worker_model,
     load_worker_model,
 )
 from .residency import (
-    ModelResidencyDiagnostics,
     GpuResidencyPolicy,
     GpuResidencyRequest,
     InMemoryModelResidencyStore,
+    ModelResidencyDiagnostics,
     ModelResidencyRecord,
     ModelResidencyStatus,
     ResidencyDecision,

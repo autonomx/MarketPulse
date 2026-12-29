@@ -75,7 +75,7 @@ export function shapeSignature(shapes: readonly DrawingShape[]): string {
     shape.fillOpacity ?? '',
     shape.opacity ?? '',
     shape.hit ?? '',
-    shape.kind === 'text' ? `${shape.align ?? ''}/${shape.fontSize ?? ''}/${shape.fontWeight ?? ''}` : '',
+    shape.kind === 'text' ? `${shape.align ?? ''}/${shape.fontSize ?? ''}/${shape.fontWeight ?? ''}` : shape.kind === 'image' ? shape.href : '',
   ].join('|')).join(';');
 }
 

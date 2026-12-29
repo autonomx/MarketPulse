@@ -1,0 +1,19 @@
+/* FCV-5: FirstChartView's floating bar for the selected drawing (their globals.css .drawing-editbar and
+   .color-swatch), on the FirstChartView tokens. Rooted like the drawing rail so the workspace's generic button
+   and input rules (overrides layer) don't restyle it. */
+@layer overrides {
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar{position:absolute;top:8px;left:50%;z-index:12;display:flex;align-items:center;gap:8px;max-width:calc(100% - 14px);padding:3px 6px;transform:translateX(-50%);border:1px solid var(--fcv-line);border-radius:6px;background:var(--fcv-surface);box-shadow:0 3px 14px color-mix(in srgb, #1c2845 10%, transparent);color:var(--fcv-text);font-family:var(--fcv-font);font-size:11px;white-space:nowrap}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar-name{overflow:hidden;max-width:130px;text-overflow:ellipsis;text-transform:capitalize}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>button,:root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>.trading-drawing-properties-anchor>button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>button:hover:not(:disabled),:root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>.trading-drawing-properties-anchor>button:hover{background:var(--fcv-hover)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>button[aria-pressed=true]:not(.trading-drawing-swatch),:root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>.trading-drawing-properties-anchor>button[aria-expanded=true]{background:var(--fcv-active)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>button:disabled{opacity:.4}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar .trading-drawing-swatch{width:16px;height:16px;border:2px solid var(--fcv-surface);border-radius:50%;box-shadow:0 0 0 1px var(--fcv-line)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar .trading-drawing-swatch.selected{box-shadow:0 0 0 2px var(--fcv-text)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>input[type=text]{width:120px;height:24px;padding:2px 6px;border:1px solid var(--fcv-line);border-radius:4px;background:var(--fcv-surface);color:inherit;font-size:12px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>input[type=color]{width:22px;height:22px;padding:0;border:1px solid var(--fcv-line);border-radius:4px;background:transparent}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>select{height:24px;padding:0 4px;border:1px solid var(--fcv-line);border-radius:4px;background:var(--fcv-surface);color:inherit;font-size:11px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>.trading-drawing-properties-anchor{position:relative}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar>.trading-drawing-properties-anchor>button{width:auto;padding:0 6px;font-size:11px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-editbar .trading-drawing-properties{white-space:normal;text-align:left}
+}

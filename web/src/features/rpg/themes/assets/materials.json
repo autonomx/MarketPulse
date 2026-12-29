@@ -1,0 +1,62 @@
+{
+  "fantasy/material.webp": {
+    "sha256": "d89c3ceef5f5b4cb59b940d834281c1a277fda088c9cf65793dbbaacd379e36d",
+    "lightest": "#f8ecc7",
+    "darkest": "#d6be90"
+  },
+  "fantasy/frame-material.webp": {
+    "sha256": "bbee0a7d6a8ea98aa8c4d673dc7c46f277a0e33955085ba8c391afc7cf205de2",
+    "lightest": "#4f3520",
+    "darkest": "#1d0f03"
+  },
+  "medieval/material.webp": {
+    "sha256": "0b516c0ea3b7e5cfeffb064e4ea5eba076bba4e00b0399ed2fd0d1bc68b9b048",
+    "lightest": "#eaddbf",
+    "darkest": "#c5b28b"
+  },
+  "medieval/frame-material.webp": {
+    "sha256": "79ac98ccab1ca8d6e1a7e23cf1e98de78773e6a777c66be2aeec10948799e772",
+    "lightest": "#3c3a36",
+    "darkest": "#171513"
+  },
+  "cyberpunk/material.webp": {
+    "sha256": "c6f1033ddd9a4e91bcf65b8754fa12bc71d33727c493b579d327a8c00037fe07",
+    "lightest": "#362a5c",
+    "darkest": "#07011c"
+  },
+  "cyberpunk/frame-material.webp": {
+    "sha256": "f601dbc1e71e1f8573bf1994cdf1ed7ad20af31bb68b92e7639f36c1718d0a2e",
+    "lightest": "#27294b",
+    "darkest": "#000004"
+  },
+  "space/material.webp": {
+    "sha256": "a985c6374fd95cfa07a0abf399c354c3069af412fc7c6bd1ff7d32c7cbb35f12",
+    "lightest": "#2e394c",
+    "darkest": "#000716"
+  },
+  "space/frame-material.webp": {
+    "sha256": "a8aa41ecb9ed6996e74f0f77055919fdd20c9ac2ca7ba63d24e34aa9c869ef42",
+    "lightest": "#3e4651",
+    "darkest": "#000003"
+  },
+  "modern/material.webp": {
+    "sha256": "92842ed9ba87fc2e70c193d4ef4d3e5d30b1c48433daa700b4e28c2f0974e0ba",
+    "lightest": "#ffffff",
+    "darkest": "#e7eefa"
+  },
+  "modern/frame-material.webp": {
+    "sha256": "4720c81eb6d3c81f95f671c5526009d19ae91c21d16aff6c080799d8ba84b8b5",
+    "lightest": "#3b6280",
+    "darkest": "#2a4863"
+  },
+  "horror/material.webp": {
+    "sha256": "dab57e1011b8eb17a191002686a545fc4bbe78a05b31edd38e6ead6b7ea6fc81",
+    "lightest": "#2d2422",
+    "darkest": "#010000"
+  },
+  "horror/frame-material.webp": {
+    "sha256": "84a0fccc0f358686f6f39f176d1bd8eb6acdf3b47293f97a32879d269e4d0b09",
+    "lightest": "#261713",
+    "darkest": "#040000"
+  }
+}

@@ -74,6 +74,7 @@ export const TRADING_COMMANDS = [
   { id: 'chart.snapshot', label: 'Chart snapshot: copy its link', group: 'Chart', scope: 'chart', defaultKeys: ['alt+s'] },
   { id: 'chart.snapshotDownload', label: 'Save chart image (download PNG)', group: 'Chart', scope: 'chart', defaultKeys: ['mod+alt+s'] },
   { id: 'chart.addAlert', label: 'Add alert at the last price', group: 'Chart', scope: 'chart', defaultKeys: ['alt+a'] },
+  { id: 'chart.settings', label: 'Chart settings', group: 'Chart', scope: 'chart', defaultKeys: [] },
   { id: 'chart.goToDate', label: 'Go to date', group: 'Chart', scope: 'chart', defaultKeys: ['alt+g'] },
   // Bar replay (TVP-8.1), TradingView's keys.
   { id: 'replay.playPause', label: 'Replay: play or pause', group: 'Replay', scope: 'chart', defaultKeys: ['shift+arrowdown'], keyContext: 'chart' },
@@ -99,6 +100,8 @@ export const TRADING_COMMANDS = [
   { id: 'drawing.paste', label: 'Paste drawings', group: 'Drawings', scope: 'chart', defaultKeys: ['mod+v'], keyContext: 'chart' },
   // TradingView's Ctrl+Alt+H (Ctrl on macOS too, where ⌘⌥H hides other apps); see decision TVP-2.2 (keys).
   { id: 'drawing.hideAll', label: 'Hide or show all drawings', group: 'Drawings', scope: 'chart', defaultKeys: ['ctrl+alt+h'] },
+  // FCV-5: the drawing toolbar's Remove button (FirstChartView's), for the active chart.
+  { id: 'drawing.removeAll', label: 'Remove all drawings on this chart', group: 'Drawings', scope: 'chart', defaultKeys: [] },
   { id: 'drawing.nudgeLeft', label: 'Move selected drawings one bar left', group: 'Drawings', scope: 'drawing', defaultKeys: ['arrowleft'], keyContext: 'chart', repeatable: true, shadows: ['chart.moveLeft'] },
   { id: 'drawing.nudgeRight', label: 'Move selected drawings one bar right', group: 'Drawings', scope: 'drawing', defaultKeys: ['arrowright'], keyContext: 'chart', repeatable: true, shadows: ['chart.moveRight'] },
   { id: 'drawing.nudgeUp', label: 'Move selected drawings up', group: 'Drawings', scope: 'drawing', defaultKeys: ['arrowup'], keyContext: 'chart', repeatable: true },

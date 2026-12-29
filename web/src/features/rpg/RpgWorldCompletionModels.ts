@@ -2,6 +2,7 @@ import type {
   RpgAuthoringDocumentBlock,
   RpgAuthoringSection,
 } from './api/rpgWorldAuthoringClient';
+import { slug } from './rpgValues';
 
 export interface RpgWorldEditorRoute {
   worldId: string;
@@ -61,11 +62,6 @@ export function pushWorldEditorRoute(route: RpgWorldEditorRoute | null, replace 
   const next = `${window.location.pathname}${worldEditorSearch(route, window.location.search)}`;
   if (replace) window.history.replaceState(route, '', next);
   else window.history.pushState(route, '', next);
-}
-
-function slug(value: string, fallback: string): string {
-  const normalized = value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  return normalized || fallback;
 }
 
 export function documentAnchors(blocks: RpgAuthoringDocumentBlock[]): Array<{ id: string; label: string }> {

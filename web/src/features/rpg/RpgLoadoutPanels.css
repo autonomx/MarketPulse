@@ -54,6 +54,15 @@
     text-align: center;
   }
 
+  /* An item's drawn icon (docs/rpg/design/looks.md), the size of the letter mark it replaces. */
+  .rpg-item-slot-figure {
+    display: block;
+    object-fit: contain;
+    height: 1.9rem;
+    margin: 0 auto;
+    width: 1.9rem;
+  }
+
   .rpg-item-slot-name {
     font-size: 0.86rem;
     font-weight: 600;

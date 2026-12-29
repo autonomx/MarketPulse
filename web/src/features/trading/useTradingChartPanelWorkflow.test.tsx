@@ -44,6 +44,10 @@ function fakeAdapter() {
       setSessionPriceLine: vi.fn(),
       snapshotDataUrl: vi.fn(() => 'data:image/png;base64,iVBORw0KGgo='),
       isPriceScaleCoordinate: vi.fn(() => false),
+      isMainPriceScaleCoordinate: vi.fn(() => false),
+      setPriceScaleAutoScale: vi.fn(),
+      isTimeScaleCoordinate: vi.fn(() => false),
+      resetTimeScale: vi.fn(),
       paneAtClientY: vi.fn(() => ({ kind: 'indicator', id: 'rsi' })),
     },
   };
@@ -81,7 +85,8 @@ function workflowInput(overrides: Partial<Record<string, unknown>> = {}) {
     setHistoryLimitOverride: vi.fn(),
     setSelectedRangeLabel: vi.fn(),
     showExtendedHours: true,
-    panes: { toggleFullscreen: vi.fn(), toggleIndicatorFullscreen: vi.fn(), toggleMinimized: vi.fn() },
+    panes: { toggleFullscreen: vi.fn(), toggleIndicatorFullscreen: vi.fn(), toggleMinimized: vi.fn(), resetView: vi.fn() },
+    setPriceScaleSettings: vi.fn(),
     ...overrides,
   };
   return { input: input as unknown as WorkflowInput, raw: input, timeScale, adapter, host };
@@ -224,13 +229,45 @@ describe('chart workflow hook (TVP-2.5)', () => {
     expect(raw.panes.toggleFullscreen).toHaveBeenCalledTimes(1);
   });
 
-  it('ignores double-clicks on the price scale and while a drawing tool is active', () => {
-    const scale = workflowInput();
+  it('resets the price scale under a double-click instead of maximising the pane, also in replay', () => {
+    const scale = workflowInput({ replayMode: true });
     (scale.adapter.isPriceScaleCoordinate as ReturnType<typeof vi.fn>).mockReturnValue(true);
     const { result } = renderHook(() => useChartWorkflow(scale.input), { wrapper });
     const event = { target: scale.host, clientX: 1, clientY: 1, ctrlKey: false, metaKey: false, preventDefault: vi.fn() } as unknown as React.MouseEvent<HTMLDivElement>;
     result.current.handleStageDoubleClick(event);
+    expect(scale.raw.panes.resetView).toHaveBeenCalledWith('rsi');
     expect(scale.raw.panes.toggleIndicatorFullscreen).not.toHaveBeenCalled();
+    scale.adapter.paneAtClientY.mockReturnValue({ kind: 'main' } as never);
+    result.current.handleStageDoubleClick(event);
+    // An indicator pane's scale column beside a left-hand main scale is not the main scale.
+    expect(scale.adapter.setPriceScaleAutoScale).not.toHaveBeenCalled();
+    (scale.adapter.isMainPriceScaleCoordinate as ReturnType<typeof vi.fn>).mockReturnValue(true);
+    result.current.handleStageDoubleClick(event);
+    expect(scale.adapter.setPriceScaleAutoScale).toHaveBeenCalledWith(true);
+    const update = (scale.raw.setPriceScaleSettings as ReturnType<typeof vi.fn>).mock.calls[0][0] as (current: object) => object;
+    expect(update({ autoScale: false, mode: 'normal' })).toEqual({ autoScale: true, mode: 'normal' });
+    expect(scale.raw.panes.toggleFullscreen).not.toHaveBeenCalled();
+  });
+
+  it('resets the time scale on a time-axis double-click, but leaves it to the chart during replay', () => {
+    const axis = workflowInput();
+    axis.adapter.isTimeScaleCoordinate.mockReturnValue(true);
+    axis.adapter.paneAtClientY.mockReturnValue(null as never);
+    const { result } = renderHook(() => useChartWorkflow(axis.input), { wrapper });
+    const event = { target: axis.host, clientX: 100, clientY: 500, ctrlKey: false, metaKey: false, preventDefault: vi.fn() } as unknown as React.MouseEvent<HTMLDivElement>;
+    result.current.handleStageDoubleClick(event);
+    expect(axis.adapter.resetTimeScale).toHaveBeenCalledTimes(1);
+    expect(axis.raw.selectedRangeRef.current).toBeNull();
+    expect(axis.raw.setSelectedRangeLabel).toHaveBeenCalledWith('');
+    const replay = workflowInput({ replayMode: true });
+    replay.adapter.isTimeScaleCoordinate.mockReturnValue(true);
+    const { result: replayResult } = renderHook(() => useChartWorkflow(replay.input), { wrapper });
+    replayResult.current.handleStageDoubleClick({ ...event, target: replay.host } as unknown as React.MouseEvent<HTMLDivElement>);
+    expect(replay.adapter.resetTimeScale).not.toHaveBeenCalled();
+  });
+
+  it('ignores double-clicks while a drawing tool is active', () => {
+    const event = { clientX: 1, clientY: 1, ctrlKey: false, metaKey: false, preventDefault: vi.fn() };
     const drawing = workflowInput({ drawingTool: 'trend-line' });
     const { result: drawingResult } = renderHook(() => useChartWorkflow(drawing.input), { wrapper });
     drawingResult.current.handleStageDoubleClick({ ...event, target: drawing.host } as unknown as React.MouseEvent<HTMLDivElement>);

@@ -12,6 +12,21 @@
     justify-content: flex-end;
   }
 
+  .rpg-play-story-switch {
+    align-items: flex-start;
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  .rpg-play-story-switch span {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .rpg-play-story-switch small {
+    opacity: 0.75;
+  }
+
   .rpg-play-toolbar button:disabled {
     cursor: not-allowed;
     filter: saturate(0.3);
@@ -27,6 +42,48 @@
     gap: 0.3rem;
     margin: 0;
     padding: 0.75rem 0.9rem 0.75rem 2rem;
+  }
+
+  .rpg-play-findings.is-notes {
+    border-color: color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
+    background: transparent;
+    color: var(--fg-slate-730);
+  }
+
+  .rpg-world-readiness {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
+    border-radius: 12px;
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.75rem 0.9rem;
+  }
+
+  .rpg-world-readiness h3,
+  .rpg-world-readiness p {
+    margin: 0;
+  }
+
+  .rpg-world-readiness ul {
+    display: grid;
+    gap: 0.25rem 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-world-readiness li {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .rpg-world-readiness li.is-written small {
+    color: var(--accent-violet-660);
+  }
+
+  .rpg-world-readiness li.is-missing small {
+    color: var(--fg-red-720);
   }
 
   .rpg-play-tabs {
@@ -142,7 +199,8 @@
   }
 
   .rpg-play-price,
-  .rpg-play-lever {
+  .rpg-play-lever,
+  .rpg-play-refs {
     align-items: center;
     display: flex;
     flex-wrap: wrap;
@@ -164,7 +222,8 @@
     font-size: 0.75rem;
   }
 
-  .rpg-play-lever select {
+  .rpg-play-lever select,
+  .rpg-play-refs select {
     flex: 1 1 10rem;
     width: auto;
   }
@@ -181,5 +240,18 @@
 
   .rpg-play-remove {
     margin-top: 0.6rem;
+  }
+
+  .rpg-play-settlement {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 24%, transparent);
+    border-radius: 12px;
+    display: grid;
+    gap: 0.75rem;
+    margin: 0 0 1rem;
+    padding: 0.9rem;
+  }
+
+  .rpg-play-settlement input[type='checkbox'] {
+    width: auto;
   }
 }

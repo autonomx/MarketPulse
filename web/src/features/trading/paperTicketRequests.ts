@@ -21,6 +21,21 @@ export type PaperTicketPrefill = {
   source?: 'drawing' | 'hotkey' | 'chart';
 };
 
+/**
+ * The order an order at `price` is, against the last price, as FirstChartView's chart menu names it (FCV-3): a buy
+ * above the market or a sell below it is a stop, anything else a limit; a limit when the last price isn't known.
+ */
+export function contextualOrderType(side: 'buy' | 'sell', price: number, lastPrice: number | null): 'limit' | 'stop' {
+  if (lastPrice === null || !Number.isFinite(lastPrice) || lastPrice <= 0) return 'limit';
+  return side === 'buy' ? (price > lastPrice ? 'stop' : 'limit') : (price < lastPrice ? 'stop' : 'limit');
+}
+
+/** The ticket pre-fill for an order at a price picked on the chart; null for a price that can't be one. */
+export function chartOrderPrefill(instrumentId: string, side: 'buy' | 'sell', price: number, lastPrice: number | null): PaperTicketPrefill | null {
+  if (!Number.isFinite(price) || price <= 0) return null;
+  return { instrumentId, side, orderType: contextualOrderType(side, price, lastPrice), entry: price, stop: null, target: null, quantity: null, source: 'chart' };
+}
+
 const positive = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null);
 
 /** The request's payload as a pre-fill, or null when it is not one (the bus carries anything). */

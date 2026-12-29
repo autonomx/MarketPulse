@@ -61,6 +61,7 @@ src/tests/trading/test_market_data_recovery.py
 src/tests/trading/test_market_evidence_provider_roles.py
 src/tests/trading/test_market_session_status.py
 src/tests/trading/test_order_gateway.py
+src/tests/trading/test_overnight_persistence.py
 src/tests/trading/test_prospective_gap_end_to_end_runtime.py
 src/tests/trading/test_prospective_gap_github_transport.py
 src/tests/trading/test_prospective_gap_inputs.py

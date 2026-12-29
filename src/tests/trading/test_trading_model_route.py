@@ -192,6 +192,13 @@ def test_only_a_local_provider_is_told_not_to_think() -> None:
     assert provider_supports("lmstudio", THINKING_OFF)
 
 
+def test_only_a_local_provider_with_the_option_is_asked_to_think() -> None:
+    assert model_route.thinking_options("lmstudio", "low") == {"reasoning_effort": "low"}
+    assert model_route.thinking_options("lmstudio", "off") == {"thinking": False}
+    assert model_route.thinking_options("claude_cli", "low") == {}
+    assert model_route.thinking_options("llamacpp", "low") == {}
+
+
 class _RecordingLMStudio(LMStudioProvider):
     def __init__(self) -> None:
         super().__init__(ProviderConfig(provider_type="lmstudio", base_url="http://127.0.0.1:1234", model="m"))
@@ -211,6 +218,17 @@ def test_lm_studio_turns_thinking_off_only_when_asked() -> None:
 
     assert provider.payloads[0]["reasoning_effort"] == "none"
     assert "thinking" not in provider.payloads[0]
+    assert "reasoning_effort" not in provider.payloads[1]
+
+
+def test_lm_studio_passes_a_reasoning_effort_through() -> None:
+    provider = _RecordingLMStudio()
+    messages = [ChatMessage(role="user", content="?")]
+
+    provider.chat_completion(messages, stream=False, reasoning_effort="low")
+    provider.chat_completion(messages, stream=False, reasoning_effort="banana")
+
+    assert provider.payloads[0]["reasoning_effort"] == "low"
     assert "reasoning_effort" not in provider.payloads[1]
 
 

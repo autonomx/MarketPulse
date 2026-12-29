@@ -44,6 +44,12 @@ describe('view API scope', () => {
     expect(isApiAllowedForView('/api/trading/bars', 'settings')).toBe(false);
   });
 
+  it('lets the RPG ask for its paintings, and for nothing else of the image service', () => {
+    expect(isApiAllowedForView('/api/image-generation/model/status', 'rpg')).toBe(true);
+    expect(isApiAllowedForView('/api/image-generation/references', 'rpg')).toBe(true);
+    expect(isApiAllowedForView('/api/image-generation/model/load', 'rpg')).toBe(false);
+  });
+
   it('allows the local-folder picker from the chatbot view', () => {
     expect(isApiAllowedForView('/api/agent-runs/workspace-picker', 'chatbot')).toBe(true);
     expect(isApiAllowedForView('/api/agent-runs/workspace-picker', 'trading')).toBe(false);

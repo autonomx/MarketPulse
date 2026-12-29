@@ -18,6 +18,7 @@ from app.providers.service import invalidate_provider_cache
 from app.platform.voice.audio_cache import invalidate_changed_audio_caches
 from app.composition.gateway.legacy_settings_payload import SettingsPayload, SettingsSaveResponse, apply_settings_payload
 from app.composition.gateway.legacy_settings_payload import get_settings_payload as get_legacy_settings_payload
+from app.settings.models import OpenRouterKeyCheck
 from app.settings.profile_core import SETTINGS_PROFILE_KEY
 from app.settings.profile_repository import (
     SettingsProfileRevisionConflict,
@@ -83,6 +84,27 @@ def _changed_values(before: dict[str, Any], after: dict[str, Any]) -> dict[str, 
         for key, value in after.items()
         if before.get(key) != value
     }
+
+
+def openrouter_key_check() -> OpenRouterKeyCheck:
+    """The calling workspace's OpenRouter key: set or not (last four characters), and what it has left."""
+    from app.providers import openrouter_api
+    from app.providers.base import AuthenticationError, ProviderError
+    from app.runtime.http_client import shared_http_client
+
+    key = str((load_secrets().get("api_keys") or {}).get("openrouter") or "")
+    if not key:
+        return OpenRouterKeyCheck(configured=False, message="No OpenRouter key is set. Add yours to use models.")
+    masked = f"***{key[-4:]}" if len(key) > 4 else "***"
+    try:
+        status = openrouter_api.key_status(shared_http_client("openrouter-key-check"), key)
+    except AuthenticationError:
+        return OpenRouterKeyCheck(configured=True, masked=masked, valid=False, message="OpenRouter does not accept this key.")
+    except (ProviderError, OSError, ValueError) as error:
+        return OpenRouterKeyCheck(
+            configured=True, masked=masked, message=f"OpenRouter could not be reached ({type(error).__name__})."
+        )
+    return OpenRouterKeyCheck(configured=True, masked=masked, valid=True, message="OpenRouter accepts this key.", **status)
 
 
 def save_settings_payload(data: dict[str, Any]) -> SettingsSaveResponse:

@@ -89,6 +89,41 @@ function RecordFieldInput({ field, label, record, onChange }: {
   }
 }
 
+/** The largest picture an image drawing keeps (as a data URL, in the saved layout). */
+export const MAX_DRAWING_IMAGE_BYTES = 512 * 1024;
+
+/** A picture from a file, kept as a data URL; refused when larger than `MAX_DRAWING_IMAGE_BYTES`. */
+function ImageInput({ label, value, onCommit }: { label: string; value: string; onCommit: Commit }) {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <span className="trading-drawing-properties-image">
+      <input
+        aria-label={label}
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (!file) return;
+          if (file.size > MAX_DRAWING_IMAGE_BYTES) {
+            setError(`Pictures up to ${MAX_DRAWING_IMAGE_BYTES / 1024} KB`);
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result !== 'string') return;
+            setError(null);
+            onCommit(reader.result);
+          };
+          reader.readAsDataURL(file);
+        }}
+      />
+      {value ? <button type="button" onClick={() => onCommit('')}>Remove picture</button> : null}
+      {error ? <span role="alert">{error}</span> : null}
+    </span>
+  );
+}
+
 function PropertyInput({ field, value, onCommit }: { field: DrawingPropertyField; value: DrawingPropertyValue; onCommit: Commit }) {
   const { label } = field;
   switch (field.type) {
@@ -115,6 +150,8 @@ function PropertyInput({ field, value, onCommit }: { field: DrawingPropertyField
       return <input aria-label={label} type="color" value={typeof value === 'string' && value ? value : chartPalette.cyan} onChange={(event) => onCommit(event.target.value)} />;
     case 'text':
       return <DeferredInput label={label} type="text" value={String(value)} onCommit={onCommit} />;
+    case 'image':
+      return <ImageInput label={label} value={String(value)} onCommit={onCommit} />;
     case 'records': {
       const records = recordsProperty({ value }, 'value', []);
       return (
@@ -192,7 +229,7 @@ export function DrawingPropertiesButton({ drawing, onChange, interval, onVisibil
             const input = readable
               ? <PropertyInput field={field} value={value} onCommit={(next) => onChange({ ...properties, [field.key]: next }, `${session}:${sessionCount}:${field.key}`)} />
               : <span className="trading-drawing-properties-unreadable">Stored value can't be edited here</span>;
-            return field.type === 'records' || !readable
+            return field.type === 'records' || field.type === 'image' || !readable
               ? <div key={field.key} className="trading-drawing-properties-row"><span>{field.label}</span>{input}</div>
               : <label key={field.key} className="trading-drawing-properties-row"><span>{field.label}</span>{input}</label>;
           })}

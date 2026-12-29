@@ -98,13 +98,13 @@ describe('RpgMapDialog accessibility', () => {
     expect(view.container.contains(dialog)).toBe(false);
     expect(screen.getByRole('tab', { name: 'Local map' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('tactical-grid')).toHaveTextContent('s1:map:grove:1');
-    fireEvent.click(screen.getByRole('tab', { name: 'Region map' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'World map' }));
     expect(screen.getByTestId('map-surface')).toHaveTextContent('region:aurelia:s1');
     // The world rail passes a new onClose on each render: the chosen tab stays.
     view.rerender(
       <RpgMapDialog heroName="Alyndra" locationLabel="Arrival Grove" mapId="region:aurelia" mapInstanceId="s1:map:grove:1"
         onClose={vi.fn()} open playerActorId="player:s1" sessionId="s1" />,
     );
-    expect(screen.getByRole('tab', { name: 'Region map' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'World map' })).toHaveAttribute('aria-selected', 'true');
   });
 });

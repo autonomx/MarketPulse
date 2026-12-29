@@ -586,6 +586,11 @@ def _advance_quality_on_settle(
     repository: PostgresAgentRunRepository,
     current: AgentRunSnapshot,
 ) -> tuple | None:
+    if not _quality_enabled(current.spec):
+        # A run that delivers no diff (a personal-assistant Gmail read, research) has no coding phases and may
+        # have no workspace to snapshot; ordinary acceptance still enforces its evidence and scope.
+        service._finalize_acceptance(repository, current)
+        return None
     revision = service._current_revision(repository, current.run_id)
     if revision is None:
         fail_run(

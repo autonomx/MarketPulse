@@ -85,9 +85,15 @@ def _action_category(capability: Capability) -> ToolActionCategory:
 def default_assistant_tools() -> list[AssistantToolSpec]:
     """Project browser-facing assistant tools from the canonical registry."""
 
+    from app.runtime.config import is_cloud_profile
+
+    closed: frozenset[str] = frozenset()
+    if is_cloud_profile():
+        from app.config.cloud import CLOSED_ASSISTANT_TOOLS as closed
     grouped: dict[str, list[Capability]] = defaultdict(list)
     for capability in default_capability_registry().assistant_projection():
-        grouped[capability.namespace].append(capability)
+        if capability.namespace not in closed:
+            grouped[capability.namespace].append(capability)
 
     tools: list[AssistantToolSpec] = []
     for tool_id, capabilities in grouped.items():

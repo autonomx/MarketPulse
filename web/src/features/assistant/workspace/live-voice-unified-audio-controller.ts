@@ -217,9 +217,10 @@ async function interceptLiveVoiceFetch(input: RequestInfo | URL, init: RequestIn
     : voiceTurnId ? `live-call:${voiceTurnId}` : createLiveCallTraceId(sessionId);
   const reporter = createLiveCallDiagnosticsReporter(traceId);
   const delivery = createLiveVoiceDeliveryLedger(REQUESTED_PLAYBACK_SAMPLE_RATE);
+  const deliveryLink = deliveryTurnLink(kind, sessionId, ids.userTurnId);
   instrumentDeliveryReporter(reporter, () => delivery, (ledger) => {
     renderDeliveryLedger(ledger);
-    recordDeliveryCheckpoint(reporter, ledger);
+    recordDeliveryCheckpoint(reporter, ledger, deliveryLink);
   });
   // A guest's turn speaks in the guest's voice; a new voice opens a new audio session (companion 5.5).
   const sceneSpeakerId = sceneSpeakerFrom(response);
@@ -691,13 +692,22 @@ function queuePhrase(text: string, turn: ActiveLiveTurn, reason: string, tagCue:
   });
 }
 
-function recordDeliveryCheckpoint(
+/** The chat and user turn a reply answers: the server finds the reply's turn by them when the stream never named it. */
+type DeliveryTurnLink = { sessionId: string; userTurnId: string };
+
+export function recordDeliveryCheckpoint(
   reporter: LiveCallDiagnosticsReporter,
   ledger: LiveVoiceDeliveryLedger,
+  link: DeliveryTurnLink | null = null,
+  stopped = false,
 ): void {
-  if (!ledger.assistantTurnId) return;
+  if (!ledger.assistantTurnId && !link) return;
+  // Stopped with phrases unplayed: the person did not hear all of it, and the chat keeps only what they heard.
+  const interrupted = stopped && ledger.audioDeliveredPhraseCount < ledger.phrases.length;
   reporter.record('delivery_checkpoint', {
     assistant_turn_id: ledger.assistantTurnId,
+    ...(link ? { session_id: link.sessionId, user_turn_id: link.userTurnId } : {}),
+    ...(interrupted ? { audio_interrupted_phrase_index: ledger.activePhraseIndex ?? ledger.audioDeliveredPhraseCount } : {}),
     generated_phrase_count: ledger.phrases.length,
     audio_delivered_phrase_count: ledger.audioDeliveredPhraseCount,
     audio_active_phrase_index: ledger.activePhraseIndex,
@@ -708,6 +718,10 @@ function recordDeliveryCheckpoint(
     context_delivered_text_end: ledger.contextDeliveredTextEnd,
     delivery_policy: 'reveal_as_spoken',
   }, 'controller');
+}
+
+export function deliveryTurnLink(kind: LiveTurnKind, sessionId: string, userTurnId: string | null): DeliveryTurnLink | null {
+  return kind === 'response' && userTurnId ? { sessionId, userTurnId } : null;
 }
 
 function stopLiveVoiceUnifiedAudio(event?: Event): void {
@@ -735,7 +749,7 @@ async function stopActiveTurn(reason: string): Promise<void> {
     assistant_turn_id: turn.assistantTurnId,
     turn_kind: turn.kind,
   }, 'controller');
-  recordDeliveryCheckpoint(turn.reporter, turn.delivery);
+  recordDeliveryCheckpoint(turn.reporter, turn.delivery, deliveryTurnLink(turn.kind, turn.sessionId, turn.userTurnId), true);
   renderDeliveryLedger(turn.delivery, true);
   turn.abortController.abort(reason);
   const session = await turn.sessionPromise.catch(() => null);

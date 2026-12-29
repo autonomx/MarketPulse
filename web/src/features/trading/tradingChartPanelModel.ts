@@ -87,8 +87,8 @@ export type CustomVisibleRange = {
 export type SelectedVisibleRange = number | null | CustomVisibleRange;
 
 export const rightOffsetStorageKey = 'omnix.trading.chart.right-offset';
-export const rightOffsetOptions = [0, 5, DEFAULT_TRADING_RIGHT_OFFSET, 20, 50] as const;
-export const Y_AXIS_DRAG_ZOOM_SENSITIVITY = 2;
+/** Right margins offered, in bars; the default is FirstChartView's (FCV-2), and 10, the earlier default, stays valid. */
+export const rightOffsetOptions = [0, 3, DEFAULT_TRADING_RIGHT_OFFSET, 10, 20, 50] as const;
 
 export function readTradingRightOffset(): number {
   if (typeof window === 'undefined') return DEFAULT_TRADING_RIGHT_OFFSET;
@@ -138,9 +138,15 @@ export function price(value?: string | null): string {
   return parsed.toLocaleString(undefined, { maximumFractionDigits: digits });
 }
 
+/**
+ * A legend or table price in the scale's currency. It keeps at least two decimals, as the price axis and
+ * FirstChartView's legend show them (`52,436.70`, not `52,436.7`; FCV-7), and up to `price`'s precision.
+ */
 export function convertedPrice(value: string | number | null | undefined, multiplier: number): string {
-  const parsed = Number(value ?? 0);
-  return price(Number.isFinite(parsed) ? String(parsed * multiplier) : null);
+  const parsed = Number(value ?? 0) * multiplier;
+  if (!Number.isFinite(parsed)) return '—';
+  const digits = Math.abs(parsed) >= 1_000 ? 2 : Math.abs(parsed) >= 1 ? 4 : 6;
+  return parsed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: digits });
 }
 
 export function intervalMinutes(interval: string): number {
@@ -225,6 +231,28 @@ export function comparisonLabel(instrument: { display_symbol: string; venue: str
     return `${base} / ${quote} · ${instrument.venue}`;
   }
   return `${instrument.display_symbol} · ${instrument.venue}`;
+}
+
+/**
+ * The name heading the chart's legend, as FirstChartView's: "Bitcoin / USDT" for a crypto pair, the instrument's name
+ * where it has one of its own, otherwise its ticker.
+ */
+export function chartLegendName(
+  instrument: { display_symbol: string; name?: string | null; asset_class?: string | null; base_currency?: string | null; quote_currency?: string | null } | undefined,
+  fallback: string,
+): string {
+  if (!instrument) return fallback;
+  const named = instrument.name && instrument.name !== instrument.display_symbol ? instrument.name : null;
+  if (instrument.asset_class?.toLowerCase() === 'crypto' && instrument.base_currency) {
+    const base = comparisonCurrencyNames[instrument.base_currency] ?? named ?? instrument.base_currency;
+    return instrument.quote_currency ? `${base} / ${instrument.quote_currency}` : base;
+  }
+  return named ?? instrument.display_symbol;
+}
+
+/** A venue as FirstChartView names one in the legend: "Binance" for BINANCE; short codes (NYSE, IBKR) stay as they are. */
+export function chartLegendVenue(venue: string): string {
+  return venue.replace(/\b[A-Z]{5,}\b/g, (word) => word[0] + word.slice(1).toLowerCase());
 }
 
 export function chartHistoryLimit(

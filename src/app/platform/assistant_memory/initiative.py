@@ -70,7 +70,7 @@ _TOOL_ENV = "OMNIX_COMPANION_TRUSTED_CAPABILITIES"
 _SURFACE_LOCK = threading.RLock()
 _LAST_SURFACED_TTL_SECONDS = 30 * 24 * 60 * 60
 _MAX_LAST_SURFACED_ENTRIES = 4096
-_LAST_SURFACED: dict[tuple[str, str, str], tuple[datetime, float]] = {}
+_LAST_SURFACED: dict[tuple[str, str, str, str], tuple[datetime, float]] = {}
 
 
 class TrustedCapabilityManifest(BaseModel):
@@ -154,8 +154,9 @@ def build_trusted_capability_manifest(
     return TrustedCapabilityManifest(available_tools=frozenset(available))
 
 
-def _surface_key(context: MemoryScopeContext, memory_id: str) -> tuple[str, str, str]:
-    return context.owner_type, context.owner_id, memory_id
+def _surface_key(context: MemoryScopeContext, memory_id: str) -> tuple[str, str, str, str]:
+    # The workspace leads: the System Assistant's owner id is the same in every account (cloud hosting plan 5.6).
+    return context.workspace_id, context.owner_type, context.owner_id, memory_id
 
 
 def reset_initiative_surface_history() -> None:

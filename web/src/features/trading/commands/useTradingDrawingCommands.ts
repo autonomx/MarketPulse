@@ -5,7 +5,7 @@ import type { useTradingDrawings } from '../drawings/useTradingDrawings';
 import type { TradingCommandId } from './tradingCommands';
 import { useTradingCommand } from './useTradingCommands';
 
-type Drawings = Pick<ReturnType<typeof useTradingDrawings>, 'selected' | 'translate' | 'paste'>;
+type Drawings = Pick<ReturnType<typeof useTradingDrawings>, 'selected' | 'translate' | 'paste'> & Partial<Pick<ReturnType<typeof useTradingDrawings>, 'removeAll'>>;
 
 export type DrawingCommandModel = {
   active: boolean;
@@ -67,6 +67,7 @@ export function useTradingDrawingCommands({ active, adapter, drawings, drawingsH
   useTradingCommand('drawing.copy', () => copyDrawingsToClipboard(drawings.selected()), () => active && !drawingsHidden && drawings.selected().length > 0);
   useTradingCommand('drawing.paste', () => drawings.paste(drawingClipboard()), () => active && hasCopiedDrawings());
   useTradingCommand('drawing.hideAll', toggleDrawingsHidden, isActive);
+  useTradingCommand('drawing.removeAll', () => drawings.removeAll?.(), () => active && !drawingToolSettings?.lockAll && drawings.removeAll !== undefined);
 
   const nudge = (direction: (typeof NUDGES)[number][1]) => () => {
     const drawing = movable();

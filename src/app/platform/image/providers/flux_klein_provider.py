@@ -26,7 +26,10 @@ _PIPELINE_LOCK = threading.Lock()
 _GENERATE_LOCK = threading.Lock()
 _GIB = float(1024**3)
 _DEFAULT_MIN_LOAD_FREE_GIB = 14.0
-_DEFAULT_MIN_GENERATION_FREE_GIB = 3.0
+_DEFAULT_MIN_GENERATION_FREE_GIB = 2.5
+# Measured on an RTX 4090: a one-megapixel picture with a 512-pixel reference paints within 2.0 GiB beside the
+# loaded weights. PyTorch reserves about 4.5 GiB when that is free, but does not need it.
+_OUTPUT_GIB_PER_MAX_PIXELS = 2.5
 _DEFAULT_MAX_PIXELS = 1024 * 1024
 _DEFAULT_MAX_REFERENCE_PIXELS = 2 * 1024 * 1024
 _DEFAULT_MAX_REFERENCE_COUNT = 2
@@ -277,7 +280,7 @@ class FluxKleinImageProvider(BaseImageProvider):
             self.config.get("min_generation_free_gib"),
             _DEFAULT_MIN_GENERATION_FREE_GIB,
         )
-        output_headroom = 4.0 * (pixels / _DEFAULT_MAX_PIXELS)
+        output_headroom = _OUTPUT_GIB_PER_MAX_PIXELS * (pixels / _DEFAULT_MAX_PIXELS)
         reference_headroom = 1.25 * (reference_pixels / _DEFAULT_MAX_PIXELS)
         required_gib = max(configured_min, output_headroom + reference_headroom)
         if free_gib < required_gib:

@@ -11,7 +11,8 @@ export type ModelDefaults = { chat: string; fast: string; quality: string; backg
 export type RoutingDefaults = { fallbackBehavior: 'next-available' | 'fail'; taskOverrides: Record<string, { providerId: string; modelId: string }> };
 export type ProviderConfigs = {
   lmstudio: { baseUrl: string; model: string; direct: boolean };
-  openrouter: { apiKey: string; model: string; contextSize: number; thinkingBudget: number };
+  // dataCollection: '' leaves OpenRouter's account setting; 'deny' or 'allow' is sent with every call.
+  openrouter: { apiKey: string; model: string; contextSize: number; thinkingBudget: number; dataCollection: '' | 'deny' | 'allow' };
   cerebras: { apiKey: string; model: string };
   chatgptCodex: { model: string; reasoningEffort: string; fastMode: boolean; codexPath: string; transport: string };
   claudeCli: { model: string; effort: string; claudePath: string };
@@ -56,6 +57,8 @@ export type AssistantSettings = {
   desktopCompanionObservationTtlMs: number;
   desktopCompanionCommentaryCooldownMs: number;
   desktopCompanionMinimumChangeConfidence: number;
+  desktopCompanionActivityProfile: 'desktop' | 'game' | 'movie';
+  desktopCompanionGameOwnerOptIn: boolean;
 };
 
 export type AgentProviderPrice = { inputUsdPerMillion: number; outputUsdPerMillion: number };
@@ -79,6 +82,7 @@ export type SettingsDocument = {
   storyteller: { providerId: string; modelId: string; tone: string; writingStyle: string; readSpeed: number; pauseParagraphMs: number; pauseChapterMs: number; readChapterTitles: boolean; readStylePreset: string; pronunciation: Record<string, string> };
   podcast: { providerId: string; modelId: string; format: string; durationMinutes: number; tone: string; language: string; generationStyle: string; autoplay: boolean; playbackRate: number; stability: number; similarity: number; effects: string[] };
   rpg: { difficulty: 'story' | 'normal' | 'harsh'; worldActivity: 'quiet' | 'standard' | 'living_world'; economyPressure: 'relaxed' | 'normal' | 'strict'; combatLethality: 'safe' | 'normal' | 'deadly'; companions: boolean; permadeath: boolean; autosave: boolean; validator: boolean; backgroundSoftAudit: boolean; llmNarration: boolean; imageGeneration: boolean; tts: boolean; stt: boolean; campaignDefaults: Record<string, unknown>; hermesAssistMode: string };
+  music: { language: string; writer: string; export_format: string; export_loudness: string; warn_at_gigabytes: number };
   image: { width: number; height: number; aspectRatio: string; portraitPreset: string; scenePreset: string; unloadAfterGeneration: boolean };
   stt: { language: string; alignment: boolean; saveTranscript: boolean; microphoneDeviceId: string; noiseSuppression: boolean; echoCancellation: boolean };
   storage: { saveOutputByDefault: boolean; retentionDays: number; temporaryAssetCleanup: boolean };

@@ -14,6 +14,8 @@ export interface RpgMapViewportState {
 export const RPG_MAP_MIN_ZOOM = 1;
 export const RPG_MAP_MAX_ZOOM = 4;
 export const RPG_MAP_ZOOM_STEP = 1.25;
+/** How far past its edges the map may be dragged, as a share of the view: enough to move it, never to lose it. */
+export const RPG_MAP_DRAG_SLACK = 0.4;
 
 export const FIT_RPG_MAP_VIEWPORT: RpgMapViewportState = Object.freeze({
   panX: 0,
@@ -30,10 +32,12 @@ export function clampRpgMapViewport(
   bounds: RpgMapLogicalBounds,
 ): RpgMapViewportState {
   const zoom = clamp(viewport.zoom, RPG_MAP_MIN_ZOOM, RPG_MAP_MAX_ZOOM);
-  const minPanX = bounds.x + bounds.width - zoom * (bounds.x + bounds.width);
-  const maxPanX = bounds.x - zoom * bounds.x;
-  const minPanY = bounds.y + bounds.height - zoom * (bounds.y + bounds.height);
-  const maxPanY = bounds.y - zoom * bounds.y;
+  const slackX = bounds.width * RPG_MAP_DRAG_SLACK;
+  const slackY = bounds.height * RPG_MAP_DRAG_SLACK;
+  const minPanX = bounds.x + bounds.width - zoom * (bounds.x + bounds.width) - slackX;
+  const maxPanX = bounds.x - zoom * bounds.x + slackX;
+  const minPanY = bounds.y + bounds.height - zoom * (bounds.y + bounds.height) - slackY;
+  const maxPanY = bounds.y - zoom * bounds.y + slackY;
   return {
     zoom,
     panX: clamp(viewport.panX, Math.min(minPanX, maxPanX), Math.max(minPanX, maxPanX)),
@@ -61,6 +65,8 @@ export function zoomRpgMapViewportAt(
   anchorY: number = bounds.y + bounds.height / 2,
 ): RpgMapViewportState {
   const nextZoom = clamp(requestedZoom, RPG_MAP_MIN_ZOOM, RPG_MAP_MAX_ZOOM);
+  // Back at the widest view the map is whole and centred again, wherever it was dragged.
+  if (nextZoom === RPG_MAP_MIN_ZOOM && viewport.zoom !== RPG_MAP_MIN_ZOOM) return fitRpgMapViewport();
   if (nextZoom === viewport.zoom) return clampRpgMapViewport(viewport, bounds);
   const ratio = nextZoom / viewport.zoom;
   return clampRpgMapViewport(
@@ -79,11 +85,14 @@ export function rpgMapClientPointToLogical(
   rect: Pick<DOMRect, 'height' | 'left' | 'top' | 'width'>,
   bounds: RpgMapLogicalBounds,
 ): { x: number; y: number } {
-  const normalizedX = rect.width > 0 ? (clientX - rect.left) / rect.width : 0.5;
-  const normalizedY = rect.height > 0 ? (clientY - rect.top) / rect.height : 0.5;
+  const scale = meetScale(rect, bounds);
+  if (scale <= 0) return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  // The map is centred in the frame with a band on the sides or above and below (preserveAspectRatio meet).
+  const offsetX = (rect.width - bounds.width * scale) / 2;
+  const offsetY = (rect.height - bounds.height * scale) / 2;
   return {
-    x: bounds.x + clamp(normalizedX, 0, 1) * bounds.width,
-    y: bounds.y + clamp(normalizedY, 0, 1) * bounds.height,
+    x: bounds.x + clamp((clientX - rect.left - offsetX) / scale, 0, bounds.width),
+    y: bounds.y + clamp((clientY - rect.top - offsetY) / scale, 0, bounds.height),
   };
 }
 
@@ -93,10 +102,14 @@ export function rpgMapScreenDeltaToLogical(
   rect: Pick<DOMRect, 'height' | 'width'>,
   bounds: RpgMapLogicalBounds,
 ): { x: number; y: number } {
-  return {
-    x: rect.width > 0 ? (deltaX / rect.width) * bounds.width : 0,
-    y: rect.height > 0 ? (deltaY / rect.height) * bounds.height : 0,
-  };
+  const scale = meetScale(rect, bounds);
+  return scale > 0 ? { x: deltaX / scale, y: deltaY / scale } : { x: 0, y: 0 };
+}
+
+/** Screen pixels per map unit when the whole map is fitted into the frame, as the map's SVG draws it. */
+function meetScale(rect: Pick<DOMRect, 'height' | 'width'>, bounds: RpgMapLogicalBounds): number {
+  if (rect.width <= 0 || rect.height <= 0 || bounds.width <= 0 || bounds.height <= 0) return 0;
+  return Math.min(rect.width / bounds.width, rect.height / bounds.height);
 }
 
 export function rpgMapViewportTransform(viewport: RpgMapViewportState): string {

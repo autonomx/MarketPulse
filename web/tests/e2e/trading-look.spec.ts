@@ -46,11 +46,20 @@ for (const appearance of ['dark', 'light'] as const) {
       await expect(menu).toHaveScreenshot(`indicators-${appearance}.png`, shot);
     });
 
+    test('watchlist and symbol details (FCV-6)', async ({ page }) => {
+      await openTerminal(page, appearance);
+      await page.getByRole('button', { name: 'Right panel', exact: true }).click();
+      const watchlist = page.locator('.trading-side-panel-watchlist');
+      await expect(watchlist.getByRole('button', { name: 'Select BTCUSDT' })).toBeVisible();
+      await expect(watchlist.getByRole('region', { name: 'BTCUSDT details' })).toContainText('71,200.00');
+      await expect(watchlist).toHaveScreenshot(`watchlist-${appearance}.png`, shot);
+    });
+
     test('alert dialog', async ({ page }) => {
       await openTerminal(page, appearance);
       await page.getByRole('button', { name: 'Right panel', exact: true }).click();
       const side = page.getByRole('complementary', { name: 'Trading side panel', exact: true });
-      await side.getByRole('tab', { name: 'Alerts', exact: true }).click();
+      await page.getByRole('complementary', { name: 'Trading side panel rail' }).getByRole('button', { name: 'Alerts', exact: true }).click();
       await side.getByRole('button', { name: 'Add alert' }).click();
       const dialog = page.getByRole('dialog', { name: /Create alert on BTCUSDT/ });
       await expect(dialog).toBeVisible();

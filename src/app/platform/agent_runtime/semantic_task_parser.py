@@ -31,7 +31,7 @@ from app.providers.structured import (
 )
 from app.providers.structured.errors import ProviderTimeout
 
-from .semantic_task import SemanticTask, semantic_task_from_legacy
+from .semantic_task import SemanticTask, semantic_task_from_legacy, songs_can_be_made
 from app.prompts import prompt_template
 
 
@@ -185,10 +185,20 @@ class SemanticTaskParser(Protocol):
     def parse(self, content: str) -> SemanticTask: ...
 
 
+# Sent only where songs can be made, so that elsewhere the parser reads what it always has.
+MUSIC_PROMPT_TEMPLATE = prompt_template(
+    'agent_runtime.semantic_task_parser.music', "1",
+    (
+        ' MUSIC: music = making a new song, tune or instrumental that will be heard, in the Omnix '
+        "Music Studio; the operation is create, as in 'make a birthday song for Sam'. Writing "
+        'lyrics or a poem to read, and talking about music, stay conversation compose/explain; '
+        'facts about existing music stay public_web.'
+    ),
+)
+
+
 def _system_prompt() -> str:
-    return (
-        SYSTEM_PROMPT_TEMPLATE.text
-    )
+    return SYSTEM_PROMPT_TEMPLATE.text + (MUSIC_PROMPT_TEMPLATE.text if songs_can_be_made() else "")
 
 
 def _cache_enabled() -> bool:
@@ -241,7 +251,8 @@ def _cache_key(
                 default=str,
             ).encode("utf-8")
         ).hexdigest(),
-        "domain_schema_version": 4,
+        "domain_schema_version": 5,
+        "songs": songs_can_be_made(),
     }
     return hashlib.sha256(
         json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")

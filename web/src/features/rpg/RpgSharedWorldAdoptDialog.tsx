@@ -3,12 +3,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { RpgWorldSummary } from './api/rpgWorldLibraryClient';
 import { rpgWorldSharingClient } from './api/rpgWorldSharingClient';
 import { sharedWorldInfo } from './rpgSharedWorld';
+// Its modal styles, for the campaign launcher too (not only the Worlds workspace).
+import './RpgWorldAuthoringWorkspace.css';
 
 interface RpgSharedWorldAdoptDialogProps {
   world: RpgWorldSummary;
   onAdopted: (worldId: string) => void;
   onCancel: () => void;
-  onEdit: (worldId: string) => void;
+  /** Where the world can be looked through first; without it (the campaign launcher) no editor button shows. */
+  onEdit?: (worldId: string) => void;
 }
 
 /** Review a world made elsewhere, then adopt it: nothing from it launches until someone here does. */
@@ -43,7 +46,7 @@ export function RpgSharedWorldAdoptDialog({ world, onAdopted, onCancel, onEdit }
         {adopt.isError ? <p className="rpg-authoring-feedback" role="alert">{adopt.error instanceof Error ? adopt.error.message : 'The world could not be adopted.'}</p> : null}
         <div>
           <button className="rpg-secondary-button" type="button" onClick={onCancel}>Not now</button>
-          <button className="rpg-secondary-button" type="button" onClick={() => onEdit(world.id)}>Open in editor</button>
+          {onEdit ? <button className="rpg-secondary-button" type="button" onClick={() => onEdit(world.id)}>Open in editor</button> : null}
           <button type="submit" disabled={!reviewed || adopt.isPending}>{adopt.isPending ? 'Adopting…' : 'Adopt this world'}</button>
         </div>
       </form>

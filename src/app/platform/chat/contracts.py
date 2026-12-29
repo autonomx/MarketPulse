@@ -259,6 +259,25 @@ _LAZY_EXPORTS = {
     # A reply the person cut into, offered once to the next spoken turn to pick up (D1).
     "cut_off_reply": "live_call_resume",
     "cut_off_reply_prompt": "live_call_resume",
+    # The context item a turn's shared screen comes as: a live turn that carries it keeps its reply short.
+    "SCREEN_SOURCE_ID": "screen_glance",
+    # The shared screen's frames a call's turn carries for a reply that sees pictures, taken once (2026-11-28).
+    "take_screen_frames": "screen_frames",
+    "peek_screen_frames": "screen_frames",
+    # What Companion Watch saw happen on a chat's shared screen, read by the chat's next call turns (2026-11-28).
+    "record_screen_events": "screen_timeline",
+    "record_screen_text": "screen_timeline",
+    "reset_screen_timeline": "screen_timeline",
+    # A film watched together (2026-11-29): its dialogue, what was seen, and its story so far, folded by the call model.
+    "record_dialogue": "screen_story",
+    "record_story_events": "screen_story",
+    "dialogue_playing": "screen_story",
+    "take_story_fold": "screen_story",
+    "FoldWork": "screen_story",
+    "record_screen_dialogue": "screen_story",
+    "finish_story_fold": "screen_story",
+    "reset_screen_story": "screen_story",
+    "story_clock": "screen_story",
     "reported_task_id": "live_call_tasks",
     "task_report_material": "live_call_tasks",
     # A write a call proposed: its report claims the start once, so the next turn can confirm it.

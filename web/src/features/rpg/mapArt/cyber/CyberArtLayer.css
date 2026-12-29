@@ -1,0 +1,71 @@
+@layer features {
+  .rpg-cyber-steam {
+    opacity: 0.6;
+    transform-box: fill-box;
+    transform-origin: bottom;
+  }
+
+  .rpg-cyber-drone {
+    transform-box: fill-box;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-cyber-blink {
+      animation: rpg-cyber-blink 1.6s steps(1, end) infinite;
+    }
+
+    :root:not(.omnix-reduce-motion) .rpg-cyber-flicker {
+      animation: rpg-cyber-flicker 5s linear infinite;
+    }
+
+    :root:not(.omnix-reduce-motion) .rpg-cyber-holo {
+      animation: rpg-cyber-holo 3.2s var(--motion-ease-drift) infinite;
+    }
+
+    :root:not(.omnix-reduce-motion) .rpg-cyber-reflection {
+      animation: rpg-cyber-flow 7s linear infinite;
+    }
+
+    :root:not(.omnix-reduce-motion) .rpg-cyber-steam {
+      animation: rpg-cyber-steam 3.4s var(--motion-ease-settle) infinite;
+    }
+
+    :root:not(.omnix-reduce-motion) .rpg-cyber-drone {
+      animation: rpg-cyber-hover 3s var(--motion-ease-drift) infinite;
+    }
+  }
+
+  @keyframes rpg-cyber-blink {
+    0%, 55% { opacity: 1; }
+    56%, 100% { opacity: 0.15; }
+  }
+
+  @keyframes rpg-cyber-flicker {
+    0%, 100% { opacity: 1; }
+    91% { opacity: 1; }
+    92% { opacity: 0.35; }
+    93% { opacity: 1; }
+    95% { opacity: 0.5; }
+    96% { opacity: 1; }
+  }
+
+  @keyframes rpg-cyber-holo {
+    0%, 100% { opacity: 0.85; }
+    50% { opacity: 0.55; }
+  }
+
+  @keyframes rpg-cyber-flow {
+    to { stroke-dashoffset: -680; }
+  }
+
+  @keyframes rpg-cyber-steam {
+    0% { opacity: 0; transform: translateY(20px) scaleY(0.6); }
+    30% { opacity: 0.6; }
+    100% { opacity: 0; transform: translateY(-60px) scaleY(1.3); }
+  }
+
+  @keyframes rpg-cyber-hover {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-24px); }
+  }
+}

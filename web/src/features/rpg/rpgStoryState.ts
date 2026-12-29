@@ -1,5 +1,4 @@
-import { previewJournalDetail, previewJournalEntries, previewRecentEvents, previewSessionSummary } from './rpgUiPreview';
-import { compactTimestamp, firstArray, firstNumber, firstRecord, firstString, getSessionRecords, recordValue, speakerLabel } from './rpgUiRecords';
+import { compactTimestamp, firstArray, firstNumber, firstRecord, firstString, getSessionRecords, peopleNames, recordValue, speakerLabel } from './rpgUiRecords';
 import type { RpgHeroSummaryPreview, RpgJob, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgSession, RpgSessionSummaryPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 
 interface TimelineEvent {
@@ -13,13 +12,11 @@ interface TimelineEvent {
 const EMPTY_VISIBLE_RESPONSE_TEXT = new Set(['', '[]', '{}', '[ ]', '{ }', 'null', 'none', 'false', 'true']);
 
 export function buildRecentEvents(selectedSession: RpgSessionSummaryPreview, timeline: TimelineEvent[]): string[] {
-  if (selectedSession.source === 'preview') return previewRecentEvents;
   if (timeline.length) return timeline.slice(0, 4).map((event) => formatTimelineEvent(event));
   return [`Loaded ${selectedSession.title}.`, `Current location: ${selectedSession.location}.`, `${selectedSession.turnLabel} • ${selectedSession.updatedAt}.`];
 }
 
 export function buildJournalEntries(selectedSession: RpgSessionSummaryPreview, session: RpgSession | undefined): RpgJournalEntryPreview[] {
-  if (selectedSession.source === 'preview') return previewJournalEntries;
   const roots = getSessionRecords(session);
   const journal = firstRecord(
     ...roots.flatMap((root) => [root.player_journal, recordValue(root.runtime_state)?.player_journal]),
@@ -55,7 +52,6 @@ export function buildJournalEntries(selectedSession: RpgSessionSummaryPreview, s
 }
 
 export function buildJournalDetail(selectedSession: RpgSessionSummaryPreview, entries: RpgJournalEntryPreview[]): RpgJournalDetailPreview {
-  if (selectedSession.source === 'preview') return previewJournalDetail;
   const latest = entries[0];
   const bullets = [`Where: ${selectedSession.location}`, selectedSession.turnLabel];
   return latest
@@ -99,7 +95,7 @@ function turnLabelFor(record: Record<string, unknown>, index: number): string {
 }
 
 export function buildRpgTurnJobTimelineEvents(jobs: RpgJob[], sessionId: string, playerName: string): TimelineEvent[] {
-  if (!sessionId || sessionId === previewSessionSummary.id) return [];
+  if (!sessionId) return [];
   return jobs
     .filter((job) => {
       const inputRef = recordValue(job.input_ref);
@@ -189,6 +185,7 @@ export function buildInteractionStoryMessages(
   const runtime = recordValue(session?.runtime_state);
   const interactions = firstArray(runtime?.recent_interactions);
   if (!interactions.length) return [];
+  const names = peopleNames(session);
   return interactions.slice(-12).flatMap((item) => {
     const event = recordValue(item);
     if (!event) return [];
@@ -197,6 +194,16 @@ export function buildInteractionStoryMessages(
     const visible = recordValue(event.visible_response);
     const narration = firstString(visible?.narration, event.narration);
     const visibleMessages = firstArray(visible?.messages).map(recordValue).filter(Boolean) as Record<string, unknown>[];
+    const narrationVoices = firstArray(recordValue(visible?.voices)?.narration)
+      .map(recordValue).filter((span): span is Record<string, unknown> => !!span
+        && typeof span.speaker_id === 'string' && typeof span.start === 'number' && typeof span.end === 'number')
+      .map((span) => ({ speaker_id: span.speaker_id as string, start: span.start as number, end: span.end as number }));
+    // A person's answer told inside the narration (scene-prose.md, 2): its words are shown there, never again.
+    const quoteNames: Record<string, string> = {};
+    for (const message of visibleMessages) {
+      const id = firstString(message.speaker_id);
+      if (message.in_scene === true && id) quoteNames[id] = names.get(id) || speakerLabel(firstString(message.speaker) ?? id, names);
+    }
     const result: RpgStoryMessagePreview[] = [];
     if (playerInput) {
       result.push({
@@ -208,6 +215,7 @@ export function buildInteractionStoryMessages(
         speaker: `${hero.name} (You)`,
         text: playerInput,
         tone: 'player',
+        ...(interactionId && !firstString(event.narrative_response_id) ? { storyToCome: true } : {}),
       });
     }
     if (narration) {
@@ -220,12 +228,18 @@ export function buildInteractionStoryMessages(
         speaker: 'Omnix (Narrator)',
         text: narration,
         tone: 'narrator',
+        // Read aloud as on the turn it was told: the narrator's voice, a quote inside it in its speaker's.
+        speakerId: 'narrator',
+        ...(narration === firstString(visible?.narration) && narrationVoices.length ? { voices: narrationVoices } : {}),
+        ...(Object.keys(quoteNames).length ? { quoteNames } : {}),
       });
     }
     visibleMessages.forEach((message, index) => {
       const text = firstString(message.text);
-      if (!text) return;
-      const speaker = speakerLabel(firstString(message.speaker, event.speaker) ?? 'Omnix');
+      if (!text || (narration && message.in_scene === true)) return;
+      const speakerId = firstString(message.speaker_id);
+      const speaker = (speakerId && names.get(speakerId))
+        || speakerLabel(firstString(message.speaker, event.speaker) ?? 'Omnix', names);
       result.push({
         id: interactionId ? `${interactionId}:message:${index}` : undefined,
         interactionId,
@@ -235,6 +249,7 @@ export function buildInteractionStoryMessages(
         speaker: speaker === 'Omnix' ? 'Omnix (Narrator)' : speaker,
         text,
         tone: speaker === 'Omnix' ? 'narrator' : 'npc',
+        speakerId: message.kind === 'narration' ? 'narrator' : firstString(message.speaker_id) ?? '',
       });
     });
     return result;

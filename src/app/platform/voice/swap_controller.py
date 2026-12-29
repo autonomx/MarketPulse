@@ -16,6 +16,8 @@ time across processes through a fenced, expiring lease in PostgreSQL:
 
 A load that does not fit in the free VRAM fails its requests at once with what
 to free, instead of waiting: the resident models never leave on their own.
+The GPU is lent to a song in the same way, under the same lease (``music_turns``);
+a request for a voice engine goes first.
 Swaps need the TTS service (remote TTS); with in-process TTS pinned jobs fail
 as in Phase 0.
 """
@@ -38,8 +40,9 @@ logger = logging.getLogger(__name__)
 HOLD_CAP_SECONDS = 600.0
 LEASE_SECONDS = 60.0
 TICK_SECONDS = 2.0
-# Host memory (Windows commit) of engines that run in their own process, measured on the 4090 target.
-HOST_MEMORY_GB = {"fish-s2-pro": 24.0}
+# Host memory (Windows commit) an engine needs to load, measured on the 4090 target. VoiceDesign loads inside the TTS
+# service: with about 8 GB free its load exhausted the commit and took the whole service down (2026-12-19).
+HOST_MEMORY_GB = {"fish-s2-pro": 24.0, "qwen3-tts-voicedesign": 10.0}
 # Host memory an unload gives back: all of Fish's process; part of an in-process engine (measured on the
 # TTS service: VoiceDesign about 1.9 GB, credited conservatively).
 UNLOAD_FREES_GB = {"fish-s2-pro": 24.0, "qwen3-tts-voicedesign": 1.5}
@@ -53,10 +56,27 @@ class ServiceHealth:
     vram_free_bytes: int | None = None
     ok: bool = True
     host_free_bytes: int | None = None
+    # For music's turns (``music_turns``).
+    lock: str = ""
+    gpu_gb: float = 0.0
+    parked: bool = False
+    speaking: bool = False
+    call_seconds_ago: float | None = None
+    reply_seconds_ago: float | None = None
 
 
 class SwapServiceError(RuntimeError):
     pass
+
+
+def failure_words(exc: BaseException) -> str:
+    """Why a voice or an engine could not be had, for the person who asked: an unreachable TTS service in plain words
+    (not a socket error or an open circuit), a refused swap by its reason alone, anything else as it says."""
+    import httpx
+
+    if isinstance(exc, httpx.TransportError):
+        return "the speech service (Omnix TTS) is not answering; start it again, then try again"
+    return str(getattr(exc, "swap_failure", "") or exc) or type(exc).__name__
 
 
 class TtsSwapService:
@@ -81,25 +101,37 @@ class TtsSwapService:
             vram_free_bytes=int(gpu["vram_free_bytes"]) if gpu.get("vram_free_bytes") is not None else None,
             ok=bool(data.get("ok")),
             host_free_bytes=int(host["commit_free_bytes"]) if host.get("commit_free_bytes") is not None else None,
+            lock=str((data.get("lock") or {}).get("path") or ""),
+            gpu_gb=float(data.get("gpu_gb") or 0.0),
+            parked=bool(data.get("parked")),
+            speaking=bool(data.get("speaking")),
+            call_seconds_ago=data.get("call_seconds_ago"),
+            reply_seconds_ago=data.get("reply_seconds_ago"),
         )
 
-    def _post(self, path: str, provider: str, fence: int, restore: str = "") -> dict[str, Any]:
+    def _post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
         from app.security.service_token import service_headers
 
         response = self.http.post(
             self.base_url + path,
-            json={"provider": provider, "fence_token": fence, "restore_provider": restore},
+            json=body,
             timeout=900, headers=service_headers(), retry=False,
         )
         if response.status_code >= 400:
             raise SwapServiceError(f"{path} answered {response.status_code}: {response.text[:300]}")
-        return response.json()
+        answer: dict[str, Any] = response.json()
+        return answer
 
     def swap(self, engine: str, fence: int, restore: str) -> dict[str, Any]:
-        return self._post("/api/tts/engine/swap", engine, fence, restore)
+        return self._post("/api/tts/engine/swap",
+                          {"provider": engine, "fence_token": fence, "restore_provider": restore})
 
     def restore(self, engine: str, fence: int) -> dict[str, Any]:
-        return self._post("/api/tts/engine/restore", engine, fence)
+        return self._post("/api/tts/engine/restore", {"provider": engine, "fence_token": fence, "restore_provider": ""})
+
+    def park(self, fence: int, quiet_seconds: float) -> dict[str, Any]:
+        """Unload the engine for a song, unless somebody listened within ``quiet_seconds``."""
+        return self._post("/api/tts/engine/park", {"fence_token": fence, "quiet_seconds": quiet_seconds})
 
 
 @dataclass
@@ -116,6 +148,8 @@ class SwapController:
     now: Callable[[], datetime] = field(default=lambda: datetime.now(timezone.utc))
     # A failed restore (the selected engine would not load) is tried again this often.
     restore_retry_seconds: float = 30.0
+    # Lends the GPU to songs (``music_turns.MusicTurns``); None without a music service.
+    music: Any = None
     _fence: int | None = None
     _restore_attempted_at: float = 0.0
 
@@ -125,12 +159,21 @@ class SwapController:
 
             self.store = tts_swap
 
+    def hold(self, fence: int | None) -> None:
+        """Remember the lease this controller holds."""
+        self._fence = fence
+
+    def holds(self, fence: int) -> bool:
+        return self._fence == fence
+
     # -- one step -------------------------------------------------------------------------
 
     def tick(self) -> str:
         """Advance the swap state machine once; returns what it did (for tests and diagnostics)."""
         self.store.close_finished_requests()
         state = self.store.swap_state()
+        if state.for_music and self.music is not None:
+            return str(self.music.step(state))
         if not state.idle:
             if state.lease_expired and state.fence_token != self._fence:
                 return self._recover(state)
@@ -147,12 +190,7 @@ class SwapController:
         Meanwhile no other engine can be swapped in, so the jobs waiting for one fail with the reason
         instead of waiting for as long as the restore keeps failing.
         """
-        restore = str(state.restore_engine or self.selected_engine())
-        # Requests for the engine being restored keep waiting: the next successful retry serves them.
-        for engine in sorted({str(request["engine"]) for request in self.store.pending_swap_requests()} - {restore}):
-            self.store.resolve_swap_requests(
-                engine, "failed", f"the selected engine {restore} could not be loaded again ({state.detail or 'restore failed'}); "
-                "free memory or select another engine, then try again")
+        self.fail_waiting(str(state.restore_engine or self.selected_engine()), state.detail or "restore failed")
         if time.monotonic() - self._restore_attempted_at < self.restore_retry_seconds:
             self.store.update_swap(int(state.fence_token), lease_seconds=self.lease_seconds)
             return "restore-waiting"
@@ -160,10 +198,18 @@ class SwapController:
         self._restore(int(state.fence_token), engine, detail="restored after a retry")
         return "restored:" + engine if self._fence is None else "restore-failed:" + engine
 
+    def fail_waiting(self, restore: str, why: str) -> None:
+        """The selected engine doesn't come back: the jobs that wait for another one hear so."""
+        # Requests for the engine being restored keep waiting: the next successful retry serves them.
+        for engine in sorted({str(request["engine"]) for request in self.store.pending_swap_requests()} - {restore}):
+            self.store.resolve_swap_requests(
+                engine, "failed", f"the selected engine {restore} could not be loaded again ({why}); "
+                "free memory or select another engine, then try again")
+
     def _start_swap(self) -> str:
         requests = self.store.pending_swap_requests()
         if not requests:
-            return "idle"
+            return str(self.music.start()) if self.music is not None else "idle"
         health = self.service.health()
         loaded = health.loaded_engine
         if any(request["engine"] == loaded for request in requests):
@@ -187,11 +233,11 @@ class SwapController:
             return "held-elsewhere"
         self._fence = fence
         try:
-            with self._renewing(fence):
+            with self.renewing(fence):
                 self.service.swap(engine, fence, selected)
         except Exception as exc:
             logger.warning("Swapping %s in failed: %s", engine, exc)
-            self.store.resolve_swap_requests(engine, "failed", f"{engine} could not be loaded: {exc}")
+            self.store.resolve_swap_requests(engine, "failed", f"{engine} could not be loaded: {failure_words(exc)}")
             self._restore(fence, selected, detail=f"swap to {engine} failed")
             return f"failed:{engine}"
         self.store.update_swap(fence, phase="active", lease_seconds=self.lease_seconds)
@@ -224,7 +270,7 @@ class SwapController:
         self._restore_attempted_at = time.monotonic()
         self.store.update_swap(fence, phase="restoring", lease_seconds=self.lease_seconds)
         try:
-            with self._renewing(fence):
+            with self.renewing(fence):
                 self.service.restore(engine, fence)
         except Exception as exc:
             # Keep the lease to expire: recovery (here or in another process) retries the restore.
@@ -236,7 +282,7 @@ class SwapController:
         self._fence = None
 
     @contextmanager
-    def _renewing(self, fence: int) -> Iterator[None]:
+    def renewing(self, fence: int) -> Iterator[None]:
         """Keep the lease alive while a load runs: a 12 GB engine can take longer than one lease, and an
         expired lease would let another process "recover" and load a second engine beside this one."""
         stop = threading.Event()
@@ -265,7 +311,7 @@ class SwapController:
 
     @staticmethod
     def _host_shortfall(engine: str, health: ServiceHealth) -> str:
-        """An engine in its own process (Fish) needs host memory too: refuse rather than page for minutes."""
+        """A large engine needs host memory too: refuse rather than page for minutes, or crash the TTS service."""
         needed = HOST_MEMORY_GB.get(engine)
         if needed is None or health.host_free_bytes is None:
             return ""
@@ -395,8 +441,12 @@ def create_swap_controller_worker() -> Any:
         return None
     from app.providers.service import selected_tts_provider_id
 
-    loop = SwapControllerLoop(SwapController(TtsSwapService(endpoint), selected_engine=selected_tts_provider_id,
-                                             vram_needed_gb=vram_estimate, linger_seconds=swap_linger_seconds))
+    from .music_turns import music_turns
+
+    controller = SwapController(TtsSwapService(endpoint), selected_engine=selected_tts_provider_id,
+                                vram_needed_gb=vram_estimate, linger_seconds=swap_linger_seconds)
+    controller.music = music_turns(controller)
+    loop = SwapControllerLoop(controller)
 
     async def startup() -> None:
         await asyncio.to_thread(loop.start)
@@ -414,6 +464,7 @@ __all__ = [
     "SwapServiceError",
     "TtsSwapService",
     "create_swap_controller_worker",
+    "failure_words",
     "swaps_enabled",
     "vram_estimate",
 ]

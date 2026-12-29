@@ -4,6 +4,7 @@ import type { AssetListResponse, JobListResponse, JobRecord } from '../../../api
 import { api } from './gateway';
 import type { components } from './generated';
 
+export type VoiceSong = components['schemas']['VoiceSong'];
 export type TtsEnginesResponse = components['schemas']['TtsEnginesResponse'];
 export type TtsEngineSwitchPhase = TtsEnginesResponse['switch']['phase'];
 export type VoicePeaksResponse = components['schemas']['VoicePeaksResponse'];
@@ -58,6 +59,16 @@ export const voiceApiClient = {
   /** Make an engine Omnix's default TTS; the old one unloads and the new one loads in the background. */
   async selectTtsEngine(providerId: string): Promise<TtsEnginesResponse> {
     return sendGatewayCall(() => api.POST('/api/tts/engines/select', { body: { provider_id: providerId } }));
+  },
+
+  /** Whether speech waits for a song that is being made. */
+  async voiceSong(): Promise<VoiceSong> {
+    return sendGatewayCall(() => api.GET('/api/tts/song'));
+  },
+
+  /** Stop the song: the voice comes back, and the song's take waits for another turn. */
+  async stopVoiceSong(): Promise<VoiceSong> {
+    return sendGatewayCall(() => api.POST('/api/tts/song/stop'));
   },
 
   /** Peaks of a stored WAV take, drawn by the transport bar's waveform. */

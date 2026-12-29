@@ -8,6 +8,7 @@ import { aiRangeTool } from './definitions/aiRange';
 import { arrowTool } from './definitions/arrow';
 import { anchoredVwapTool, regressionTrendTool } from './definitions/barTools';
 import { circleTool, ellipseTool, rectangleTool } from './definitions/boxShapes';
+import { ideaTool, imageTool, linkedPostTool, pinTool, tableTool } from './definitions/content';
 import { disjointChannelTool, flatTopBottomTool, parallelChannelTool } from './definitions/channels';
 import { dotTool } from './definitions/dot';
 import { fibonacciTool } from './definitions/fibonacci';
@@ -27,7 +28,7 @@ import {
 import { longPositionTool, shortPositionTool } from './definitions/positions';
 import { barsPatternTool, ghostFeedTool, positionForecastTool, sectorTool } from './definitions/projections';
 import { datePriceRangeTool, dateRangeTool } from './definitions/ranges';
-import { fixedRangeVolumeProfileTool } from './definitions/volumeProfile';
+import { anchoredVolumeProfileTool, fixedRangeVolumeProfileTool } from './definitions/volumeProfile';
 import {
   arcTool, brushTool, curveTool, doubleCurveTool, highlighterTool, pathTool, polylineTool, rotatedRectangleTool, triangleTool,
 } from './definitions/shapesExtra';
@@ -131,6 +132,13 @@ export const DRAWING_TOOL_DEFINITIONS = [
   cyclicLinesTool,
   timeCyclesTool,
   sineLineTool,
+  // FCV-5: FirstChartView's tools Omnix lacked
+  anchoredVolumeProfileTool,
+  pinTool,
+  tableTool,
+  imageTool,
+  linkedPostTool,
+  ideaTool,
 ] as const;
 
 /** Every tool that creates a drawing; the toolbar adds `cursor`, `alert` and `eraser`. */

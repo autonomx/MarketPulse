@@ -37,6 +37,52 @@
     width: 2.75rem;
   }
 
+  /* The hero's picture, as wide as their card; their name stands under it, never on it (play-screen-look.md, 6.4). */
+  .rpg-hero-summary:has(> .rpg-hero-portrait) {
+    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rpg-hero-portrait {
+    /* A light behind the hero, over the theme's own material. */
+    background:
+      radial-gradient(ellipse 62% 78% at 50% 46%, color-mix(in srgb, var(--rpg-accent, var(--accent-indigo-600)) 78%, var(--c-neutral-1000)), transparent),
+      var(--rpg-frame-material-image, none) 0 0 / 768px,
+      var(--rpg-frame-fill, var(--bg-slate-130));
+    border: 1px solid var(--rpg-edge, color-mix(in srgb, var(--accent-indigo-900) 38%, transparent));
+    border-radius: var(--rpg-radius, 0.6rem);
+    height: clamp(6.5rem, 19vh, 13rem);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .rpg-hero-portrait > :is(img, svg) {
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 22%;
+    width: 100%;
+  }
+
+  /* Its edges are shaded, as the panels' are. */
+  .rpg-hero-portrait::after {
+    box-shadow: inset 0 0 1.6rem color-mix(in srgb, var(--rpg-shadow, var(--c-neutral-0)) 62%, transparent);
+    content: '';
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  @media (forced-colors: active) {
+    .rpg-hero-portrait {
+      background: Canvas;
+    }
+
+    .rpg-hero-portrait::after {
+      content: none;
+    }
+  }
+
   .rpg-stat-stack {
     display: grid;
     gap: 0.4rem;
@@ -81,6 +127,13 @@
     height: 100%;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-meter > span,
+    :root:not(.omnix-reduce-motion) .rpg-survival-meter > span {
+      transition: width var(--motion-move) var(--motion-ease-settle);
+    }
+  }
+
   .rpg-meter-danger > span {
     background: linear-gradient(90deg, var(--c-red-640), var(--c-red-720));
   }
@@ -110,6 +163,36 @@
     font-weight: 700;
   }
 
+  .rpg-level-choice-button {
+    background: color-mix(in srgb, var(--c-green-870) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-green-870) 45%, transparent);
+    border-radius: 0.5rem;
+    color: var(--fg-green-870);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.4rem 0.6rem;
+  }
+
+  .rpg-level-choice-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--c-green-870) 24%, transparent);
+  }
+
+  /* The goals: one row a quest under way; a row opens in place to show the quest whole. */
+  .rpg-goal-list {
+    display: grid;
+    gap: 0.45rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-goal-item + .rpg-goal-item {
+    border-top: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
+    padding-top: 0.45rem;
+  }
+
   .rpg-goal-button {
     background: transparent;
     border: 0;
@@ -118,8 +201,73 @@
     display: grid;
     font: inherit;
     gap: 0.2rem;
-    padding: 0;
+    padding: 0 1.1rem 0 0;
+    position: relative;
     text-align: left;
+    width: 100%;
+  }
+
+  .rpg-goal-button::after {
+    color: var(--fg-slate-730);
+    content: '▸';
+    font-size: 0.8rem;
+    position: absolute;
+    right: 0.1rem;
+    top: 0.1rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-goal-button::after {
+      transition: transform var(--motion-quick) var(--motion-ease-snap);
+    }
+  }
+
+  .rpg-goal-button[aria-expanded='true']::after {
+    transform: rotate(90deg);
+  }
+
+  .rpg-goal-item[data-open] .rpg-goal-button span {
+    -webkit-line-clamp: unset;
+    display: block;
+  }
+
+  .rpg-goal-details {
+    color: var(--fg-slate-730);
+    display: grid;
+    font-size: 0.8rem;
+    gap: 0.35rem;
+    margin-top: 0.45rem;
+  }
+
+  .rpg-goal-details p {
+    margin: 0;
+  }
+
+  .rpg-goal-details strong {
+    color: var(--fg-slate-970-2);
+  }
+
+  .rpg-goal-label {
+    color: var(--accent-violet-660);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .rpg-goal-open-log {
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 28%, transparent);
+    border-radius: 0.5rem;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    justify-self: start;
+    padding: 0.25rem 0.6rem;
+  }
+
+  .rpg-goal-open-log:hover {
+    background: color-mix(in srgb, var(--accent-violet-540) 16%, transparent);
   }
 
   .rpg-goal-button strong {
@@ -150,9 +298,61 @@
   .rpg-party-line {
     color: var(--fg-slate-730);
     display: flex;
+    flex-wrap: wrap;
     font-size: 0.8rem;
     gap: 0.5rem;
     justify-content: space-between;
+  }
+
+  .rpg-party-wage {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+  }
+
+  .rpg-party-bond {
+    font-size: 0.75rem;
+    font-style: italic;
+  }
+
+  .rpg-party-romance {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+    font-style: italic;
+  }
+
+  .rpg-party-waiting {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+    opacity: 0.8;
+  }
+
+  .rpg-party-body {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+    opacity: 0.8;
+  }
+
+  .rpg-conditions {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    gap: 0.15rem 0.6rem;
+  }
+
+  .rpg-conditions-grave {
+    color: var(--fg-red-770, inherit);
+    flex-basis: 100%;
+  }
+
+  .rpg-party-down {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .rpg-party-offer {
+    flex-basis: 100%;
   }
 
   .rpg-party-line strong {
@@ -164,65 +364,87 @@
     white-space: nowrap;
   }
 
+  /* A badge beside a name: the name keeps its line. */
+  .rpg-party-line strong:has(.rpg-person-badge) {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.4rem;
+  }
+
   /* One strip above the story on a narrow screen: the goal and party wait in the Journal and World panels. */
-  @media (max-width: 1180px) {
-    .rpg-left-rail {
-      flex: none;
-      overflow: visible;
-    }
+  /* The sheet layout: the play screen too narrow for its four tracks (5.1), not a window width. */
+  :where([data-layout="sheet"]) .rpg-left-rail {
+    flex: none;
+    overflow: visible;
+  }
 
-    .rpg-goal-card,
-    .rpg-party-card,
-    .rpg-hero-summary p,
-    .rpg-stat-row-xp {
-      display: none;
-    }
+  :where([data-layout="sheet"]) .rpg-goal-card,
+  :where([data-layout="sheet"]) .rpg-party-card,
+  :where([data-layout="sheet"]) .rpg-hero-summary p,
+  :where([data-layout="sheet"]) .rpg-stat-row-xp {
+    display: none;
+  }
 
-    .rpg-left-rail > .rpg-hero-card {
-      align-items: center;
-      display: grid;
-      gap: 0.6rem;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      padding: 0.45rem 0.6rem;
-    }
+  :where([data-layout="sheet"]) .rpg-left-rail > .rpg-hero-card {
+    align-items: center;
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 0.45rem 0.6rem;
+  }
 
-    .rpg-hero-summary {
-      gap: 0.4rem;
-    }
+  :where([data-layout="sheet"]) .rpg-hero-summary {
+    gap: 0.4rem;
+  }
 
-    .rpg-hero-avatar {
-      font-size: 0.9rem;
-      height: 1.75rem;
-      width: 1.75rem;
-    }
+  :where([data-layout="sheet"]) .rpg-hero-avatar {
+    font-size: 0.9rem;
+    height: 1.75rem;
+    width: 1.75rem;
+  }
 
-    .rpg-hero-summary h3 {
-      font-size: 0.85rem;
-      max-width: 5rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  /* In the narrow strip it is a small face beside the name again. */
+  :where([data-layout="sheet"]) .rpg-hero-summary:has(> .rpg-hero-portrait) {
+    gap: 0.4rem;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
 
-    .rpg-stat-stack {
-      gap: 0.4rem;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+  :where([data-layout="sheet"]) .rpg-hero-summary > .rpg-hero-portrait {
+    border-radius: 999px;
+    height: 1.75rem;
+    width: 1.75rem;
+  }
 
-    .rpg-stat-row {
-      font-size: 0.68rem;
-      gap: 0.1rem 0.2rem;
-      white-space: nowrap;
-    }
+  :where([data-layout="sheet"]) .rpg-hero-portrait::after {
+    content: none;
+  }
 
-    .rpg-hero-coin span {
-      display: none;
-    }
+  :where([data-layout="sheet"]) .rpg-hero-summary h3 {
+    font-size: 0.85rem;
+    max-width: 5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-    .rpg-hero-coin {
-      font-size: 0.72rem;
-      white-space: nowrap;
-    }
+  :where([data-layout="sheet"]) .rpg-stat-stack {
+    gap: 0.4rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  :where([data-layout="sheet"]) .rpg-stat-row {
+    font-size: 0.68rem;
+    gap: 0.1rem 0.2rem;
+    white-space: nowrap;
+  }
+
+  :where([data-layout="sheet"]) .rpg-hero-coin span {
+    display: none;
+  }
+
+  :where([data-layout="sheet"]) .rpg-hero-coin {
+    font-size: 0.72rem;
+    white-space: nowrap;
   }
 
   @media (max-width: 480px) {
@@ -238,4 +460,26 @@
       max-width: 3.75rem;
     }
   }
+}
+
+/* A member's waiting path pick (party.md, 5). */
+.rpg-party-learn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.85em;
+}
+
+/* A power a member has (powers.md, 8): what it does is its tip. */
+.rpg-party-power {
+  font-size: 0.85em;
+}
+
+/* What a member wears; the hero's own can be taken back (party.md, 5). */
+.rpg-party-gear {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.85em;
 }

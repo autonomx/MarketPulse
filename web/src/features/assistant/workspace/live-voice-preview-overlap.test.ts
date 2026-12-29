@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ASSISTANT_VOICE_INTERRUPT_EVENT } from '../../../events/bus';
 import { acceptedFinalSuppressionReason } from './live-accepted-final-routing';
+import { assistantContextStore, type DesktopShareSession } from './assistant-context-store';
 import { assessFinalOverlap, interruptOnFinalOverlap, overlapAwaitsInterruption } from './live-voice-preview';
 
 const hardStop = { intent: 'hard_stop', confidence: 0.99, reason: 'explicit_stop' } as const;
@@ -66,6 +67,16 @@ describe('the final transcript of a turn that began over the assistant', () => {
     expect(assessFinalOverlap('uncertain', 'Yeah, okay.')?.intent).toBe('uncertain');
     expect(assessFinalOverlap('hard_stop', 'Stop.')?.intent).toBe('hard_stop');
     expect(assessFinalOverlap('noise', '[noise]')?.intent).toBe('noise');
+  });
+
+  it('leaves a game exclamation to the model while the screen is shared', () => {
+    expect(assessFinalOverlap('uncertain', 'No no no, come on, get him')?.intent).toBe('interrupt');
+    assistantContextStore.update({ desktopShare: {} as DesktopShareSession });
+    try {
+      expect(assessFinalOverlap('uncertain', 'No no no, come on, get him')?.intent).toBe('uncertain');
+    } finally {
+      assistantContextStore.resetForTests();
+    }
   });
 
   it('keeps an interruption already acted on, and has nothing to judge without an overlap', () => {

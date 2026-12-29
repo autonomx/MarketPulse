@@ -1,6 +1,6 @@
 """Start a model service in its runtime pack (desktop roadmap §4.2, §4.3).
 
-    python -S -m app.desktop.service_boot stt|tts|image|stt-mlx|portrait
+    python -S -m app.desktop.service_boot stt|tts|image|stt-mlx|portrait|music|audio
 
 The supervisor starts every model service on the bundled interpreter with
 ``-S``, so the interpreter's own ``site-packages`` (the gateway's packages) is
@@ -45,6 +45,10 @@ ENTRY_MODULES = {
     "portrait": "services.portrait.portrait_server",
     # OmniVoice runs as the TTS service's child, in its own overlay (transformers 5), when it is the engine.
     "omnivoice": "services.omnivoice.omnivoice_server",
+    "music": "services.music.music_server",
+    "audio": "services.audio.audio_server",
+    # The music service's child, which holds the model.
+    "music-engine": "services.music.engine_child",
 }
 
 
@@ -142,7 +146,7 @@ def run(service: str, arguments: list[str] | None = None) -> None:
     module = ENTRY_MODULES.get(service)
     if module is None:
         raise ServiceBootError(f"unknown model service {service!r}")
-    if arguments:  # OmniVoice's model and port; the other services take none
+    if arguments:  # OmniVoice's model and port, the music engine's name; the services take none
         importlib.import_module(module).main(arguments)
         return
     runpy.run_module(module, run_name="__main__", alter_sys=True)
@@ -151,7 +155,7 @@ def run(service: str, arguments: list[str] | None = None) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if not args:
-        sys.stderr.write("usage: python -S -m app.desktop.service_boot stt|tts|image|stt-mlx|omnivoice|portrait [args]\n")
+        sys.stderr.write("usage: python -S -m app.desktop.service_boot stt|tts|image|stt-mlx|omnivoice|portrait|music|music-engine [args]\n")
         return 2
     try:
         run(args[0], args[1:])

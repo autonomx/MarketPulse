@@ -5,6 +5,7 @@ import {
   ASSISTANT_SIDE_PANEL_STORAGE_KEY,
   ASSISTANT_VIEW_STORAGE_KEY,
   assistantSidebarItems,
+  saveCharacterView,
   type AssistantView,
   type UtilityPanel,
 } from './chatbotWorkspaceModel';
@@ -20,6 +21,11 @@ export function useChatLayout(initialToolId: string | null) {
   const [activeView, setActiveView] = useState<AssistantView>(() => {
     if (initialToolId) return 'tools';
     const stored = window.localStorage.getItem(ASSISTANT_VIEW_STORAGE_KEY);
+    // Settings moved into Characters, on the System Assistant's tab.
+    if (stored === 'settings') {
+      saveCharacterView({ mode: 'assistant' });
+      return 'characters';
+    }
     return assistantSidebarItems.some((item) => item.id === stored) ? stored as AssistantView : 'chats';
   });
   const [isChatFullscreen, setIsChatFullscreen] = useState(false);

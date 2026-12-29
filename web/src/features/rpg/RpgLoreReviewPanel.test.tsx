@@ -50,4 +50,14 @@ describe('the consequences section', () => {
       closes_quest: 'quest:crown' });
     expect(storedEffect(row)).toEqual(stored);
   });
+
+  it.each([
+    { npc: 'npc:elara', trait: 'warmth', delta: -1 },
+    { npc: 'npc:elara', leaning: 'mercy', stance: 'against' },
+  ])('keeps what changes who a person is: %o', (character) => {
+    const stored = { when: { daughter_dead: true }, character, told: '' };
+    const row = effectRow(stored);
+    expect(row).toMatchObject({ effect: 'character', ...character });
+    expect(storedEffect(row)).toMatchObject({ when: stored.when, character });
+  });
 });

@@ -8,7 +8,8 @@ export const audiobookModule = defineModule({
   route: '/audiobook',
   icon: 'AB',
   backendModules: ['audiobook'],
-  apiPrefixes: ['/api/audiobook', '/api/jobs', '/api/providers', '/api/voice', '/api/tts'],
+  // The music's prefix is for the songs of the Music Studio's library (`SongPicker`).
+  apiPrefixes: ['/api/audiobook', '/api/music/songs', '/api/music/engine', '/api/jobs', '/api/providers', '/api/voice', '/api/tts'],
   modeLabel: 'Audiobook',
   loadWorkspace: () => import('./AudiobookWorkspace').then((module) => module.AudiobookWorkspace),
 });

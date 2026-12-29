@@ -620,6 +620,49 @@ class PostgresAuthRepository:
         ).fetchone()
         return row is not None
 
+    # Password resets ------------------------------------------------------
+
+    def insert_password_reset(self, *, token_hash: str, user_id: str, ttl_seconds: int) -> datetime:
+        row = self.connection.execute(
+            """
+            INSERT INTO omnix_auth_password_resets (token_hash, user_id, expires_at)
+            VALUES (%s, %s, CURRENT_TIMESTAMP + make_interval(secs => %s))
+            RETURNING expires_at
+            """,
+            (token_hash, user_id, ttl_seconds),
+        ).fetchone()
+        return row[0]
+
+    def expire_password_resets(self, user_id: str) -> None:
+        self.connection.execute(
+            """
+            UPDATE omnix_auth_password_resets SET expires_at = CURRENT_TIMESTAMP
+             WHERE user_id = %s AND consumed_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+            """,
+            (user_id,),
+        )
+
+    def password_reset_user(self, token_hash: str) -> str | None:
+        row = self.connection.execute(
+            """
+            SELECT user_id FROM omnix_auth_password_resets
+             WHERE token_hash = %s AND consumed_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+            """,
+            (token_hash,),
+        ).fetchone()
+        return str(row[0]) if row is not None else None
+
+    def consume_password_reset(self, token_hash: str) -> bool:
+        row = self.connection.execute(
+            """
+            UPDATE omnix_auth_password_resets SET consumed_at = CURRENT_TIMESTAMP
+             WHERE token_hash = %s AND consumed_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+            RETURNING token_hash
+            """,
+            (token_hash,),
+        ).fetchone()
+        return row is not None
+
     def open_invites(self, created_by: str) -> list[InviteSummary]:
         rows = self.connection.execute(
             """

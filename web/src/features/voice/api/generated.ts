@@ -290,6 +290,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tts/song": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Song
+         * @description Whether speech waits for a song: read by a page whose reply was refused (``music_has_gpu``).
+         */
+        get: operations["song_api_tts_song_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tts/song/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Song
+         * @description The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits
+         *     until the model is loaded again.
+         */
+        post: operations["stop_song_api_tts_song_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/voice-library": {
         parameters: {
             query?: never;
@@ -905,8 +946,6 @@ export interface components {
     schemas: {
         /** AccountResponse */
         AccountResponse: core["schemas"]["AccountResponse"];
-        /** ActivateLive2DAvatarRequest */
-        ActivateLive2DAvatarRequest: core["schemas"]["ActivateLive2DAvatarRequest"];
         /** AlpacaIexCredentialStatus */
         AlpacaIexCredentialStatus: core["schemas"]["AlpacaIexCredentialStatus"];
         /** AlpacaIexCredentialUpdate */
@@ -920,6 +959,13 @@ export interface components {
          * @enum {string}
          */
         AssetType: core["schemas"]["AssetType"];
+        /**
+         * AssistantDefaults
+         * @description What setup can offer the assistant, and whether it already has an avatar of its own.
+         */
+        AssistantDefaults: core["schemas"]["AssistantDefaults"];
+        /** AssistantDefaultsApplied */
+        AssistantDefaultsApplied: core["schemas"]["AssistantDefaultsApplied"];
         /**
          * AssistantToolAction
          * @description Backend-owned action definition for an assistant tool.
@@ -1241,6 +1287,11 @@ export interface components {
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
         /**
+         * EngineCredit
+         * @description A link that an engine's licence asks for where its songs are made or played.
+         */
+        EngineCredit: core["schemas"]["EngineCredit"];
+        /**
          * EventReaderDiagnostics
          * @description Live job events in this process (WP-5.4).
          */
@@ -1289,6 +1340,16 @@ export interface components {
          * @description What the IBKR Web API connection has saved: never a secret, only whether it is there.
          */
         IbkrWebApiStatus: core["schemas"]["IbkrWebApiStatus"];
+        /** ImageModelActionRequest */
+        ImageModelActionRequest: core["schemas"]["ImageModelActionRequest"];
+        /** ImageModelDownloadProgress */
+        ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
+        /** ImageModelEntry */
+        ImageModelEntry: core["schemas"]["ImageModelEntry"];
+        /** ImageModelLocalStatus */
+        ImageModelLocalStatus: core["schemas"]["ImageModelLocalStatus"];
+        /** ImageModelStatusResponse */
+        ImageModelStatusResponse: core["schemas"]["ImageModelStatusResponse"];
         /** InstallLive2DModelRequest */
         InstallLive2DModelRequest: core["schemas"]["InstallLive2DModelRequest"];
         /** InviteCheckResponse */
@@ -1353,8 +1414,6 @@ export interface components {
         LegacySessionUpdateRequest: core["schemas"]["LegacySessionUpdateRequest"];
         /** LegacySuccessResponse */
         LegacySuccessResponse: core["schemas"]["LegacySuccessResponse"];
-        /** Live2DAvatarActionResponse */
-        Live2DAvatarActionResponse: core["schemas"]["Live2DAvatarActionResponse"];
         /** Live2DModelCatalogItem */
         Live2DModelCatalogItem: core["schemas"]["Live2DModelCatalogItem"];
         /** Live2DModelCatalogResponse */
@@ -1379,6 +1438,11 @@ export interface components {
         ModelResidencyStatus: core["schemas"]["ModelResidencyStatus"];
         /** ModelSummary */
         ModelSummary: core["schemas"]["ModelSummary"];
+        /**
+         * OpenRouterKeyCheck
+         * @description The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).
+         */
+        OpenRouterKeyCheck: core["schemas"]["OpenRouterKeyCheck"];
         /** PackModelLicence */
         PackModelLicence: core["schemas"]["PackModelLicence"];
         /** PackModelStatus */
@@ -1405,6 +1469,11 @@ export interface components {
         PasswordChangeResponse: core["schemas"]["PasswordChangeResponse"];
         /** PasswordLoginRequest */
         PasswordLoginRequest: core["schemas"]["PasswordLoginRequest"];
+        /**
+         * PasswordResetRequest
+         * @description A reset link's token (``/login?reset=...``, issued by the operator) and the new password.
+         */
+        PasswordResetRequest: core["schemas"]["PasswordResetRequest"];
         /** PersistenceInventory */
         PersistenceInventory: core["schemas"]["PersistenceInventory"];
         /** PodcastResearchRequest */
@@ -1556,6 +1625,10 @@ export interface components {
             /** Revoked */
             revoked: boolean;
         };
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: core["schemas"]["RpgPromptInspectorBody"];
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: core["schemas"]["RpgPromptInspectorResponse"];
         /**
          * RuntimeDiagnostics
          * @description One process's runtime view (WP-10.9); sections are documented in docs/operations/DIAGNOSTICS.md.
@@ -1593,6 +1666,13 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * ScreenFrames
+         * @description The shared screen now and the seconds before it (screen burst, 2026-11-28): the current frame, and at most
+         *     three earlier frames on one contact sheet labelled with their ages. Never kept: a glance's vision call or the
+         *     call's own reply sees them, and only a description, if any, is stored.
+         */
+        ScreenFrames: core["schemas"]["ScreenFrames"];
         /** SelectTtsEngine */
         SelectTtsEngine: {
             /** Provider Id */
@@ -1946,6 +2026,14 @@ export interface components {
              * @default
              */
             title?: string;
+        };
+        /**
+         * VoiceSong
+         * @description ``away``: a song is being made, so a reply can't be spoken.
+         */
+        VoiceSong: {
+            /** Away */
+            away: boolean;
         };
         /** VoiceTake */
         VoiceTake: {
@@ -2491,6 +2579,46 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    song_api_tts_song_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceSong"];
+                };
+            };
+        };
+    };
+    stop_song_api_tts_song_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceSong"];
                 };
             };
         };

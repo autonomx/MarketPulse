@@ -1,0 +1,43 @@
+@layer features {
+  .rpg-village-smoke circle {
+    opacity: 0.55;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-village-ripple {
+      animation: rpg-village-flow 6s linear infinite;
+    }
+
+    :root:not(.omnix-reduce-motion) .rpg-village-smoke circle {
+      animation: rpg-village-smoke 4s var(--motion-ease-settle) infinite;
+    }
+
+    :root:not(.omnix-reduce-motion) .rpg-village-lamp-glow,
+    :root:not(.omnix-reduce-motion) .rpg-village-forge {
+      animation: rpg-village-flicker 2.6s var(--motion-ease-drift) infinite;
+    }
+
+    :root:not(.omnix-reduce-motion) .rpg-village-fountain-water {
+      animation: rpg-village-flow 2.4s linear infinite;
+      stroke-dasharray: 30 18;
+    }
+  }
+
+  @keyframes rpg-village-flow {
+    to { stroke-dashoffset: -560; }
+  }
+
+  @keyframes rpg-village-smoke {
+    0% { opacity: 0; transform: translateY(40px) scale(0.6); }
+    25% { opacity: 0.7; }
+    100% { opacity: 0; transform: translateY(-120px) scale(1.5); }
+  }
+
+  @keyframes rpg-village-flicker {
+    0%, 100% { opacity: 0.75; }
+    45% { opacity: 1; }
+    60% { opacity: 0.85; }
+  }
+}

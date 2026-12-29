@@ -1,0 +1,34 @@
+/* The journal's old stories (finds-and-old-stories.md, 9): what was found, then what happened. */
+@layer features {
+  .rpg-old-stories {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .rpg-old-stories h4,
+  .rpg-old-stories h5 {
+    margin: 0 0 0.35rem;
+  }
+
+  .rpg-old-stories article + article {
+    margin-top: 0.9rem;
+  }
+
+  .rpg-old-stories ul {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding-inline-start: 1.1rem;
+  }
+
+  .rpg-old-story-told {
+    border-inline-start: 3px solid currentcolor;
+    margin: 0.6rem 0 0;
+    padding-inline-start: 0.75rem;
+  }
+
+  .rpg-old-story-quest {
+    margin: 0.4rem 0 0;
+    opacity: 0.85;
+  }
+}

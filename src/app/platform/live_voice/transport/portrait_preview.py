@@ -4,7 +4,8 @@
 gateway reads the image itself, has the portrait service prepare it (which checks the limits and finds the face;
 a refusal comes back as its code, such as ``no_face``), speaks a short sample line with the live call's TTS and
 has the service render it. The browser gets the audio (16-bit PCM, base64) and the frames (base64 JPEGs, 25 a
-second) to play together. While a call streams, the portrait is busy and the preview says so.
+second) to play together. While a call streams, the portrait is busy and the preview says so; while a song is being
+made it says so too, and music leaves after its take.
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken, ask_music_to_leave
 from app.platform.live_voice.portrait.link import PortraitUnavailable, portrait_url, prepare_portrait, preview_portrait
 
 logger = logging.getLogger(__name__)
@@ -64,13 +66,16 @@ def _speak(provider: Any, text: str, speaker: str | None) -> tuple[bytes, int]:
     """The sample line in the live call's voice: 16-bit PCM at the provider's rate, at most a few seconds."""
     from app.conversation.tts_stream_contract import audio_chunk_to_pcm16_bytes
 
+    from app.providers.speech_purpose import speech_purpose
+
     chunks, rate = [], 24_000
-    for audio_chunk, sample_rate, _timing in provider.generate_audio_stream(text=text, speaker=speaker,
-                                                                             language="English"):
-        rate = int(sample_rate or rate)
-        chunks.append(audio_chunk_to_pcm16_bytes(audio_chunk))
-        if sum(len(chunk) for chunk in chunks) >= MAX_PREVIEW_SECONDS * rate * 2:
-            break
+    with speech_purpose("reply"):
+        for audio_chunk, sample_rate, _timing in provider.generate_audio_stream(text=text, speaker=speaker,
+                                                                                 language="English"):
+            rate = int(sample_rate or rate)
+            chunks.append(audio_chunk_to_pcm16_bytes(audio_chunk))
+            if sum(len(chunk) for chunk in chunks) >= MAX_PREVIEW_SECONDS * rate * 2:
+                break
     return b"".join(chunks)[: MAX_PREVIEW_SECONDS * rate * 2], rate
 
 
@@ -91,7 +96,11 @@ def register_portrait_preview_route(router: APIRouter, *, provider_factory: Any)
                 return PortraitPreviewResponse(ok=False, code="tts_unavailable", message="No voice is available")
             pcm, rate = await asyncio.to_thread(_speak, provider, request.text, request.speaker)
             frames = await preview_portrait(base_url, latent_key, request.emotion, pcm, rate)
+        except GpuTaken as exc:  # the voice is parked for a song, and has asked for the card itself
+            return PortraitPreviewResponse(ok=False, code=MUSIC_HAS_GPU, message=str(exc))
         except PortraitUnavailable as exc:
+            if exc.code == MUSIC_HAS_GPU:
+                await asyncio.to_thread(ask_music_to_leave, "after_take", "portrait")
             return PortraitPreviewResponse(ok=False, code=exc.code, message=str(exc))
         return PortraitPreviewResponse(ok=True, sample_rate=rate, audio=base64.b64encode(pcm).decode("ascii"),
                                        frames=frames)

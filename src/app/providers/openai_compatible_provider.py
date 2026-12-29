@@ -209,7 +209,8 @@ class OpenAICompatibleProvider(BaseProvider):
                     data = json.loads(data_text)
                     if not isinstance(data, dict):
                         continue
-                    delta = data.get("choices", [{}])[0].get("delta", {})
+                    choice = data.get("choices", [{}])[0]
+                    delta = choice.get("delta", {})
                     thinking = (
                         delta.get("reasoning")
                         or delta.get("thinking")
@@ -225,6 +226,7 @@ class OpenAICompatibleProvider(BaseProvider):
                             if isinstance(delta.get("tool_calls"), list)
                             else None
                         ),
+                        finish_reason=choice.get("finish_reason"),
                         raw_response=data,
                     )
                 except (ValueError, KeyError, IndexError, TypeError):

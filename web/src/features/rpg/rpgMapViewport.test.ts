@@ -25,17 +25,33 @@ describe('rpgMapViewport', () => {
     expect(zoomRpgMapViewportAt(zoomed, bounds, 99).zoom).toBe(RPG_MAP_MAX_ZOOM);
   });
 
-  it('clamps drag pan so the transformed map cannot leave the viewport', () => {
+  it('lets the map be dragged a little past its edges, at any zoom, but never out of view', () => {
     const zoomed = zoomRpgMapViewportAt(fitRpgMapViewport(), bounds, 2, 500, 300);
 
-    expect(panRpgMapViewport(zoomed, bounds, 5000, 5000)).toEqual({ zoom: 2, panX: 0, panY: 0 });
-    expect(panRpgMapViewport(zoomed, bounds, -5000, -5000)).toEqual({ zoom: 2, panX: -1000, panY: -600 });
+    expect(panRpgMapViewport(zoomed, bounds, 5000, 5000)).toEqual({ zoom: 2, panX: 400, panY: 240 });
+    expect(panRpgMapViewport(zoomed, bounds, -5000, -5000)).toEqual({ zoom: 2, panX: -1400, panY: -840 });
+    expect(panRpgMapViewport(fitRpgMapViewport(), bounds, 100, -50)).toEqual({ zoom: 1, panX: 100, panY: -50 });
+  });
+
+  it('centres the whole map again when zoomed back out to the widest view', () => {
+    const dragged = panRpgMapViewport(zoomRpgMapViewportAt(fitRpgMapViewport(), bounds, 2, 500, 300), bounds, 900, 500);
+    expect(zoomRpgMapViewportAt(dragged, bounds, 1)).toEqual(fitRpgMapViewport());
   });
 
   it('maps client points and pointer deltas into logical coordinates', () => {
     const rect = { left: 10, top: 20, width: 500, height: 300 };
 
     expect(rpgMapClientPointToLogical(260, 170, rect, bounds)).toEqual({ x: 500, y: 300 });
+    expect(rpgMapScreenDeltaToLogical(50, -30, rect, bounds)).toEqual({ x: 100, y: -60 });
+  });
+
+  it('maps points past the side bands when the frame is wider than the map', () => {
+    // A 1000x600 map in a 1000x300 frame is drawn 500 px wide, centred: bands of 250 px on each side.
+    const rect = { left: 0, top: 0, width: 1000, height: 300 };
+
+    expect(rpgMapClientPointToLogical(500, 150, rect, bounds)).toEqual({ x: 500, y: 300 });
+    expect(rpgMapClientPointToLogical(250, 0, rect, bounds)).toEqual({ x: 0, y: 0 });
+    expect(rpgMapClientPointToLogical(100, 300, rect, bounds)).toEqual({ x: 0, y: 600 });
     expect(rpgMapScreenDeltaToLogical(50, -30, rect, bounds)).toEqual({ x: 100, y: -60 });
   });
 

@@ -4,6 +4,7 @@ import { type OverlapAssessment, type OverlapIntent, classifyOverlap, shouldConf
 import { liveCallPresentationStore } from './live-call-presentation-store';
 import { AUTHORITATIVE_PREVIEW_PAUSE_MS, LiveVoiceSession, controller, currentAssistantSpeechText, dispatchLiveVoicePerfEvent } from './live-voice-controller-state';
 import { onlyRespondToMeActive } from './live-voice-speaker-gate';
+import { screenShared } from './live-call-screen-share';
 import { ASSISTANT_AUDIO_DUCK_EVENT, ASSISTANT_VOICE_INTERRUPT_EVENT, emitOmnixEvent, LIVE_STT_SPECULATION_CANDIDATE_EVENT, LIVE_STT_SPECULATION_PARTIAL_EVENT } from '../../../events/bus';
 
 /** The reply's level while a deferred interruption waits for its voice, as while the overlap judge decides. */
@@ -105,7 +106,7 @@ export function clearAuthoritativePreview(session: LiveVoiceSession, resumedSpee
 }
 
 export function assessOverlapCandidate(session: LiveVoiceSession): void {
-  const assessment = classifyOverlap(session.partialTranscript, currentAssistantSpeechText());
+  const assessment = classifyOverlap(session.partialTranscript, currentAssistantSpeechText(), { screenShared: screenShared() });
   session.overlapIntent = assessment.intent;
   session.reporter.record('overlap_classified', {
     intent: assessment.intent,
@@ -189,7 +190,7 @@ export function assessFinalOverlap(
   assistantSpeaking = false,
 ): OverlapAssessment | null {
   if (partialIntent === 'interrupt' || (partialIntent === null && !assistantSpeaking)) return null;
-  return classifyOverlap(transcript, assistantText);
+  return classifyOverlap(transcript, assistantText, { screenShared: screenShared() });
 }
 
 /** A final transcript that confirms an interruption the partials did not: the assistant still speaking stops. */

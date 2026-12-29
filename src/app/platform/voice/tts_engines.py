@@ -43,8 +43,11 @@ def _update(**values: Any) -> None:
 
 
 def _selectable(capabilities: frozenset[str]) -> bool:
-    """A local engine people can select; voice tools (design) are only ever swapped in."""
-    return LOCAL_DEVICE in capabilities and VOICE_DESIGN not in capabilities
+    """A local engine people can select; voice tools (design) are only ever swapped in. None on the cloud profile,
+    which speaks through OpenRouter only (cloud hosting plan 5.3)."""
+    from app.runtime.config import is_cloud_profile
+
+    return LOCAL_DEVICE in capabilities and VOICE_DESIGN not in capabilities and not is_cloud_profile()
 
 
 def local_engine_ids() -> tuple[str, ...]:
@@ -205,11 +208,13 @@ def _take_swap_lease(provider_id: str) -> int | None:
     import os
     import socket
 
-    from app.persistence.tts_swap import begin_swap
+    from app.persistence.tts_swap import begin_swap, swap_state
 
     fence = begin_swap(f"{socket.gethostname()}:{os.getpid()}:engine-select", engine=provider_id,
                        restore_engine=provider_id, lease_seconds=SELECT_LEASE_SECONDS)
     if fence is None:
+        if swap_state().for_music:
+            raise RuntimeError("a song is being made; choose an engine when it is finished")
         raise RuntimeError("a voice tool has another engine swapped in; choose an engine when it finishes")
     return fence
 
@@ -254,7 +259,7 @@ def select_tts_engine(provider_id: str) -> dict[str, Any]:
     """Make ``provider_id`` Omnix's TTS engine; loading continues in the background."""
     from app.settings.access import load_settings, save_settings
 
-    if not provider_supports(provider_id, LOCAL_DEVICE, "tts"):
+    if not provider_supports(provider_id, LOCAL_DEVICE, "tts") or not _selectable(frozenset({LOCAL_DEVICE})):
         raise ValueError(f"{provider_id!r} is not a local TTS engine")
     if provider_supports(provider_id, VOICE_DESIGN, "tts"):
         raise ValueError(f"{provider_id!r} is a voice design tool, not an engine to select")

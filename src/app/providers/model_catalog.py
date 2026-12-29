@@ -8,6 +8,7 @@ too, so a provider that cannot list models is asked again only after the TTL.
 """
 from __future__ import annotations
 
+import contextvars
 import logging
 import threading
 import time
@@ -52,8 +53,9 @@ def advertised_context_window(
             _REFRESHING.add(provider_id)
     if start:
         if background:
+            # In the caller's context: on a shared server the list is read with the calling workspace's key.
             threading.Thread(
-                target=_refresh, args=(provider_id, provider_lookup),
+                target=contextvars.copy_context().run, args=(_refresh, provider_id, provider_lookup),
                 name=f"omnix-model-catalog-{provider_id}", daemon=True,
             ).start()
         else:

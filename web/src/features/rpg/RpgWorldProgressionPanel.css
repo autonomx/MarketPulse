@@ -1,0 +1,142 @@
+/* RpgWorldProgressionPanel's own styles: a world's growth tree in World Forge (ability-trees.md). */
+@layer features {
+  .rpg-world-tree {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .rpg-world-tree-pools {
+    color: var(--fg-slate-730);
+    margin: 0;
+  }
+
+  .rpg-world-tree-pools strong {
+    color: var(--fg-slate-970-2);
+  }
+
+  .rpg-world-tree-path {
+    background: color-mix(in srgb, var(--bg-slate-130) 36%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 14%, transparent);
+    border-radius: 0.85rem;
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.85rem 1rem;
+  }
+
+  .rpg-world-tree-path header h3 {
+    color: var(--fg-slate-970-2);
+    font-size: 1.05rem;
+    margin: 0;
+  }
+
+  .rpg-world-tree-path header p,
+  .rpg-world-tree-path > p {
+    color: var(--fg-slate-730);
+    margin: 0.15rem 0 0;
+  }
+
+  .rpg-world-tree-skills,
+  .rpg-world-tree-abilities,
+  .rpg-world-tree-augments {
+    display: grid;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-world-tree-skills small,
+  .rpg-world-tree-abilities small {
+    color: var(--fg-slate-730);
+  }
+
+  .rpg-world-tree-styles {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0.4rem 0 0;
+    padding-left: 1.1rem;
+  }
+
+  .rpg-world-tree-perk {
+    font-style: italic;
+  }
+
+  .rpg-world-tree-ranks {
+    display: grid;
+    gap: 0.3rem;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    list-style: none;
+    margin: 0.35rem 0 0;
+    padding: 0;
+  }
+
+  .rpg-world-tree-ranks li {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 16%, transparent);
+    border-radius: 0.55rem;
+    color: var(--fg-slate-870);
+    display: flex;
+    font-size: 0.78rem;
+    gap: 0.4rem;
+    padding: 0.25rem 0.45rem 0.25rem 0.25rem;
+  }
+
+  .rpg-world-tree-ranks li span {
+    align-items: center;
+    border: 1px solid color-mix(in srgb, var(--c-yellow-770) 60%, transparent);
+    border-radius: 50%;
+    color: var(--fg-yellow-770);
+    display: inline-flex;
+    flex: none;
+    font-size: 0.7rem;
+    font-weight: 700;
+    height: 1.3rem;
+    justify-content: center;
+    width: 1.3rem;
+  }
+
+  .rpg-world-tree-abilities {
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  }
+
+  .rpg-world-tree-abilities li {
+    align-items: start;
+    background: color-mix(in srgb, var(--bg-slate-130) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 16%, transparent);
+    border-radius: 0.7rem;
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    padding: 0.5rem 0.6rem 0.5rem 0.5rem;
+  }
+
+  .rpg-world-tree-abilities li > span:last-child {
+    display: grid;
+    gap: 0.12rem;
+  }
+
+  .rpg-world-tree-abilities li.rpg-world-tree-capstone {
+    border-color: color-mix(in srgb, var(--c-yellow-770) 60%, transparent);
+  }
+
+  .rpg-world-tree-icon {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 75%, transparent);
+    border-radius: 0.5rem;
+    display: inline-flex;
+    font-size: 1.05rem;
+    height: 2rem;
+    justify-content: center;
+    width: 2rem;
+  }
+
+  .rpg-world-tree-line {
+    color: var(--fg-slate-870);
+    font-size: 0.82rem;
+  }
+
+  .rpg-world-tree-augments li {
+    color: var(--fg-slate-870);
+  }
+}

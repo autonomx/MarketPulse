@@ -5,32 +5,34 @@ import { defaultTradingPriceScaleMenuState } from './TradingPriceScaleMenu';
 import { TradingChartAdapter } from './chart/chartAdapter';
 import { TradingIndicatorScheduler } from './indicators/indicatorScheduler';
 import { resolveTradingTimezone, TRADING_TIMEZONE_OPTIONS } from './tradingTime';
-import { TradingChartPanelProps, Y_AXIS_DRAG_ZOOM_SENSITIVITY, loadCompareSymbolBars } from './tradingChartPanelModel';
+import { TradingChartPanelProps, loadCompareSymbolBars } from './tradingChartPanelModel';
 import type { useChartPanelState } from './useTradingChartPanelState';
 import type { useChartIndicatorScheduling } from './useTradingChartPanelData';
 import type { useChartPanelData } from './useTradingChartPanelData';
 
-/** How far a press may move and still be a click (time sync, TVP-4.2). */
+/** How far a press may move and still be a click rather than a drag. */
 const CLICK_SLOP_PX = 4;
 
-type ChartPan = {
-  pointerId: number; startX: number; startY: number; lastX: number; lastY: number; paneY: number; paneId: string | null;
-  mode: 'chart-pan' | 'price-scale' | 'price-pan';
+/** A press on the chart with the cursor tool, watched (never taken) to tell a drag from a click. */
+type ChartPress = {
+  pointerId: number; startX: number; startY: number;
+  /** Whether a drag pans the chart: not on a price axis, not while replay owns the chart. */
+  pans: boolean;
+  paneId: string | null;
+  moved: boolean;
 };
 
-/** A chart press that ended without dragging: a click, which taking the press kept from the chart's own click event. */
-function isChartClick(pan: ChartPan, event: PointerEvent): boolean {
-  return event.type === 'pointerup' && pan.mode === 'chart-pan'
-    && Math.abs(event.clientX - pan.startX) < CLICK_SLOP_PX && Math.abs(event.clientY - pan.startY) < CLICK_SLOP_PX;
+function isDrag(press: ChartPress, event: PointerEvent): boolean {
+  return Math.abs(event.clientX - press.startX) >= CLICK_SLOP_PX || Math.abs(event.clientY - press.startY) >= CLICK_SLOP_PX;
 }
 
 /**
- * Whether a press keeps the selected drawing selected: on a drawing, the drawing manager, the context menu, or a panel
- * that belongs to the selected drawing (AI Range's). Any other press deselects it, so such a panel, which shows only
- * while its drawing is selected, would close before its button's click.
+ * Whether a press keeps the selected drawing selected: on a drawing, the drawing manager, its floating bar (FCV-5), the
+ * context menu, or a panel that belongs to the selected drawing (AI Range's). Any other press deselects it, so such a
+ * panel, which shows only while its drawing is selected, would close before its button's click.
  */
 export function keepsDrawingSelection(element: Element | null): boolean {
-  return Boolean(element?.closest('[data-drawing-id], .trading-drawing-manager, .trading-chart-context-menu, .trading-ai-range-panel'));
+  return Boolean(element?.closest('[data-drawing-id], .trading-drawing-manager, .trading-drawing-editbar, .trading-chart-context-menu, .trading-ai-range-panel'));
 }
 
 /** The chart adapter: creation, streaming, appearance and viewport. */
@@ -94,7 +96,27 @@ export function useChartLifecycle(ws: TradingChartPanelProps & ReturnType<typeof
   useEffect(() => {
     const host = hostRef.current;
     if (!host || !adapter) return;
-    let pan: ChartPan | null = null;
+    // FirstChartView's chart view (FCV-2): the chart pans, zooms and scales its axes itself, so a press reaches it
+    // untouched. Panning is off while a drawing tool or replay owns the pointer; the axes stay draggable. This
+    // handler only watches: it clears selections, shows the grabbing cursor, and tells the overlays and the
+    // price-scale controls when the view moved, which the chart doesn't report for axis drags or wheel steps.
+    const replayOwnsChart = replayMode && active;
+    adapter.setPanEnabled(drawingTool === 'cursor' && !replayOwnsChart);
+    let press: ChartPress | null = null;
+    let frame = 0;
+    const viewportMoved = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        adapter.viewportChanged();
+      });
+    };
+    const settleScales = () => {
+      adapter.rememberIndicatorScaleRanges();
+      const autoScale = adapter.mainPriceScaleAutoScale();
+      setPriceScaleSettings((current) => (current.autoScale === autoScale ? current : { ...current, autoScale }));
+      adapter.viewportChanged();
+    };
     const insideHost = (event: PointerEvent) => event.target instanceof Node && host.contains(event.target);
     const pointerDown = (event: PointerEvent) => {
       const target = event.target;
@@ -102,90 +124,59 @@ export function useChartLifecycle(ws: TradingChartPanelProps & ReturnType<typeof
       if (!element?.closest('.trading-chart-context-menu')) setContextMenu(null);
       if (!element?.closest('.trading-indicator-object-toolbar')) setSelectedIndicator(null);
       if (!keepsDrawingSelection(element)) drawings.select(null);
-      if (!insideHost(event)) return;
-      const isPrimaryPan = event.button === 0 && drawingTool === 'cursor';
-      const isMiddlePan = event.button === 1;
-      if ((!isPrimaryPan && !isMiddlePan) || event.pointerType === 'touch') return;
+      if (!insideHost(event) || event.button !== 0 || drawingTool !== 'cursor') return;
       const bounds = host.getBoundingClientRect();
-      const x = event.clientX - bounds.left;
-      const paneY = event.clientY - bounds.top;
-      const onPriceScale = adapter.isPriceScaleCoordinate(x);
-      // Replay owns the chart canvas for bar selection/playback, but the
-      // price scale remains an independent viewport control. Keep its
-      // TradingView-style drag zoom available while replay is active.
-      if (replayMode && active && !onPriceScale) return;
-      pan = {
+      const onPriceScale = adapter.isPriceScaleCoordinate(event.clientX - bounds.left);
+      press = {
         pointerId: event.pointerId,
         startX: event.clientX,
         startY: event.clientY,
-        lastX: event.clientX,
-        lastY: event.clientY,
-        paneY,
-        paneId: onPriceScale ? null : adapter.indicatorPaneIdAtCoordinate(paneY),
-        mode: onPriceScale ? 'price-scale' : event.shiftKey ? 'price-pan' : 'chart-pan',
+        pans: !onPriceScale && !replayOwnsChart,
+        paneId: onPriceScale ? null : adapter.indicatorPaneIdAtCoordinate(event.clientY - bounds.top),
+        moved: false,
       };
-      setChartPanning(!onPriceScale);
-      setPanningIndicatorPane(pan.paneId);
-      host.setPointerCapture(event.pointerId);
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
+      // The hand closes on the press, as TradingView's does, before the pointer moves.
+      if (press.pans) {
+        setChartPanning(true);
+        setPanningIndicatorPane(press.paneId);
+      }
     };
     const pointerMove = (event: PointerEvent) => {
-      if (!pan || pan.pointerId !== event.pointerId) return;
-      const deltaX = event.clientX - pan.lastX;
-      const deltaY = event.clientY - pan.lastY;
-      const bounds = host.getBoundingClientRect();
-      if (pan.mode === 'price-scale') adapter.zoomPriceScaleAtCoordinate(event.clientY - bounds.top, deltaY * Y_AXIS_DRAG_ZOOM_SENSITIVITY);
-      else if (pan.mode === 'price-pan') adapter.panPriceScaleByPixelsAtCoordinate(pan.paneY, -deltaY);
-      else {
-        // TradingView-style chart dragging: horizontal motion pans time and
-        // vertical motion translates the visible price range at the same time.
-        adapter.panTimeByPixels(deltaX);
-        // Invert the screen delta so dragging upward moves the visible chart
-        // downward, matching the requested TradingView-style y-axis feel.
-        adapter.panPriceScaleByPixelsAtCoordinate(pan.paneY, -deltaY);
-      }
-      pan.lastX = event.clientX;
-      pan.lastY = event.clientY;
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
+      if (!press || press.pointerId !== event.pointerId) return;
+      if (!press.moved && isDrag(press, event)) press.moved = true;
+      if (press.moved) viewportMoved();
     };
     const pointerUp = (event: PointerEvent) => {
-      if (!pan || pan.pointerId !== event.pointerId) return;
-      if (isChartClick(pan, event)) adapter.clickAt(pan.startX - host.getBoundingClientRect().left);
-      pan = null;
+      if (!press || press.pointerId !== event.pointerId) return;
+      const moved = press.moved;
+      press = null;
       setChartPanning(false);
       setPanningIndicatorPane(null);
-      if (host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId);
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
+      if (moved) settleScales();
     };
-    const lostPointerCapture = () => {
-      pan = null;
-      setChartPanning(false);
-      setPanningIndicatorPane(null);
-    };
-    window.addEventListener('pointerdown', pointerDown, true);
-    window.addEventListener('pointermove', pointerMove, true);
-    window.addEventListener('pointerup', pointerUp, true);
-    window.addEventListener('pointercancel', pointerUp, true);
-    host.addEventListener('lostpointercapture', lostPointerCapture, true);
+    // The chart resets an axis on double-click itself; this keeps the price-scale controls in step with it.
+    const doubleClick = () => requestAnimationFrame(settleScales);
+    window.addEventListener('pointerdown', pointerDown, { capture: true, passive: true });
+    window.addEventListener('pointermove', pointerMove, { capture: true, passive: true });
+    window.addEventListener('pointerup', pointerUp, { capture: true, passive: true });
+    window.addEventListener('pointercancel', pointerUp, { capture: true, passive: true });
+    host.addEventListener('wheel', viewportMoved, { passive: true });
+    host.addEventListener('dblclick', doubleClick);
     return () => {
       window.removeEventListener('pointerdown', pointerDown, true);
       window.removeEventListener('pointermove', pointerMove, true);
       window.removeEventListener('pointerup', pointerUp, true);
       window.removeEventListener('pointercancel', pointerUp, true);
-      host.removeEventListener('lostpointercapture', lostPointerCapture, true);
-      pan = null;
+      host.removeEventListener('wheel', viewportMoved);
+      host.removeEventListener('dblclick', doubleClick);
+      if (frame) cancelAnimationFrame(frame);
+      press = null;
       setChartPanning(false);
       setPanningIndicatorPane(null);
     };
-    // Rebinds the pan handlers only when panning can change; the handlers read the rest through refs.
+    // Rebinds the handlers only when panning can change; the handlers read the rest through refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, adapter, drawingTool, replayMode, hostRef, setChartPanning, setContextMenu, setPanningIndicatorPane, setSelectedIndicator]);
+  }, [active, adapter, drawingTool, replayMode, hostRef, setChartPanning, setContextMenu, setPanningIndicatorPane, setPriceScaleSettings, setSelectedIndicator]);
 
   useEffect(() => {
     if (!adapter) return;

@@ -3,9 +3,11 @@ import { omnixApiClient, type CodexAuthStatus, type ProviderFacadePayload } from
 import { modelOptions, optionsWithCurrent, providerOptions } from './providerOptions';
 import { SettingsField, SettingsSection } from './SettingsPrimitives';
 import { useSettingsProfileContext } from './SettingsProfileContext';
+import { OpenRouterKeyCheck } from './OpenRouterKeyCheck';
 
 const CLAUDE_EFFORT_OPTIONS = [
   { id: '', label: 'CLI default' },
+  { id: 'off', label: 'Off (no thinking)' },
   ...['low', 'medium', 'high', 'xhigh', 'max'].map((id) => ({ id, label: id })),
 ];
 
@@ -241,7 +243,16 @@ export function ProviderDefaultsSection({ payload }: { payload?: ProviderFacadeP
             <div className="settings-form-grid">
               <SettingsField label="API key">
                 <input type="password" autoComplete="off" value={configs.openrouter.apiKey} onChange={updateString(dispatch, 'providerConfigs.openrouter.apiKey')} placeholder="Enter API key" />
-                <small>Stored with Windows user-scoped encryption. OPENROUTER_API_KEY overrides this value.</small>
+                <small>Kept encrypted for this workspace and never shown again. On your own computer, OPENROUTER_API_KEY overrides it.</small>
+                <OpenRouterKeyCheck />
+              </SettingsField>
+              <SettingsField label="Data collection">
+                <select aria-label="OpenRouter data collection" value={configs.openrouter.dataCollection ?? ''} onChange={updateString(dispatch, 'providerConfigs.openrouter.dataCollection')}>
+                  <option value="">OpenRouter account setting</option>
+                  <option value="deny">Don&apos;t allow</option>
+                  <option value="allow">Allow</option>
+                </select>
+                <small>Some models, the free ones included, are only served by providers that may keep what they are sent. They need this allowed.</small>
               </SettingsField>
               <SettingsField label="Model"><input value={configs.openrouter.model} onChange={updateString(dispatch, 'providerConfigs.openrouter.model')} /></SettingsField>
               <SettingsField label="Context size"><input type="number" min={1024} step={1024} value={configs.openrouter.contextSize} onChange={updateNumber(dispatch, 'providerConfigs.openrouter.contextSize')} /></SettingsField>

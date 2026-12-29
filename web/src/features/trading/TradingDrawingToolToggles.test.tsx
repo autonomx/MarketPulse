@@ -24,7 +24,7 @@ describe('drawing toolbar behaviour (TVP-3.8)', () => {
 
   it('the favourites toolbar shows starred tools and selects them', () => {
     const onSelect = vi.fn();
-    const tools = [{ id: 'lines:Trend line', label: 'Trend line', glyph: '/', tool: 'trend-line' as const }];
+    const tools = [{ id: 'lines:Trend line', label: 'Trend line', icon: 'trend-line' as const, tool: 'trend-line' as const }];
     const { rerender } = render(<TradingDrawingFavoritesBar tools={tools} selectedTool="cursor" onSelect={onSelect} />);
     fireEvent.click(screen.getByRole('button', { name: 'Trend line' }));
     expect(onSelect).toHaveBeenCalledWith('trend-line');

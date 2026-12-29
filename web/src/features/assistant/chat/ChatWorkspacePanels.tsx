@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
+import { VoiceSongNotice } from '../../voice';
 import { VirtualList } from '../../../design/VirtualList';
 import { ChatIdentityModeControl } from './ChatIdentityModeControl';
 import { ResearchProgressCard } from './ResearchProgressCard';
 import { ChatMessageItem } from './ChatMessageItem';
-import { chatbotSubmitErrorMessage, codingApprovalOptions, voiceProfileId, voiceProfileLabel } from './chatbotWorkspaceModel';
+import { chatbotSubmitErrorMessage, codingApprovalOptions, saveCharacterView, voiceProfileId, voiceProfileLabel, type AssistantSettingsSection } from './chatbotWorkspaceModel';
 import { ChatHeader } from './ChatFrame';
 import { ChatLiveVoiceCard } from './ChatLiveVoiceCard';
 import { ChatComposer } from './ChatComposer';
@@ -31,6 +32,11 @@ export function ChatConversation({ ws }: { ws: ChatWorkspaceModel }) {
   const lastMessage = displayedMessages[displayedMessages.length - 1];
   const activeUiMessageId = lastMessage?.role === 'assistant' && !sendMutation.isPending && !chatJobInProgress ? lastMessage.id : null;
   const speakerName = liveCallRuntime?.display_name || 'System Assistant';
+  // The System Assistant's settings live in Characters, on its own tab.
+  const openAssistantSettings = (assistantSection: AssistantSettingsSection): void => {
+    saveCharacterView({ mode: 'assistant', assistantSection });
+    showAssistantView('characters');
+  };
   return (
     <>
       <ChatHeader fullscreen={isChatFullscreen} onToggleFullscreen={() => setIsChatFullscreen((current) => !current)}>
@@ -45,8 +51,8 @@ export function ChatConversation({ ws }: { ws: ChatWorkspaceModel }) {
           }))}
           onSystemVoiceChange={(voiceId) => updateAssistantSettings({ ...assistantSettings, voiceId })}
           onSessionResolved={(sessionId) => setSelectedSessionId(sessionId)}
-          onOpenSystemSettings={() => showAssistantView('settings')}
-          onOpenCharacterSettings={() => showAssistantView('characters')}
+          onOpenSystemSettings={() => openAssistantSettings('personality')}
+          onOpenCharacterSettings={() => { saveCharacterView({ mode: 'characters' }); showAssistantView('characters'); }}
         />
       </ChatHeader>
       <div className="assistant-chat-messages" role="log" aria-live="polite" ref={messagesContainerRef} onScroll={handleMessagesScroll}>
@@ -83,7 +89,7 @@ export function ChatConversation({ ws }: { ws: ChatWorkspaceModel }) {
         permissionsLabel={codingApprovalOptions.find((option) => option.value === assistantSettings.codingApprovalPolicy)?.label}
         toolsLabel={runtimeConfig.features.toolExecution ? `${enabledToolCount} Active` : 'Off'}
         contextLabel={activeMessageCount > 0 ? 'Project Brief' : 'Ready'}
-        onOpenSettings={() => showAssistantView('settings')}
+        onOpenSettings={openAssistantSettings}
         onOpenTools={() => { showAssistantView('tools'); setActiveUtilityPanel('tools'); }}
         onRefreshContext={refreshActivityPanel}
         pastedChatImages={pastedChatImages}
@@ -111,7 +117,7 @@ export function ChatConversation({ ws }: { ws: ChatWorkspaceModel }) {
   );
 }
 
-/** The non-chat views: voice, tools, characters, memory and settings. */
+/** The non-chat views: voice, tools, characters (with the System Assistant's settings) and memory. */
 export function ChatOtherViews({ ws }: { ws: ChatWorkspaceModel }) {
   const {
     activeView, assistantSettings, assistantToolReturn, chatProviders, enabledToolCount, modelLabel, providerLabel,
@@ -163,9 +169,10 @@ export function ChatInlineStatus({ ws }: { ws: ChatWorkspaceModel }) {
         {chatJobError ? <span role="alert">{chatJobError}</span> : null}
         {audioStatus ? <span role="status">{audioStatus}</span> : null}
         {pcmStream.status ? <span role="status">{pcmStream.status}</span> : null}
+        <VoiceSongNotice />
         {livePresentation.streamStatus ? <span role="status" data-omnix-live-voice-stream-status="true">{livePresentation.streamStatus}</span> : null}
         {livePresentation.callHealth ? <span role="status" data-omnix-live-call-health="true">{livePresentation.callHealth}</span> : null}
-        {settingsStatus && activeView === 'settings' ? <span role="status">{settingsStatus}</span> : null}
+        {settingsStatus && activeView === 'characters' ? <span role="status">{settingsStatus}</span> : null}
         {sendMutation.data ? <span role="status">{chatJobQuery.data?.status === 'completed' ? 'Response ready' : chatJobQuery.data?.status === 'failed' ? 'Response failed' : chatJobQuery.data?.status === 'canceled' ? 'Response canceled' : 'Response job accepted'}: {sendMutation.data.job.id}</span> : null}
       </div>
     </>

@@ -24,6 +24,7 @@ describe('RPG environment UI state', () => {
                   context: 'Indoor',
                 },
                 context: { location_label: 'Rusty Flagon Tavern' },
+                weather_doing: ['Roads take longer (×1.25): the ground is mud.', 'You tire faster (×1.25): you are soaked by the storm.'],
               },
             },
           },
@@ -39,5 +40,9 @@ describe('RPG environment UI state', () => {
     expect(rows.Hazards).toBeUndefined(); // what the campaign does not know is left out
     expect(rows.Reputation).toBeUndefined();
     expect(state.selectedSessionSummary.location).toBe('Rusty Flagon Tavern');
+    // Hovering the weather says what it does, and why (weather-and-seasons.md, 1); no other row has a hint.
+    const hints = Object.fromEntries(state.worldStateRows.map((row) => [row.label, row.hint]));
+    expect(hints.Weather).toBe('Roads take longer (×1.25): the ground is mud. You tire faster (×1.25): you are soaked by the storm.');
+    expect(hints.Temperature).toBeUndefined();
   });
 });

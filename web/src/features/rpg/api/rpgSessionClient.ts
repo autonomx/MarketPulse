@@ -1,15 +1,16 @@
 import { ApiError, omnixApiClient, type ApiRequestOptions, type CreateJobRequest, type JobRecord } from '../../../api/client';
 import { unwrap } from '../../../api/http';
 import { api } from './gateway';
+import { keepAroundYou } from './rpgTalkClient';
 import { withRpgGenesisContract } from './rpgGenesisPresentation';
 
 import type { components } from './generated';
+import { asRecord, asText } from '../rpgValues';
 export type RpgPlayerOptions = components['schemas']['RpgPlayerOptions'];
 
 export type RpgFeatureOptions = components['schemas']['RpgFeatureOptions'];
 
 export type RpgCapability = 'combat' | 'recon' | 'influence' | 'technical' | 'survival' | 'knowledge' | 'support' | 'custom';
-export type RpgPowerSource = 'mundane' | 'martial' | 'magic' | 'technology' | 'psionic' | 'divine' | 'occult' | 'mutation' | 'mythic' | 'social_power' | 'scrap' | 'custom';
 
 export type RpgNewGameRequest = components['schemas']['RpgNewGameRequestBody'];
 
@@ -84,14 +85,6 @@ function errorLabel(error: unknown): string {
     return error.message;
   }
   return 'request_failed';
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
-
-function stringValue(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 function isNotFound(error: unknown): boolean {
@@ -322,9 +315,12 @@ async function applyForegroundTurn(request: CreateJobRequest): Promise<{ applied
   if (requestRecord.module !== 'rpg' || requestRecord.type !== 'rpg.turn') {
     return { applied: false, job: null };
   }
-  const sessionId = stringValue(asRecord(requestRecord.input_ref).session_id);
-  const command = stringValue(asRecord(requestRecord.input_payload).command);
+  const sessionId = asText(asRecord(requestRecord.input_ref).session_id);
+  const command = asText(asRecord(requestRecord.input_payload).command);
   const card = asRecord(requestRecord.input_payload).card;
+  const addressee = asText(asRecord(requestRecord.input_payload).addressee);
+  const joining = asText(asRecord(requestRecord.input_payload).joining);
+  const chatter = asRecord(requestRecord.input_payload).chatter as { id: number; lines: number } | undefined;
   if (!sessionId || !command) {
     return { applied: false, job: null };
   }
@@ -332,8 +328,10 @@ async function applyForegroundTurn(request: CreateJobRequest): Promise<{ applied
   try {
     result = await unwrap(api.POST('/api/rpg/sessions/{session_id}/turn', {
       params: { path: { session_id: sessionId } },
-      // A card clicked plays the reading it carries (EV-9); its command is what the log shows.
-      body: card && typeof card === 'object' ? { command, card: card as Record<string, unknown> } : { command },
+      // A card clicked plays the reading it carries (EV-9); its command is what the log shows. A typed line goes to
+      // the person the player picked, when they picked one.
+      body: card && typeof card === 'object' ? { command, card: card as Record<string, unknown> }
+        : addressee ? { command, addressee, ...(joining ? { joining } : {}), ...(chatter ? { chatter } : {}) } : { command },
     })) as RpgTurnResponse;
   } catch (error) {
     if (isNotFound(error)) {
@@ -341,5 +339,6 @@ async function applyForegroundTurn(request: CreateJobRequest): Promise<{ applied
     }
     throw error;
   }
+  keepAroundYou(sessionId, (result as { around_you?: unknown }).around_you);  // the strip, as the turn left it
   return { applied: true, job: result.job_id ? await omnixApiClient.getJob(result.job_id) : null };
 }

@@ -20,6 +20,7 @@ import {
 import { externalIndicatorRequirement, isExternalIndicatorId } from './indicators/externalIndicatorData';
 import { useTradingCommand } from './commands/useTradingCommands';
 import './TradingIndicatorManager.css';
+import { TradingIcon } from './icons/tradingIcons';
 import { PRODUCT_NAME } from '../../shared/productIdentity';
 
 type PickerTab = 'indicators' | 'strategies' | 'profiles' | 'patterns';
@@ -399,9 +400,9 @@ export function TradingIndicatorManager({
         aria-haspopup="dialog"
         onClick={() => setOpen((current) => !current)}
       >
-        <span className="trading-indicator-glyph" aria-hidden="true"><i /><i /><i /></span>
+        <span className="trading-indicator-glyph" aria-hidden="true"><TradingIcon name="bar-chart" size={22} /></span>
         <span>Indicators</span>
-        <span className="trading-menu-caret" aria-hidden="true">⌄</span>
+        <span className="trading-menu-caret" aria-hidden="true"><TradingIcon name="chevron-down" size={14} /></span>
       </button>
       {picker}
     </div>

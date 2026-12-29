@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import type { TradingChartAdapter } from '../chart/chartAdapter';
+import { wheelDeltaPixels, type TradingChartAdapter } from '../chart/chartAdapter';
 import type { CoreIndicatorId } from '../indicators/coreIndicators';
 import type { TradingAlertIndicatorId } from '../tradingTypes';
 import {
@@ -22,6 +22,7 @@ import {
   type RenderedDrawing,
 } from './drawingFrame';
 import { creationPointLocator, drawingPointLocator, locatePoint } from './drawingPointer';
+import type { DrawingMagnet } from './drawingToolSettings';
 import { storedDrawingRendererMode, type DrawingRendererMode } from './drawingRenderer';
 import { ShapeElement } from './svgShapes';
 import { drawingPropertiesWithDefaults, drawingToolDefinition, isDrawingToolId } from './tools/registry';
@@ -138,7 +139,7 @@ function zoomOnWheel(adapter: TradingChartAdapter | null, event: React.WheelEven
   const bounds = event.currentTarget.getBoundingClientRect();
   event.preventDefault();
   event.stopPropagation();
-  adapter.zoomAtCoordinate(event.clientX - bounds.left, event.deltaY);
+  adapter.zoomAtCoordinate(event.clientX - bounds.left, wheelDeltaPixels(event.deltaY, event.deltaMode, bounds.height));
 }
 
 /** The pointer in pane pixels. */
@@ -248,6 +249,8 @@ export type TradingDrawingOverlayProps = {
   interval: string;
   tool: DrawingTool;
   snapMode: DrawingSnapMode;
+  /** FirstChartView's magnet (FCV-5): anchors move to the bar's nearest open, high, low or close. */
+  magnet?: DrawingMagnet;
   drawings: TradingDrawing[];
   selectedId: string | null;
   onAdd: (drawing: TradingDrawing) => void;
@@ -310,7 +313,7 @@ export function TradingDrawingOverlay({
   instrumentId,
   interval,
   tool,
-  snapMode,
+  snapMode, magnet = 'off',
   drawings: storedDrawings, selectedId,
   onAdd,
   onSelect,
@@ -334,12 +337,12 @@ export function TradingDrawingOverlay({
   const drawingTool = isDrawingToolId(tool) ? tool : null;
   const definition = drawingTool ? drawingToolDefinition(drawingTool) : undefined;
   const access = chartAccessFor(adapter, instrument);
-  const plainPoint = (clientX: number, clientY: number) => locatePoint(svgRef.current, adapter, clientX, clientY, { snapMode, snap: true, screen: false });
+  const plainPoint = (clientX: number, clientY: number) => locatePoint(svgRef.current, adapter, clientX, clientY, { snapMode, magnet, snap: true, screen: false });
 
   const editing = useDrawingEditing({
     tool,
     enabled: adapter !== null,
-    pointFor: drawingPointLocator(svgRef, adapter, snapMode),
+    pointFor: drawingPointLocator(svgRef, adapter, snapMode, magnet),
     screenFor: (clientX, clientY) => screenPoint(svgRef.current, clientX, clientY),
     services: () => access,
     groupOf: (id) => selectionGroup(drawings, id),
@@ -361,7 +364,7 @@ export function TradingDrawingOverlay({
   // Shift-constrain against where the placed anchors are now (the chart may have panned since).
   const creationPoint = creationPointLocator(svgRef, adapter, snapMode, definition, () => (
     placedAnchorPositions(svgRef.current, definition, access, creation.draftRef.current)
-  ));
+  ), magnet);
 
   const frame: DrawingFrame = {
     drawings: allHidden ? [] : drawings,

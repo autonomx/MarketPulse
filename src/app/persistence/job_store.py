@@ -35,6 +35,21 @@ from app.runtime.tenant_context import RequestTenant
 from .unit_of_work import run_unit_of_work, unit_of_work
 
 
+
+def _refuse_closed_resources_on_cloud(request: CreateJobRequest) -> None:
+    """A job no worker of a shared server takes (a local model's work) is refused, not queued for ever."""
+    from app.config.cloud import CLOSED_JOB_RESOURCES, CLOSED_JOB_TYPES
+    from app.errors import DependencyUnavailable
+    from app.runtime.config import is_cloud_profile
+
+    if not is_cloud_profile():
+        return
+    classes = {str(getattr(request.resource_class, "value", request.resource_class))}
+    classes.update(str(getattr(stage.resource_class, "value", stage.resource_class)) for stage in request.stages or [])
+    if request.type in CLOSED_JOB_TYPES or classes & CLOSED_JOB_RESOURCES:
+        raise DependencyUnavailable(f"{request.type} needs a local model this server does not run",
+                                    hint="Use it on a local installation of Omnix.", code="not_offered_on_this_server")
+
 T = TypeVar("T", bound=BaseModel)
 
 
@@ -114,6 +129,7 @@ class PostgresJobStoreAdapter:
     def _create_job(self, request: CreateJobRequest, *, job_id: str | None = None) -> JobRecord:
         if self.handler_registry is not None:
             request = self.handler_registry.validate_submission(request)
+        _refuse_closed_resources_on_cloud(request)
         handler = (
             self.handler_registry.get(request.type)
             if self.handler_registry is not None
@@ -157,8 +173,9 @@ class PostgresJobStoreAdapter:
             payload = {
                 "id": job_id or request_payload.get("id") or self._new_job_id(),
                 # JobRecord.owner_id is a logical owner (for example a chat
-                # session). PostgreSQL ownership is the trusted principal.
-                "owner_user_id": self.context.user_id,
+                # session). PostgreSQL ownership is the trusted principal, and
+                # nobody for a job an agent run asks for.
+                "owner_user_id": self.context.owner_user_id,
                 "module": request.module,
                 "job_type": request.type,
                 "resource_class": self._enum_value(request.resource_class),

@@ -1,0 +1,55 @@
+@layer features {
+  .rpg-world-music,
+  .rpg-world-music-moment,
+  .rpg-world-music-choice {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .rpg-world-music ul {
+    display: grid;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-world-music .rpg-world-music-moments {
+    gap: 1rem;
+    margin-block-start: 0.75rem;
+  }
+
+  .rpg-world-music-moment > h4,
+  .rpg-world-music-moment > p {
+    margin: 0;
+  }
+
+  .rpg-world-music-moment ul > li {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .rpg-world-music-moment ul > li > span {
+    flex: 1 1 12rem;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-world-music-moment audio {
+    block-size: 2.25rem;
+    flex: 0 1 18rem;
+    max-inline-size: 100%;
+  }
+
+  .rpg-world-music-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .rpg-world-music-choice label {
+    display: grid;
+    gap: 0.25rem;
+  }
+}

@@ -24,6 +24,7 @@ from .models import (
     CreateCharacterRequest,
     UpdateCharacterRequest,
 )
+from app.runtime.config import is_cloud_profile
 from app.runtime.ports import Port, implementations
 
 from .repository import (
@@ -76,6 +77,10 @@ class CharacterVoiceAssetError(ValueError):
     pass
 
 
+def _unique_character_id(seed: str) -> str:
+    return f"{_normalize_character_id(seed)[:150]}-{uuid.uuid4().hex[:8]}"
+
+
 class CharacterService:
     def __init__(
         self,
@@ -108,17 +113,40 @@ class CharacterService:
         asset = self._validate_voice_asset(request.default_voice_asset_id)
         if asset is not None and request.default_voice_asset_id != asset.id:
             request = request.model_copy(update={"default_voice_asset_id": asset.id})
-        try:
-            result = self.repository.create(request)
-        except CharacterConflictError:
-            if request.id:
-                raise
-            # Only an id the caller chose can conflict: an id taken from the name is made unique (names may repeat, and
-            # the id is kept when a character is renamed).
-            unique_id = f"{_normalize_character_id(request.display_name)[:150]}-{uuid.uuid4().hex[:8]}"
-            result = self.repository.create(request.model_copy(update={"id": unique_id}))
+        if is_cloud_profile():
+            result = self._create_on_shared_server(request)
+        else:
+            try:
+                result = self.repository.create(request)
+            except CharacterConflictError:
+                if request.id:
+                    raise
+                # Only an id the caller chose can conflict: an id taken from the name is made unique (names may
+                # repeat, and the id is kept when a character is renamed).
+                result = self.repository.create(
+                    request.model_copy(update={"id": _unique_character_id(request.display_name)})
+                )
         _invalidate_snapshot_caches(result.id)
         return result
+
+    def _create_on_shared_server(self, request: CreateCharacterRequest) -> CharacterProfile:
+        """Ids are unique across the server, so on a shared one every new id is made unique, whoever chose it.
+
+        An id kept as sent, or one changed only when taken, would tell one account which ids another's characters hold
+        (cloud hosting plan 5.6). Only the caller's own character with the id they chose is a conflict, found by a
+        lookup that sees nothing but the caller's rows.
+        """
+        if request.id:
+            chosen = _normalize_character_id(request.id)
+            if self.repository.get(chosen, include_archived=True) is not None:
+                raise CharacterConflictError(f"character already exists: {chosen}")
+        seed = request.id or request.display_name
+        try:
+            return self.repository.create(request.model_copy(update={"id": _unique_character_id(seed)}))
+        except CharacterConflictError:
+            # A random suffix can, very rarely, land on an id someone else holds: that conflict is not the caller's,
+            # so it is never shown to them. A fresh suffix is tried once more.
+            return self.repository.create(request.model_copy(update={"id": _unique_character_id(seed)}))
 
     def update(self, character_id: str, request: UpdateCharacterRequest) -> CharacterProfile:
         if request.default_voice_asset_id is not None:

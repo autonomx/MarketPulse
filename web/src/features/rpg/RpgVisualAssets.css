@@ -1,36 +1,4 @@
 @layer features {
-  .rpg-hero-avatar-art {
-    border-color: color-mix(in srgb, var(--accent-indigo-900) 38%, transparent);
-    color: transparent;
-    padding: 0;
-  }
-
-  .rpg-hero-avatar-art img {
-    display: block;
-    height: 100%;
-    object-fit: cover;
-    object-position: center center;
-    width: 100%;
-  }
-
-  .rpg-scene-art-has-image img,
-  .rpg-map-preview-has-image img {
-    display: block;
-    height: 100%;
-    inset: 0;
-    object-fit: cover;
-    object-position: center center;
-    position: absolute;
-    width: 100%;
-    z-index: 1;
-  }
-
-  .rpg-map-preview-has-image .rpg-map-controls,
-  .rpg-map-preview-has-image .rpg-map-pin {
-    position: absolute;
-    z-index: 2;
-  }
-
   .rpg-live-visual-label {
     align-items: center;
     color: color-mix(in srgb, var(--fg-slate-940) 90%, transparent);
@@ -85,19 +53,5 @@
     max-height: 12rem;
     overflow: auto;
     white-space: pre-wrap;
-  }
-}
-
-/* Declarations that must win over every other layer. */
-@layer overrides {
-  .rpg-hero-avatar-art {
-    background:
-      linear-gradient(color-mix(in srgb, var(--bg-slate-130) 4%, transparent), color-mix(in srgb, var(--bg-slate-130) 12%, transparent)),
-      color-mix(in srgb, var(--bg-slate-130) 88%, transparent);
-  }
-
-  .rpg-scene-art-has-image,
-  .rpg-map-preview-has-image {
-    background: color-mix(in srgb, var(--bg-slate-130) 78%, transparent);
   }
 }

@@ -1,6 +1,8 @@
 """Durable Deep Research job construction and stage contracts."""
 from __future__ import annotations
 
+from contextvars import copy_context
+
 from typing import Any, TYPE_CHECKING
 
 from app.config.env import environment
@@ -408,7 +410,8 @@ def start_research_job(job_store: Any, job: JobRecord) -> JobRecord:
                 _RESEARCH_THREAD_JOB_IDS.discard(job.id)
 
     thread = threading.Thread(
-        target=run,
+        target=copy_context().run,
+        args=(run,),
         name=f"omnix-research-{job.id.removeprefix('job:')[:8]}",
         daemon=True,
     )

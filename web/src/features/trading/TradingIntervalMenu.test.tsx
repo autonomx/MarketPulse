@@ -18,6 +18,18 @@ describe('TradingIntervalMenu', () => {
     expect(within(group).getByRole('button', { name: '4H' })).toBeInTheDocument();
   });
 
+  it("splits FirstChartView's single interval menu from Omnix's quick buttons", () => {
+    const { unmount } = render(<TradingIntervalMenu interval="1h" supportedIntervals={binance} onSelect={vi.fn()} part="menu" />);
+    const menu = screen.getByRole('group', { name: 'Trading interval' });
+    expect(within(menu).queryByRole('button', { name: '2H' })).not.toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: 'All supported Trading intervals' })).toHaveTextContent('1H');
+    unmount();
+    render(<TradingIntervalMenu interval="1h" supportedIntervals={binance} onSelect={vi.fn()} part="favorites" />);
+    const quick = screen.getByRole('group', { name: 'Trading timeframe' });
+    expect(within(quick).getAllByRole('button').map((button) => button.textContent)).toEqual(['1H', '2H', '4H']);
+    expect(screen.queryByRole('button', { name: 'All supported Trading intervals' })).not.toBeInTheDocument();
+  });
+
   it('applies a typed custom interval and saves it to favourites', () => {
     const onSelect = vi.fn();
     render(<TradingIntervalMenu interval="1h" supportedIntervals={binance} onSelect={onSelect} />);

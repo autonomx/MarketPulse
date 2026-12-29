@@ -19,15 +19,23 @@ function Legend() {
   return <ChartPanelLegend ws={ws} />;
 }
 
-it('starts minimized to its count and opens on the toggle', () => {
+it('starts minimized to its count and opens to a row per indicator', () => {
   render(<Legend />);
+  const expand = screen.getByRole('button', { name: 'Expand indicator legend' });
+  expect(expand).toHaveAttribute('aria-expanded', 'false');
+  expect(expand).toHaveTextContent('2');
+  expect(screen.queryByText('SMA 20')).toBeNull();
+  fireEvent.click(expand);
+  expect(screen.getByText('SMA 20')).toBeInTheDocument();
+  expect(screen.getByText('EMA 9')).toBeInTheDocument();
+  // An average names the price it reads, in the indicator's colour.
+  expect(screen.getAllByText('close')).toHaveLength(2);
+  const sma = screen.getByText('SMA 20').closest('.trading-overlay-indicator') as HTMLElement;
+  expect(sma.style.getPropertyValue('--trading-legend-color')).toBe('#d9a126');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse indicator legend' }));
   const toggle = screen.getByRole('button', { name: 'Expand indicator legend' });
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
   expect(toggle).toHaveTextContent('2');
   expect(screen.queryByText('SMA 20')).toBeNull();
-
-  fireEvent.click(toggle);
-  expect(screen.getByText('SMA 20')).toBeInTheDocument();
-  expect(screen.getByText('EMA 9')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Collapse indicator legend' })).toHaveAttribute('aria-expanded', 'true');
 });

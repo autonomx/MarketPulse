@@ -49,15 +49,16 @@ def _admit(chat_store, job_store, session_id: str, request: SendChatMessageReque
 
 
 def _shared_picture_context(chat_store, session_id: str, user_message, request: SendChatMessageRequest, *,
-                            camera: bool = True) -> list[dict[str, Any]]:
+                            camera: bool = True, screen_frames=None) -> list[dict[str, Any]]:
     """The context a turn takes from a shared camera and a shared screen (one wait for both). ``camera=False`` is a
-    turn that looked through the camera itself (``CameraTurn``)."""
+    turn that looked through the camera itself (``CameraTurn``); ``screen_frames`` is the screen the turn carried."""
     if not request.camera_shared and not request.screen_shared:
         return []
     from app.platform.chat.screen_glance import shared_picture_context
 
     return shared_picture_context(chat_store, session_id, user_message,
-                                  camera=camera and request.camera_shared, screen=request.screen_shared)
+                                  camera=camera and request.camera_shared, screen=request.screen_shared,
+                                  screen_frames=screen_frames if request.screen_shared else None)
 
 
 def register_core_chat_routes(router: APIRouter, *, get_chat_store, get_job_store):
@@ -145,6 +146,10 @@ def register_core_chat_routes(router: APIRouter, *, get_chat_store, get_job_stor
     ) -> SendChatMessageResponse:
         chat_store = get_chat_store()
         job_store = get_job_store()
+        # The shared screen's frames (2026-11-28) are taken out of the request at once, as a camera picture is.
+        screen_frames = request.screen_frames
+        if screen_frames is not None:
+            request = request.model_copy(update={"screen_frames": None})
         admission = _admit(chat_store, job_store, session_id, request)
         session, user_message, job = admission.session, admission.user_message, admission.job
         if admission.existing:
@@ -152,7 +157,8 @@ def register_core_chat_routes(router: APIRouter, *, get_chat_store, get_job_stor
 
         def shared_context() -> tuple[list[dict[str, Any]], dict[str, Any]]:
             # A shared camera or screen (camera share; D2): the glance sent as the person began, described meanwhile.
-            return _shared_picture_context(chat_store, session.id, user_message, request), {}
+            return _shared_picture_context(chat_store, session.id, user_message, request,
+                                           screen_frames=screen_frames), {}
 
         job = start_chat_generation_job(
             chat_store=chat_store,
@@ -184,8 +190,9 @@ def register_core_chat_routes(router: APIRouter, *, get_chat_store, get_job_stor
         job_store = get_job_store()
         # A camera picture (companion 4.2) is taken out of the request at once: only its description is kept.
         camera_image = request.camera_image
-        if camera_image is not None:
-            request = request.model_copy(update={"camera_image": None})
+        screen_frames = request.screen_frames
+        if camera_image is not None or screen_frames is not None:
+            request = request.model_copy(update={"camera_image": None, "screen_frames": None})
         begin_streaming = getattr(chat_store, "begin_streaming_user_message", None)
         admission = await asyncio.to_thread(
             _admit, chat_store, job_store, session_id, request,
@@ -207,12 +214,12 @@ def register_core_chat_routes(router: APIRouter, *, get_chat_store, get_job_stor
         from app.platform.chat.admission import stream_chat_turn
 
         def generate():
-            nonlocal camera_image
+            nonlocal camera_image, screen_frames
             yield event_line({"type": "user_message", "message": user_message.model_dump(mode="json")})
             yield event_line({"type": "job", "job": admission.job.model_dump(mode="json")})
             if admission.existing:
                 # A repeated submission reports the turn it already started.
-                camera_image = None
+                camera_image = screen_frames = None
                 yield event_line({"type": "session", "session": admission.session.model_dump(mode="json")})
                 yield event_line({"type": "done"})
                 return
@@ -230,14 +237,16 @@ def register_core_chat_routes(router: APIRouter, *, get_chat_store, get_job_stor
                     if request.screen_shared:
                         # A look through the camera does not hide the shared screen from the reply.
                         screen = _shared_picture_context(chat_store, admission.session.id, user_message, request,
-                                                         camera=False)
+                                                         camera=False, screen_frames=screen_frames)
                         turn_options = {**turn_options, "context_items": [
                             *turn_options.get("context_items", []), *screen]}
                 elif request.camera_shared or request.screen_shared:
-                    # A shared camera or screen (camera share; D2): the glance sent as the person began.
+                    # A shared camera or screen (camera share; D2): the glance sent as the person began, or the
+                    # screen's frames the turn carried (2026-11-28).
                     turn_options = {"context_items": _shared_picture_context(
-                        chat_store, admission.session.id, user_message, request,
+                        chat_store, admission.session.id, user_message, request, screen_frames=screen_frames,
                     )}
+                screen_frames = None
                 if scene is not None:
                     turn_options = {**turn_options, "scene": scene}
                 for event in stream_chat_turn(chat_store, job_store, admission, request, **turn_options):

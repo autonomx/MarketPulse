@@ -1,0 +1,25 @@
+@layer features {
+  .rpg-map-environment {
+    pointer-events: none;
+  }
+
+  /* One tile's way and back to the start, so it never seems to begin again; on a layer of its own over the art. */
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-map-falling {
+      animation: rpg-map-falling-down var(--rpg-map-falling-time) linear infinite;
+      will-change: transform;
+    }
+
+    :root:not(.omnix-reduce-motion) .rpg-map-falling-across {
+      animation-name: rpg-map-falling-across;
+    }
+  }
+
+  @keyframes rpg-map-falling-down {
+    to { transform: translateY(var(--rpg-map-falling-tile)); }
+  }
+
+  @keyframes rpg-map-falling-across {
+    to { transform: translateX(var(--rpg-map-falling-tile)); }
+  }
+}

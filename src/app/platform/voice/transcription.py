@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken, gpu_job
+
 _AUDIO_SUFFIXES = {".wav", ".mp3", ".mp4", ".m4a", ".webm", ".ogg", ".flac"}
 _MAX_TRANSCRIBE_BYTES = 500 * 1024 * 1024
 
@@ -64,7 +66,8 @@ def execute_transcribe_job(job: Any, *, job_store: Any = None) -> dict[str, Any]
     if provider is None:
         raise RuntimeError("No speech-to-text provider is configured")
     if payload.get("timed") or payload.get("check_render"):
-        return _execute_timed(job, job_store, asset, audio, suffix, provider)
+        with gpu_job("transcription"):
+            return _execute_timed(job, job_store, asset, audio, suffix, provider)
     with tempfile.TemporaryDirectory(prefix="omnix-stt-") as directory:
         source = Path(directory) / f"source{suffix}"
         source.write_bytes(audio)
@@ -221,7 +224,8 @@ def transcribe_timed_audio(audio: bytes, filename: str, *, language: str = "", d
 
     The recording goes to the STT service as 16 kHz mono (``speech_wav_16k``).
     ``TranscriptionRequestError`` when retrying cannot help (no timed engine, a
-    model to install, unreadable audio); ``RuntimeError`` otherwise.
+    model to install, unreadable audio); ``GpuTaken`` while a song is being made;
+    ``RuntimeError`` otherwise.
     """
     from app.providers.catalog import DIARIZATION, WORD_TIMESTAMPS, provider_supports
 
@@ -248,8 +252,79 @@ def transcribe_timed_audio(audio: bytes, filename: str, *, language: str = "", d
         message = str(result.get("error") or "Timed transcription failed")
         if result.get("code") in _REQUEST_FAILURES:
             raise TranscriptionRequestError(message)
+        if result.get("code") == MUSIC_HAS_GPU:
+            raise GpuTaken(message)
         raise RuntimeError(message)
     return TranscriptDocument.model_validate(result["document"]).normalized()
+
+
+class SpeechRecognitionOff(RuntimeError):
+    """The chosen speech-to-text provider doesn't answer, and this caller doesn't start it."""
+
+
+def speech_recognition_running() -> bool:
+    from app.providers.service import running_stt_provider
+
+    return running_stt_provider() is not None
+
+
+def transcribe_if_running(audio: bytes, filename: str, *, language: str = "") -> Any:
+    """``transcribe_timed_audio`` without speakers, by a speech-to-text provider that is running already.
+
+    Raises ``SpeechRecognitionOff`` instead of starting one, also when it goes away in the middle.
+    """
+    from app.providers.service import running_stt_provider
+
+    provider = running_stt_provider()
+    if provider is None:
+        raise SpeechRecognitionOff("speech recognition isn't running")
+    try:
+        with gpu_job("transcription"):
+            return transcribe_timed_audio(audio, filename, language=language, diarize=False, provider=provider)
+    except (TranscriptionRequestError, GpuTaken):
+        raise
+    except Exception as exc:
+        if not provider.health_check():
+            raise SpeechRecognitionOff("speech recognition stopped") from exc
+        raise
+
+
+def running_service_timed_transcript(audio: bytes, filename: str, *, language: str = "",
+                                     timeout: float = 60.0) -> Any:
+    """A timed ``TranscriptDocument`` from the STT service already running, or None when it cannot give one now.
+
+    For checks that may go without (a render worker checking its own takes): it
+    never starts an STT server, never retries, and treats every failure (service
+    down, timed engine not installed or not fitting in VRAM) as no answer.
+    Speakers are not labelled.
+    """
+    import logging
+
+    from app.runtime.config import get_runtime_config
+    from app.runtime.http_client import shared_http_client
+    from app.security.service_token import service_headers
+
+    from .transcripts import TranscriptDocument
+
+    endpoint = get_runtime_config().stt
+    if endpoint is None:
+        return None
+    try:
+        response = shared_http_client("stt-service").post(
+            endpoint.url.removesuffix("/transcribe") + "/transcribe/timed",
+            files={"file": ("speech.wav", speech_wav_16k(audio, filename), "application/octet-stream")},
+            data={"language": language, "diarize": "false", "speakers": "0", "may_skip": "true"},
+            headers=service_headers(), timeout=timeout, retry=False,
+        )
+        if response.status_code != 200:
+            return None
+        data = response.json()
+        if data.get("ok") is False:
+            return None
+        return TranscriptDocument.model_validate(data).normalized()
+    except Exception as exc:  # an unchecked take is the fallback, never a failed render
+        logging.getLogger(__name__).info("timed transcription from the running STT service failed: %s", exc)
+        return None
 
 
 def save_transcript_document(job_id: str, job_store: Any, source: Any, document: Any) -> Any:
@@ -323,5 +398,6 @@ def execute_subtitles_job(job: Any, *, job_store: Any = None) -> dict[str, Any]:
     return {"content": f"{len(refs)} subtitle file(s)", "log_message": "Subtitles written", "output_refs": refs}
 
 
-__all__ = ["TranscriptionRequestError", "execute_subtitles_job", "execute_transcribe_job", "save_transcript_document", "speech_wav_16k",
+__all__ = ["TranscriptionRequestError", "execute_subtitles_job", "execute_transcribe_job", "save_transcript_document",
+           "SpeechRecognitionOff", "speech_recognition_running", "speech_wav_16k", "transcribe_if_running",
            "transcribe_timed_audio"]

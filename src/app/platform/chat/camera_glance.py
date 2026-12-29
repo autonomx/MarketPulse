@@ -13,6 +13,7 @@ time. Only the person's sharing sends a glance; nothing here opens a camera.
 """
 from __future__ import annotations
 
+import contextvars
 from app.conversation.contracts import is_live_voice_message
 import concurrent.futures
 import logging
@@ -96,11 +97,21 @@ _LOOKING_ITEM = {
     ),
 }
 _SEEN_TITLE = (
-    "What the person's shared front camera shows: a vision model's description of a moment ago, not the image. "
-    "Use it when it matters; do not comment on their appearance every turn."
+    # Worded as what the reply sees, as for the screen (screen_glance._SEEN_TITLE, 2026-11-28).
+    "What you can see through the person's shared front camera, as of a moment ago. You can see them: never say you "
+    "cannot. Use it when it matters; do not comment on their appearance every turn."
 )
 
 _executor = concurrent.futures.ThreadPoolExecutor(max_workers=2, thread_name_prefix="camera-glance")
+
+
+@dataclass(frozen=True)
+class GlanceHistory:
+    """The frames before a glance's own: one contact sheet of them, oldest first, and each one's age in seconds
+    (negative, as ``DesktopVisionClient.describe`` takes them)."""
+
+    image_data_url: str
+    timestamps: tuple[float, ...]
 
 
 @dataclass(frozen=True)
@@ -165,6 +176,7 @@ class GlanceBoard:
         session_id: str,
         image_data_url: str,
         *,
+        history: GlanceHistory | None = None,
         client_factory: Callable[[], Any] | None = None,
         assistant_settings: Callable[[], dict[str, Any]] | None = None,
         clock: Callable[[], float] = time.monotonic,
@@ -172,8 +184,9 @@ class GlanceBoard:
     ) -> str:
         """Start describing one frame for this chat; returns ``started``, ``in_progress`` or why it cannot be seen.
 
-        A glance still being described for the chat is not replaced, so one chat costs at most one vision call at a
-        time.
+        ``history`` is the last few seconds before the frame (a shared screen's burst, 2026-11-28): the vision model
+        then says what changed as well as what is there. A glance still being described for the chat is not
+        replaced, so one chat costs at most one vision call at a time.
         """
         # Read from the Show module when called: one vision configuration for every shared picture.
         client_factory = client_factory or _camera._default_client
@@ -188,12 +201,12 @@ class GlanceBoard:
             current = self._glances.get(session_id)
             if current is not None and not current.future.done():
                 return "in_progress"
-            future = _executor.submit(_describe, image_data_url, self._question, self._label, client_factory,
-                                      assistant_settings)
+            future = _executor.submit(contextvars.copy_context().run, _describe, image_data_url, self._question, self._label, client_factory,
+                                      assistant_settings, history)
             glance = _Glance(started, now().isoformat(), future)
             self._glances[session_id] = glance
             _cap(self._glances)
-        del image_data_url  # the frame is held only by the vision call
+        del image_data_url, history  # the frames are held only by the vision call
         # Added outside the lock: a future already done runs the callback here, and the callback takes the lock.
         future.add_done_callback(lambda done: self._remember(session_id, glance, done))
         return "started"
@@ -319,10 +332,18 @@ def _describe(
     label: str,
     client_factory: Callable[[], Any],
     assistant_settings: Callable[[], dict[str, Any]],
+    history: GlanceHistory | None = None,
 ) -> str | None:
     try:
         client = client_factory()
-        item = client.describe(image_data_url, question, _camera._vision_model(assistant_settings()) or None)
+        model = _camera._vision_model(assistant_settings()) or None
+        if history is None:
+            item = client.describe(image_data_url, question, model)
+        else:
+            item = client.describe(
+                image_data_url, question, model, history_image_data_url=history.image_data_url,
+                history_timestamps=list(history.timestamps), capture_mode="temporal",
+            )
     except Exception:  # noqa: BLE001 - the turn goes on without the picture
         logger.warning("%s share: vision failed", label, exc_info=True)
         return None
@@ -343,6 +364,6 @@ def reset_camera_glances_for_tests() -> None:
 
 __all__ = [
     "GLANCE_FRESH_SECONDS", "GLANCE_QUESTION", "GREETING_WAIT_SECONDS", "LIVE_TURN_WAIT_SECONDS", "PROACTIVE_SEEN", "PROACTIVE_TURN_WAIT_SECONDS",
-    "PROACTIVE_UNSEEN", "TYPED_TURN_WAIT_SECONDS", "CameraShareLook", "GlanceBoard", "begin_glance", "camera_share_context",
+    "PROACTIVE_UNSEEN", "TYPED_TURN_WAIT_SECONDS", "CameraShareLook", "GlanceBoard", "GlanceHistory", "begin_glance", "camera_share_context",
     "camera_share_look", "proactive_camera_note", "reset_camera_glances_for_tests",
 ]

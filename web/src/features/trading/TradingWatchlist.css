@@ -43,44 +43,13 @@
 
   .trading-watchlist-controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 34px 34px;
-    gap: 5px;
-    margin-bottom: 10px;
-  }
-
-  .trading-watchlist .trading-watchlist-controls select,
-  .trading-watchlist .trading-watchlist-controls > button {
-    height: 31px;
-  }
-
-  .trading-watchlist .trading-watchlist-controls select {
-    min-width: 0;
-    padding: 5px 8px;
-    font-size: 10px;
-  }
-
-  .trading-watchlist .trading-watchlist-controls > button {
-    padding: 4px 0;
-    color: var(--fg-slate-790);
-    font-size: 16px;
-  }
-
-  .trading-watchlist-controls > button:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
+    grid-template-columns: minmax(0, 1fr) 28px 28px;
+    align-items: center;
+    gap: 4px;
   }
 
   .trading-watchlist-options {
     position: relative;
-  }
-
-  .trading-watchlist .trading-watchlist-options > button {
-    width: 34px;
-    height: 31px;
-    padding: 0 0 5px;
-    color: var(--fg-slate-790);
-    font-size: 18px;
-    line-height: 1;
   }
 
   .trading-watchlist-options-menu {
@@ -564,8 +533,10 @@
     white-space: nowrap;
   }
 
-  .trading-side-panel > [role='tabpanel'].trading-side-panel-watchlist {
+  /* Edge to edge, as FirstChartView's watchlist panel (FCV-6): rows and the details card reach the panel's sides. */
+  .trading-side-panel > .trading-side-panel-body.trading-side-panel-watchlist {
     overflow: hidden;
+    padding: 0;
   }
 
   .trading-side-panel-watchlist > .trading-watchlist {
@@ -587,14 +558,266 @@
   }
 }
 
-/* Declarations that must win over every other layer. */
+/*
+ * FirstChartView's watchlist (FCV-6), light and dark from the fcv/theme.css tokens: a 46px heading whose list name
+ * opens the switcher, 14px column captions over 31px rows, gains and losses in FirstChartView's green and red, the
+ * Last cell's tick flash, and the symbol details card under the list. In the overrides layer so the light theme's
+ * generic trading button rule does not restyle these controls.
+ */
 @layer overrides {
-  .trading-watchlist-change.positive {
-    color: var(--fg-green-790-2);
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist {
+    --trading-watchlist-wide-column: 74px;
+    --trading-watchlist-narrow-column: 52px;
+
+    color: var(--fcv-text);
+    font-family: var(--fcv-font);
   }
 
-  .trading-watchlist-change.negative {
-    color: var(--fg-red-720);
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-controls {
+    min-height: 46px;
+    margin: 0;
+    padding: 0 9px 0 5px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-controls > button,
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-options > button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-controls > button:hover:not(:disabled),
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-options > button:hover,
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-options > button[aria-expanded='true'] {
+    background: var(--fcv-hover);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-columns {
+    min-height: 30px;
+    padding: 0 8px 0 10px;
+    border-bottom: 1px solid var(--fcv-hover);
+    color: var(--fcv-faint);
+    font: 400 14px/1 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-columns .trading-watchlist-sort {
+    font: inherit;
+  }
+
+  /* FirstChartView's captions carry no arrow until the list is sorted by them, or the caption is pointed at. */
+  .trading-watchlist-header-cell[aria-sort='none'] .trading-watchlist-sort:not(:hover, :focus-visible) > span[aria-hidden='true'] {
+    display: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist li {
+    min-height: 31px;
+    padding: 0 8px 0 0;
+    border-bottom: 1px solid var(--fcv-hover);
+    border-left: 2px solid transparent;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist li:hover,
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist li.active {
+    background: var(--fcv-hover);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist li.selected {
+    border-left-color: #ff5252;
+    background: var(--fcv-accent-wash);
+    box-shadow: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist .trading-watchlist-symbol-cell > button,
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist .trading-watchlist-section-cell > button {
+    min-height: 30px;
+    gap: 6px;
+    padding: 0 4px 0 8px;
+    background: transparent;
+    color: var(--fcv-text);
+    font: 400 14px/1.2 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist .trading-watchlist-symbol-cell > button strong {
+    overflow: hidden;
+    color: var(--fcv-text);
+    font-weight: 500;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist .trading-watchlist-section-cell > button {
+    color: var(--fcv-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist .trading-watchlist-asset-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace :is(.trading-watchlist-price, .trading-watchlist-change) {
+    color: var(--fcv-text);
+    font: 400 14px/1 var(--fcv-font);
+    text-align: right;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-change.positive {
+    color: var(--fcv-gain);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-change.negative {
+    color: var(--fcv-loss);
+  }
+
+  .trading-watchlist-last {
+    display: inline-block;
+    padding: 2px 3px;
+    border-radius: 3px;
+  }
+
+  .trading-watchlist-last.tick-up {
+    animation: trading-watchlist-tick-up 0.65s ease-out;
+  }
+
+  .trading-watchlist-last.tick-down {
+    animation: trading-watchlist-tick-down 0.65s ease-out;
+  }
+
+  @keyframes trading-watchlist-tick-up {
+    from { background: #04998126; color: var(--fcv-gain); }
+    to { background: transparent; }
+  }
+
+  @keyframes trading-watchlist-tick-down {
+    from { background: #f2364526; color: var(--fcv-loss); }
+    to { background: transparent; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .trading-watchlist-last.tick-up,
+    .trading-watchlist-last.tick-down {
+      animation: none;
+    }
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-row-actions button {
+    border-color: var(--fcv-line);
+    background: var(--fcv-surface);
+    color: var(--fcv-muted);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-row-actions button:hover,
+  :root[data-omnix-appearance] .trading-workspace .trading-watchlist-row-actions button:focus-visible {
+    background: var(--fcv-hover);
+    color: var(--fcv-text);
+  }
+
+  .trading-watchlist-details {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px 16px;
+    border-top: var(--fcv-separator-width) solid var(--fcv-separator);
+    color: var(--fcv-text);
+    font-family: var(--fcv-font);
+  }
+
+  .trading-watchlist-details-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .trading-watchlist-details h3 {
+    margin: 4px 0 0;
+    color: var(--fcv-text);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .trading-watchlist-details h3 small,
+  .trading-watchlist-details-kind {
+    margin: 0;
+    color: var(--fcv-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .trading-watchlist-details-price {
+    margin-top: 6px;
+    font-size: 29px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .trading-watchlist-details-price small {
+    color: var(--fcv-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .trading-watchlist-details-change {
+    font-size: 14px;
+    font-weight: 500;
+    white-space: pre;
+  }
+
+  .trading-watchlist-details-change.positive {
+    color: var(--fcv-gain);
+  }
+
+  .trading-watchlist-details-change.negative {
+    color: var(--fcv-loss);
+  }
+
+  .trading-watchlist-details-market {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 0;
+    color: var(--fcv-muted);
+    font-size: 12px;
+  }
+
+  .trading-watchlist-details-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--fcv-gain);
+  }
+
+  .trading-watchlist-details-stats {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--fcv-hover);
+    font-size: 13px;
+  }
+
+  .trading-watchlist-details-stats > div {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .trading-watchlist-details-stats dt {
+    color: var(--fcv-muted);
+  }
+
+  .trading-watchlist-details-stats dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
   }
 
   .trading-watchlist .trading-watchlist-row-actions button {

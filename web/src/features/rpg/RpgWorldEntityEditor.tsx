@@ -1,4 +1,4 @@
-import { RpgEntityPlayFields } from './RpgEntityPlayFields';
+import { RpgEntityPlayFields, withClearedFields } from './RpgEntityPlayFields';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -9,19 +9,12 @@ import {
   type RpgAuthoringTopic,
 } from './api/rpgWorldAuthoringClient';
 import { RpgWorldDossierSectionEditor } from './RpgWorldDossierSectionEditor';
+import { humanize, parseJsonObject } from './rpgValues';
 
 interface RpgWorldEntityEditorProps {
   entity: RpgAuthoringEntityCard;
   topic: RpgAuthoringTopic;
   worldId: string;
-}
-
-function parseObject(value: string, label: string): Record<string, unknown> {
-  const parsed = JSON.parse(value) as unknown;
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error(`${label} must be a JSON object.`);
-  }
-  return parsed as Record<string, unknown>;
 }
 
 function parseDossier(value: string): RpgAuthoringEntityDossier | null {
@@ -43,10 +36,6 @@ function parseDossier(value: string): RpgAuthoringEntityDossier | null {
   } catch {
     return null;
   }
-}
-
-function operationLabel(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 /** The play fields for the structured JSON draft, while that draft parses to an object. */
@@ -141,7 +130,7 @@ export function RpgWorldEntityEditor({ entity, topic, worldId }: RpgWorldEntityE
         expected_draft_revision: topic.draft_revision,
         expected_content_hash: topic.content_hash,
         short_summary: shortSummary,
-        dossier: parseObject(rawDossierRef.current, 'Dossier'),
+        dossier: parseJsonObject(rawDossierRef.current, 'Dossier'),
       },
     ),
     onSuccess: async (result) => {
@@ -160,7 +149,7 @@ export function RpgWorldEntityEditor({ entity, topic, worldId }: RpgWorldEntityE
       {
         expected_draft_revision: topic.draft_revision,
         expected_content_hash: topic.content_hash,
-        directives: parseObject(rawDirectives, 'Regeneration directives'),
+        directives: parseJsonObject(rawDirectives, 'Regeneration directives'),
       },
     ),
     onSuccess: (result) => {
@@ -184,7 +173,7 @@ export function RpgWorldEntityEditor({ entity, topic, worldId }: RpgWorldEntityE
           expected_draft_revision: dossierPreview.expected_draft_revision,
           expected_content_hash: dossierPreview.expected_content_hash,
           short_summary: shortSummary,
-          dossier: parseObject(rawDossierRef.current, 'Dossier preview'),
+          dossier: parseJsonObject(rawDossierRef.current, 'Dossier preview'),
         },
       );
     },
@@ -204,7 +193,7 @@ export function RpgWorldEntityEditor({ entity, topic, worldId }: RpgWorldEntityE
       {
         expected_draft_revision: topic.draft_revision,
         expected_content_hash: topic.content_hash,
-        changes: parseObject(rawEntityRef.current, 'Entity'),
+        changes: withClearedFields(entity.metadata, parseJsonObject(rawEntityRef.current, 'Entity')),
       },
     ),
     onSuccess: async (result) => {
@@ -224,7 +213,7 @@ export function RpgWorldEntityEditor({ entity, topic, worldId }: RpgWorldEntityE
       {
         expected_draft_revision: topic.draft_revision,
         expected_content_hash: topic.content_hash,
-        directives: parseObject(rawDirectives, 'Regeneration directives'),
+        directives: parseJsonObject(rawDirectives, 'Regeneration directives'),
       },
     ),
     onSuccess: async (result) => {
@@ -377,7 +366,7 @@ export function RpgWorldEntityEditor({ entity, topic, worldId }: RpgWorldEntityE
             <summary>Entity history ({entityQuery.data.history.length})</summary>
             {entityQuery.data.history.map((entry) => (
               <article key={entry.history_sequence}>
-                <strong>{operationLabel(entry.operation)}</strong>
+                <strong>{humanize(entry.operation)}</strong>
                 <time>{new Date(entry.created_at).toLocaleString()}</time>
                 <details><summary>Previous entity</summary><pre>{JSON.stringify(entry.before, null, 2)}</pre></details>
               </article>

@@ -25,40 +25,6 @@
     stroke: var(--c-green-650);
   }
 
-  .rpg-map-environment {
-    fill: transparent;
-    pointer-events: none;
-  }
-
-  .rpg-map-weather-snow,
-  .rpg-map-weather-snowy,
-  .rpg-map-weather-blizzard {
-    fill: color-mix(in srgb, var(--c-slate-910) 11%, transparent);
-  }
-
-  .rpg-map-weather-rain,
-  .rpg-map-weather-rainy,
-  .rpg-map-weather-storm {
-    fill: color-mix(in srgb, var(--c-blue-440) 14%, transparent);
-  }
-
-  .rpg-map-light-night,
-  .rpg-map-light-dark,
-  .rpg-map-light-moonlight {
-    fill: color-mix(in srgb, var(--accent-indigo-260-2) 24%, transparent);
-  }
-
-  .rpg-map-light-dusk,
-  .rpg-map-light-dawn {
-    fill: color-mix(in srgb, var(--c-amber-410) 13%, transparent);
-  }
-
-  .rpg-map-visibility-poor,
-  .rpg-map-visibility-foggy,
-  .rpg-map-visibility-low {
-    fill: color-mix(in srgb, var(--c-slate-870) 16%, transparent);
-  }
-
   .rpg-map-fog-polygon {
     fill: color-mix(in srgb, var(--c-neutral-250) 72%, transparent);
     pointer-events: none;

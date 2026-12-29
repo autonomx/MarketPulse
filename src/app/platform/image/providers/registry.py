@@ -21,7 +21,7 @@ _IMAGE_PROVIDER_DEFINITIONS: Dict[str, Dict[str, Any]] = {
         "default_cpu_offload": False,
         "max_pixels": 1024 * 1024,
         "min_load_free_gib": 14.0,
-        "min_generation_free_gib": 3.0,
+        "min_generation_free_gib": 2.5,
         "required_paths": ["scheduler/scheduler_config.json"],
         "minimum_diffusers": "0.37.0",
         "minimum_torch": "2.5.0",

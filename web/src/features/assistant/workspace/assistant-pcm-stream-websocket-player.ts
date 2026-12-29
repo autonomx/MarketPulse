@@ -3,6 +3,7 @@ import { createAssistantWorkspaceRuntimeConfig } from './runtime-config';
 import ASSISTANT_PCM_STREAM_WORKLET_URL from './worklets/assistant-pcm-stream.worklet?worker&url';
 import { ASSISTANT_PCM_STREAM_WORKLET_NAME } from './worklets/names';
 import { parseJson, ttsControlEventSchema } from '../../../api/schemas/streams';
+import { forgetSpeechWaitingForSong, MUSIC_HAS_GPU, speechWaitsForSong } from '../../../shared/speechWaitsForSong';
 import { CHARACTER_AVATAR_PCM_EVENT, emitOmnixEvent } from '../../../events/bus';
 
 const STREAMING_TTS_SAMPLE_RATE = 24_000;
@@ -23,6 +24,7 @@ type StreamingAudioWindow = Window & typeof globalThis & {
 type StreamingTtsControlEvent = {
   type?: string;
   message?: string;
+  code?: string;
   sample_rate?: number;
   stream_id?: string;
   diagnostics_log?: string;
@@ -69,6 +71,9 @@ type MessageStreamPlayback = {
   startedAtMs: number;
   stats: StreamStats;
 };
+
+/** The voice is away for a song: the notice under the chat says so and can stop it. */
+class SongInTheWay extends Error {}
 
 let activePlayback: MessageStreamPlayback | null = null;
 
@@ -124,6 +129,7 @@ async function startAssistantPcmStream(messageId: string, text: string, voiceId:
   }
 
   stopAssistantPcmStream();
+  forgetSpeechWaitingForSong();
   const audioContext = new AudioContextCtor({ latencyHint: 'interactive', sampleRate: STREAMING_TTS_SAMPLE_RATE });
   const playback: MessageStreamPlayback = {
     messageId,
@@ -164,6 +170,11 @@ async function startAssistantPcmStream(messageId: string, text: string, voiceId:
     });
     terminatePlayback(playback, 'failed');
     if (activePlayback === playback) activePlayback = null;
+    if (error instanceof SongInTheWay) {
+      setStreamState({ messageId: null, status: null });
+      speechWaitsForSong(() => void startAssistantPcmStream(messageId, text, voiceId));
+      return;
+    }
     setStreamState({ messageId: null, status: error instanceof Error ? error.message : 'Streaming response audio failed.' });
   }
 }
@@ -287,7 +298,7 @@ function streamPcmWebSocket(
         return;
       }
       if (message.type === 'error') {
-        reject(new Error(message.message || 'Streaming TTS failed.'));
+        reject(message.code === MUSIC_HAS_GPU ? new SongInTheWay() : new Error(message.message || 'Streaming TTS failed.'));
         return;
       }
       if (message.type === 'done') {

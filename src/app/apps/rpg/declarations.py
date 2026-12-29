@@ -1,6 +1,7 @@
 """What the kernel reads about the RPG module without loading it (ADR-0016, PA-2.2): kernel imports only."""
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -13,22 +14,7 @@ from app.persistence.declarations import (
     SettingsSection,
 )
 
-
-def _delete_narration_events(connection: Any, retention_days: int, batch_size: int) -> int:
-    return int(connection.execute(
-        """
-        DELETE FROM omnix_rpg_narration_events
-         WHERE event_id IN (
-             SELECT event_id
-               FROM omnix_rpg_narration_events
-              WHERE created_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
-              ORDER BY created_at, event_id
-              LIMIT %s
-         )
-        """,
-        (max(1, int(retention_days)), max(1, int(batch_size))),
-    ).rowcount)
-
+logger = logging.getLogger(__name__)
 
 SNAPSHOTS_KEPT_PER_CAMPAIGN = 20
 SNAPSHOT_KEPT_EVERY_REVISIONS = 100
@@ -66,26 +52,61 @@ COMPACT_CAMPAIGNS_ABOVE_REVISIONS = 5_000
 COMPACTION_KEEPS_REVISIONS = 1_000
 
 
+# What `foundation/persistence/quick_start_rows.never_opened()` says, written out: this file imports the kernel only.
+# `test_the_sweep_and_the_lists_agree_on_what_was_never_opened` holds the two to each other.
+NEVER_OPENED = ("(starts_with(omnix_rpg_campaigns.id, 'rpg_quick_') AND NOT EXISTS (SELECT 1 "
+                "FROM omnix_rpg_campaign_world_bindings AS opened "
+                "WHERE opened.workspace_id = omnix_rpg_campaigns.workspace_id AND opened.campaign_id = omnix_rpg_campaigns.id))")
+
+
 def _delete_archived_campaigns(connection: Any, retention_days: int, batch_size: int) -> int:
-    """Campaigns deleted (archived) longer ago than the grace period go, with everything of theirs (RQ-8.10).
+    """Campaigns deleted (archived) longer ago than the grace period go, with everything of theirs (RQ-8.10), and so
+    do those a quick start never opened, archived or not, after a day: no launch still runs at that age.
 
     Every RPG table holding a campaign's rows cascades from the campaign row: its turns,
     interactions, snapshots, narration, maps and NPC runtime, so the player's text goes too.
+    The sounds of its songs are files, deleted here.
     """
-    return int(connection.execute(
-        """
-        DELETE FROM omnix_rpg_campaigns
-         WHERE id IN (
+    deleted, sounds = connection.execute(
+        f"""
+        WITH old AS (
              SELECT id
                FROM omnix_rpg_campaigns
-              WHERE status = 'archived'
-                AND updated_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
+              WHERE (status = 'archived' AND updated_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day'))
+                 OR (updated_at < CURRENT_TIMESTAMP - INTERVAL '1 day' AND {NEVER_OPENED})
               ORDER BY updated_at, id
               LIMIT %s
-         )
+        ), gone AS (
+             DELETE FROM omnix_rpg_campaigns WHERE id IN (SELECT id FROM old) RETURNING id
+        )
+        SELECT (SELECT count(*) FROM gone),
+               (SELECT COALESCE(jsonb_agg(jsonb_build_array(workspace_id, asset_id)), '[]') FROM omnix_rpg_campaign_songs
+                 WHERE campaign_id IN (SELECT id FROM gone) AND asset_id <> '')
         """,
         (max(1, int(retention_days)), max(1, int(batch_size))),
-    ).rowcount)
+    ).fetchone()
+    _delete_sounds(sounds)
+    return int(deleted)
+
+
+def _delete_sounds(sounds: list[list[str]]) -> None:
+    """Each in its own workspace, since the sweep goes over all of them. One that can't be deleted is only a file too
+    many."""
+    if not sounds:
+        return
+    from app.assets import default_asset_store
+    from app.runtime.tenant_context import pop_tenant, push_tenant, tenant_context
+
+    for workspace_id, asset_id in sounds:
+        token = push_tenant(tenant_context(user_id="system:retention", workspace_id=workspace_id,
+                                           membership_id="system:retention", roles=("system",)))
+        try:
+            if not default_asset_store().delete_asset(asset_id)["deleted"]:
+                logger.warning("The sound of song %s wasn't there to delete", asset_id)
+        except (OSError, RuntimeError):
+            logger.warning("The sound of song %s couldn't be deleted", asset_id, exc_info=True)
+        finally:
+            pop_tenant(token)
 
 
 def _compact_long_campaigns(connection: Any, retention_days: int, batch_size: int) -> int:
@@ -125,9 +146,29 @@ def _compact_long_campaigns(connection: Any, retention_days: int, batch_size: in
             (campaign_id, base),
         )
         deleted += int(connection.execute(
-            "DELETE FROM omnix_rpg_narrative_responses WHERE campaign_id = %s AND revision <= %s",
-            (campaign_id, base),
+            # Keyed by the revision its turn left, not the response's own revision, which is always 1: every response
+            # of the campaign went once. A response's turn_id is the interaction's own id, which the turn's event holds
+            # (a campaign imported from the older store names it on the turn's row).
+            """
+            DELETE FROM omnix_rpg_narrative_responses
+             WHERE campaign_id = %s
+               AND (workspace_id, turn_id) IN (
+                   SELECT workspace_id, interaction_id FROM omnix_rpg_turns
+                    WHERE campaign_id = %s AND resulting_revision <= %s
+                    UNION
+                   SELECT turn.workspace_id, interaction.event_jsonb->>'interaction_id'
+                     FROM omnix_rpg_turns AS turn JOIN omnix_rpg_interactions AS interaction
+                       ON interaction.workspace_id = turn.workspace_id AND interaction.turn_id = turn.id
+                    WHERE turn.campaign_id = %s AND turn.resulting_revision <= %s)
+            """,
+            (campaign_id, campaign_id, base, campaign_id, base),
         ).rowcount)
+        for table in ("omnix_rpg_model_call_records",  # the prompt inspector's records go with their turns
+                      "omnix_rpg_narration_takes", "omnix_rpg_narration_choice", "omnix_rpg_narration_take_requests"):
+            deleted += int(connection.execute(
+                f"DELETE FROM {table} WHERE campaign_id = %s AND revision <= %s",
+                (campaign_id, base),
+            ).rowcount)
         # Interactions cascade from their turn.
         deleted += int(connection.execute(
             "DELETE FROM omnix_rpg_turns WHERE campaign_id = %s AND resulting_revision <= %s",
@@ -138,6 +179,19 @@ def _compact_long_campaigns(connection: Any, retention_days: int, batch_size: in
             (campaign_id, base),
         ).rowcount)
     return deleted
+
+
+def _delete_model_call_records(connection: Any, retention_days: int, batch_size: int) -> int:
+    """The prompt inspector's records (migration 0232) of campaigns no longer played: a played one's go by the insert."""
+    return int(connection.execute(
+        """
+        DELETE FROM omnix_rpg_model_call_records
+         WHERE id IN (SELECT id FROM omnix_rpg_model_call_records
+                       WHERE created_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
+                       ORDER BY created_at LIMIT %s)
+        """,
+        (max(1, int(retention_days)), max(1, int(batch_size))),
+    ).rowcount or 0)
 
 
 def _count(table: str) -> Any:
@@ -163,15 +217,14 @@ def _delete_turn_metrics(connection: Any, retention_days: int, batch_size: int) 
 
 
 RETENTION = (
-    RetentionDeclaration("rpg_narration_events", delete=_delete_narration_events, capacity_cleanup=True),
     RetentionDeclaration("rpg_turn_metrics", delete=_delete_turn_metrics),
+    RetentionDeclaration("rpg_model_call_records", delete=_delete_model_call_records),
     RetentionDeclaration("rpg_snapshots", delete=_delete_snapshots),
     RetentionDeclaration("rpg_archived_campaigns", delete=_delete_archived_campaigns),
     RetentionDeclaration("rpg_turn_compaction", delete=_compact_long_campaigns),
 )
 CAPACITY = (
     CapacityCount("rpg_turns", count=_count("omnix_rpg_turns")),
-    CapacityCount("rpg_narration_events", count=_count("omnix_rpg_narration_events")),
     CapacityCount("rpg_snapshots", count=_count("omnix_rpg_snapshots")),
 )
 

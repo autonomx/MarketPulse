@@ -32,6 +32,8 @@ from app.providers import ChatMessage as ProviderMessage
 from app.providers.base import ChatResponse, ConnectionError
 from app.providers.lmstudio_provider import LMStudioProvider
 
+from app.platform.live_voice.llm.reply_cap import capped_provider_stream, screen_reply_cap
+from app.platform.live_voice.llm.screen_frames import has_screen_frames
 from app.platform.live_voice.llm.stream import LowLatencyTextChunker
 from app.platform.live_voice.llm import lmstudio_model_resolution as model_resolution
 from app.observability.tts_stream_diagnostics import stream_log
@@ -535,12 +537,16 @@ def _stream_stateful_lmstudio_reply(
         from app.providers.structured.errors import ProviderTimeout
 
         raise ProviderTimeout("chat turn deadline has expired")
-    response = _stream_responses(
-        provider,
-        messages=transport_messages,
-        model=resolved_model,
-        previous_response_id=previous_response_id,
-        request_timeout_seconds=remaining_budget,
+    # A capped reply is stored as heard, so the next turn's tail differs from this chain's and starts a new one.
+    response = capped_provider_stream(
+        _stream_responses(
+            provider,
+            messages=transport_messages,
+            model=resolved_model,
+            previous_response_id=previous_response_id,
+            request_timeout_seconds=remaining_budget,
+        ),
+        screen_reply_cap(user_message, context_items),
     )
     chunker = LowLatencyTextChunker()
     full_text = ""
@@ -700,6 +706,7 @@ def stream_lmstudio_reply(
         "provider": provider,
         "routing_deadline_at": routing_deadline_at,
     }
+    session_id = str(getattr(session, "id", "") or "").strip()
     if (
         not stateful_responses_enabled()
         or not is_live_voice_message(user_message)
@@ -707,8 +714,13 @@ def stream_lmstudio_reply(
     ):
         yield from fallback_stream(self, session, user_message, **fallback_kwargs)
         return
+    if has_screen_frames(user_message):
+        # The shared screen's frames go with the chat completion, whose messages take pictures (2026-11-28). The
+        # chain this turn leaves would not hold them, so the next turn starts a new one.
+        _invalidate_state(session_id)
+        yield from fallback_stream(self, session, user_message, **fallback_kwargs)
+        return
 
-    session_id = str(getattr(session, "id", "") or "").strip()
     emitted = False
     try:
         for event in _stream_stateful_lmstudio_reply(

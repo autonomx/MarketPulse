@@ -1,0 +1,142 @@
+/* Chatter's own styles (RpgChatter.tsx): who talks in passing at the top of "Around you", and the last few, folded. */
+@layer features {
+  .rpg-around-you-heading {
+    position: relative;
+  }
+
+  .rpg-around-you-help {
+    color: var(--fg-slate-730);
+    font-size: 0.8rem;
+  }
+
+  .rpg-around-you-help > summary {
+    cursor: pointer;
+    list-style: none;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    padding: 0 0.4rem;
+    position: absolute;
+  }
+
+  .rpg-around-you-help > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .rpg-around-you-help > p {
+    line-height: 1.45;
+    margin: 0.4rem 0;
+  }
+
+  .rpg-chatter {
+    min-width: 0;
+  }
+
+  /* It keeps its height between lines and while it is quiet, so what stands under it doesn't jump. */
+  .rpg-chatter-now {
+    align-content: start;
+    display: grid;
+    gap: 0.35rem;
+    min-height: 7.8rem;
+  }
+
+  .rpg-chatter-now .rpg-talk-line {
+    margin: 0;
+  }
+
+  .rpg-chatter-who {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+    min-height: 1.6rem;
+  }
+
+  .rpg-chatter-join {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 14%, transparent);
+    border: 0;
+    border-radius: 999px;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    padding: 0.15rem 0.7rem;
+    white-space: nowrap;
+  }
+
+  .rpg-chatter-whole {
+    background: none;
+    border: 0;
+    color: var(--fg-slate-730);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8rem;
+    justify-self: start;
+    padding: 0.1rem 0;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .rpg-chatter-strip {
+    display: none;
+  }
+
+  .rpg-chatter:not([data-live]) .rpg-chatter-now > .rpg-talk-line {
+    opacity: 0.7;
+  }
+
+  .rpg-chatter-earlier > summary {
+    color: var(--fg-slate-730);
+    cursor: pointer;
+    font-size: 0.8rem;
+    width: fit-content;
+  }
+
+  .rpg-chatter-earlier > .rpg-list-stack {
+    gap: 1rem;
+    margin-top: 0.6rem;
+    max-height: 16rem;
+    overflow-y: auto;
+  }
+
+  /* A phone: one line above the story, always as high, so the story never moves; a tap opens the rest. */
+  :where([data-layout="sheet"]) .rpg-chatter-strip {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    display: block;
+    font: inherit;
+    font-size: 0.82rem;
+    height: 1.9rem;
+    overflow: hidden;
+    padding: 0;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    width: 100%;
+  }
+
+  :where([data-layout="sheet"]) .rpg-chatter-now,
+  :where([data-layout="sheet"]) .rpg-around-you[data-chatter] .rpg-around-you-heading,
+  :where([data-layout="sheet"]) .rpg-around-you[data-chatter] .rpg-chatter-earlier {
+    display: none;
+  }
+
+  :where([data-layout="sheet"]) .rpg-chatter[data-open] .rpg-chatter-now {
+    display: grid;
+    height: 7.8rem;
+    overflow-y: auto;
+  }
+
+  :where([data-layout="sheet"]) .rpg-chatter[data-open] .rpg-chatter-now:has(.rpg-talk-lines) {
+    height: 15rem;
+  }
+
+  :where([data-layout="sheet"]) .rpg-around-you[data-chatter]:has(.rpg-chatter[data-open]) .rpg-chatter-earlier {
+    display: block;
+  }
+
+  :where([data-layout="sheet"]) .rpg-left-rail > .rpg-around-you[data-chatter] {
+    padding: 0.3rem 0.6rem;
+  }
+}

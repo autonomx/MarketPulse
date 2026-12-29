@@ -76,7 +76,38 @@ function tracePath(context: CanvasRenderingContext2D, commands: readonly PathCom
   }
 }
 
-function traceShape(context: CanvasRenderingContext2D, shape: Exclude<DrawingShape, { kind: 'text' }>): void {
+const images = new Map<string, HTMLImageElement>();
+const imageListeners = new Set<() => void>();
+
+/** Calls `listener` whenever a picture an image shape asked for finishes loading; returns the unsubscribe. */
+export function onDrawingImageLoad(listener: () => void): () => void {
+  imageListeners.add(listener);
+  return () => imageListeners.delete(listener);
+}
+
+/** The loaded picture at `href`, or null while it loads (it is asked for once; the canvas repaints when it arrives). */
+function drawingImage(href: string): HTMLImageElement | null {
+  let image = images.get(href);
+  if (!image) {
+    image = new Image();
+    image.onload = () => imageListeners.forEach((listener) => listener());
+    image.src = href;
+    images.set(href, image);
+  }
+  return image.complete && image.naturalWidth > 0 ? image : null;
+}
+
+/** Draws a picture into its box, keeping its aspect ratio, centred (as SVG's xMidYMid meet). */
+function paintImage(context: CanvasRenderingContext2D, shape: Extract<DrawingShape, { kind: 'image' }>): void {
+  const image = drawingImage(shape.href);
+  if (!image || shape.width <= 0 || shape.height <= 0) return;
+  const scale = Math.min(shape.width / image.naturalWidth, shape.height / image.naturalHeight);
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  context.drawImage(image, shape.x + (shape.width - width) / 2, shape.y + (shape.height - height) / 2, width, height);
+}
+
+function traceShape(context: CanvasRenderingContext2D, shape: Exclude<DrawingShape, { kind: 'text' | 'image' }>): void {
   context.beginPath();
   switch (shape.kind) {
     case 'segment':
@@ -130,6 +161,8 @@ function paintShape(context: CanvasRenderingContext2D, shape: DrawingShape, them
     // Selected text without its own colour turns the selection colour, as the stylesheet does.
     context.fillStyle = shape.fill ?? (selected ? theme.selectedText : theme.text);
     context.fillText(shape.text, shape.x, shape.y);
+  } else if (shape.kind === 'image') {
+    paintImage(context, shape);
   } else {
     traceShape(context, shape);
     if (shape.fill !== undefined && shape.fill !== 'none' && shape.fill !== 'transparent') {

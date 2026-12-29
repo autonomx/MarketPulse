@@ -22,6 +22,7 @@ from app.apps.rpg.rules.intent.reading import (  # noqa: F401 - the reading's ty
     EntityKind,
     Family,
     IntentCandidate,
+    ReadingSlots,
     SceneEntity,
     SceneView,
 )
@@ -325,6 +326,8 @@ def _spoken_to(text: str, scene: SceneView, whole: IntentCandidate) -> IntentCan
     person = named[0].entity.entity_id
     if whole.family == "order":  # "Liora, keep watch": an order is read with its listener
         return None
+    if whole.slots.romance:  # "Liora, will you let me court you?": a romance is asked of its listener (party.md, 10)
+        return None
     rest = _parse_text(match.group(2), scene)
     if rest.family not in {"look", "talk", "ask", "clarify"} and rest.reason not in {"remark", "looks_without_subject"}:
         if rest.family == "buy" and not rest.second_target_id:
@@ -348,6 +351,7 @@ def _spoken_to(text: str, scene: SceneView, whole: IntentCandidate) -> IntentCan
 
 _ORDERS = (
     "keep watch", "stand guard", "stand watch", "keep guard", "guard me", "guard the", "wait here", "stay here", "stay back",
+    "hang back", "get back", "stay out of it",
     "follow me", "scout ahead", "scout", "hold back", "hold position", "protect me", "cover me", "take point",
 )
 _STATUS_QUESTIONS = (
@@ -515,6 +519,15 @@ def _parse_clause(  # noqa: C901 - one rule table
         return _candidate("wait", None, 0.85, "waits")
     if _has(words, "take me to", "bring me to", "lead me to", "guide me to") and _first(words, scene, "place"):
         return _candidate("move", _first(words, scene, "place"), 0.8, "asks_to_be_led")
+    # A romance with a person (party.md, 10): asking for more, or ending it; before parting ways with the party.
+    if _has(words, "court you", "court me", "be mine", "marry me", "my vow", "be my partner") and _first(
+            words, scene, "person"):
+        return _candidate("party", _first(words, scene, "person"), 0.85, "romance_ask",
+                          slots=ReadingSlots(romance="ask"))
+    if _has(words, "break it off", "end it between us", "it's over between us", "end what is between us") and _first(
+            words, scene, "person"):
+        return _candidate("party", _first(words, scene, "person"), 0.85, "romance_part",
+                          slots=ReadingSlots(romance="part"))
     if _has(words, "leave the party", "leave my party", "leave the group", "part ways", "go your own way", "dismiss"):
         return _candidate("party", _first(words, scene, "person"), 0.85, "party_leave")
     if _has(words, "join my party", "join the party", "join me", "come with me", "travel with me", "recruit"):
@@ -545,7 +558,17 @@ def _parse_clause(  # noqa: C901 - one rule table
                 return _candidate("inspect", hit, 0.85, "asks_appearance")
         return _ask(words, scene, _addressed(words, scene), raw or original)
 
-    if _has(words, "run away", "flee", "escape", "retreat", "get away", "fall back", "run for it"):
+    if _has(words, "end my turn", "end the turn"):  # in a fight (action-points.md, 4)
+        return _candidate("wait", None, 0.9, "ends_the_turn")
+    if _has(words, "step clear"):
+        return _candidate("attack", None, 0.9, "steps_clear")
+    if _has(words, "keep striking", "keep shooting", "keep hitting"):
+        return _candidate("attack", _first(words, scene, "creature", "person"), 0.9, "keeps_striking")
+    if _has(words, "fall back", "pull back", "step back"):  # still fighting, out of reach (combat.md, part 3)
+        return _candidate("attack", None, 0.9, "falls_back")
+    if _has(words, "close in", "close on", "step up to"):
+        return _candidate("attack", _first(words, scene, "creature", "person"), 0.9, "closes_in")
+    if _has(words, "run away", "flee", "escape", "retreat", "get away", "run for it"):
         return _candidate("flee", None, 0.9, "flees")
     if _has(words, "defend", "block", "parry", "brace", "defensive", "raise my guard", "guard myself",
             "take cover", "shield myself", "on guard"):
@@ -572,6 +595,16 @@ def _parse_clause(  # noqa: C901 - one rule table
     if _has(words, "rest", "sleep", "nap", "lie down", "take a break", "camp", "doze", "catch my breath"):
         return _candidate("rest", None, 0.85, "rests")
 
+    asks = scene.of("ask")
+    if asks and _starts(words, "pay") and not _has(words, "pay for", "toll", "fine"):
+        # Paying what someone here asks (real-people.md, 2): the ask of the person named, else the one ask here.
+        person = _first(words, scene, "person", here=True)
+        named = person.entity.names[0].split()[0].casefold() if person and person.entity.names else ""
+        chosen = [ask for ask in asks if named and any(named in name.casefold() for name in ask.names)] or (
+            asks if len(asks) == 1 else [])
+        if len(chosen) == 1:
+            return IntentCandidate(family="pay", target_id=chosen[0].entity_id, target_kind="ask", confidence=0.9,
+                                   reason="pays")
     offer = _first(words, scene, "offer")
     if _has(words, "rent", "book", "buy", "purchase", "order") or _starts(
             words, "get me", "sell me", "pay for", "i will take", "one", "two", "give me") or (
@@ -600,8 +633,10 @@ def _parse_clause(  # noqa: C901 - one rule table
         return _candidate("practice", _first(words, scene, "skill"), 0.85, "practice")
     if (_starts(words, "raise", "increase", "boost") and _has(words, *_ATTRIBUTE_NAMES)) or (
             _starts(words, "learn") and not _has(words, "about", "more", "what", "how", "where", "who", "why")) or (
-            _starts(words, "improve") and _has(words, "and")):
-        return _candidate("grow", None, 0.85, "level_choice")  # a level's choice (progression.md)
+            _starts(words, "improve") and _has(words, "and")) or _has(
+            words, "put a point", "put my point", "spend a point", "spend my point", "spend points", "rank up",
+            "install", "retrain", "respec"):
+        return _candidate("grow", None, 0.85, "growth")  # points spent, or a growth service (ability-trees.md)
     if _starts(words, "hunt", "track", "stalk", "seek out", "go after") or _has(
             words, "hunt for", "hunt down", "look for", "search for", "track down", "seek out", "go looking for"):
         # Seeking a creature of the world by name is how its fight begins, where it is met (the playtest: "I hunt for
@@ -641,6 +676,12 @@ def _parse_clause(  # noqa: C901 - one rule table
         foe = _first(words, scene, "creature", "person", here=True)
         return _candidate("ability", ability, 0.85, "uses_ability",
                           second_target_id=foe.entity.entity_id if foe else None)
+    if _starts(words, "reload"):
+        return _candidate("attack", None, 0.9, "reloads")
+    if _starts(words, "throw", "hurl", "lob"):  # a bomb or a javelin, at someone
+        item, foe = _first(words, scene, "item"), _first(words, scene, "creature", "person", here=True)
+        if item:
+            return _candidate("use_item", item, 0.85, "throws", second_target_id=foe.entity.entity_id if foe else None)
     if _starts(words, "eat", "drink", "consume", "use", "quaff", "apply", "swallow", "sip", "chew", "hold up",
                "have a bite", "take a bite", "nibble", "taste") or _has(words, "eat", "drink", "consume", "quaff"):
         item = _first(words, scene, "item")

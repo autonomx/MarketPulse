@@ -1,0 +1,65 @@
+/*
+ * FirstChartView's look as Omnix trading's theme (FCV-1): the values of ./theme.ts as `--fcv-*` custom properties
+ * on the trading workspace and the desktop title bar, in light and in dark, and FirstChartView's typeface (Inter
+ * Variable). Trading menus and dialogs rendered into <body> through a portal are listed by their root class
+ * (fcv/theme.test.ts finds every portal and checks it is here). The trading stylesheets read these through
+ * Omnix's own tokens (TradingLightTheme.css, TradingTerminalLook.css); new trading styles read `--fcv-*` directly.
+ * Nothing outside trading changes. Keep the values in step with theme.ts (fcv/theme.test.ts compares them).
+ */
+@layer features {
+  :root[data-omnix-appearance='light'] .trading-workspace,
+  :root[data-omnix-appearance='light'] .trading-title-bar,
+  :root[data-omnix-appearance='light'] body > :is(.trading-command-palette-backdrop, .trading-interval-box-backdrop, .trading-shortcut-dialog-backdrop,
+    .trading-symbol-search-overlay, .trading-indicator-picker-backdrop, .trading-session-tab-menu, .fcv-market-data-backdrop) {
+    --fcv-background: #ffffff;
+    --fcv-surface: #ffffff;
+    --fcv-rail: #ffffff;
+    --fcv-hover: #f2f4f8;
+    --fcv-active: #eeeeee;
+    --fcv-line: #e6e8ee;
+    --fcv-separator: #ebebeb;
+    --fcv-text: #131722;
+    --fcv-muted: #6b7385;
+    --fcv-faint: #92969a;
+    --fcv-accent: #2962ff;
+    --fcv-accent-wash: #eef3ff;
+    --fcv-on-accent: #ffffff;
+    --fcv-gain: #089981;
+    --fcv-loss: #f23645;
+  }
+
+  :root:not([data-omnix-appearance='light']) .trading-workspace,
+  :root:not([data-omnix-appearance='light']) .trading-title-bar,
+  :root:not([data-omnix-appearance='light']) body > :is(.trading-command-palette-backdrop, .trading-interval-box-backdrop, .trading-shortcut-dialog-backdrop,
+    .trading-symbol-search-overlay, .trading-indicator-picker-backdrop, .trading-session-tab-menu, .fcv-market-data-backdrop) {
+    --fcv-background: #131722;
+    --fcv-surface: #131722;
+    --fcv-rail: #131722;
+    --fcv-hover: #1e222d;
+    --fcv-active: #2a2e39;
+    --fcv-line: #2a2e39;
+    --fcv-separator: #0b0d13;
+    --fcv-text: #d1d4dc;
+    --fcv-muted: #9598a1;
+    --fcv-faint: #6a6d78;
+    --fcv-accent: #2962ff;
+    --fcv-accent-wash: #142a5c;
+    --fcv-on-accent: #ffffff;
+    --fcv-gain: #089981;
+    --fcv-loss: #f23645;
+  }
+
+  .trading-workspace,
+  .trading-title-bar,
+  body > :is(.trading-command-palette-backdrop, .trading-interval-box-backdrop, .trading-shortcut-dialog-backdrop,
+    .trading-symbol-search-overlay, .trading-indicator-picker-backdrop, .trading-session-tab-menu, .fcv-market-data-backdrop) {
+    --fcv-font: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --fcv-separator-width: 4px;
+    font-family: var(--fcv-font);
+  }
+
+  /* Prices and quantities line up in columns, as in FirstChartView's watchlist and legends. */
+  .trading-workspace :is(.trading-chart-ohlc, .trading-watchlist, .trading-terminal-dock) {
+    font-variant-numeric: tabular-nums;
+  }
+}

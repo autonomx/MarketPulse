@@ -1,5 +1,6 @@
-import { NOT_TRACKED } from './rpgUiPreview';
-import type { RpgSession, RpgStatPreview } from './rpgUiTypes';
+import type { RpgConditionPreview, RpgSession, RpgStatPreview } from './rpgUiTypes';
+
+export const NOT_TRACKED = 'Not tracked yet';
 
 export function getEnvironmentSnapshot(session: RpgSession | undefined): Record<string, unknown> | undefined {
   const state = recordValue(session?.state);
@@ -17,6 +18,15 @@ export function emptyStat(label: string, tone: RpgStatPreview['tone']): RpgStatP
 
 export function emptyHeroStats(): RpgStatPreview[] {
   return [emptyStat('HP', 'danger'), emptyStat('Stamina', 'success'), emptyStat('Mana', 'mana')];
+}
+
+/** A body's conditions as the server words them (disease-and-medicine.md, 9): what hurts or ails it, and which of them
+ * is a grave illness. */
+export function conditionsOf(value: unknown): RpgConditionPreview[] {
+  return firstArray(value).flatMap((row) => {
+    const label = firstString(recordValue(row)?.label);
+    return label ? [{ label, ...(recordValue(row)?.stage === 'grave' ? { grave: true } : {}) }] : [];
+  });
 }
 
 export function getPlayerRecord(session: RpgSession | undefined): Record<string, unknown> | undefined {
@@ -125,6 +135,20 @@ export function firstString(...values: unknown[]): string | undefined {
   return undefined;
 }
 
+/** A value's text, or no text. */
+export function textOf(value: unknown): string {
+  return firstString(value) ?? '';
+}
+
+export function textsOf(value: unknown): string[] {
+  return firstArray(value).map(textOf).filter(Boolean);
+}
+
+/** The rows of a list that are records. */
+export function recordsOf(value: unknown): Record<string, unknown>[] {
+  return firstArray(value).map(recordValue).filter((row) => row !== undefined);
+}
+
 export function firstNumber(...values: unknown[]): number | undefined {
   for (const value of values) {
     if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -174,8 +198,8 @@ export function initialFor(name: string): string {
   return name.trim().charAt(0).toUpperCase() || 'A';
 }
 
-export function titleCase(value: string): string {
-  return value
+export function titleCase(value: string | undefined): string {
+  return (value ?? '')
     .replace(/[_-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -201,10 +225,38 @@ export function questIcon(status: unknown): string {
   return '◆';
 }
 
-/** The name a speaker goes by. A person the world does not name reaches the story as a raw id ("npc:helix"): the
- * player reads a name, not an id. */
-export function speakerLabel(speaker: string): string {
-  if (!/^npc:/i.test(speaker)) return speaker;
-  const words = speaker.slice(4).replace(/[_-]+/g, ' ').trim();
+/** The name a speaker goes by. A stored turn names its speaker by id ("ent:actors:oren-pike", "npc:helix"): the
+ * campaign's own name for them when ``names`` has it, else a name made from the id; the player reads a name. */
+export function speakerLabel(speaker: string, names?: ReadonlyMap<string, string>): string {
+  const named = names?.get(speaker);
+  if (named) return named;
+  if (!/^[a-z][\w-]*(?::[\w.-]*)+$/i.test(speaker)) return speaker;
+  const words = speaker.slice(speaker.lastIndexOf(':') + 1).replace(/[_-]+/g, ' ').trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Someone';
+}
+
+/** The campaign's places by id, as its world names them. */
+export function placeNames(session: unknown): Map<string, string> {
+  const locations = recordValue(recordValue(recordValue(session)?.simulation_state)?.world_model)?.locations;
+  const rows = Array.isArray(locations) ? locations.map((row) => [recordValue(row)?.location_id, row] as const)
+    : Object.entries(recordValue(locations) ?? {});
+  const names = new Map<string, string>();
+  for (const [id, row] of rows) {
+    const name = recordValue(row)?.name;
+    if (typeof id === 'string' && typeof name === 'string' && name.trim()) names.set(id, name.trim());
+  }
+  return names;
+}
+
+/** The campaign's people by id, as its records name them (the people's index, then the world's own people). */
+export function peopleNames(session: unknown): Map<string, string> {
+  const simulation = recordValue(recordValue(session)?.simulation_state);
+  const names = new Map<string, string>();
+  for (const people of [recordValue(simulation?.npc_index), recordValue(recordValue(simulation?.world_model)?.npcs)]) {
+    for (const [id, row] of Object.entries(people ?? {})) {
+      const name = recordValue(row)?.name;
+      if (typeof name === 'string' && name.trim()) names.set(id, name.trim());
+    }
+  }
+  return names;
 }

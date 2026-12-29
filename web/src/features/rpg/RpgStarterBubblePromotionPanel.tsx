@@ -5,16 +5,7 @@ import {
   type RpgStarterBubbleResponse,
 } from './api/rpgWorldLibraryClient';
 import './RpgStarterBubblePromotionPanel.css';
-
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {};
-}
-
-function list(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
-}
+import { asList, asRecord } from './rpgValues';
 
 function valueText(value: unknown): string {
   return typeof value === 'string' ? value : '';
@@ -60,7 +51,7 @@ export function RpgStarterBubblePromotionPanel() {
   const selectedRelease = detailQuery.data?.releases.find(
     (release) => release.world_revision === sourceRevision,
   );
-  const selectedReleaseIndexes = record(record(selectedRelease?.document).indexes);
+  const selectedReleaseIndexes = asRecord(asRecord(selectedRelease?.document).indexes);
   const selectedRevisionHasStarterBubble = Boolean(selectedReleaseIndexes.starter_bubble);
   const materializationRevision = promotedSourceRevision
     ?? (selectedRevisionHasStarterBubble ? sourceRevision : undefined);
@@ -94,7 +85,7 @@ export function RpgStarterBubblePromotionPanel() {
       neighboring_location_id: neighboringLocation || undefined,
     }),
     onSuccess: async (result) => {
-      const promotion = record(result.promotion);
+      const promotion = asRecord(result.promotion);
       const revision = valueNumber(promotion.world_revision);
       if (revision) {
         setPromotedSourceRevision(revision);
@@ -124,7 +115,7 @@ export function RpgStarterBubblePromotionPanel() {
       );
     },
     onSuccess: async (result) => {
-      const materialization = record(result.materialization);
+      const materialization = asRecord(result.materialization);
       const revision = valueNumber(materialization.world_revision);
       if (revision) {
         setPromotedSourceRevision(revision);
@@ -142,9 +133,9 @@ export function RpgStarterBubblePromotionPanel() {
     },
   });
 
-  const previewPlan = record(preview?.starter_bubble);
-  const previewSlots = list(previewPlan.slots);
-  const predictiveJobs = list(preview?.predictive_materialization).map(record);
+  const previewPlan = asRecord(preview?.starter_bubble);
+  const previewSlots = asList(previewPlan.slots);
+  const predictiveJobs = asList(preview?.predictive_materialization).map(asRecord);
 
   return (
     <details className="rpg-starter-bubble-panel">

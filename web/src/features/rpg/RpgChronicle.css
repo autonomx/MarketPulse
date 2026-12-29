@@ -1,0 +1,58 @@
+/* RpgChronicle's own styles: the journal's Chronicle, by season (living-world.md, section 5). */
+@layer features {
+  .rpg-chronicle .rpg-list-stack {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0;
+  }
+
+  .rpg-chronicle-season h4 {
+    color: var(--fg-slate-730);
+    font-size: 0.8rem;
+    margin: 0.5rem 0 0.25rem;
+  }
+
+  .rpg-chronicle-row {
+    padding: 0.15rem 0;
+  }
+
+  .rpg-chronicle-cause {
+    color: var(--fg-slate-730);
+    display: block;
+    font-size: 0.8rem;
+  }
+
+  .rpg-chronicle-ended {
+    font-style: italic;
+  }
+
+  .rpg-chronicle-make-song {
+    display: block;
+    margin-block-start: 0.25rem;
+  }
+
+  .rpg-deed-song {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.35rem 0;
+  }
+
+  .rpg-deed-song > p {
+    margin: 0;
+  }
+
+  .rpg-deed-song > audio {
+    block-size: 2.25rem;
+    inline-size: min(100%, 24rem);
+  }
+
+  .rpg-deed-song-words {
+    white-space: pre-line;
+  }
+
+  .rpg-deed-song-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}

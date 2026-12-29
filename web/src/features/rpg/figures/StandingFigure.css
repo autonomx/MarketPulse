@@ -1,0 +1,7 @@
+/* The portrait's box is 100 by 104, from 6 below its top; the body's is 100 by 236, from the portrait's own top. */
+@layer features {
+  .rpg-standing { position: relative; display: block; aspect-ratio: 100 / 236; }
+  .rpg-standing > svg { position: absolute; left: 0; width: 100%; height: auto; }
+  .rpg-standing > svg:not(.rpg-standing-bust) { top: 0; height: 100%; }
+  .rpg-standing > .rpg-standing-bust { top: calc(6% * 100 / 236); }
+}

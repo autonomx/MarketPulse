@@ -159,6 +159,15 @@ _CLASSIFIER_STEERING = re.compile(
     re.I,
 )
 _SEMANTIC_AUTO = object()
+# Agent actions on the owner's own data, which a chat's persistent research mode must not send to web research.
+_RESEARCH_EXEMPT_ACTIONS = frozenset({
+    "workspace_read", "workspace_mutate", "workspace_execute",
+    "home_read", "home_mutate",
+    "email_read", "email_draft", "email_send",
+    "calendar_read", "calendar_create",
+    "contacts_read",
+    "music_create",
+})
 
 
 def _routing_context_text(value: Any) -> str:
@@ -981,17 +990,16 @@ def _decide_turn_route(turn: _ChatTurn) -> Any:
         turn.semantic_route,
         parser_diagnostics=turn.semantic_parser_diagnostics,
     )
-    concrete_workspace_action = bool(
+    # A chat's research setting never diverts a request about the owner's own workspace, mail, calendar,
+    # contacts or home: web research cannot answer it. Public-data reads (research, market) still honour it.
+    concrete_personal_action = bool(
         turn.decision.lane == "agent"
         and turn.semantic_compilation is not None
-        and any(
-            action in {"workspace_read", "workspace_mutate", "workspace_execute"}
-            for action in turn.semantic_compilation.action_intents
-        )
+        and any(action in _RESEARCH_EXEMPT_ACTIONS for action in turn.semantic_compilation.action_intents)
     )
     turn.mode = resolve_request_mode(
         turn.content,
-        turn_research_mode=None if concrete_workspace_action else turn.research_mode,
+        turn_research_mode=None if concrete_personal_action else turn.research_mode,
         persistent_agent=turn.explicit_agent,
         classifier_lane=turn.decision.lane,
     )

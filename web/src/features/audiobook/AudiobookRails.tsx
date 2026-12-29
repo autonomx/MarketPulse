@@ -47,11 +47,11 @@ export function AudiobookInspectorRail({ ws }: { ws: AudiobookWorkspaceModel }) 
   const {
     action, activeChapterId, aliasNames, busy, completedRenderChapters, documentDetailTab, ebookLibraryOpen,
     exportFormat, findSpeakerSpan, getInstalledModelRevision, libraryProjects, librarySection, mobileRail,
-    navigateLibrary, openDocument, openProject, openSourceUpload, project, queueChapterPreview,
+    navigateLibrary, openDocument, openManuscriptReview, openProject, openSourceUpload, project, queueChapterPreview,
     renderChapterCount, selectedAssetId, selectedChapter, selectedDocumentId, selectedLibraryProject,
-    selectedVoice, setAliasNames, setAssetDeleteConfirmation, setChapterId, setDocumentDetailTab,
+    selectedSpeaker, selectedVoice, setAliasNames, setAssetDeleteConfirmation, setChapterId, setDocumentDetailTab,
     setEbookLibraryOpen, setExportFormat, setLibrarySection, setMobileRail, setProjectSettingsOpen,
-    setSelectedSpanId, setSourceTerm, setSpeakerName, setSpokenTerm, setWorkspaceMode,
+    setSelectedSpanId, setSourceTerm, setSpeakerName, setSpokenTerm, setVoiceTargetSpeakerId, setWorkspaceMode,
     skippedRenderChapterCount, sourceTerm, speakerName, spokenTerm, startChapter, startNewProject,
     submitPronunciation, submitSpeaker, voiceTargetSpeakerId, voicesQuery, workspaceAssetList,
     workspaceDocumentList,
@@ -82,8 +82,8 @@ export function AudiobookInspectorRail({ ws }: { ws: AudiobookWorkspaceModel }) 
             </div> : null}
             <div className="audiobook-library-selected-actions">
               <button type="button" className="audiobook-primary-action" onClick={() => openProject(selectedLibraryProject)}>Open Project</button>
-              <button type="button" onClick={() => { openProject(selectedLibraryProject); setLibrarySection('exports'); setWorkspaceMode('production'); }}>Generate Audiobook</button>
-              <div><button type="button" onClick={() => { openProject(selectedLibraryProject); setLibrarySection('exports'); setWorkspaceMode('production'); }}>Export</button><button type="button" onClick={() => { openProject(selectedLibraryProject); setProjectSettingsOpen(true); }}>Project Settings</button></div>
+              <button type="button" onClick={() => openProject(selectedLibraryProject, 'exports')}>Generate Audiobook</button>
+              <div><button type="button" onClick={() => openProject(selectedLibraryProject, 'exports')}>Export</button><button type="button" onClick={() => { openProject(selectedLibraryProject); setProjectSettingsOpen(true); }}>Project Settings</button></div>
             </div>
             <section className="audiobook-library-activity" aria-label="Recent project activity">
               <div className="audiobook-library-activity-heading"><p className="eyebrow">Recent Activity</p></div>
@@ -99,7 +99,7 @@ export function AudiobookInspectorRail({ ws }: { ws: AudiobookWorkspaceModel }) 
           </>}
         </section>}
         {project && librarySection === 'voices' && <section className="audiobook-special-inspector"><div className="audiobook-panel-heading"><p className="eyebrow">Voice details</p><h2>{selectedVoice?.name ?? 'Choose a voice'}</h2></div><p className="audiobook-detail-muted">{selectedVoice?.language || 'Language unspecified'}</p><p className="audiobook-special-copy">Preview an installed voice and assign it to the selected speaker.</p><button type="button" className="audiobook-primary-action" disabled={busy || !voiceTargetSpeakerId || !selectedVoice} onClick={() => void action(async () => { if (selectedVoice) await audiobookApi.assignVoice(project.id, voiceTargetSpeakerId, selectedVoice.id); }, 'Voice assigned.')}>Use this voice</button></section>}
-        {project && librarySection === 'characters' && <section className="audiobook-special-inspector"><div className="audiobook-panel-heading"><p className="eyebrow">Character details</p><h2>{project.speakers[0]?.canonical_name ?? 'No characters yet'}</h2></div>{project.speakers[0] ? <><p className="audiobook-detail-muted">{project.speakers[0].kind} · {project.speakers[0].casting ? 'Voice assigned' : 'Needs review'}</p><p className="audiobook-special-copy">Character registry and casting for your audiobook. Use the main cast view to assign voices, aliases, and auditions.</p><div className="audiobook-detail-list"><p><strong>Voice assignment</strong><span>{project.speakers[0].casting?.voice_profile_id ?? 'Unassigned'}</span></p><p><strong>Aliases</strong><span>{project.speakers[0].aliases?.length ?? 0}</span></p><p><strong>Review issues</strong><span>{project.review_issues.length}</span></p></div><button type="button" onClick={() => navigateLibrary('voices')}>Manage voice assignment</button></> : <p>No speakers have been detected yet.</p>}</section>}
+        {project && librarySection === 'characters' && <section className="audiobook-special-inspector"><div className="audiobook-panel-heading"><p className="eyebrow">Character details</p><h2>{selectedSpeaker?.canonical_name ?? 'No characters yet'}</h2></div>{selectedSpeaker ? <><p className="audiobook-detail-muted">{selectedSpeaker.kind} · {selectedSpeaker.casting ? 'Voice assigned' : 'Needs review'}</p><p className="audiobook-special-copy">Character registry and casting for your audiobook. Use the main cast view to assign voices, aliases, and auditions.</p><div className="audiobook-detail-list"><p><strong>Voice assignment</strong><span>{selectedSpeaker.casting?.voice_profile_id ?? 'Unassigned'}</span></p><p><strong>Aliases</strong><span>{selectedSpeaker.aliases?.length ?? 0}</span></p><p><strong>Review issues</strong><span>{project.review_issues.length}</span></p></div><button type="button" onClick={() => { setVoiceTargetSpeakerId(selectedSpeaker.id); navigateLibrary('voices'); }}>Manage voice assignment</button></> : <p>No speakers have been detected yet.</p>}</section>}
         {project && librarySection === 'pronunciations' && <section className="audiobook-special-inspector"><div className="audiobook-panel-heading"><p className="eyebrow">Pronunciation details</p><h2>{sourceTerm || 'Select a term'}</h2></div><form className="audiobook-form" onSubmit={submitPronunciation}><label>Source term<input value={sourceTerm} onChange={(event) => setSourceTerm(event.target.value)} placeholder="Hollow Bay" /></label><label>Spoken term<input value={spokenTerm} onChange={(event) => setSpokenTerm(event.target.value)} placeholder="Hollow Bay" /></label><button className="audiobook-primary-action" disabled={busy || !sourceTerm.trim() || !spokenTerm.trim()}>Save changes</button></form><p className="audiobook-detail-muted">Leave affected chapters blank to apply this pronunciation throughout the book.</p></section>}
          {project ? <section className="audiobook-outline-inspector"><div className="audiobook-panel-heading"><p className="eyebrow">Outline</p><h2>Chapters</h2></div>
           <div className="audiobook-outline">{project.chapters.map((chapter) => {
@@ -131,7 +131,7 @@ export function AudiobookInspectorRail({ ws }: { ws: AudiobookWorkspaceModel }) 
             </select>
             <div className="audiobook-cast-actions"><button type="button" aria-label={`Find span for ${speaker.canonical_name}`} disabled={busy} onClick={() => void action(async () => {
               const location = await findSpeakerSpan(speaker.id);
-              setChapterId(location.chapterId); setSelectedSpanId(location.spanId); setWorkspaceMode('review');
+              setChapterId(location.chapterId); setSelectedSpanId(location.spanId); openManuscriptReview();
             }, `Located ${speaker.canonical_name}.`)}>Find span</button>
               <button type="button" aria-label={`Audition voice for ${speaker.canonical_name}`} disabled={busy} onClick={() => void action(async () => {
                 const modelRevision = await getInstalledModelRevision();

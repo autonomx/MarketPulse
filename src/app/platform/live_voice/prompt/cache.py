@@ -124,6 +124,10 @@ class CharacterSnapshotCacheObserver:
 
 
 def _identity_key(session: Any) -> tuple[Any, ...]:
+    # The workspace ends the key: a system-mode session names no character, and one account's identity must never
+    # answer for another's (cloud hosting plan 5.6).
+    from app.runtime.tenant_context import current_tenant
+
     return (
         str(getattr(session, "interaction_mode", "system") or "system"),
         str(getattr(session, "character_id", "") or ""),
@@ -134,6 +138,7 @@ def _identity_key(session: Any) -> tuple[Any, ...]:
         bool(getattr(session, "write_memory", False)),
         str(getattr(session, "shared_memory_access", "none") or "none"),
         str(getattr(session, "transcript_policy", "persistent") or "persistent"),
+        current_tenant().workspace_id,
     )
 
 

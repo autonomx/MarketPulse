@@ -1,0 +1,4 @@
+@layer features {
+  .song-credits { color: var(--fg-slate-870); font-size: 0.8rem; }
+  .song-credits a { color: inherit; text-decoration: underline; }
+}

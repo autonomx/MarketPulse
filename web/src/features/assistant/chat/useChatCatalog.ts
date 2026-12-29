@@ -32,7 +32,7 @@ export function useChatCatalog({ activeView, sessionsPending, selectedSessionId,
     },
     // Voice profiles are a settings/voice concern. Defer even the narrow
     // voice-library request until chat history has settled.
-    enabled: !sessionsPending && (activeView === 'chats' || activeView === 'settings' || activeView === 'voice'),
+    enabled: !sessionsPending && (activeView === 'chats' || activeView === 'characters' || activeView === 'voice'),
   });
   const interactionQuery = useQuery({
     queryKey: ['feature', 'chatbot', 'interaction', selectedSessionId],

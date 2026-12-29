@@ -171,3 +171,19 @@ describe('TradingAlertsPanel watchlist alerts (TVP-1.7)', () => {
     expect(input.binding_id ?? null).toBeNull();
   });
 });
+
+describe("TradingAlertsPanel in FirstChartView's look", () => {
+  it("shows each row's trigger in words and counts the log only when it has entries", async () => {
+    tradingApi.alerts.mockResolvedValue([conditionsAlert]);
+    tradingApi.alertTriggers.mockResolvedValue([]);
+    const { unmount } = render(<TradingAlertsPanel instrumentId={conditionsAlert.instrument_id} bindingId={null} />);
+    const title = 'BTCUSDT Price crossing up 100.00 and rsi:14 greater than 70.00';
+    const row = (await screen.findByTitle(title)).closest('li') as HTMLElement;
+    expect(row.querySelector('[title="Alert trigger"]')?.textContent).toBe('Once per bar close');
+    expect(screen.getByRole('tab', { name: 'Log' }).querySelector('.trading-alert-log-count')).toBeNull();
+    unmount();
+    tradingApi.alertTriggers.mockResolvedValue([trigger]);
+    render(<TradingAlertsPanel instrumentId={conditionsAlert.instrument_id} bindingId={null} />);
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Log/ })).toHaveTextContent('Log1'));
+  });
+});

@@ -18,6 +18,7 @@ from app.jobs.models import CompleteJobRequest, FailJobRequest, JobRecord, JobSt
 from app.persistence.execution_repositories import JobClaimConflict
 from app.persistence.identity_service import list_workspace_contexts_with_ready_jobs
 from app.runtime.tenant_context import TenantContext, current_tenant, pop_tenant, push_tenant
+from app.persistence.tts_music_turns import voice_held_for_music
 from app.persistence.unit_of_work import unit_of_work
 
 logger = logging.getLogger(__name__)
@@ -546,6 +547,7 @@ def execute_durable_feature_job(
             job_store=retry_aware_store,
             services=services if services is not None else getattr(job_store, "runtime_services", None),
             cancellation=cancellation,
+            voice_held=voice_held_for_music,
         ),
         job,
     )

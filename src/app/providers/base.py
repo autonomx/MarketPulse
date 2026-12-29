@@ -54,6 +54,8 @@ class ChatMessage:
     tool_call_id: Optional[str] = None
     vision_images: Optional[List[Dict[str, Any]]] = None  # For vision models
     per_turn: bool = False  # A system message that changes between turns; a provider may send it with the turn
+    # The pictures go ahead of the text, so the text is what the model reads last (a question about a picture).
+    images_first: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary representation."""
@@ -78,7 +80,7 @@ class ChatMessage:
                 })
             # Add text part if there's content
             if self.content:
-                vision_parts.insert(0, {
+                vision_parts.insert(len(vision_parts) if self.images_first else 0, {
                     "type": "text",
                     "text": self.content
                 })

@@ -22,6 +22,24 @@
   .episode-setup-grid,
   .relationship-layout,
   .output-layout,
+  .podcast-music {
+    border-top: 1px solid color-mix(in srgb, var(--c-blue-660) 12%, transparent);
+    display: grid;
+    gap: 0.6rem;
+    grid-column: 1 / -1;
+    padding-top: 0.6rem;
+  }
+
+  .podcast-music label {
+    display: grid;
+    font-size: 0.8rem;
+    gap: 0.2rem;
+  }
+
+  .podcast-music > small {
+    color: var(--fg-slate-740);
+  }
+
   .podcast-bottom-grid {
     min-width: 0;
   }

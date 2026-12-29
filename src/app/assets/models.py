@@ -28,6 +28,8 @@ class AssetType(str, Enum):
     CHAPTER_AUDIO = "chapter-audio"
     # One rendered line of a saved Voice Studio script; kept out of generic asset lists.
     VOICE_TAKE = "voice_take"
+    # A song, a take or an upload of the Music Studio, which has its own library.
+    MUSIC = "music"
     OTHER = "other"
 
 

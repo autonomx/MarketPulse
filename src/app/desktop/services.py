@@ -51,10 +51,11 @@ HEADROOM_BASE_BYTES = 2 * 2**30
 # A started service's memory is reserved for this long (or until it is healthy, if later): its commit charge
 # grows while it loads, so the next service's headroom check must not count that memory as free.
 SETTLE_SECONDS = 90.0
-# Services that load their models when asked, not at start: the image view loads FLUX when the user wants it, and
-# the portrait loads FLOAT when a call to a character with one starts (D-9). They start (and restart) light, so only
-# the base headroom is asked of them; each checks the memory a load needs before it loads.
-ON_DEMAND_SERVICES = frozenset({"image", "portrait"})
+# Services that load their models when asked, not at start: the image view loads FLUX when the user wants it, the
+# portrait loads FLOAT when a call to a character with one starts (D-9), music its model when the user
+# loads it, and audio a tool's when that tool is used. They start (and restart) light, so only the base headroom is
+# asked of them; each checks what a load needs before it loads (audio, whose models are small, the card's memory alone).
+ON_DEMAND_SERVICES = frozenset({"image", "portrait", "music", "audio"})
 # A service still not ready after this long (its model failed to load, but the process lives on) no longer holds the
 # others back; its memory, if any, shows in the commit figure by then.
 LOAD_LIMIT_SECONDS = 600.0

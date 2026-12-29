@@ -22,7 +22,7 @@ export async function judgeOverlap(
   transcript: string,
   assistantText: string,
   fetchImpl: typeof fetch = pipelineFetch,
-  { proposalAnswerOnly = false }: { proposalAnswerOnly?: boolean } = {},
+  { proposalAnswerOnly = false, screenShared = false }: { proposalAnswerOnly?: boolean; screenShared?: boolean } = {},
 ): Promise<OverlapVerdict> {
   const abort = new AbortController();
   const deadline = setTimeout(() => abort.abort(), REQUEST_DEADLINE_MS);
@@ -33,6 +33,8 @@ export async function judgeOverlap(
         transcript: transcript.trim().slice(0, MAX_TRANSCRIPT_CHARS),
         assistant_text: assistantText.trim().slice(-MAX_ASSISTANT_CHARS),
         ...(proposalAnswerOnly ? { proposal_answer_only: true } : {}),
+        // Busy with a shared screen, often a game: an exclamation there is not said to the reply.
+        ...(screenShared ? { screen_shared: true } : {}),
       },
       // The model's waiting process is on the call's replica.
       headers: { [CALL_ID_HEADER]: encodeURIComponent(sessionId) },

@@ -12,6 +12,7 @@ from app.apps.trading.strategy_ai_shadow import (
     AIShadowDecision,
     AIShadowPositionState,
     AIShadowResult,
+    AIShadowSampling,
 )
 from app.apps.trading.strategy_ai_shadow_monitor import TradingAIShadowMonitor
 from app.apps.trading.strategy_ai_shadow_provider import AIShadowLaneUnavailable
@@ -1187,3 +1188,83 @@ async def test_arms_c_and_d_fill_from_the_live_line_quote_standing_at_the_decisi
     assert fill.observed_at == START + timedelta(seconds=2.25)
     assert Decimal(fill.payload["simulation"]["fill_price"]) >= Decimal("10.01")
     assert not any(event.event_type == "ai_shadow_entry_intent" for event in repository.events)
+
+
+def test_the_last_sale_is_the_latest_filled_sell_of_that_arm_and_stock() -> None:
+    from app.apps.trading.strategy_ai_shadow_monitor import _last_sale
+
+    def fill(event_id: str, minutes: int, side: str, price: str, *, state="filled", policy="minute", closed=False):
+        return StrategyEvent(
+            strategy_id="fixture",
+            event_id=event_id,
+            run_id="fixture",
+            instrument_id=INSTRUMENT,
+            event_type="ai_shadow_fill",
+            state=state,
+            reason_code="AI_SHADOW_FILL_SIMULATED",
+            observed_at=START + timedelta(minutes=minutes),
+            idempotency_key=event_id,
+            payload={
+                "policy": policy,
+                "side": side,
+                "simulation": {"fill_price": price, "filled_units": "0.5"},
+                "closed_position": {"trade_id": "t"} if closed else None,
+            },
+        )
+
+    events = [
+        fill("buy", 0, "buy", "10"),
+        fill("sell-1", 10, "sell", "10.4"),
+        fill("sell-2", 20, "sell", "10.2", closed=True),
+        fill("unfilled", 30, "sell", "10.9", state="unfilled"),
+        fill("other-arm", 40, "sell", "11", policy="event"),
+    ]
+
+    sale = _last_sale(events, policy="minute", instrument_id=INSTRUMENT)
+    assert sale is not None
+    assert (sale.price, sale.units, sale.closed_position) == (Decimal("10.2"), Decimal("0.5"), True)
+    assert sale.at == START + timedelta(minutes=20)
+    assert _last_sale(events[:1], policy="minute", instrument_id=INSTRUMENT) is None
+
+
+@pytest.mark.parametrize(
+    ("value", "thinking", "budget"),
+    [(None, "low", 150.0), ("off", "off", None), ("HIGH", "high", 150.0), ("sometimes", "low", 150.0)],
+)
+def test_ai_shadow_thinking_setting_reaches_the_default_analyzer(monkeypatch, value, thinking, budget) -> None:
+    if value is None:
+        monkeypatch.delenv("OMNIX_TRADING_AI_SHADOW_THINKING", raising=False)
+    else:
+        monkeypatch.setenv("OMNIX_TRADING_AI_SHADOW_THINKING", value)
+
+    analyzer = TradingAIShadowMonitor(interval_seconds=5).analyzer_factory()
+
+    assert analyzer.sampling.samples == 1
+    assert analyzer.sampling.thinking == thinking
+    assert analyzer.sampling.call_budget_seconds == budget
+
+
+@pytest.mark.anyio
+async def test_ai_shadow_batch_records_how_the_model_was_asked() -> None:
+    repository = MemoryRepository()
+    analyzer = RecordingAnalyzer()
+    analyzer.sampling = AIShadowSampling(thinking="low", call_budget_seconds=150)
+    monitor = TradingAIShadowMonitor(analyzer_factory=lambda: analyzer, interval_seconds=5)
+
+    await monitor._run_policy(
+        policy="minute",
+        rows=[_row(START, _feature())],
+        config=managed_finviz_shadow_document("shadow-account"),
+        repository=repository,
+        market_service=object(),
+        events=[],
+    )
+
+    [batch] = [
+        event
+        for event in repository.events
+        if event.event_type == "ai_shadow_batch" and event.state == "complete"
+    ]
+    assert batch.payload["sampling"]["thinking"] == "low"
+    assert batch.payload["sampling"]["samples"] == 1
+    assert batch.payload["sampling"]["call_budget_seconds"] == 150

@@ -40,6 +40,7 @@ SemanticTarget = Literal[
     "email",
     "calendar",
     "contacts",
+    "music",
     "market",
     "market_quote",
     "market_filing",
@@ -259,6 +260,7 @@ _OPERATION_ACTIONS: dict[tuple[str, str], str] = {
     ("modify", "calendar"): "calendar_create",
     ("read", "contacts"): "contacts_read",
     ("inspect", "contacts"): "contacts_read",
+    ("create", "music"): "music_create",
     ("read", "market"): "market_read",
     ("inspect", "market"): "market_read",
     ("research", "market"): "market_read",
@@ -312,6 +314,7 @@ _ACTION_PROFILES: dict[str, str] = {
     "calendar_read": "personal-assistant",
     "calendar_create": "personal-assistant",
     "contacts_read": "personal-assistant",
+    "music_create": "personal-assistant",
     "market_read": "trading-research",
     "research_read": "research",
 }
@@ -553,7 +556,7 @@ def _profile_for_actions(actions: list[str]) -> tuple[str | None, list[SemanticC
 def _has_stateful_actions(actions: list[str]) -> bool:
     return any(
         action == "repo_ci_read"
-        or action.startswith(("workspace_", "ops_", "home_", "email_", "calendar_", "contacts_"))
+        or action.startswith(("workspace_", "ops_", "home_", "email_", "calendar_", "contacts_", "music_"))
         for action in actions
     )
 
@@ -666,19 +669,30 @@ def compile_semantic_task(
     )
 
 
+def songs_can_be_made() -> bool:
+    """Whether this installation has the tool that makes songs, and a music service for it to ask."""
+    from app.capabilities.registry import default_capability_registry
+    from app.gpu.lock import music_url
+
+    return bool(music_url()) and default_capability_registry().get("music.make_song") is not None
+
+
 def _compiled_actions(task):
     """Map operations to action intents; unsupported operations become anomalies."""
     actions: list[str] = []
     anomalies: list[SemanticCompilerAnomaly] = []
     for operation in task.operations:
         action = _OPERATION_ACTIONS.get((operation.kind, operation.target))
+        if action == "music_create" and not songs_can_be_made():
+            action = None
         if action is not None:
             if action not in actions:
                 actions.append(action)
             continue
         # Conversation is response-only by contract. Any parser verb attached
         # to it is non-authoritative and cannot justify an execution lane.
-        if operation.target == "conversation":
+        # Music is the same but for making a song, and that only where a tool can.
+        if operation.target in {"conversation", "music"}:
             continue
         # Explanation/composition are presentation semantics even when the
         # model attaches a topical domain. They never grant domain authority by
@@ -996,6 +1010,7 @@ def semantic_task_from_legacy(decision: object) -> SemanticTask:
         "calendar_read": ("read", "calendar"),
         "calendar_create": ("create", "calendar"),
         "contacts_read": ("read", "contacts"),
+        "music_create": ("create", "music"),
         "research_read": ("research", "public_web"),
         "market_read": ("research", "market"),
     }

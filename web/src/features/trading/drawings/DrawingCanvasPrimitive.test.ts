@@ -109,4 +109,41 @@ describe('canvas drawing renderer', () => {
     primitive.invalidate();
     expect(requestUpdate).toHaveBeenCalledTimes(2);
   });
+
+  it('paints a picture once it has loaded, and repaints when it arrives (FCV-5)', () => {
+    const loaded: Array<() => void> = [];
+    class FakeImage {
+      onload: (() => void) | null = null;
+      complete = false;
+      naturalWidth = 0;
+      naturalHeight = 0;
+      set src(_value: string) {
+        loaded.push(() => {
+          this.complete = true;
+          this.naturalWidth = 200;
+          this.naturalHeight = 100;
+          this.onload?.();
+        });
+      }
+    }
+    vi.stubGlobal('Image', FakeImage);
+    try {
+      const repaint = vi.fn();
+      const primitive = new DrawingCanvasPrimitive();
+      primitive.attached({ requestUpdate: repaint } as never);
+      const shape = { kind: 'image' as const, x: 0, y: 0, width: 100, height: 100, href: 'data:image/png;base64,FCV5' };
+      const first = recordingContext();
+      paintShapes(first.context, [shape]);
+      expect(first.calls.some((call) => call.startsWith('drawImage'))).toBe(false);
+      loaded.forEach((load) => load());
+      expect(repaint).toHaveBeenCalled();
+      const second = recordingContext();
+      paintShapes(second.context, [shape]);
+      // 200x100 into 100x100: 100x50, centred vertically.
+      expect(second.calls.find((call) => call.startsWith('drawImage'))).toMatch(/,0,25,100,50\)$/);
+      primitive.detached();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

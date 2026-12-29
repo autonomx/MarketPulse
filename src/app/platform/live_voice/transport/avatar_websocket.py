@@ -54,6 +54,7 @@ from app.platform.live_voice.portrait.link import (
     portrait_url,
     prepare_portrait,
 )
+from app.gpu.lock import MUSIC_HAS_GPU
 from app.platform.live_voice.portrait.quality import QualityController, starting_level
 from app.platform.live_voice.transport.call_session import load_session, speaker_session
 
@@ -84,8 +85,9 @@ async def _unavailable(websocket: WebSocket, code: str, message: str) -> None:
 
 
 def _worth_waiting(code: str, waited: float) -> bool:
-    """Whether a refusal may pass on its own. Too little memory is worth waiting out for as long as the call lasts."""
-    if code == MEMORY_SHORT:
+    """Whether a refusal may pass on its own. Too little memory is worth waiting out for as long as the call lasts,
+    and so is a song, which the call has asked to leave."""
+    if code in (MEMORY_SHORT, MUSIC_HAS_GPU):
         return True
     return ((code == "warming" and waited < LOAD_WAIT_SECONDS)
             or (code == "service_unreachable" and waited < RESTART_WAIT_SECONDS)

@@ -41,7 +41,8 @@
 
   .rpg-lore-materialization {
     display: grid;
-    gap: 10px;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
     margin-top: 20px;
     padding: 16px;
     border: 1px solid color-mix(in srgb, var(--accent-violet-660) 24%, transparent);
@@ -54,15 +55,31 @@
     margin: 0;
   }
 
-  .rpg-lore-materialization > div {
+  /* Side by side where the panel has room for both, else one under the other: the panel's width decides, not the
+     window's. */
+  .rpg-lore-materialization-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 12px;
+  }
+
+  .rpg-lore-materialization-row > .rpg-lore-materialization-field {
+    flex: 1 1 9rem;
+  }
+
+  .rpg-lore-materialization-row > .rpg-lore-materialization-name {
+    flex: 3 1 14rem;
+  }
+
+  .rpg-lore-materialization-field {
     display: grid;
-    grid-template-columns: auto minmax(130px, 0.35fr) auto minmax(220px, 1fr);
-    gap: 8px;
-    align-items: center;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
   }
 
   .rpg-lore-materialization label {
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .rpg-lore-materialization input,
@@ -87,9 +104,9 @@
     justify-self: start;
   }
 
-  @media (max-width: 760px) {
-    .rpg-lore-materialization > div {
-      grid-template-columns: 1fr;
-    }
+  /* The shared buttons have no disabled look; this one waits for a name. */
+  .rpg-lore-materialization button:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
   }
 }

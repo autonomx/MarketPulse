@@ -39,6 +39,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audiobook/projects/import-story": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Story
+         * @description A new project from a story, its speakers already given (Storyteller roadmap ST-4.4).
+         */
+        post: operations["import_story_api_audiobook_projects_import_story_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audiobook/projects/{project_id}": {
         parameters: {
             query?: never;
@@ -383,6 +403,26 @@ export interface paths {
         put?: never;
         /** Retry Audiobook Job */
         post: operations["retry_audiobook_job_api_audiobook_projects__project_id__jobs__job_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audiobook/projects/{project_id}/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Music
+         * @description The songs that lie under the chapters when the book is exported.
+         */
+        put: operations["save_music_api_audiobook_projects__project_id__music_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -783,6 +823,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audiobook/projects/{project_id}/steps/{step}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Audiobook Step */
+        post: operations["approve_audiobook_step_api_audiobook_projects__project_id__steps__step__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audiobook/source-library": {
         parameters: {
             query?: never;
@@ -823,8 +880,6 @@ export interface components {
     schemas: {
         /** AccountResponse */
         AccountResponse: core["schemas"]["AccountResponse"];
-        /** ActivateLive2DAvatarRequest */
-        ActivateLive2DAvatarRequest: core["schemas"]["ActivateLive2DAvatarRequest"];
         /** AlpacaIexCredentialStatus */
         AlpacaIexCredentialStatus: core["schemas"]["AlpacaIexCredentialStatus"];
         /** AlpacaIexCredentialUpdate */
@@ -843,6 +898,13 @@ export interface components {
             /** Voice Profile Id */
             voice_profile_id: string;
         };
+        /**
+         * AssistantDefaults
+         * @description What setup can offer the assistant, and whether it already has an avatar of its own.
+         */
+        AssistantDefaults: core["schemas"]["AssistantDefaults"];
+        /** AssistantDefaultsApplied */
+        AssistantDefaultsApplied: core["schemas"]["AssistantDefaultsApplied"];
         /**
          * AssistantToolAction
          * @description Backend-owned action definition for an assistant tool.
@@ -869,6 +931,28 @@ export interface components {
         AuthSessionResponse: core["schemas"]["AuthSessionResponse"];
         /** AuthSessionSummary */
         AuthSessionSummary: core["schemas"]["AuthSessionSummary"];
+        /**
+         * BookMusic
+         * @description What plays under the book: ``everywhere``, and what single chapters have instead (``None``: silence).
+         */
+        BookMusic: {
+            /** Chapters */
+            chapters: {
+                [key: string]: components["schemas"]["ChapterSong"] | null;
+            };
+            everywhere: components["schemas"]["ChapterSong"] | null;
+        };
+        /**
+         * BookMusic
+         * @description What plays under the book: ``everywhere``, and what single chapters have instead (``None``: silence).
+         */
+        "BookMusic-Input": {
+            /** Chapters */
+            chapters?: {
+                [key: string]: components["schemas"]["ChapterSong-Input"] | null;
+            };
+            everywhere?: components["schemas"]["ChapterSong-Input"] | null;
+        };
         /**
          * BookPerformance
          * @description Stability and Style Exaggeration for every render (Voice Studio's sliders).
@@ -917,6 +1001,44 @@ export interface components {
         CapabilitiesResponse: core["schemas"]["CapabilitiesResponse"];
         /** CapabilityState */
         CapabilityState: core["schemas"]["CapabilityState"];
+        /**
+         * ChapterSong
+         * @description A song's version in the background, and how loud it is there.
+         */
+        ChapterSong: {
+            /**
+             * Level
+             * @default medium
+             * @enum {string}
+             */
+            level: "low" | "medium" | "high";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Version Id */
+            version_id: string;
+        };
+        /**
+         * ChapterSong
+         * @description A song's version in the background, and how loud it is there.
+         */
+        "ChapterSong-Input": {
+            /**
+             * Level
+             * @default medium
+             * @enum {string}
+             */
+            level?: "low" | "medium" | "high";
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /** Version Id */
+            version_id: string;
+        };
         /**
          * CharacterAvatarPack
          * @description Durable shared-image references for one Character Mode live avatar.
@@ -986,6 +1108,11 @@ export interface components {
              * @default
              */
             custom_rules?: string;
+            /**
+             * No Reasoning
+             * @default true
+             */
+            no_reasoning?: boolean;
         };
         /** ClientErrorAccepted */
         ClientErrorAccepted: core["schemas"]["ClientErrorAccepted"];
@@ -1073,6 +1200,11 @@ export interface components {
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
         /**
+         * EngineCredit
+         * @description A link that an engine's licence asks for where its songs are made or played.
+         */
+        EngineCredit: core["schemas"]["EngineCredit"];
+        /**
          * EventReaderDiagnostics
          * @description Live job events in this process (WP-5.4).
          */
@@ -1130,6 +1262,16 @@ export interface components {
          * @description What the IBKR Web API connection has saved: never a secret, only whether it is there.
          */
         IbkrWebApiStatus: core["schemas"]["IbkrWebApiStatus"];
+        /** ImageModelActionRequest */
+        ImageModelActionRequest: core["schemas"]["ImageModelActionRequest"];
+        /** ImageModelDownloadProgress */
+        ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
+        /** ImageModelEntry */
+        ImageModelEntry: core["schemas"]["ImageModelEntry"];
+        /** ImageModelLocalStatus */
+        ImageModelLocalStatus: core["schemas"]["ImageModelLocalStatus"];
+        /** ImageModelStatusResponse */
+        ImageModelStatusResponse: core["schemas"]["ImageModelStatusResponse"];
         /** InstallLive2DModelRequest */
         InstallLive2DModelRequest: core["schemas"]["InstallLive2DModelRequest"];
         /** InviteCheckResponse */
@@ -1184,8 +1326,6 @@ export interface components {
         LegacySessionUpdateRequest: core["schemas"]["LegacySessionUpdateRequest"];
         /** LegacySuccessResponse */
         LegacySuccessResponse: core["schemas"]["LegacySuccessResponse"];
-        /** Live2DAvatarActionResponse */
-        Live2DAvatarActionResponse: core["schemas"]["Live2DAvatarActionResponse"];
         /** Live2DModelCatalogItem */
         Live2DModelCatalogItem: core["schemas"]["Live2DModelCatalogItem"];
         /** Live2DModelCatalogResponse */
@@ -1210,6 +1350,11 @@ export interface components {
         ModelResidencyStatus: core["schemas"]["ModelResidencyStatus"];
         /** ModelSummary */
         ModelSummary: core["schemas"]["ModelSummary"];
+        /**
+         * OpenRouterKeyCheck
+         * @description The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).
+         */
+        OpenRouterKeyCheck: core["schemas"]["OpenRouterKeyCheck"];
         /** PackModelLicence */
         PackModelLicence: core["schemas"]["PackModelLicence"];
         /** PackModelStatus */
@@ -1236,6 +1381,11 @@ export interface components {
         PasswordChangeResponse: core["schemas"]["PasswordChangeResponse"];
         /** PasswordLoginRequest */
         PasswordLoginRequest: core["schemas"]["PasswordLoginRequest"];
+        /**
+         * PasswordResetRequest
+         * @description A reset link's token (``/login?reset=...``, issued by the operator) and the new password.
+         */
+        PasswordResetRequest: core["schemas"]["PasswordResetRequest"];
         /** PersistenceInventory */
         PersistenceInventory: core["schemas"]["PersistenceInventory"];
         /** PodcastResearchRequest */
@@ -1367,6 +1517,10 @@ export interface components {
         RevokeSessionsRequest: core["schemas"]["RevokeSessionsRequest"];
         /** RevokeSessionsResponse */
         RevokeSessionsResponse: core["schemas"]["RevokeSessionsResponse"];
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: core["schemas"]["RpgPromptInspectorBody"];
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: core["schemas"]["RpgPromptInspectorResponse"];
         /**
          * RuntimeDiagnostics
          * @description One process's runtime view (WP-10.9); sections are documented in docs/operations/DIAGNOSTICS.md.
@@ -1374,6 +1528,13 @@ export interface components {
         RuntimeDiagnostics: core["schemas"]["RuntimeDiagnostics"];
         /** RuntimeStatusPayload */
         RuntimeStatusPayload: core["schemas"]["RuntimeStatusPayload"];
+        /**
+         * ScreenFrames
+         * @description The shared screen now and the seconds before it (screen burst, 2026-11-28): the current frame, and at most
+         *     three earlier frames on one contact sheet labelled with their ages. Never kept: a glance's vision call or the
+         *     call's own reply sees them, and only a description, if any, is stored.
+         */
+        ScreenFrames: core["schemas"]["ScreenFrames"];
         /** SelectionRequest */
         SelectionRequest: core["schemas"]["SelectionRequest"];
         /** SelectionSize */
@@ -1497,6 +1658,59 @@ export interface components {
         StateHashRequest: core["schemas"]["StateHashRequest"];
         /** StateHashResponse */
         StateHashResponse: core["schemas"]["StateHashResponse"];
+        /** StoryImport */
+        StoryImport: {
+            /**
+             * Author
+             * @default
+             */
+            author?: string;
+            /** Cast */
+            cast?: components["schemas"]["StoryImportSpeaker"][];
+            /** Chapters */
+            chapters: components["schemas"]["StoryImportChapter"][];
+            /** Story Project Id */
+            story_project_id: string;
+            /** Story Version Id */
+            story_version_id?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** StoryImportBlock */
+        StoryImportBlock: {
+            /**
+             * Kind
+             * @default narration
+             * @enum {string}
+             */
+            kind?: "narration" | "dialogue";
+            /** Speaker */
+            speaker?: string | null;
+            /** Text */
+            text: string;
+            /**
+             * Unverified
+             * @default false
+             */
+            unverified?: boolean;
+        };
+        /** StoryImportChapter */
+        StoryImportChapter: {
+            /** Blocks */
+            blocks: components["schemas"]["StoryImportBlock"][];
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        };
+        /** StoryImportSpeaker */
+        StoryImportSpeaker: {
+            /** Aliases */
+            aliases?: string[];
+            /** Name */
+            name: string;
+        };
         /** UpdateAudiobookProject */
         UpdateAudiobookProject: {
             /**
@@ -1598,6 +1812,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_story_api_audiobook_projects_import_story_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryImport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2450,6 +2699,41 @@ export interface operations {
             };
         };
     };
+    save_music_api_audiobook_projects__project_id__music_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookMusic-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_performance_api_audiobook_projects__project_id__performance_put: {
         parameters: {
             query?: never;
@@ -3257,6 +3541,40 @@ export interface operations {
             path: {
                 project_id: string;
                 exclusion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_audiobook_step_api_audiobook_projects__project_id__steps__step__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                step: "speakers" | "cast" | "audio";
             };
             cookie?: never;
         };

@@ -1,10 +1,10 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rpgItemGatewayClient } from './rpgItemApi';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import { RpgLoadoutTabs } from './RpgLoadoutTabs';
-import { hotbarAbilities, inventoryItems } from './rpgUiPreview';
+import { hotbarAbilities, inventoryItems } from '../../test/rpgUiFixtures';
 import { createTestQueryClient } from '../../test/renderWithProviders';
 
 type LoadoutTabsProps = Parameters<typeof RpgLoadoutTabs>[0];
@@ -46,10 +46,7 @@ function liveAbilitySession() {
     ok: true,
     session: {
       state: {
-        player: { level: 2, skills: { stealth: { level: 1, xp: 10, xp_to_next: 50 } } },
-        skill_progression: {
-          swordsmanship: { rank: 2, xp: 35, last_source: 'training' },
-        },
+        player: { level: 2 },
         ability_tree: {
           tree_id: 'warden-tree',
           class_name: 'Warden',
@@ -74,19 +71,13 @@ function liveAbilitySession() {
           ranks: { steady_hand: 1 },
           active_effects: [{ name: 'Calm Focus', purpose: 'steady aim', dimensions: ['resources'], remaining_turns: 2 }],
         },
-        mechanics: {
-          ability_coverage_latest: {
-            ok: false,
-            coverage_score: 0.25,
-            total_observations: 3,
-            covered_dimensions: ['relationships'],
-            missing_dimensions: ['resources'],
-            dimension_counts: { relationships: 3 },
-            source_counts: { trait: 3 },
-            warnings: ['resources missing'],
-          },
-        },
       },
+    },
+    growth: {
+      level: 2, points: 1, path_id: 'warden', pools: { stamina: 'Stamina', power: 'Focus' },
+      paths: [{ path_id: 'warden', name: 'Warden', summary: 'Holds the line.', capability: 'combat', chosen: true, skills: [], abilities: [] }],
+      attributes: [],
+      services: { installer_words: [], trainer_words: ['mentor'], capacity: 3, augments: [], respec: { points: 0, price: '', offered: false } },
     },
   };
 }
@@ -117,18 +108,36 @@ describe('RpgLoadoutTabs', () => {
     expect(screen.getByRole('button', { name: 'Torch' })).not.toHaveTextContent('Worn');
   });
 
-  it('opens the character on how the hero stands and switches to abilities and hotbar', () => {
+  it('draws an item by its look, and keeps the letter mark for one without', () => {
+    renderLoadoutTabs({
+      hotbarAbilities,
+      inventoryItems: [
+        { icon: 'S', count: '1', label: 'Short Sword', look: { style: 'village', kind: 'blade', material: 'steel', colour: 'brown', glow: 'none' } },
+        { icon: 'T', count: '1', label: 'Torch' },
+      ],
+      onSelectCommand: vi.fn(),
+    });
+    expect(screen.getByRole('button', { name: 'Short Sword' }).querySelector('.rpg-item-slot-figure')).not.toBeNull();
+    const torch = screen.getByRole('button', { name: 'Torch' });
+    expect(torch.querySelector('svg')).toBeNull();
+    expect(torch.querySelector('.rpg-item-slot-icon')).toHaveTextContent('T');
+  });
+
+  it('opens the character on how the hero stands and switches to growth and hotbar', () => {
     renderLoadoutTabs({ hotbarAbilities, inventoryItems, onSelectCommand: vi.fn(), section: 'character', statusPanel: <p>Level 14 Ranger</p> });
 
     expect(screen.getByRole('tab', { name: 'Status' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tabpanel', { name: 'Status' })).toHaveTextContent('Level 14 Ranger');
     expect(screen.queryByRole('tab', { name: 'Inventory' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Abilities' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Growth' }));
 
-    expect(screen.getByRole('tab', { name: 'Abilities' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tabpanel', { name: 'Abilities' })).toHaveTextContent('Aimed Shot');
-    expect(screen.getByRole('complementary', { name: 'Active ability: Aimed Shot' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Growth' })).toHaveAttribute('aria-selected', 'true');
+    // No campaign: no tree to show, and no coverage summary, Skills, Traits or Coverage tabs (one tree view, Q-45).
+    expect(screen.getByRole('tabpanel', { name: 'Growth' })).toHaveTextContent('No growth tree yet');
+    expect(screen.queryByRole('tab', { name: 'Skills' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Coverage' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/dimension coverage/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Hotbar' }));
 
@@ -137,15 +146,9 @@ describe('RpgLoadoutTabs', () => {
     expect(screen.getByRole('button', { name: /Aimed Shot/ })).toBeInTheDocument();
   });
 
-  it('turns ability interactions into replay-preserving commands without a live session', () => {
+  it('turns hotbar interactions into replay-preserving commands without a live session', () => {
     const onSelectCommand = vi.fn();
     renderLoadoutTabs({ hotbarAbilities, inventoryItems, onSelectCommand, section: 'character' });
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Abilities' }));
-    const activeAbility = screen.getByRole('complementary', { name: 'Active ability: Aimed Shot' });
-    fireEvent.click(within(activeAbility).getByRole('button', { name: 'Use' }));
-
-    expect(onSelectCommand).toHaveBeenLastCalledWith('Use Aimed Shot on the most relevant target.');
 
     fireEvent.click(screen.getByRole('tab', { name: 'Hotbar' }));
     fireEvent.click(screen.getByRole('button', { name: /Frost Arrow/ }));
@@ -196,38 +199,31 @@ describe('RpgLoadoutTabs', () => {
     expect(abilityTooltip).toHaveTextContent('1-turn cooldown');
   });
 
-  it('wires skills, traits, effects, and coverage panels to commands or live refresh', async () => {
+  it("shows the campaign's growth tree and its active effects", async () => {
     const onSelectCommand = vi.fn();
-    const { getRpgSession } = mockLiveItemApis(liveAbilitySession());
+    mockLiveItemApis(liveAbilitySession());
 
     renderLoadoutTabs({ hotbarAbilities, inventoryItems, onSelectCommand, section: 'character', selectedSessionId: 'session-live' });
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Skills' }));
-    expect(await screen.findByText('Swordsmanship')).toBeInTheDocument();
-    // The character sheet's skills show too, measured against their own next level.
-    expect(screen.getByText('Stealth')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Stealth progress to rank 2' })).toHaveAttribute('aria-valuemax', '50');
-    fireEvent.click(screen.getByRole('button', { name: 'Practice Swordsmanship' }));
-    expect(onSelectCommand).toHaveBeenLastCalledWith('Practice Swordsmanship with a careful training drill and record any skill progress.');
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Traits' }));
-    expect(await screen.findByText('Steady Hand')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Use trait' }));
-    expect(onSelectCommand).toHaveBeenLastCalledWith('Lean on the Steady Hand trait to influence my next action.');
+    fireEvent.click(screen.getByRole('tab', { name: 'Growth' }));
+    expect(await screen.findByRole('heading', { name: 'Warden' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('1 point waiting');
 
     fireEvent.click(screen.getByRole('tab', { name: 'Effects' }));
     expect(await screen.findByText('Calm Focus')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Use effect' }));
     expect(onSelectCommand).toHaveBeenLastCalledWith('Act while taking advantage of the active effect Calm Focus.');
+  });
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Coverage' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Practice missing dimension' }));
-    expect(onSelectCommand).toHaveBeenLastCalledWith('Practice or use an ability that covers the Resources dimension.');
-
-    const previousRefreshCalls = getRpgSession.mock.calls.length;
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh coverage' }));
-    await waitFor(() => {
-      expect(getRpgSession.mock.calls.length).toBeGreaterThan(previousRefreshCalls);
+  it('opens on the tab it is asked to', () => {
+    renderLoadoutTabs({
+      hotbarAbilities, inventoryItems, initialTab: 'stats', onSelectCommand: vi.fn(), section: 'character',
+      statsPanel: <p>The hero's attributes</p>, statusPanel: <p>How the hero stands</p>,
     });
+
+    expect(screen.getByRole('tab', { name: 'Stats' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent("The hero's attributes");
+    fireEvent.click(screen.getByRole('tab', { name: 'Status' }));
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('How the hero stands');
   });
 });

@@ -1,0 +1,58 @@
+/* The hero's action points in a fight (RpgActionPoints). */
+@layer features {
+  .rpg-action-points {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+  }
+
+  .rpg-action-points-bar {
+    display: inline-flex;
+    gap: 0.2rem;
+  }
+
+  .rpg-action-points-bar i {
+    background: var(--c-amber-670);
+    border: 1px solid var(--c-amber-670);
+    border-radius: 0.2rem;
+    height: 0.85rem;
+    width: 0.55rem;
+  }
+
+  .rpg-action-points-bar i.is-taken {
+    background: color-mix(in srgb, var(--c-amber-670) 30%, transparent);
+  }
+
+  .rpg-action-points-bar i.is-spent {
+    background: transparent;
+    border-color: var(--omnix-border);
+  }
+
+  .rpg-action-points-count {
+    color: var(--omnix-muted-text);
+    font-size: 0.82rem;
+  }
+
+  .rpg-action-points-count strong {
+    color: inherit;
+  }
+
+  /* What the weapon in hand has left to shoot (ammunition.md, 9). */
+  .rpg-shots-left {
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .rpg-shots-left.is-low {
+    color: var(--omnix-danger, var(--c-red-640));
+    font-weight: 600;
+  }
+
+  .rpg-fight-means {
+    align-items: flex-end;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+}

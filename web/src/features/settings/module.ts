@@ -13,6 +13,8 @@ export const settingsModule = defineModule({
     'POST /api/assistant/research/credentials',
     'GET /api/assistant/research/status',
     'GET /api/hermes/status',
+    'GET /api/rpg/prompt-inspector',
+    'PUT /api/rpg/prompt-inspector',
     'GET /api/trading/market-data/providers/coinmarketcap/credentials',
     'PUT /api/trading/market-data/providers/coinmarketcap/credentials',
     'GET /api/trading/market-data/providers/fred/credentials',
@@ -29,7 +31,7 @@ export const settingsModule = defineModule({
   apiPrefixes: [
     '/api/model-packs', '/api/character-live2d',
     '/api/settings', '/api/providers', '/api/models', '/api/runtime', '/api/assistant', '/api/hermes',
-    '/api/diagnostics', '/api/workers', '/api/jobs', '/api/trading/market-data', '/api/trading/execution/providers/alpaca-iex/credentials',
+    '/api/diagnostics', '/api/workers', '/api/jobs', '/api/rpg/prompt-inspector', '/api/trading/market-data', '/api/trading/execution/providers/alpaca-iex/credentials',
   ],
   platform: true,
   loadWorkspace: () => import('./SettingsWorkspace').then((module) => module.SettingsWorkspace),

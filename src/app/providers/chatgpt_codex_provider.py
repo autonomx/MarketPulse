@@ -337,6 +337,11 @@ class ChatGPTCodexProvider(BaseProvider):
 
     @staticmethod
     def _resolve_executable(codex_path: str) -> str | None:
+        from app.runtime.config import is_cloud_profile
+
+        # A shared server runs no program an account names (cloud plan 5.4): the path is the account's setting.
+        if is_cloud_profile():
+            return None
         value = str(codex_path or DEFAULT_CODEX_PATH).strip()
         if not value:
             return None

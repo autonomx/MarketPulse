@@ -10,6 +10,15 @@
     min-width: 0;
   }
 
+  /* The campaign's turn number: a game master's direction says which turn it was done on. */
+  .rpg-header-turn {
+    color: var(--fg-slate-730);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    margin-right: 0.35rem;
+    white-space: nowrap;
+  }
+
   .rpg-header-more {
     position: relative;
   }

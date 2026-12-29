@@ -1,0 +1,67 @@
+@layer features {
+  .rpg-world-image-setup {
+    background: color-mix(in srgb, var(--bg-blue-280) 42%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-cyan-810) 20%, transparent);
+    border-radius: 14px;
+    display: grid;
+    gap: 1rem 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    padding: 0.9rem 1rem;
+  }
+
+  .rpg-world-image-setup > div {
+    align-content: start;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .rpg-world-image-setup h3,
+  .rpg-world-image-setup p {
+    margin: 0;
+  }
+
+  .rpg-world-image-setup h3 {
+    font-size: 0.95rem;
+  }
+
+  .rpg-world-image-setup p:not(.rpg-world-catalog-error) {
+    color: var(--fg-slate-730);
+    font-size: 0.85rem;
+  }
+
+  .rpg-world-image-setup-row {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 0.8rem;
+    min-height: 2.6rem;
+  }
+
+  .rpg-world-image-setup-row label {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.35rem;
+  }
+
+  .rpg-world-image-setup select {
+    background: color-mix(in srgb, var(--bg-indigo-210) 72%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-blue-710) 24%, transparent);
+    border-radius: 9px;
+    color: inherit;
+    font: inherit;
+    max-width: 100%;
+    padding: 8px 28px 8px 10px;
+  }
+
+  .rpg-world-image-setup-state {
+    font-weight: 700;
+  }
+
+  .rpg-world-image-setup-model[data-state='loaded'] .rpg-world-image-setup-state {
+    color: var(--fg-cyan-910-2);
+  }
+
+  .rpg-world-image-setup-model:is([data-state='unloaded'], [data-state='stopped'], [data-state='not-downloaded'], [data-state='off']) .rpg-world-image-setup-state {
+    color: var(--fg-red-810);
+  }
+}

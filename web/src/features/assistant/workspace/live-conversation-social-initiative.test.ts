@@ -199,6 +199,19 @@ function userSpeaks(): void {
 }
 
 describe('social initiative reasons in a quiet call', () => {
+  it('sends a state summary the server accepts, however long the recent speech', async () => {
+    socialCandidate = LOOP;
+    startCall();
+    for (let index = 0; index < 3; index += 1) {
+      liveConversationStore.dispatch({ type: 'transcript_final', text: `long turn ${index} ${'word '.repeat(80)}` });
+    }
+
+    await vi.advanceTimersByTimeAsync(2_000);
+    const summary = callsTo(STREAM_PATH)[0]?.url.searchParams.get('state_summary') ?? '';
+    expect(summary).toContain('recent=long turn');
+    expect(summary.length).toBeLessThanOrEqual(500);
+  });
+
   it("raises the server's open loop once the call may speak socially", async () => {
     socialCandidate = LOOP;
     startCall();

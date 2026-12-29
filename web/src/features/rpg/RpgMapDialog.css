@@ -5,7 +5,7 @@
     display: flex;
     inset: 0;
     justify-content: center;
-    padding: 2rem;
+    padding: 1rem;
     position: fixed;
     z-index: 1200;
   }
@@ -17,25 +17,30 @@
     box-shadow: 0 2rem 6rem color-mix(in srgb, var(--c-neutral-0) 55%, transparent);
     /* Portalled to the page body, outside the app shell that sets the text colour. */
     color: var(--omnix-text);
-    max-height: calc(100vh - 4rem);
-    max-width: 92rem;
+    max-height: calc(100dvh - 2rem);
+    max-width: 120rem;
     overflow: auto;
-    padding: 1.15rem;
-    width: min(92vw, 92rem);
+    padding: 0.85rem 1rem;
+    width: min(96vw, 120rem);
   }
 
   .rpg-map-dialog-header {
-    align-items: flex-start;
+    align-items: center;
     display: flex;
     gap: 1rem;
     justify-content: space-between;
-    margin-bottom: 1rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .rpg-map-dialog-header .eyebrow {
+    margin: 0;
   }
 
   .rpg-map-dialog-header h2 {
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(1.4rem, 2.3vw, 2.2rem);
-    margin: 0.08rem 0 0.18rem;
+    font-size: clamp(1.25rem, 1.8vw, 1.75rem);
+    line-height: 1.15;
+    margin: 0;
   }
 
   .rpg-map-dialog-header small {
@@ -61,6 +66,48 @@
     background: color-mix(in srgb, var(--wash-neutral-1000) 12%, transparent);
     outline: 2px solid color-mix(in srgb, var(--c-yellow-870) 65%, transparent);
     outline-offset: 2px;
+  }
+
+  /* Most of the dialog is map. The frame spans the dialog's width and ends at the window's bottom edge, and the
+     map drawn in it scales to fit; the view controls float over its corners instead of taking rows above it.
+     What stays above the frame (the window gap, the dialog's padding, the title and the map trail) takes about
+     11rem; what follows the map (meta, the selected place, the list) scrolls in below it. */
+  .rpg-map-dialog .rpg-map-surface {
+    gap: 0.5rem;
+  }
+
+  .rpg-map-dialog .rpg-map-viewport-shell {
+    position: relative;
+  }
+
+  .rpg-map-dialog .rpg-map-canvas-frame {
+    aspect-ratio: auto;
+    height: calc(100dvh - 11rem);
+    min-height: 16rem;
+  }
+
+  .rpg-map-dialog .rpg-map-viewport-controls,
+  .rpg-map-dialog .rpg-map-layer-controls {
+    backdrop-filter: blur(8px);
+    background: color-mix(in srgb, var(--bg-neutral-220) 86%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-neutral-1000) 10%, transparent);
+    border-radius: 0.75rem;
+    box-shadow: 0 0.4rem 1.2rem color-mix(in srgb, var(--c-neutral-0) 25%, transparent);
+    padding: 0.3rem;
+    position: absolute;
+    z-index: 2;
+  }
+
+  .rpg-map-dialog .rpg-map-viewport-controls {
+    right: 0.6rem;
+    top: 0.6rem;
+  }
+
+  .rpg-map-dialog .rpg-map-layer-controls {
+    bottom: 0.6rem;
+    left: 0.6rem;
+    max-width: calc(100% - 1.2rem);
+    padding-left: 0.6rem;
   }
 
   .rpg-map-dialog-tabs {

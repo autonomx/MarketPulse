@@ -63,7 +63,33 @@ const STACKED_LEADING_HESITATIONS = /^(?:(?:h+m+|u+m+|uh+|erm+|er+)\b(?:\s|[.…
 // Written laughter opening a phrase sends the speech engine into another voice: a quarter to a third of real takes
 // scored as someone else, against 4% without it. Later in a phrase it did no harm (0%), so it stays there.
 const LEADING_WRITTEN_LAUGHTER = /^(?:(?:a?ha(?:[ -]?ha)+h?|he(?:he)+h?)\b[.!,…—–-]*\s*)+/iu;
-const STAGE_DIRECTION_START = /^(?:(?:a|an|the)\s+)?(?:(?:soft|small|little|nervous|playful|gentle|quiet)\s+)*(?:pause|pauses|sigh|sighs|laugh|laughs|laughter|chuckle|chuckles|giggle|giggles|breath|breathes|inhale|inhales|exhale|exhales|nod|nods|smile|smiles|grin|grins|shrug|shrugs|tilt|tilts|whisper|whispers|murmur|murmurs|typing sounds?)(?:\b|$)/iu;
+// An action written into a reply (`*leans back, smirking*`, `*Snorts*`) is not spoken. The server drops the same
+// spans from the saved reply (`app/conversation/sound_tags.py`); keep the two word lists alike. A span between
+// asterisks is an action when it opens with an action word or runs to five words or more; otherwise it is emphasis.
+const STAGE_ACTION_WORDS = [
+  'pause|pauses|pausing|sigh|sighs|sighing|laugh|laughs|laughing|laughter|chuckle|chuckles|chuckling',
+  'giggle|giggles|giggling|breath|breathes|breathing|inhale|inhales|inhaling|exhale|exhales|exhaling',
+  'nod|nods|nodding|smile|smiles|smiling|grin|grins|grinning|shrug|shrugs|shrugging|tilt|tilts|tilting',
+  'whisper|whispers|whispering|murmur|murmurs|murmuring|typing sounds?|lean|leans|leaning|smirk|smirks|smirking',
+  'snort|snorts|snorting|wink|winks|winking|scoff|scoffs|scoffing|groan|groans|groaning|gasp|gasps|gasping',
+  'huff|huffs|huffing|snicker|snickers|snickering|cackle|cackles|cackling|frown|frowns|frowning',
+  'pout|pouts|pouting|blink|blinks|blinking|wince|winces|wincing|flinch|flinches|flinching|yawn|yawns|yawning',
+  'squint|squints|squinting|glance|glances|glancing|stare|stares|staring|mutter|mutters|muttering',
+  'mumble|mumbles|mumbling|growl|growls|growling|hiss|hisses|hissing|blush|blushes|blushing',
+  'cough|coughs|coughing|sniff|sniffs|sniffing|tap|taps|tapping|twirl|twirls|twirling|fidget|fidgets|fidgeting',
+  'spins|spinning|rolls|rolling|raises|raising|crosses|crossing|folds|folding|clears|clearing|cracks|cracking',
+  'drums|drumming|beams|beaming|hums|humming|stretches|stretching|looks|looking',
+].join('|');
+const STAGE_DIRECTION_START = new RegExp(
+  '^(?:(?:a|an|the|she|he|they|i)\\s+)?(?:\\w+ly\\s+)?'
+  + '(?:(?:soft|small|little|nervous|playful|gentle|quiet|wicked|sly)\\s+)*'
+  + `(?:${STAGE_ACTION_WORDS})(?:\\b|$)`,
+  'iu',
+);
+const STAGE_DIRECTION_MIN_WORDS = 5;
+// The longest emphasis span read as one; a clause is not cut inside an open one shorter than this.
+const MAX_EMPHASIS_SPAN = 160;
+const STRAY_ASTERISKS = /\*+/gu;
 const STAGE_DIRECTION_META = /\b(?:tone|sounds?\s+implied|stage\s+direction|gesture|facial\s+expression)\b/iu;
 const WRITTEN_SOUND_EFFECT = /^["“”'‘’]?(?:he+he+|ha+ha+|hm+|mm+|ugh+|ah+)[.!…]*["“”'‘’]?$/iu;
 const NON_SPEECH_EMOJI_ONLY = /^(?=[\s\S]*\p{Extended_Pictographic})[\s\p{Extended_Pictographic}\uFE0F\p{Emoji_Modifier}\u200D\p{Punctuation}\p{Symbol}]+$/u;
@@ -225,8 +251,9 @@ export function sanitizeLiveVoiceSpokenText(text: string): string {
       isStageDirection(content) ? ' ' : match
     ))
     .replace(MARKDOWN_SPAN, (_match, _marker: string, content: string) => (
-      isStageDirection(content) ? ' ' : content
+      isStageDirection(content) || content.trim().split(/\s+/u).length >= STAGE_DIRECTION_MIN_WORDS ? ' ' : content
     ))
+    .replace(STRAY_ASTERISKS, ' ')
     .replace(EMOJI_SEQUENCE, ' ');
 
   cleaned = cleaned.replace(STACKED_LEADING_HESITATIONS, '').trimStart().replace(LEADING_WRITTEN_LAUGHTER, '');
@@ -304,7 +331,17 @@ function isProtectedBoundary(prefix: string): boolean {
     || hasUnclosedPair(trimmed, '{', '}')
     || hasUnclosedPair(trimmed, '“', '”')
     || hasUnclosedPair(trimmed, '‘', '’')
-    || hasOddUnescapedQuoteCount(trimmed, '"');
+    || hasOddUnescapedQuoteCount(trimmed, '"')
+    || hasOpenAsteriskSpan(trimmed);
+}
+
+// A span cut in two is no longer recognised as an action, so its words would be spoken.
+function hasOpenAsteriskSpan(text: string): boolean {
+  const runs = [...text.matchAll(/\*+/gu)];
+  if (runs.length % 2 === 0) return false;
+  const last = runs[runs.length - 1];
+  const tail = text.slice((last.index ?? 0) + last[0].length);
+  return tail.length > 0 && tail.length <= MAX_EMPHASIS_SPAN && /^\S/u.test(tail);
 }
 
 function hasUnclosedPair(text: string, open: string, close: string): boolean {

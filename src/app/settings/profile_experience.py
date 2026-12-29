@@ -136,6 +136,17 @@ class AssistantSettingsProfile(BaseModel):
         le=1,
         alias="desktopCompanionMinimumChangeConfidence",
     )
+    # "game" watches a game being played: faster observations, play events, head and camera motion not browsing.
+    # "movie" watches a film or show with the person: its scenes and its dialogue (2026-11-29), a quiet pace.
+    desktop_companion_activity_profile: Literal["desktop", "game", "movie"] = Field(
+        default="desktop",
+        alias="desktopCompanionActivityProfile",
+    )
+    # The owner's choice to hear game commentary before the release gate has evidence (owner, 2026-11-28); only a game.
+    desktop_companion_game_owner_opt_in: bool = Field(
+        default=False,
+        alias="desktopCompanionGameOwnerOptIn",
+    )
 
 
 class AgentProviderPrice(BaseModel):

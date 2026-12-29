@@ -68,12 +68,23 @@ def load_settings(*, allow_defaults_without_service: bool = False) -> dict[str, 
         service = _SERVICE
     if service is None:
         if allow_defaults_without_service:
-            return deepcopy(DEFAULT_SETTINGS)
+            return _deployment_view(deepcopy(DEFAULT_SETTINGS))
         raise RuntimeError("settings service is not installed")
     values = settings_dict(service)
     merged = deepcopy(DEFAULT_SETTINGS)
     merged.update(values)
-    return merged
+    return _deployment_view(merged)
+
+
+def _deployment_view(settings: dict[str, Any]) -> dict[str, Any]:
+    """On a shared server, closed choices fall back and server-only keys read blank (``settings.cloud``)."""
+    from app.runtime.config import is_cloud_profile
+
+    if is_cloud_profile():
+        from .cloud import cloud_view
+
+        return cloud_view(settings)
+    return settings
 
 
 def save_settings(settings: dict[str, Any]) -> None:

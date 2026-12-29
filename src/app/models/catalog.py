@@ -7,8 +7,9 @@ Python environments the model services run in (a shared Torch layer and
 per-service overlays, roadmap §4.3); bundles are what the setup screen offers:
 one capability, with a variant per platform naming its models and runtimes.
 
-Models that their own package fetches on first use (``source: "package"``)
-have no pinned files; Voice Studio lists them, and no bundle installs them.
+A model that its own package fetches on first use (``source: "package"``) has
+no pinned files; Voice Studio lists it, and no bundle installs it. The audio
+service's models are pinned for the desktop app; elsewhere it fetches them.
 Models published outside Hugging Face (``source: "direct"``) list each file's
 HTTPS URL beside its SHA-256 and size; their ``revision`` names the upstream
 version the files come from. They install and verify like Hugging Face models.
@@ -211,6 +212,14 @@ class Catalog:
             return self.bundles[bundle_id]
         except KeyError:
             raise KeyError(f"unknown bundle: {bundle_id}") from None
+
+    def option_commit_mb(self, model_id: str, platform: str) -> int | None:
+        """The memory a model was measured to need while it loads: this platform's, else the most of any other's."""
+        needs = [(variant.platform == platform, option.min_commit_mb)
+                 for bundle in self.bundles.values() for variant in bundle.variants for option in variant.options
+                 if option.model == model_id and option.min_commit_mb is not None]
+        own = [megabytes for here, megabytes in needs if here]
+        return max(own or [megabytes for _, megabytes in needs], default=None)
 
     def runtime_closure(self, runtime_ids: Iterable[str]) -> list[RuntimePack]:
         """The runtimes and every base they stand on, bases first."""

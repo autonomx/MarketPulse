@@ -1,4 +1,5 @@
-import { pipelineFetch } from '../../../api/fetchPipeline';
+import { jsonInit, refusalDetail, refusalMessage, rpgRequest, type Refusal } from './rpgRequest';
+import { asRecord } from '../rpgValues';
 import type { components } from './generated';
 export type RpgWorldSummary = components['schemas']['RpgWorldSummary'];
 
@@ -48,63 +49,38 @@ export class RpgWorldGenerationRequestError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await pipelineFetch(path, init);
-  const text = await response.text();
-  if (!response.ok) {
-    let detail: unknown = text;
-    let code = 'world_generation_request_failed';
-    let retryable = false;
-    try {
-      const parsed = JSON.parse(text) as { detail?: unknown; error?: unknown };
-      const candidate = parsed.detail ?? parsed.error;
-      detail = candidate;
-      if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
-        const error = candidate as Record<string, unknown>;
-        if (typeof error.error === 'string') code = error.error;
-        if (typeof error.retryable === 'boolean') retryable = error.retryable;
-        if (typeof error.message === 'string') detail = error.message;
-      }
-    } catch {
-      // Preserve the raw response body.
-    }
-    const message = typeof detail === 'string' ? detail : JSON.stringify(detail);
-    throw new RpgWorldGenerationRequestError(
-      response.status,
-      code,
-      `Omnix API request failed with status ${response.status}${message ? `: ${message}` : ''}`,
-      retryable,
-    );
-  }
-  return (text ? JSON.parse(text) : {}) as T;
-}
+/** A refused call says its code, whether to try again and, when the server words it, a message; else the code. */
+const refusal: Refusal = (status, body) => {
+  const detail = refusalDetail(body);
+  const said = asRecord(detail);
+  return new RpgWorldGenerationRequestError(
+    status,
+    typeof said.error === 'string' ? said.error : 'world_generation_request_failed',
+    refusalMessage(status, [said.message, said.error].find((words) => typeof words === 'string') ?? detail),
+    typeof said.retryable === 'boolean' ? said.retryable : false,
+  );
+};
 
-function jsonInit(body: Record<string, unknown>): RequestInit {
-  return {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  };
-}
+const send = <T>(path: string, init?: RequestInit): Promise<T> => rpgRequest(path, init, refusal);
 
 export const rpgWorldLibraryClient = {
   list(): Promise<RpgWorldLibraryResponse> {
-    return request<RpgWorldLibraryResponse>('/api/rpg/world-library');
+    return send<RpgWorldLibraryResponse>('/api/rpg/world-library');
   },
 
   detail(worldId: string): Promise<RpgWorldDetailResponse> {
-    return request<RpgWorldDetailResponse>(`/api/rpg/worlds/${encodeURIComponent(worldId)}/library`);
+    return send<RpgWorldDetailResponse>(`/api/rpg/worlds/${encodeURIComponent(worldId)}/library`);
   },
 
   createWorld(body: Record<string, unknown>): Promise<{ ok: boolean; world: RpgWorldSummary }> {
-    return request('/api/rpg/worlds', jsonInit(body));
+    return send('/api/rpg/worlds', jsonInit('POST', body));
   },
 
   saveTopic(
     worldId: string,
     body: Record<string, unknown>,
   ): Promise<{ ok: boolean; topic: RpgWorldTopic }> {
-    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}/topics`, jsonInit(body));
+    return send(`/api/rpg/worlds/${encodeURIComponent(worldId)}/topics`, jsonInit('POST', body));
   },
 
   saveMapBlueprint(
@@ -112,59 +88,59 @@ export const rpgWorldLibraryClient = {
     mapId: string,
     body: Record<string, unknown>,
   ): Promise<{ ok: boolean; map_blueprint: RpgMapBlueprintRevision }> {
-    return request(
+    return send(
       `/api/rpg/worlds/${encodeURIComponent(worldId)}/map-blueprints/${encodeURIComponent(mapId)}`,
-      jsonInit(body),
+      jsonInit('POST', body),
     );
   },
 
   materializeMapBlueprints(
     worldId: string,
   ): Promise<{ ok: boolean; created: RpgMapBlueprintRevision[]; created_count: number }> {
-    return request(
+    return send(
       `/api/rpg/worlds/${encodeURIComponent(worldId)}/map-blueprints/materialize`,
-      jsonInit({}),
+      jsonInit('POST', {}),
     );
   },
 
   archiveWorld(worldId: string): Promise<{ ok: boolean; world: RpgWorldSummary; idempotent: boolean }> {
-    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}/archive`, jsonInit({}));
+    return send(`/api/rpg/worlds/${encodeURIComponent(worldId)}/archive`, jsonInit('POST', {}));
   },
 
   restoreWorld(worldId: string): Promise<{ ok: boolean; world: RpgWorldSummary; idempotent: boolean }> {
-    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}/restore`, jsonInit({}));
+    return send(`/api/rpg/worlds/${encodeURIComponent(worldId)}/restore`, jsonInit('POST', {}));
   },
 
   archiveScenario(
     scenarioId: string,
   ): Promise<{ ok: boolean; scenario: RpgScenarioSummary; idempotent: boolean }> {
-    return request(`/api/rpg/scenarios/${encodeURIComponent(scenarioId)}/archive`, jsonInit({}));
+    return send(`/api/rpg/scenarios/${encodeURIComponent(scenarioId)}/archive`, jsonInit('POST', {}));
   },
 
   restoreScenario(
     scenarioId: string,
   ): Promise<{ ok: boolean; scenario: RpgScenarioSummary; idempotent: boolean }> {
-    return request(`/api/rpg/scenarios/${encodeURIComponent(scenarioId)}/restore`, jsonInit({}));
+    return send(`/api/rpg/scenarios/${encodeURIComponent(scenarioId)}/restore`, jsonInit('POST', {}));
   },
 
   startGeneration(
     worldId: string,
     body: Record<string, unknown>,
   ): Promise<RpgWorldGenerationMutationResponse> {
-    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}/generation`, jsonInit(body));
+    return send(`/api/rpg/worlds/${encodeURIComponent(worldId)}/generation`, jsonInit('POST', body));
   },
 
   retryFailedGeneration(runId: string): Promise<RpgWorldGenerationMutationResponse> {
-    return request(
+    return send(
       `/api/rpg/world-generation/${encodeURIComponent(runId)}/retry-failed`,
-      jsonInit({}),
+      jsonInit('POST', {}),
     );
   },
 
   continueGeneration(runId: string): Promise<RpgWorldGenerationMutationResponse> {
-    return request(
+    return send(
       `/api/rpg/world-generation/${encodeURIComponent(runId)}/continue`,
-      jsonInit({}),
+      jsonInit('POST', {}),
     );
   },
 
@@ -174,17 +150,17 @@ export const rpgWorldLibraryClient = {
     format: string;
     contains_generated_content: boolean;
   }> {
-    return request('/api/rpg/world-generation/diagnostics');
+    return send('/api/rpg/world-generation/diagnostics');
   },
 
   generation(runId: string): Promise<{ ok: boolean; run: RpgWorldGenerationRun }> {
-    return request(`/api/rpg/world-generation/${encodeURIComponent(runId)}`);
+    return send(`/api/rpg/world-generation/${encodeURIComponent(runId)}`);
   },
 
   publishGeneration(
     runId: string,
   ): Promise<{ ok: boolean; status: string; run: RpgWorldGenerationRun; publication: Record<string, unknown> }> {
-    return request(`/api/rpg/world-generation/${encodeURIComponent(runId)}/publish`, jsonInit({}));
+    return send(`/api/rpg/world-generation/${encodeURIComponent(runId)}/publish`, jsonInit('POST', {}));
   },
 
   previewStarterBubble(
@@ -198,7 +174,7 @@ export const rpgWorldLibraryClient = {
       starting_location_id: startingLocationId,
     });
     if (neighboringLocationId) query.set('neighboring_location_id', neighboringLocationId);
-    return request(
+    return send(
       `/api/rpg/worlds/${encodeURIComponent(worldId)}/starter-bubble/preview?${query.toString()}`,
     );
   },
@@ -207,9 +183,9 @@ export const rpgWorldLibraryClient = {
     worldId: string,
     body: Record<string, unknown>,
   ): Promise<RpgStarterBubblePromotionResponse> {
-    return request(
+    return send(
       `/api/rpg/worlds/${encodeURIComponent(worldId)}/starter-bubble/promote`,
-      jsonInit(body),
+      jsonInit('POST', body),
     );
   },
 
@@ -217,9 +193,9 @@ export const rpgWorldLibraryClient = {
     worldId: string,
     body: Record<string, unknown>,
   ): Promise<RpgWorldLaunchRepairResponse> {
-    return request(
+    return send(
       `/api/rpg/worlds/${encodeURIComponent(worldId)}/repair-for-launch`,
-      jsonInit(body),
+      jsonInit('POST', body),
     );
   },
 
@@ -232,9 +208,9 @@ export const rpgWorldLibraryClient = {
     generation_run_id?: string;
     prepared: Array<{ scenario_id: string; title: string }>;
   }> {
-    return request(
+    return send(
       `/api/rpg/worlds/${encodeURIComponent(worldId)}/prepare-openings-for-launch`,
-      jsonInit({}),
+      jsonInit('POST', {}),
     );
   },
 
@@ -243,21 +219,21 @@ export const rpgWorldLibraryClient = {
     locationId: string,
     sourceWorldRevision: number,
   ): Promise<RpgDeferredMaterializationResponse> {
-    return request(
+    return send(
       `/api/rpg/worlds/${encodeURIComponent(worldId)}/deferred-locations/${encodeURIComponent(locationId)}/materialize`,
-      jsonInit({ source_world_revision: sourceWorldRevision }),
+      jsonInit('POST', { source_world_revision: sourceWorldRevision }),
     );
   },
 
   createScenario(body: Record<string, unknown>): Promise<{ ok: boolean; scenario: RpgScenarioSummary }> {
-    return request('/api/rpg/scenarios', jsonInit(body));
+    return send('/api/rpg/scenarios', jsonInit('POST', body));
   },
 
   publishScenario(
     scenarioId: string,
     body: Record<string, unknown>,
   ): Promise<{ ok: boolean; scenario_revision: RpgScenarioRevision }> {
-    return request(`/api/rpg/scenarios/${encodeURIComponent(scenarioId)}/revisions`, jsonInit(body));
+    return send(`/api/rpg/scenarios/${encodeURIComponent(scenarioId)}/revisions`, jsonInit('POST', body));
   },
 
   launchScenario(
@@ -265,9 +241,9 @@ export const rpgWorldLibraryClient = {
     scenarioRevision: number,
     body: Record<string, unknown>,
   ): Promise<RpgPublishedLaunchResponse> {
-    return request(
+    return send(
       `/api/rpg/scenarios/${encodeURIComponent(scenarioId)}/revisions/${scenarioRevision}/launch`,
-      jsonInit(body),
+      jsonInit('POST', body),
     );
   },
 };

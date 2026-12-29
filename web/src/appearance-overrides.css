@@ -18,7 +18,7 @@
 
 /* Declarations that must win over every other layer. */
 @layer overrides {
-  :root[data-omnix-appearance='light'] .workspace-card,
+  :root[data-omnix-appearance='light'] .workspace-card:where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-appearance='light'] .workspace-card.assistant-chat-page,
   :root[data-omnix-appearance='light'] .workspace-card.image-workspace {
     background:
@@ -55,14 +55,6 @@
   :root[data-omnix-appearance='light'] .assignment-card,
   :root[data-omnix-appearance='light'] .generate-card,
   :root[data-omnix-appearance='light'] .now-playing-bar,
-  :root[data-omnix-appearance='light'] .rpg-shell,
-  :root[data-omnix-appearance='light'] .rpg-panel,
-  :root[data-omnix-appearance='light'] .rpg-card,
-  :root[data-omnix-appearance='light'] .rpg-player-rail,
-  :root[data-omnix-appearance='light'] .rpg-world-rail,
-  :root[data-omnix-appearance='light'] .rpg-story-scene,
-  :root[data-omnix-appearance='light'] .rpg-session-launcher,
-  :root[data-omnix-appearance='light'] .rpg-item-panel,
   :root[data-omnix-appearance='light'] .image-flow-banner,
   :root[data-omnix-appearance='light'] .image-system-card,
   :root[data-omnix-appearance='light'] .image-surface,
@@ -136,6 +128,9 @@
   :root[data-omnix-appearance='light'] .storyteller-action-bar button,
   :root[data-omnix-appearance='light'] .storyteller-versions button,
   :root[data-omnix-appearance='light'] .storyteller-trash,
+  :root[data-omnix-appearance='light'] .storyteller-chapter-nav button,
+  :root[data-omnix-appearance='light'] .storyteller-library-view-toggle,
+  :root[data-omnix-appearance='light'] .storyteller-library-card-actions button,
   :root[data-omnix-appearance='light'] .storyteller-outline button,
   :root[data-omnix-appearance='light'] .storyteller-chip-row button,
   :root[data-omnix-appearance='light'] .storyteller-chapter-controls button,
@@ -163,6 +158,9 @@
   :root[data-omnix-appearance='light'] .assistant-side-panel-toggle button.active,
   :root[data-omnix-appearance='light'] .omnix-mode-tabs button.active,
   :root[data-omnix-appearance='light'] .chat-identity-mode-toggle button.active,
+  :root[data-omnix-appearance='light'] .storyteller-chip-row button.active,
+  :root[data-omnix-appearance='light'] .storyteller-chapter-nav button.active,
+  :root[data-omnix-appearance='light'] .storyteller-library-view-toggle.active,
   :root[data-omnix-appearance='light'] .assistant-chat-integrated-actions .assistant-header-pill,
   :root[data-omnix-appearance='light'] .assistant-chat-integrated-actions .assistant-header-voice-select,
   :root[data-omnix-appearance='light'] .assistant-send-button {
@@ -171,9 +169,9 @@
     color: var(--c-neutral-1000);
   }
 
-  :root[data-omnix-appearance='light'] input,
-  :root[data-omnix-appearance='light'] select,
-  :root[data-omnix-appearance='light'] textarea,
+  :root[data-omnix-appearance='light'] input:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] select:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] textarea:where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-appearance='light'] .assistant-message-input textarea,
   :root[data-omnix-appearance='light'] .assistant-chat-integrated-actions .assistant-header-voice-select select,
   :root[data-omnix-appearance='light'] .image-field input,
@@ -186,16 +184,16 @@
     color: var(--omnix-text);
   }
 
-  :root[data-omnix-appearance='light'] input::placeholder,
-  :root[data-omnix-appearance='light'] textarea::placeholder {
+  :root[data-omnix-appearance='light'] input:where(:not([data-own-theme], [data-own-theme] *))::placeholder,
+  :root[data-omnix-appearance='light'] textarea:where(:not([data-own-theme], [data-own-theme] *))::placeholder {
     color: var(--c-blue-560);
   }
 
-  :root[data-omnix-appearance='light'] h1,
-  :root[data-omnix-appearance='light'] h2,
-  :root[data-omnix-appearance='light'] h3,
-  :root[data-omnix-appearance='light'] h4,
-  :root[data-omnix-appearance='light'] strong,
+  :root[data-omnix-appearance='light'] h1:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] h2:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] h3:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] h4:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] strong:where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-appearance='light'] .assistant-chat-bubble header strong,
   :root[data-omnix-appearance='light'] .relationship-map-title b,
   :root[data-omnix-appearance='light'] .relationship-node-card span,
@@ -208,20 +206,14 @@
 
   /* Text on artwork keeps its own light ink in light mode too (a world's cover, the atlas title): the rules above and
      below would make it dark on a dark image. */
-  :root[data-omnix-appearance='light'] .rpg-world-card-cover-copy strong,
-  :root[data-omnix-appearance='light'] .rpg-world-card-cover-copy span,
-  :root[data-omnix-appearance='light'] .rpg-atlas-world-title strong,
-  :root[data-omnix-appearance='light'] .rpg-atlas-world-title small {
-    color: inherit;
-  }
 
-  :root[data-omnix-appearance='light'] p,
-  :root[data-omnix-appearance='light'] li,
-  :root[data-omnix-appearance='light'] small,
-  :root[data-omnix-appearance='light'] time,
-  :root[data-omnix-appearance='light'] dt,
-  :root[data-omnix-appearance='light'] label,
-  :root[data-omnix-appearance='light'] .eyebrow,
+  :root[data-omnix-appearance='light'] p:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] li:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] small:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] time:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] dt:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] label:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-appearance='light'] .eyebrow:where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-appearance='light'] .assistant-chat-bubble header,
   :root[data-omnix-appearance='light'] .assistant-chat-bubble time,
   :root[data-omnix-appearance='light'] .relationship-map-title small,
@@ -234,7 +226,7 @@
     color: var(--omnix-muted);
   }
 
-  :root[data-omnix-appearance='light'] .status-pill,
+  :root[data-omnix-appearance='light'] .status-pill:where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-appearance='light'] .workspace-heading code,
   :root[data-omnix-appearance='light'] .assistant-tool-config-list article > strong,
   :root[data-omnix-appearance='light'] .assistant-tool-action-row > strong {
@@ -255,6 +247,18 @@
   :root[data-omnix-appearance='light'] .assistant-runtime-card strong,
   :root[data-omnix-appearance='light'] .assistant-runtime-card code {
     color: var(--omnix-text);
+  }
+
+  :root[data-omnix-appearance='light'] .assistant-runtime-card > header strong[data-tone='success'] {
+    color: var(--fg-green-790-2);
+  }
+
+  :root[data-omnix-appearance='light'] .assistant-runtime-card > header strong[data-tone='failure'] {
+    color: var(--fg-red-770);
+  }
+
+  :root[data-omnix-appearance='light'] .assistant-runtime-card > header strong[data-tone='attention'] {
+    color: var(--fg-yellow-920);
   }
 
   :root[data-omnix-appearance='light'] .assistant-runtime-card > header span,

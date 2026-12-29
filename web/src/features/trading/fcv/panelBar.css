@@ -1,0 +1,68 @@
+/*
+ * FirstChartView's trading bar under the chart, adapted from FirstChartView Community (Apache-2.0)
+ * `src/app/backtesting.css` (`.trading-workspace-bar`); changed: light and dark from the fcv/theme.css tokens.
+ */
+@layer overrides {
+  :root[data-omnix-appearance] .trading-workspace .trading-panel-bar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: stretch;
+    gap: 3px;
+    min-height: 37px;
+    border-block: 1px solid var(--fcv-separator);
+    background: var(--fcv-surface);
+    color: var(--fcv-text);
+    font-family: var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-panel-bar > [role='tablist'] {
+    display: flex;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-panel-bar > button,
+  :root[data-omnix-appearance] .trading-workspace .trading-panel-bar [role='tab'] {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 13px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fcv-text);
+    font: 400 13px/1 var(--fcv-font);
+    white-space: nowrap;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-panel-bar > button {
+    border-right: 1px solid var(--fcv-separator);
+    font-weight: 500;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-panel-bar [role='tab'][aria-selected='true'] {
+    border-bottom-color: var(--fcv-accent);
+    color: var(--fcv-accent);
+  }
+
+  /* FirstChartView's blue is too dark to read on the dark surface (3.6:1); a lighter one keeps 5:1. */
+  :root:not([data-omnix-appearance='light']) .trading-workspace .trading-panel-bar [role='tab'][aria-selected='true'] {
+    color: #4c84ff;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-panel-bar > button:hover:not(:disabled),
+  :root[data-omnix-appearance] .trading-workspace .trading-panel-bar [role='tab']:hover:not(:disabled) {
+    background: var(--fcv-hover);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-panel-bar button:focus-visible {
+    outline: 2px solid var(--fcv-accent);
+    outline-offset: -2px;
+  }
+
+  /* The bar names the panel now; the dock's own "Paper Trading" label gives way to it. */
+  :root[data-omnix-appearance] .trading-workspace .trading-dock-toolbar > .trading-dock-mode {
+    display: none;
+  }
+}

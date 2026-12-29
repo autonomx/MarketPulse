@@ -51,7 +51,13 @@
     min-height: 48px;
     padding: 0.68rem 0.72rem;
     border-radius: 12px;
-    transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+    transition: border-color var(--motion-quick) var(--motion-ease-snap), background-color var(--motion-quick) var(--motion-ease-snap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-authoring-editor-layout nav button {
+      transition: border-color var(--motion-quick) var(--motion-ease-snap), background-color var(--motion-quick) var(--motion-ease-snap), transform var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-authoring-editor-layout nav button:hover {
@@ -134,7 +140,13 @@
     border-radius: 18px;
     background: linear-gradient(180deg, color-mix(in srgb, var(--bg-indigo-170) 98%, transparent), color-mix(in srgb, var(--bg-slate-150-2) 98%, transparent));
     box-shadow: 0 15px 34px color-mix(in srgb, var(--c-neutral-0) 23%, transparent);
-    transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    transition: border-color var(--motion-quick) var(--motion-ease-snap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-authoring-entity-grid article {
+      transition: transform var(--motion-quick) var(--motion-ease-snap), border-color var(--motion-quick) var(--motion-ease-snap), box-shadow var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-authoring-entity-grid article:hover {

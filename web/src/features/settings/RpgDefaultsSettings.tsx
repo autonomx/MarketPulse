@@ -1,3 +1,4 @@
+import { RpgPromptInspectorSetting } from './RpgPromptInspectorSetting';
 import { SettingsAdvanced, SettingsField, SettingsSection } from './SettingsPrimitives';
 import { useSettingsProfileContext } from './SettingsProfileContext';
 
@@ -25,6 +26,7 @@ export function RpgDefaultsSettings() {
       <SettingsSection title="Hermes assistance" scope="module">
         <SettingsField label="Assist mode"><select value={value.hermesAssistMode} onChange={(event) => dispatch({ type: 'update', path: 'rpg.hermesAssistMode', value: event.currentTarget.value })}><option value="off">Off</option><option value="suggestions_only">Suggestions only</option><option value="review_each_step">Review each step</option><option value="approved_flow">Approved flow</option></select></SettingsField>
       </SettingsSection>
+      <RpgPromptInspectorSetting />
       <SettingsAdvanced label="Advanced task routing"><p>Task-specific provider/model mappings are stored under global routing and never alter simulation truth.</p></SettingsAdvanced>
     </div>
   );

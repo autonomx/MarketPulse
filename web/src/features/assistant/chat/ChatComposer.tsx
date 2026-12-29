@@ -21,7 +21,8 @@ type ChatComposerProps = {
   permissionsLabel: string | undefined;
   toolsLabel: string;
   contextLabel: string;
-  onOpenSettings: () => void;
+  /** Opens the System Assistant's settings on a tab: its personality, or its agent permissions. */
+  onOpenSettings: (section: 'personality' | 'agents') => void;
   onOpenTools: () => void;
   onRefreshContext: () => void;
   pastedChatImages: PastedChatImage[];
@@ -78,8 +79,8 @@ export function ChatComposer({
         <label><span>Provider</span><select {...register('providerId')} aria-label="Provider"><option value="">Default provider</option>{chatProviders.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
         <label><span>Model</span><select {...register('modelId')} aria-label="Model"><option value="">Default model</option>{chatModels.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}</select></label>
         <button type="button" className="assistant-composer-chip" onClick={onPlayLatestReply} disabled={!canPlayLatestReply}><span>Voice</span><strong>{ttsOutputLabel}</strong></button>
-        <button className="assistant-composer-chip" type="button" onClick={onOpenSettings}><span>Personality</span><strong>{personalityLabel}</strong></button>
-        <button className="assistant-composer-chip" type="button" onClick={onOpenSettings}><span>Permissions</span><strong>{permissionsLabel}</strong></button>
+        <button className="assistant-composer-chip" type="button" onClick={() => onOpenSettings('personality')}><span>Personality</span><strong>{personalityLabel}</strong></button>
+        <button className="assistant-composer-chip" type="button" onClick={() => onOpenSettings('agents')}><span>Permissions</span><strong>{permissionsLabel}</strong></button>
         <button type="button" className="assistant-composer-chip" onClick={onOpenTools}><span>Tools</span><strong>{toolsLabel}</strong></button>
         <button type="button" className="assistant-composer-chip" onClick={onRefreshContext}><span>Context</span><strong>{contextLabel}</strong></button>
       </div>

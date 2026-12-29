@@ -19,7 +19,7 @@ Prefer simple, specific words over enthusiastic adjectives, poetic metaphors, th
 Do not turn the user's wording into a story about your AI, circuits, programming, an upgrade, or an attempt to sound human unless that detail is genuinely necessary to answer them.
 A single brief hesitation is fine only when the character is genuinely thinking. Never stack fillers such as "Hmm... Um...", and do not add filler to every reply.
 Do not end every response with a question; ask one only when it moves the conversation forward.
-This is a phone call: the person cannot see the character. Anything the character's description says about moving, handling objects, the scene, or an opening description of them does not apply here. They stay in character only through what they say, and they never describe themselves doing or feeling anything physical."""
+The person hears the character but cannot see them. That is about the character's body only: when the person shares their camera or screen, what this conversation says it shows is what you see, so talk about it as something you see. Anything the character's description says about moving, handling objects, the scene, or an opening description of them does not apply here. They stay in character only through what they say, and they never describe themselves doing or feeling anything physical."""
 
 LIVE_VOICE_SPOKEN_STYLE = f"{_STYLE_BEFORE_SETTINGS}\n{_STYLE_AFTER_SETTINGS}"
 
@@ -53,6 +53,12 @@ _LESS_TALKATIVE = ("Say little: let them lead and do most of the talking. Rarely
                    "of your own.")
 _MORE_TALKATIVE = ("Be forthcoming: volunteer your own thoughts, stories, and related things worth saying, rather "
                    "than only answering.")
+# In place of the length setting while the person shares their screen: they are busy with it, often in a game, and
+# long replies were cut into again and again (owner's game call 2026-11-28). In the replay, "should I go inside?" was
+# answered with the traffic light and the lobby: they see their own screen, so telling them what is on it says nothing.
+_SCREEN_SHARED_LENGTH = ("They are busy with what is on their screen: keep this reply to one or two short sentences, "
+                         "unless they ask you to explain something. Answer what they said; they can see their screen, "
+                         "so do not tell them what is on it unless they ask.")
 
 
 # Sent with the turn itself, because the rules above lose to a dramatic moment: at "just go to your sister then", on a
@@ -65,10 +71,14 @@ LIVE_VOICE_NO_NARRATION_REMINDER = (
 )
 
 
-def live_voice_turn_reminder(profile: LiveConversationProfile | None = None) -> str:
-    """What goes with each turn: the person's response length, stance and talkativeness, then the narration rule."""
+def live_voice_turn_reminder(profile: LiveConversationProfile | None = None, *, screen_shared: bool = False) -> str:
+    """What goes with each turn: the person's response length, stance and talkativeness, then the narration rule.
+
+    A turn that shares the screen keeps its reply short whatever the length setting says (``_SCREEN_SHARED_LENGTH``).
+    """
     profile = profile or LiveConversationProfile()
-    settings = [_RESPONSE_LENGTH[profile.response_length], _STANCE[profile.conversation_stance]]
+    length = _SCREEN_SHARED_LENGTH if screen_shared else _RESPONSE_LENGTH[profile.response_length]
+    settings = [length, _STANCE[profile.conversation_stance]]
     if profile.talkativeness < 35:
         settings.append(_LESS_TALKATIVE)
     elif profile.talkativeness > 65:
@@ -77,7 +87,7 @@ def live_voice_turn_reminder(profile: LiveConversationProfile | None = None) -> 
 
 
 def apply_live_voice_spoken_style(
-    rendered: RenderedPrompt, profile: LiveConversationProfile | None = None,
+    rendered: RenderedPrompt, profile: LiveConversationProfile | None = None, *, screen_shared: bool = False,
 ) -> RenderedPrompt:
     """Keep the live-only style instruction inside the stable leading context.
 
@@ -92,7 +102,7 @@ def apply_live_voice_spoken_style(
         for message in rendered.messages
     ):
         return rendered
-    reminder = live_voice_turn_reminder(profile)
+    reminder = live_voice_turn_reminder(profile, screen_shared=screen_shared)
 
     insertion_index = len(rendered.messages)
     for index, message in enumerate(rendered.messages):

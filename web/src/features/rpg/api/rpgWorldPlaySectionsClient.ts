@@ -1,4 +1,5 @@
-import { pipelineFetch } from '../../../api/fetchPipeline';
+import { jsonInit, rpgRequest, type Refusal } from './rpgRequest';
+import { asList } from '../rpgValues';
 
 import type { components } from './generated';
 
@@ -7,6 +8,10 @@ export type RpgPlaySectionsResponse = components['schemas']['RpgPlaySectionsResp
 export type RpgPlaySectionsDraft = components['schemas']['PlaySectionsDraft'];
 export type RpgPlaySectionsReferences = components['schemas']['RpgPlaySectionsReferences'];
 export type RpgPlaySectionsReadiness = components['schemas']['RpgPlaySectionsReadiness'];
+
+/** An old story World Forge offers (finds-and-old-stories.md, section 10); kept nowhere until the draft is saved. */
+export type RpgForgedOldStory = components['schemas']['RpgForgedOldStory'];
+export type RpgOldStoryProposal = components['schemas']['RpgOldStoryProposalResponse'];
 
 /** A refused request: its status, its error code and, for a draft of the wrong shape, each error. */
 export class RpgPlaySectionsError extends Error {
@@ -20,45 +25,41 @@ export class RpgPlaySectionsError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await pipelineFetch(path, init);
-  const text = await response.text();
-  if (!response.ok) {
-    let detail: { error?: unknown; findings?: unknown } = {};
-    try {
-      const parsed = JSON.parse(text) as { detail?: unknown };
-      detail = parsed.detail && typeof parsed.detail === 'object' ? parsed.detail as typeof detail : { error: parsed.detail };
-    } catch {
-      detail = { error: text };
-    }
-    const findings = Array.isArray(detail.findings) ? detail.findings.map(String) : [];
-    throw new RpgPlaySectionsError(response.status, typeof detail.error === 'string' ? detail.error : '', findings);
-  }
-  return (text ? JSON.parse(text) : {}) as T;
-}
-
 function sectionsPath(worldId: string, suffix = ''): string {
   return `/api/rpg/worlds/${encodeURIComponent(worldId)}/play-sections${suffix}`;
 }
 
+const refusal: Refusal = (status, body) => {
+  let detail: { error?: unknown; findings?: unknown } = {};
+  try {
+    const parsed = JSON.parse(body) as { detail?: unknown };
+    detail = parsed.detail && typeof parsed.detail === 'object' ? parsed.detail : { error: parsed.detail };
+  } catch {
+    detail = { error: body };
+  }
+  return new RpgPlaySectionsError(status, typeof detail.error === 'string' ? detail.error : '', asList(detail.findings).map(String));
+};
+
+const send = <T>(path: string, init?: RequestInit): Promise<T> => rpgRequest(path, init, refusal);
+
 export const rpgWorldPlaySectionsClient = {
   read(worldId: string): Promise<RpgPlaySectionsResponse> {
-    return request(sectionsPath(worldId));
+    return send(sectionsPath(worldId));
   },
 
   save(worldId: string, expectedContentHash: string, document: RpgPlaySectionsDraft): Promise<RpgPlaySectionsResponse> {
-    return request(sectionsPath(worldId), {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ expected_content_hash: expectedContentHash, document }),
-    });
+    return send(sectionsPath(worldId), jsonInit('PUT', { expected_content_hash: expectedContentHash, document }));
   },
 
   draftFromLore(worldId: string): Promise<{ ok: boolean; world_id: string; document: RpgPlaySectionsDraft }> {
-    return request(sectionsPath(worldId, '/draft-from-lore'), { method: 'POST' });
+    return send(sectionsPath(worldId, '/draft-from-lore'), { method: 'POST' });
+  },
+
+  draftOldStory(worldId: string): Promise<RpgOldStoryProposal> {
+    return send(`/api/rpg/worlds/${encodeURIComponent(worldId)}/old-stories/proposal`, { method: 'POST' });
   },
 
   publish(worldId: string): Promise<RpgPlaySectionsResponse> {
-    return request(sectionsPath(worldId, '/publish'), { method: 'POST' });
+    return send(sectionsPath(worldId, '/publish'), { method: 'POST' });
   },
 };

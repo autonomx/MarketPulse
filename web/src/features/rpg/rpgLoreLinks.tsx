@@ -1,10 +1,11 @@
 /**
  * Names that open their lore (evolution roadmap EV-12). A turn's response carries the links of its final text; the
  * journal, the quest log and older turns are linked here from the names of what the hero may be shown, by the
- * engine's rule (a name as it is written, shared by no other entry). A link opens the lore panel beside the story:
- * no turn, no model call, nothing changed.
+ * engine's rule (a name as it is written, shared by no other entry). A link opens the entry in the World panel, a
+ * person under People and the rest under Lore: no turn, no model call, nothing changed.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api/gateway';
 import type { components } from './api/generated';
 
@@ -17,6 +18,23 @@ interface LoreLinksValue {
   openEntryId: string;
   open: (entryId: string) => void;
   close: () => void;
+}
+
+const NONE: Linkable[] = [];
+
+/** The reads of what the hero may be shown: stale after a turn, as the campaign itself is. */
+export const LORE_READS_KEY = ['feature', 'rpg', 'lore-reads'] as const;
+
+/** Whether an entry is a person: by what the engine filed it as, else by its id (one named a moment ago). */
+export function isPersonEntry(entryId: string, linkable: Linkable[]): boolean {
+  const filed = linkable.find((entry) => entry.entry_id === entryId);
+  return filed ? filed.family === 'person' : entryId.startsWith('npc:');
+}
+
+/** The one entry `name` stands for, or '' when none or several do. */
+export function entryNamed(name: string, linkable: Linkable[]): string {
+  const found = linkable.filter((entry) => entry.names.includes(name));
+  return found.length === 1 ? found[0].entry_id : '';
 }
 
 const LoreLinksContext = createContext<LoreLinksValue | null>(null);
@@ -56,20 +74,30 @@ function utf16Span(text: string, span: RpgLoreSpan): RpgLoreSpan {
   return { ...span, start: at(span.start), end: at(span.end) };
 }
 
-export function RpgLoreLinksProvider({ sessionId, children }: { sessionId: string; children: ReactNode }) {
-  const [linkable, setLinkable] = useState<Linkable[]>([]);
+export function RpgLoreLinksProvider({ sessionId, onOpen, children }: {
+  sessionId: string;
+  /** Shows where entries open (the World panel); `again` when one was open already. */
+  onOpen?: (again: boolean) => void;
+  children: ReactNode;
+}) {
   const [openEntryId, setOpenEntryId] = useState('');
-  useEffect(() => {
-    let active = true;
-    setLinkable([]);
-    setOpenEntryId('');
-    if (!sessionId) return () => { active = false; };
-    void api.GET('/api/rpg/sessions/{session_id}/lore/linkable', { params: { path: { session_id: sessionId } } })
-      .then(({ data }) => { if (active) setLinkable((data?.entries ?? []) as Linkable[]); })
-      .catch(() => undefined);
-    return () => { active = false; };
-  }, [sessionId]);
-  const open = useCallback((entryId: string) => setOpenEntryId(entryId), []);
+  const linkable = useQuery({
+    queryKey: [...LORE_READS_KEY, sessionId, 'linkable'],
+    queryFn: async () => {
+      const { data } = await api.GET('/api/rpg/sessions/{session_id}/lore/linkable', { params: { path: { session_id: sessionId } } });
+      return (data?.entries ?? NONE) as Linkable[];
+    },
+    enabled: Boolean(sessionId),
+    retry: false,
+  }).data ?? NONE;
+  useEffect(() => setOpenEntryId(''), [sessionId]);
+  // Read when a name is pressed, so `open` stays the same and the story's links aren't worked out again each render.
+  const now = useRef({ onOpen, openEntryId });
+  useEffect(() => { now.current = { onOpen, openEntryId }; });
+  const open = useCallback((entryId: string) => {
+    now.current.onOpen?.(Boolean(now.current.openEntryId));
+    setOpenEntryId(entryId);
+  }, []);
   const close = useCallback(() => setOpenEntryId(''), []);
   const value = useMemo(() => ({ sessionId, linkable, openEntryId, open, close }), [sessionId, linkable, openEntryId, open, close]);
   return <LoreLinksContext.Provider value={value}>{children}</LoreLinksContext.Provider>;
@@ -80,14 +108,16 @@ export function useRpgLoreLinks(): LoreLinksValue | null {
 }
 
 /** `text`, its names that open their lore as buttons: the spans given (a turn's), else found by name. */
-export function RpgLinkedText({ text, spans }: { text: string; spans?: RpgLoreSpan[] }) {
+/** `text` with its names opening their lore: the turn's own `spans` when it gave them, else the names found in it
+ * (unless `search` is off: a piece of a text whose spans the turn gave, scene-prose.md, 3). */
+export function RpgLinkedText({ text, spans, search = true }: { text: string; spans?: RpgLoreSpan[]; search?: boolean }) {
   const links = useRpgLoreLinks();
   const marks = useMemo(() => {
     if (!links) return [];
     const valid = (spans ?? []).map((span) => utf16Span(text, span))
       .filter((span) => span.start >= 0 && span.end <= text.length && span.start < span.end);
-    return valid.length ? valid : linkSpans(text, links.linkable);
-  }, [links, spans, text]);
+    return valid.length || !search ? valid : linkSpans(text, links.linkable);
+  }, [links, spans, text, search]);
   if (!links || !marks.length) return <>{text}</>;
   const parts: ReactNode[] = [];
   let at = 0;

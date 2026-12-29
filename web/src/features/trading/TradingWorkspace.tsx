@@ -9,11 +9,15 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTradingInstrumentLink } from './useTradingInstrumentLink';
 import { useTradingCommandDispatcher } from './commands/useTradingCommands';
 import { TradingKeyboardLayer } from './commands/TradingKeyboardLayer';
+import { TradingIcon } from './icons/tradingIcons';
+import { TradingPanelBar } from './fcv/TradingPanelBar';
+import { attachTopBarWheel, TopBarChartActions, TopBarCommand, TopBarFeed, TopBarHistory, workspaceSaveLabel } from './fcv/TopBar';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { TradingChartGrid } from './TradingChartGrid';
 import { chartBindingId, useTradingProviders } from './liveChartFeed';
 import { TradingIndicatorManager } from './TradingIndicatorManager';
 import { TradingSidePanel } from './TradingSidePanel';
+import { TradingWorkspaceSwitcher } from './persistence/TradingWorkspaceSwitcher';
 import { TradingSideRail } from './TradingSideRail';
 import type { TradingSideTab } from './TradingSidePanel';
 import type { CoreIndicatorId } from './indicators/coreIndicators';
@@ -29,7 +33,7 @@ import { openTradingWindow, useTradingWindowPresence } from './windowPresence';
 import { tradingApi } from './tradingApi';
 import type { DrawingSnapMode } from './drawings/drawingCommands';
 import { TradingChartTypeMenu } from './TradingChartTypeMenu';
-import { TradingChartLayoutPicker } from './TradingChartLayoutPicker';
+import { TradingChartCountSelect, TradingChartLayoutPicker } from './TradingChartLayoutPicker';
 import { useTradingWorkspacePersistence } from './persistence/useTradingWorkspacePersistence';
 import { duplicateTradingWorkspace } from './persistence/duplicateWorkspace';
 import { buildTradingWorkspaceExport, downloadTradingWorkspaceExport } from './tradingExport';
@@ -56,6 +60,8 @@ import './TradingChartEnhancements.css';
 import './TradingIntervalMenu.css';
 import './TradingSideRail.css';
 import './TradingLayoutConstraints.css';
+import '@fontsource-variable/inter';
+import './fcv/theme.css';
 import './TradingLightTheme.css';
 import './TradingTerminalLook.css';
 import './TradingChartPan.css';
@@ -65,6 +71,10 @@ import './TradingToolFullscreen.css';
 import { usePaperTicketRequests } from './paperTicketRequests';
 import './TradingSessionTabs.css';
 import './TradingChartLayoutPicker.css';
+// FirstChartView's chrome (FCV-7) after the older looks it restyles.
+import './fcv/chrome.css';
+import './fcv/legend.css';
+import './fcv/alerts.css';
 
 const TradingReplayPanel = lazy(() => import('./TradingReplayPanel').then((module) => ({ default: module.TradingReplayPanel })));
 const TradingScannerPanel = lazy(() => import('./TradingScannerPanel').then((module) => ({ default: module.TradingScannerPanel })));
@@ -80,6 +90,23 @@ const TradingHeatmap = lazy(() => import('./TradingHeatmap').then((module) => ({
 const TradingSeasonals = lazy(() => import('./TradingSeasonals').then((module) => ({ default: module.TradingSeasonals })));
 const TradingStrategyTester = lazy(() => import('./scripts/TradingStrategyTester').then((module) => ({ default: module.TradingStrategyTester })));
 const TradingTerminalDock = lazy(() => import('./TradingTerminalDock').then((module) => ({ default: module.TradingTerminalDock })));
+
+// The analysis tools in the top bar's extras, in their order there.
+const TOOL_SHORTCUTS: Array<[ToolPanel, string]> = [
+  ['scanner', 'Scanner'],
+  ['replay', 'Backtest'],
+  ['strategies', 'Strategies'],
+  ['tester', 'Strategy Tester'],
+  ['seasonals', 'Seasonals'],
+  ['heatmap', 'Heatmap'],
+  ['financials', 'Financials'],
+  ['calendar', 'Calendar'],
+  ['events', 'Earnings'],
+  ['overview', 'Advanced view'],
+  ['script-screener', 'Script screener'],
+  ['yield-curve', 'Yield curve'],
+  ['options', 'Options'],
+];
 
 const gridOptions: Array<{ id: TradingLayout; label: string }> = [
   { id: 'auto', label: 'Auto grid' },
@@ -512,157 +539,117 @@ export function TradingWorkspace({ module }: { module: OmnixModuleDefinition }) 
           {sessionTabs}
         </TradingDesktopTitleBar>
       ) : null}
-      <header className="trading-terminal-header">
-        <div className="trading-terminal-brand">
-          <span className="trading-terminal-logo" aria-hidden="true" />
-          <div><strong id="trading-title">{module.label}</strong><small>Research &amp; paper terminal</small></div>
+      {/* FirstChartView's top bar (FCV-7): its controls in its order across the bar, the layout, the workspace and Trade
+          on the right. Omnix's own controls follow past the right edge; the bar scrolls sideways to them. */}
+      <header className="trading-terminal-header" ref={attachTopBarWheel}>
+        <div className="trading-topbar-main">
+          <div className="trading-terminal-brand">
+            <span className="trading-terminal-logo" aria-hidden="true" />
+            <div><strong id="trading-title">{module.label}</strong><small>Research &amp; paper terminal</small></div>
+          </div>
+          <section className="trading-command-bar" aria-label="Trading command bar">
+            <div className="trading-chart-controls" role="group" aria-label="Chart controls">
+            <button type="button" className="trading-symbol-trigger" aria-label="Open symbol search" onClick={() => openSymbolSearch()}>
+              <span className="trading-symbol-trigger-icon" aria-hidden="true" />
+              <span className="trading-symbol-trigger-copy">
+                <strong>{activeSymbolLabel}</strong>
+                <small>{activeInstrument?.venue ?? 'Symbol search'}</small>
+              </span>
+              <span className="trading-symbol-trigger-caret" aria-hidden="true"><TradingIcon name="candles" size={18} /></span>
+            </button>
+            <TopBarFeed bindings={availableBindings} selected={selectedBinding} onSelectBinding={selectBinding} onSymbolSearch={() => openSymbolSearch()} onOpenSettings={() => { void navigate({ to: '/settings', search: { category: 'trading-market-data' } }); }} />
+            <button type="button" className="trading-topbar-add-chart" onClick={addChart} disabled={charts.length >= MAX_TRADING_CHARTS} aria-label="Add chart" title="Add chart"><TradingIcon name="plus-circle" size={22} /></button>
+            <TradingIntervalMenu
+              interval={activeChart.interval}
+              supportedIntervals={supportedIntervals}
+              feedName={selectedBinding?.provider}
+              onSelect={(interval) => updateChart(activeChartId, { interval })}
+              part="menu"
+            />
+            <TradingChartTypeMenu value={activeChart.chartType} onChange={(chartType) => updateChart(activeChartId, { chartType })} />
+            <TradingIndicatorManager indicators={activeChart.indicators} onToggle={(id) => toggleIndicator(activeChartId, id)} />
+            <TopBarCommand command="chart.addAlert" label="Add alert at the last price" icon="alarm-plus" text="Alert" />
+            <button type="button" className="trading-replay-trigger trading-topbar-replay" aria-label={replayMode ? 'Exit replay mode' : 'Replay'} aria-pressed={replayMode}
+              title={replayMode ? 'Exit replay mode' : 'Replay chart from a selected bar'} onClick={() => setReplayMode(!replayMode)}>
+              <span className="trading-replay-trigger-icon" aria-hidden="true"><TradingIcon name="rewind" size={20} /></span>
+              <span>Replay</span>
+            </button>
+            <TopBarHistory />
+            </div>
+          </section>
+          <span className="trading-topbar-spacer" aria-hidden="true" />
+          <div className="trading-topbar-layout" role="group" aria-label="Layout and workspace">
+            <TradingChartLayoutPicker
+              chartCount={charts.length}
+              maximumChartCount={MAX_TRADING_CHARTS}
+              layout={layout}
+              links={links}
+              onSetChartCount={setChartCount}
+              onSetLayout={setLayout}
+              onSetLink={setLink}
+              showCount={false}
+            />
+          {/* FirstChartView's layout name (FCV-7): the workspace's name opens a menu of workspaces and their actions. */}
+          <div className="trading-workspace-switcher">
+            <TradingWorkspaceSwitcher
+              persistence={persistence}
+              disabled={!workspaceHydrated}
+              onCreate={createWorkspace}
+              onRename={renameWorkspace}
+              onDuplicate={duplicateWorkspace}
+              onOpenWindow={() => openTradingWindow(persistence.activeWorkspaceId)}
+              onDelete={deleteWorkspace}
+            />
+          </div>
+            <span className={`trading-topbar-save workspace-${persistence.status}`} title={`Workspace ${persistence.status}`}>{workspaceSaveLabel(persistence.status)}</span>
+          </div>
+          <TopBarChartActions focusMode={focusMode} onToggleFocus={() => setFocusMode((value) => !value)} onOpenJournal={() => { setSidePanelTab('journal'); setPanel('right', true); }} />
+          <button type="button" className="trading-topbar-trade" aria-pressed={sidePanelTab === 'paper' && panels.right} onClick={openPaperTrading}>Trade</button>
         </div>
-
-        <div className="trading-workspace-switcher">
-          <select
-            aria-label="Saved Trading workspace"
-            value={persistence.activeWorkspaceId}
-            onChange={(event) => void persistence.selectWorkspace(event.target.value)}
-            disabled={!workspaceHydrated}
-          >
-            {persistence.workspaces.map((workspace) => (
-              <option key={workspace.workspaceId} value={workspace.workspaceId}>{workspace.name}</option>
-            ))}
+        <div className="trading-topbar-more" role="group" aria-label="More trading controls">
+          <TradingIntervalMenu interval={activeChart.interval} supportedIntervals={supportedIntervals} onSelect={(interval) => updateChart(activeChartId, { interval })} part="favorites" />
+          <div className="trading-chart-symbol-options" role="group" aria-label="Chart symbol options">
+          <select aria-label="Active Trading chart" value={activeChartId} onChange={(event) => setActiveChart(event.target.value)}>
+            {charts.map((chart, index) => <option key={chart.chartId} value={chart.chartId}>Chart {index + 1}</option>)}
           </select>
-          <button type="button" aria-label="Create workspace" onClick={createWorkspace} disabled={!workspaceHydrated}>+</button>
-          <button type="button" aria-label="Rename workspace" onClick={renameWorkspace} disabled={!workspaceHydrated}>Rename</button>
-          <button type="button" aria-label="Duplicate workspace" onClick={duplicateWorkspace} disabled={!workspaceHydrated}>Duplicate</button>
-          <button type="button" aria-label="Open workspace in a new window" title="Open in a new window" onClick={() => openTradingWindow(persistence.activeWorkspaceId)} disabled={!workspaceHydrated}>⧉</button>
-          <button type="button" aria-label="Delete workspace" onClick={deleteWorkspace} disabled={!workspaceHydrated || persistence.workspaces.length <= 1}>Delete</button>
-        </div>
-
-        <div className="trading-layout-switcher" role="group" aria-label="Chart count and grid">
-          <button type="button" onClick={() => removeChart()} disabled={charts.length <= MIN_TRADING_CHARTS} aria-label="Remove active chart">−</button>
-          <TradingChartLayoutPicker
-            chartCount={charts.length}
-            maximumChartCount={MAX_TRADING_CHARTS}
-            layout={layout}
-            links={links}
-            onSetChartCount={setChartCount}
-            onSetLayout={setLayout}
-            onSetLink={setLink}
-          />
-          <button type="button" onClick={addChart} disabled={charts.length >= MAX_TRADING_CHARTS} aria-label="Add chart">+</button>
-          <select aria-label="Grid columns" value={gridOptions.some((option) => option.id === layout) ? layout : 'auto'} onChange={(event) => setLayout(event.target.value as TradingLayout)}>
-            {gridOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-          </select>
-        </div>
-
-        <div className="trading-header-actions">
-          <span className={`workspace-${persistence.status}`}>Workspace {persistence.status}</span>
-          {persistence.hasConflict ? (
-            <>
-              <button type="button" onClick={() => void persistence.resolveConflict('reload')}>Reload server</button>
-              <button type="button" onClick={() => void persistence.resolveConflict('overwrite')}>Overwrite server</button>
-            </>
-          ) : null}
-          <button type="button" aria-pressed={panels.right} onClick={() => setPanel('right', !panels.right)} disabled={!workspaceHydrated}>Right panel</button>
-          <button type="button" aria-pressed={panels.bottom} onClick={() => setPanel('bottom', !panels.bottom)} disabled={!workspaceHydrated}>Bottom dock</button>
-          <button type="button" onClick={exportWorkspace}>Export</button>
-          <WorkspaceImportButton disabled={!workspaceHydrated} onImport={persistence.importWorkspace} />
-          <TradingKeyboardLayer persistence={persistence} supportedIntervals={supportedIntervals} onOpenSymbolSearch={(typed) => openSymbolSearch(activeChartId, typed)} onCloseTab={closeTabSession} />
-          <button type="button" onClick={() => setFocusMode((value) => !value)} aria-pressed={focusMode}>{focusMode ? 'Exit focus' : 'Focus'}</button>
-      </div>
-      <section className="trading-command-bar" aria-label="Trading command bar">
-        <div className="trading-chart-controls" role="group" aria-label="Chart controls">
-        <div role="group" className="trading-chart-symbol-options" aria-label="Chart symbol options">
-        <button type="button" className="trading-symbol-trigger" aria-label="Open symbol search" onClick={() => openSymbolSearch()}>
-          <span className="trading-symbol-trigger-icon" aria-hidden="true" />
-          <span className="trading-symbol-trigger-copy">
-            <strong>{activeSymbolLabel}</strong>
-            <small>{activeInstrument?.venue ?? 'Symbol search'}</small>
-          </span>
-          <span className="trading-symbol-trigger-caret" aria-hidden="true">⌄</span>
-        </button>
-        {/* <div className="trading-symbol-search">
-          <span aria-hidden="true">⌕</span>
-          <input
-            list="trading-instrument-options"
-            aria-label="Search Trading symbol"
-            placeholder="Search symbol…"
-            value={symbolQuery}
-            onChange={(event) => {
-              const nextQuery = event.target.value;
-              setSymbolQuery(nextQuery);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') setSymbolSearchOpen(true);
-            }}
-          />
-          <datalist id="trading-instrument-options">
-            {(instruments.data ?? []).map((instrument) => <option key={instrument.instrument_id} value={instrument.display_symbol}>{instrument.venue}</option>)}
-          </datalist>
-        </div>
-        */}
-        <button
-          type="button"
-          className="trading-favorite"
-          aria-label={favorite ? 'Remove active instrument from favorites' : 'Favorite active instrument'}
-          aria-pressed={favorite}
-          onClick={() => toggleFavoriteInstrument(activeChart.instrumentId)}
-        >
-          {favorite ? '★' : '☆'}
-        </button>
-
-        <select aria-label="Active Trading chart" value={activeChartId} onChange={(event) => setActiveChart(event.target.value)}>
-          {charts.map((chart, index) => <option key={chart.chartId} value={chart.chartId}>Chart {index + 1}</option>)}
-        </select>
-        </div>
-
-          <TradingIntervalMenu
-            interval={activeChart.interval}
-            supportedIntervals={supportedIntervals}
-            feedName={selectedBinding?.provider}
-            onSelect={(interval) => updateChart(activeChartId, { interval })}
-          />
-
-          <TradingChartTypeMenu value={activeChart.chartType} onChange={(chartType) => updateChart(activeChartId, { chartType })} />
-
-          <TradingIndicatorManager indicators={activeChart.indicators} onToggle={(id) => toggleIndicator(activeChartId, id)} />
           <button
             type="button"
-            className="trading-replay-trigger trading-topbar-replay"
-            aria-label={replayMode ? 'Exit replay mode' : 'Replay'}
-            aria-pressed={replayMode}
-            title={replayMode ? 'Exit replay mode' : 'Replay chart from a selected bar'}
-            onClick={() => setReplayMode(!replayMode)}
+            className="trading-favorite"
+            aria-label={favorite ? 'Remove active instrument from favorites' : 'Favorite active instrument'}
+            aria-pressed={favorite}
+            onClick={() => toggleFavoriteInstrument(activeChart.instrumentId)}
           >
-            <span className="trading-replay-trigger-icon" aria-hidden="true">◀◀</span>
-            <span>Replay</span>
+            {favorite ? '★' : '☆'}
           </button>
-        </div>
-
+          </div>
+          <div className="trading-layout-switcher" role="group" aria-label="Chart count and grid">
+            <button type="button" onClick={() => removeChart()} disabled={charts.length <= MIN_TRADING_CHARTS} aria-label="Remove active chart">−</button>
+            <TradingChartCountSelect chartCount={charts.length} maximumChartCount={MAX_TRADING_CHARTS} onSetChartCount={setChartCount} />
+            <select aria-label="Grid columns" value={gridOptions.some((option) => option.id === layout) ? layout : 'auto'} onChange={(event) => setLayout(event.target.value as TradingLayout)}>
+              {gridOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+            </select>
+          </div>
         <select aria-label="Trading data feed" value={selectedBinding?.binding_id ?? ''} onChange={(event) => selectBinding(event.target.value)}>
           {availableBindings.map((binding) => <option key={binding.binding_id} value={binding.binding_id}>{binding.provider}{binding.is_official_api ? '' : ' · unofficial'}</option>)}
         </select>
-
+          <div className="trading-header-actions">
+            {persistence.hasConflict ? (
+              <>
+                <button type="button" onClick={() => void persistence.resolveConflict('reload')}>Reload server</button>
+                <button type="button" onClick={() => void persistence.resolveConflict('overwrite')}>Overwrite server</button>
+              </>
+            ) : null}
+            <button type="button" aria-pressed={panels.right} onClick={() => setPanel('right', !panels.right)} disabled={!workspaceHydrated}>Right panel</button>
+            <button type="button" aria-pressed={panels.bottom} onClick={() => setPanel('bottom', !panels.bottom)} disabled={!workspaceHydrated}>Bottom dock</button>
+            <button type="button" onClick={exportWorkspace}>Export</button>
+            <WorkspaceImportButton disabled={!workspaceHydrated} onImport={persistence.importWorkspace} />
+            <TradingKeyboardLayer persistence={persistence} supportedIntervals={supportedIntervals} onOpenSymbolSearch={(typed) => openSymbolSearch(activeChartId, typed)} onCloseTab={closeTabSession} />
+          </div>
         <div className="trading-tool-shortcuts" role="group" aria-label="Trading tools">
-          <button type="button" aria-pressed={toolPanel === 'scanner'} onClick={() => toggleToolPanel('scanner')}>Scanner</button>
-          <button type="button" aria-pressed={toolPanel === 'replay'} onClick={() => toggleToolPanel('replay')}>Backtest</button>
-          <button type="button" aria-pressed={toolPanel === 'strategies'} onClick={() => toggleToolPanel('strategies')}>Strategies</button>
-          <button type="button" aria-pressed={toolPanel === 'tester'} onClick={() => toggleToolPanel('tester')}>Strategy Tester</button>
-          <button type="button" aria-pressed={toolPanel === 'seasonals'} onClick={() => toggleToolPanel('seasonals')}>Seasonals</button>
-          <button type="button" aria-pressed={toolPanel === 'heatmap'} onClick={() => toggleToolPanel('heatmap')}>Heatmap</button>
-          <button type="button" aria-pressed={toolPanel === 'financials'} onClick={() => toggleToolPanel('financials')}>Financials</button>
-          <button type="button" aria-pressed={toolPanel === 'calendar'} onClick={() => toggleToolPanel('calendar')}>Calendar</button>
-          <button type="button" aria-pressed={toolPanel === 'events'} onClick={() => toggleToolPanel('events')}>Earnings</button>
-          <button type="button" aria-pressed={toolPanel === 'overview'} onClick={() => toggleToolPanel('overview')}>Advanced view</button>
-          <button type="button" aria-pressed={toolPanel === 'script-screener'} onClick={() => toggleToolPanel('script-screener')}>Script screener</button>
-          <button type="button" aria-pressed={toolPanel === 'yield-curve'} onClick={() => toggleToolPanel('yield-curve')}>Yield curve</button>
-          <button type="button" aria-pressed={toolPanel === 'options'} onClick={() => toggleToolPanel('options')}>Options</button>
-          <button type="button" aria-pressed={sidePanelTab === 'paper' && panels.right} onClick={openPaperTrading}>Trade</button>
+          {TOOL_SHORTCUTS.map(([id, label]) => <button key={id} type="button" aria-pressed={toolPanel === id} onClick={() => toggleToolPanel(id)}>{label}</button>)}
           <button type="button" aria-pressed={sidePanelTab === 'research' && panels.right} onClick={openResearchPanel}>AI Research</button>
         </div>
-
-        <span className="trading-provider-status" data-status={selectedBinding ? 'ready' : 'unavailable'} title={selectedBinding ? `${selectedBinding.provider} · ${selectedBinding.usage_scope} · ${selectedBinding.is_official_api ? 'official' : 'unofficial'}` : 'No compatible feed'}>
-          <i aria-hidden="true" />{selectedBinding ? selectedBinding.provider : 'No feed'}
-        </span>
-      </section>
+        </div>
       </header>
 
       <TradingWindowRestore windows={windowTabs.goneWindows} tabs={tabs} tabLabel={sessionTabLabel} onReopen={windowTabs.reopen} onBringBack={windowTabs.bringBack} />
@@ -697,6 +684,9 @@ export function TradingWorkspace({ module }: { module: OmnixModuleDefinition }) 
               onOpenMarketDataSettings={() => { void navigate({ to: '/settings', search: { category: 'trading-market-data' } }); }}
             />
           </section>
+          <TradingPanelBar panelOpen={panels.bottom && !toolPanel} testerOpen={toolPanel === 'tester'} disabled={!workspaceHydrated}
+            onTogglePanel={() => { const open = panels.bottom || toolPanel !== null; setToolPanel(null); setPanel('bottom', !open); }}
+            onOpenPaper={() => { setToolPanel(null); setPanel('bottom', true); }} onOpenTester={() => { setToolPanelFullscreen(false); setToolPanel('tester'); }} />
           {workspaceHydrated && panels.bottom && !toolPanel ? (
             <Suspense fallback={<p role="status">Loading trading terminal…</p>}>
             <TradingTerminalDock
@@ -750,7 +740,6 @@ export function TradingWorkspace({ module }: { module: OmnixModuleDefinition }) 
                 providerBindings={providerBindings}
                 interval={activeChart.interval}
                 selectedTab={sidePanelTab}
-                onTabChange={setSidePanelTab}
                 paperAccountId={paperAccountId}
                 onPaperAccountChange={setPaperAccountId}
                 indicators={activeChart.indicators}

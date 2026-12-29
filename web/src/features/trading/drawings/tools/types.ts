@@ -15,7 +15,8 @@ import { guardToolCall } from './guard';
  */
 export type DrawingPoint = { time: string; price: number; screen?: { x: number; y: number } };
 export type DrawingStyle = { color: string; lineWidth: number; lineStyle: 'solid' | 'dashed' };
-export const DEFAULT_DRAWING_STYLE: DrawingStyle = { color: '#66d9e8', lineWidth: 2, lineStyle: 'solid' };
+/** FirstChartView's default drawing colour (FCV-5); stored drawings keep their own. */
+export const DEFAULT_DRAWING_STYLE: DrawingStyle = { color: '#2962ff', lineWidth: 2, lineStyle: 'solid' };
 
 export type ScreenPoint = { x: number; y: number };
 
@@ -43,12 +44,15 @@ export type DrawingPropertyField =
   | { key: string; label: string; type: 'select'; options: readonly { value: string; label: string }[] }
   | { key: string; label: string; type: 'color' }
   | { key: string; label: string; type: 'text' }
+  /** A picture chosen from a file, stored as a data URL ('' for none). */
+  | { key: string; label: string; type: 'image' }
   | { key: string; label: string; type: 'records'; fields: readonly DrawingRecordField[]; newRecord: DrawingPropertyRecord };
 
 /**
  * How a drawing is created.
  * - `click`: one anchor on pointer down.
- * - `drag`: two anchors, pointer down to pointer up.
+ * - `drag`: two anchors, pointer down to pointer up. With `minWidth` (pixels) the anchors must lie that far apart
+ *   sideways: a drawing whose shape spans its anchors' times is not placed in one column.
  * - `click-click`: one anchor per click. With `anchors` the drawing completes on
  *   that click; without it, a double click completes it (at least `minAnchors`).
  *   Escape cancels.
@@ -60,7 +64,7 @@ export type DrawingPropertyField =
  */
 export type DrawingCreation = { snap?: boolean } & (
   | { gesture: 'click' }
-  | { gesture: 'drag' }
+  | { gesture: 'drag'; minWidth?: number }
   | { gesture: 'click-click'; anchors?: number; minAnchors?: number }
   | { gesture: 'freehand'; minAnchors?: number; simplifyTolerance?: number }
 );
@@ -86,6 +90,7 @@ export type DrawingToolGroupId =
   | 'arrows'
   | 'shapes'
   | 'text-and-notes'
+  | 'content'
   | 'emojis';
 
 /**
@@ -122,6 +127,8 @@ export type DrawingShape =
   | ({ kind: 'ellipse'; cx: number; cy: number; rx: number; ry: number } & ShapePaint)
   | ({ kind: 'path'; commands: readonly PathCommand[] } & ShapePaint)
   | ({ kind: 'marker'; x: number; y: number; radius: number } & ShapePaint)
+  /** A raster picture (the Image tool, FCV-5): a data URL or an http(s) address, drawn into its box. */
+  | ({ kind: 'image'; x: number; y: number; width: number; height: number; href: string } & ShapePaint)
   | ({
     kind: 'text';
     x: number;

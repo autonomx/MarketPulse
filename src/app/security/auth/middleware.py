@@ -23,7 +23,7 @@ from starlette.routing import compile_path
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.observability.metrics import record_auth_rejection
-from app.runtime.tenant_context import LOCAL_USER_ID, LOCAL_WORKSPACE_ID, TenantContext
+from app.runtime.tenant_context import AGENT_RUN_ROLE, LOCAL_USER_ID, LOCAL_WORKSPACE_ID, TenantContext
 from app.security.run_tokens import AGENT_RUNTIME_PATTERNS, SANDBOX_RELAY_HEADER, RunTokenClaims
 from app.security.service_token import valid_service_token
 
@@ -48,7 +48,6 @@ INTERNAL_PREFIXES = ("/internal/",)
 # a bare run id header; the list is pinned by a test so it cannot grow.
 _AGENT_RUNTIME_PATH = re.compile("^(?:" + "|".join(AGENT_RUNTIME_PATTERNS) + ")$")
 _AGENT_RUN_PATH = re.compile(r"^/api/agent-runs/([^/]+)/")
-AGENT_RUN_ROLE = "agent_run"
 RUN_TOKEN_STATE_KEY = "omnix_run_token"
 
 

@@ -179,6 +179,8 @@ class AudioProviderRegistry:
             
         providers_list = []
         for name, provider_class in self._tts_providers.items():
+            if not offered_on_this_server(name):
+                continue
             try:
                 # Get class-level attributes
                 info = {
@@ -205,6 +207,8 @@ class AudioProviderRegistry:
             
         providers_list = []
         for name, provider_class in self._stt_providers.items():
+            if not offered_on_this_server(name):
+                continue
             try:
                 # Get class-level attributes
                 info = {
@@ -333,6 +337,13 @@ class AudioProviderRegistry:
 
 # Global registry instance
 _registry = AudioProviderRegistry()
+
+
+def offered_on_this_server(provider_name: str) -> bool:
+    """Whether a speech engine is offered here: every one locally; on the cloud profile OpenRouter's only (plan 5.3)."""
+    from app.runtime.config import is_cloud_profile
+
+    return not is_cloud_profile() or provider_name in ("openrouter-tts", "openrouter-stt")
 
 
 def get_audio_registry() -> AudioProviderRegistry:

@@ -20,6 +20,7 @@ import { RpgWorldLoreLayout } from './RpgWorldLoreLayout';
 import { RpgWorldOverviewDashboard } from './RpgWorldOverviewDashboard';
 import { RpgWorldTopicEditor } from './RpgWorldTopicEditor';
 import './RpgWorldAuthoringPage.css';
+import { assetFileUrl, holdsAnything, humanize, inWords } from './rpgValues';
 
 interface RpgWorldAuthoringPageProps {
   error?: string;
@@ -59,25 +60,6 @@ const ENTITY_SECTION_ALIASES: Record<string, string> = {
   spell: 'spells',
 };
 
-function humanize(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function text(value: unknown, fallback = ''): string {
-  return value == null || String(value).trim() === '' ? fallback : String(value).trim();
-}
-
-function meaningful(value: unknown): boolean {
-  if (value == null || value === '') return false;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === 'object') return Object.keys(value as Record<string, unknown>).length > 0;
-  return true;
-}
-
-function assetUrl(assetId: string): string {
-  return `/api/assets/${encodeURIComponent(assetId)}/file`;
-}
-
 function entitySectionId(entityId: string, sections: RpgAuthoringSection[]): string {
   const prefix = entityId.split(':', 1)[0].trim().toLowerCase();
   const alias = ENTITY_SECTION_ALIASES[prefix] ?? prefix;
@@ -106,11 +88,11 @@ function relatedEntityCards(page: RpgAuthoringDocumentPage): RpgAuthoringEntityC
     ? content.entities.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object')
     : [];
   return entities.map((metadata, index) => {
-    const kind = text(metadata.kind, page.section_id.replace(/s$/, '') || 'entity');
-    const id = text(metadata.id ?? metadata.entity_id, `${kind}:${index + 1}`);
+    const kind = inWords(metadata.kind, page.section_id.replace(/s$/, '') || 'entity');
+    const id = inWords(metadata.id ?? metadata.entity_id, `${kind}:${index + 1}`);
     const idParts = id.split(':');
-    const title = text(metadata.name ?? metadata.title ?? metadata.label, humanize(idParts[idParts.length - 1] || id));
-    const summary = text(
+    const title = inWords(metadata.name ?? metadata.title ?? metadata.label, humanize(idParts[idParts.length - 1] || id));
+    const summary = inWords(
       metadata.short_summary
       ?? metadata.summary
       ?? metadata.description
@@ -120,9 +102,9 @@ function relatedEntityCards(page: RpgAuthoringDocumentPage): RpgAuthoringEntityC
       ?? metadata.premise,
       'No overview has been written yet.',
     );
-    const badges = [metadata.featured ? 'Featured' : undefined, metadata.visibility, metadata.status, metadata.dossier_status].filter(meaningful);
+    const badges = [metadata.featured ? 'Featured' : undefined, metadata.visibility, metadata.status, metadata.dossier_status].filter(holdsAnything);
     const highlights = Object.entries(metadata)
-      .filter(([key, value]) => !['id', 'entity_id', 'name', 'title', 'label', 'kind', 'summary', 'short_summary', 'description', 'dossier', 'visibility', 'status', 'dossier_status', 'featured'].includes(key) && meaningful(value))
+      .filter(([key, value]) => !['id', 'entity_id', 'name', 'title', 'label', 'kind', 'summary', 'short_summary', 'description', 'dossier', 'visibility', 'status', 'dossier_status', 'featured'].includes(key) && holdsAnything(value))
       .filter(([, value]) => !Array.isArray(value) && typeof value !== 'object')
       .slice(0, 3)
       .map(([key, value]) => ({ label: humanize(key), value }));
@@ -369,7 +351,7 @@ export function RpgWorldAuthoringPage({
   const blocks = presentLoreBlocks(section.id, page.body);
   const toc = documentAnchors(blocks);
   const heroStyle = bannerAssetId ? {
-    backgroundImage: `url(${JSON.stringify(assetUrl(String(bannerAssetId)))})`,
+    backgroundImage: `url(${JSON.stringify(assetFileUrl(String(bannerAssetId)))})`,
   } : undefined;
 
   return (

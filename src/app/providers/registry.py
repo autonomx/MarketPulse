@@ -121,8 +121,15 @@ class ProviderRegistry:
         if not self._discovered:
             self.discover_providers()
             
+        from app.runtime.config import is_cloud_profile
+
+        closed: frozenset[str] = frozenset()
+        if is_cloud_profile():
+            from app.settings.cloud import CLOSED_CHAT_PROVIDERS as closed
         providers_list = []
         for name, provider_class in self._providers.items():
+            if name in closed:
+                continue
             try:
                 info = {
                     "name": name,
@@ -190,7 +197,15 @@ class ProviderRegistry:
         """
         if not self._discovered:
             self.discover_providers()
-            
+        from app.runtime.config import is_cloud_profile
+
+        if is_cloud_profile():
+            from app.settings.cloud import CLOSED_CHAT_PROVIDERS
+
+            if provider_name in CLOSED_CHAT_PROVIDERS:
+                # A shared server never runs the owner's CLIs or reaches its own network for a stranger.
+                raise ProviderRegistrationError(f"Provider '{provider_name}' is not offered on this server")
+
         provider_class = self._providers.get(provider_name)
         if not provider_class:
             logger.debug(f"Provider '{provider_name}' not found")

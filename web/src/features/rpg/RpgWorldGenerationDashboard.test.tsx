@@ -99,7 +99,43 @@ function renderDashboard() {
 describe('RpgWorldGenerationDashboard', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('starts generation from the prominent action after the profile is approved', async () => {
+  it('says it is loading instead of counting to zero', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(approvedProfileResponse), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })));
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <RpgWorldGenerationDashboard generation={undefined} sections={[section]} worldId="world:aurelia" />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('region', { name: 'Generation status dashboard' })).toHaveTextContent('Loading…');
+    expect(screen.getByText('Loading topics…')).toBeInTheDocument();
+    expect(screen.queryByText(/0 of 0|0 percent/)).not.toBeInTheDocument();
+    await screen.findByText('Profile Approved');
+  });
+
+  it('counts from the run’s own record before the heavy results arrive', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/genre-profile')) {
+        return new Response(JSON.stringify(approvedProfileResponse), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return await new Promise<Response>(() => undefined);
+    }));
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <RpgWorldGenerationDashboard
+          generation={{ ...previousRun, progress: { total_topics: 20, completed_topics: 18, accepted_topics: 18, flagged_topic_ids: ['a', 'b'] } }}
+          sections={[section]}
+          worldId="world:aurelia"
+        />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('18 of 20 topics done · 2 to review')).toBeInTheDocument();
+    expect(screen.getByText('Loading topics…')).toBeInTheDocument();
+  });
+
+  it('starts generation from the advanced controls after the profile is approved', async () => {
     const requests: Array<{ url: string; init?: RequestInit }> = [];
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -134,7 +170,9 @@ describe('RpgWorldGenerationDashboard', () => {
     }));
 
     renderDashboard();
-    const generate = await screen.findByRole('button', { name: '✦ Generate World' });
+    expect(screen.getByText('Advanced').closest('details')).not.toHaveAttribute('open');
+    fireEvent.click(screen.getByText('Advanced'));
+    const generate = await screen.findByRole('button', { name: 'Generate World' });
     await waitFor(() => expect(generate).toBeEnabled());
     fireEvent.click(generate);
 
@@ -185,7 +223,8 @@ describe('RpgWorldGenerationDashboard', () => {
     renderDashboard();
 
     expect(await screen.findByText('Review Required')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '✦ Generate World' })).toBeDisabled();
+    fireEvent.click(screen.getByText('Advanced'));
+    expect(screen.getByRole('button', { name: 'Generate World' })).toBeDisabled();
     expect(screen.getAllByRole('button', { name: 'Generate Selected' })).not.toHaveLength(0);
     expect(screen.getAllByRole('button', { name: 'Generate Selected' }).every((button) => button.hasAttribute('disabled'))).toBe(true);
     expect(screen.getAllByRole('button', { name: 'Regenerate Stale' })).not.toHaveLength(0);

@@ -13,6 +13,7 @@ import { AvatarPacksPanel, ModelPacksPanel } from '../setup';
 import { SettingsCategoryPanel } from './SettingsCategoryPanel';
 import { SettingsCategoryRail } from './SettingsCategoryRail';
 import { SettingsProfileProvider } from './SettingsProfileProvider';
+import { openSettingsTab, SettingsSectionTabs, SettingsTab } from './SettingsSectionTabs';
 import { isSettingsCategoryId, SETTINGS_CATEGORIES } from './settingsRegistry';
 import { SettingsStatusRail } from './SettingsStatusRail';
 import type { SettingsCategoryId } from './settingsTypes';
@@ -23,8 +24,12 @@ import { useSettingsProfileContext } from './SettingsProfileContext';
 
 export function SettingsControlCenter() {
   const [activeCategory, setActiveCategory] = useState<SettingsCategoryId>(() => {
-    const requested = new URLSearchParams(window.location.search).get('category');
-    return requested && isSettingsCategoryId(requested) ? requested : 'ai-providers';
+    const search = new URLSearchParams(window.location.search);
+    const requested = search.get('category');
+    if (!requested || !isSettingsCategoryId(requested)) return 'ai-providers';
+    const tab = search.get('tab');
+    if (tab) openSettingsTab(requested, tab);
+    return requested;
   });
   const [query, setQuery] = useState('');
   const mainRef = useRef<HTMLElement | null>(null);
@@ -34,7 +39,7 @@ export function SettingsControlCenter() {
   const content = activeCategory === 'overview'
     ? <OverviewSettings />
     : activeCategory === 'models-runtime'
-      ? <><ModelPacksPanel mode="settings" /><AvatarPacksPanel /><ModelSettings /><CatalogPanel /></>
+      ? <><h2>Models & Runtime</h2><SettingsTab label="AI models"><ModelPacksPanel mode="settings" /></SettingsTab><SettingsTab label="Avatars"><AvatarPacksPanel /></SettingsTab><ModelSettings /><CatalogPanel /></>
       : activeCategory === 'storyteller-podcast'
         ? <NarrativeSettings />
         : activeCategory === 'rpg'
@@ -61,7 +66,7 @@ export function SettingsControlCenter() {
         <a className="settings-skip-link" href="#settings-main">Skip to settings content</a>
         <div className="settings-control-center">
           <SettingsCategoryRail activeCategory={activeCategory} query={query} onQueryChange={setQuery} onSelect={setActiveCategory} />
-          <div className="settings-control-content"><SettingsActionHeader /><SettingsLoadError /><main id="settings-main" ref={mainRef} tabIndex={-1} aria-label={`${category.label} settings`} className="settings-main-column">{content}</main></div>
+          <div className="settings-control-content"><SettingsActionHeader /><SettingsLoadError /><main id="settings-main" ref={mainRef} tabIndex={-1} aria-label={`${category.label} settings`} className="settings-main-column"><SettingsSectionTabs key={activeCategory} categoryId={activeCategory}>{content}</SettingsSectionTabs></main></div>
           <SettingsStatusRail />
         </div>
       </WorkspacePanel>

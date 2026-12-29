@@ -10,7 +10,7 @@ import type {
   SeriesAttachedParameter,
   Time,
 } from 'lightweight-charts';
-import { DEFAULT_CANVAS_PAINT_THEME, paintShapes, type CanvasPaintTheme } from './canvasShapes';
+import { DEFAULT_CANVAS_PAINT_THEME, onDrawingImageLoad, paintShapes, type CanvasPaintTheme } from './canvasShapes';
 import { hitTestDrawing } from './tools/scene';
 import type { DrawingGeometryContext, DrawingShape, DrawingToolDefinition, ScreenPoint } from './tools/types';
 
@@ -43,12 +43,17 @@ export class DrawingCanvasPrimitive implements ISeriesPrimitive<Time> {
     this.views = [{ zOrder: () => 'top', renderer: () => renderer }];
   }
 
+  private stopImageLoads: (() => void) | null = null;
+
   attached({ requestUpdate }: SeriesAttachedParameter<Time>): void {
     this.requestUpdate = requestUpdate;
+    this.stopImageLoads = onDrawingImageLoad(() => this.invalidate());
   }
 
   detached(): void {
     this.requestUpdate = null;
+    this.stopImageLoads?.();
+    this.stopImageLoads = null;
   }
 
   paneViews(): readonly IPrimitivePaneView[] {

@@ -302,6 +302,8 @@ def _generate_streaming(payload: dict[str, Any], on_progress: ProgressCallback) 
                 kind = event.pop("event", "")
                 if kind == "result":
                     return event
+                if kind == "refused":
+                    return event
                 if kind == "error":
                     raise RuntimeError(f"image_service_http_500:{event.get('error') or 'model_service_error'}")
                 if kind == "progress":

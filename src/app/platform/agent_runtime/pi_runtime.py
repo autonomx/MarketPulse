@@ -7,6 +7,7 @@ capability and completion authority on the Omnix side.
 from __future__ import annotations
 
 from .exception_logging import log_recovered_exception
+from app.capabilities.registry import default_capability_registry
 from app.config.env import environment_copy as _process_environment
 
 from collections import deque
@@ -81,13 +82,19 @@ INITIAL_PROMPT_3_TEMPLATE = prompt_template(
     '- Complete the requested task and report evidence.',
 )
 
+EXTERNAL_INPUTS_TEMPLATE = prompt_template(
+    'agent_runtime.pi_runtime_core.external_inputs', "1",
+    'The input fields of those capabilities, as JSON; use exactly these names: {inputs}\n',
+)
+
 INITIAL_PROMPT_2_TEMPLATE = prompt_template(
-    'agent_runtime.pi_runtime_core.initial_prompt_2', "2",
+    'agent_runtime.pi_runtime_core.initial_prompt_2', "3",
     (
         'Task: {task}\n'
         'Objective: {objective}\n'
         'Issued local capabilities: {local_authority}\n'
         'Issued governed external capabilities: {external_authority}\n'
+        '{external_inputs}'
         'Omnix evidence contract: {evidence_text}\n'
         '{reference_block}Success criteria:\n'
         '{criteria}\n'
@@ -359,6 +366,15 @@ _BROWSER_ASSERTION_CAPABILITIES = frozenset({
     "browser.assert_attribute_contains",
     "browser.assert_url_contains",
 })
+
+
+def _external_inputs_prompt(spec: AgentRunSpec) -> str:
+    """What each issued capability's input holds. Without it the model guesses the field names."""
+    registry = default_capability_registry()
+    declared = ((name, registry.get(name)) for name in spec.external_capabilities)
+    inputs = {name: capability.input_schema for name, capability in declared
+              if capability is not None and capability.input_schema}
+    return EXTERNAL_INPUTS_TEMPLATE.format(inputs=json.dumps(inputs, ensure_ascii=False)) if inputs else ""
 
 
 def _mandatory_browser_validation_prompt(spec: AgentRunSpec) -> str:
@@ -1852,6 +1868,7 @@ class PiAgentRuntime(AgentRuntime):
             objective=spec.objective or spec.task,
             local_authority=local_authority or 'none',
             external_authority=external_authority or 'none',
+            external_inputs=_external_inputs_prompt(spec),
             evidence_text=evidence_text,
             reference_block=reference_block,
             criteria=criteria or INITIAL_PROMPT_3_TEMPLATE.text,

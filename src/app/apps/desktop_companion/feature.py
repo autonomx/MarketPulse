@@ -22,7 +22,8 @@ FEATURE = FeatureModule(
     title="Desktop Companion",
     tier="app",
     depends_on=("chat", "companion-activity"),
-    # Reads and records companion memory when assistant-memory is enabled.
-    uses=("assistant-memory",),
+    # Reads and records companion memory when assistant-memory is enabled; movie mode transcribes a film's sound
+    # with voice's speech-to-text when it is enabled.
+    uses=("assistant-memory", "voice"),
     routers=(_router,),
 )

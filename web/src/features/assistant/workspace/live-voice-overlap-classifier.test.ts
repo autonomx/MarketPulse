@@ -29,6 +29,19 @@ describe('live voice overlap classifier', () => {
     }
   });
 
+  it('leaves what a person busy with a shared screen exclaims to the model, but stops at once for a stop', () => {
+    // A game call (2026-11-28): reactions at the game cut the reply off.
+    const shared = { screenShared: true };
+    for (const remark of ['No no no!', 'No.', 'What was that?', 'Come on, get him, get him now', 'Actually that was close']) {
+      const assessment = classifyOverlap(remark, '', shared);
+      expect(assessment.intent, remark).toBe('uncertain');
+      expect(shouldConfirmInterruption(assessment, 'easy'), remark).toBe(false);
+    }
+    for (const stop of ['stop', 'Wait.', 'hold on']) expect(classifyOverlap(stop, '', shared).intent, stop).toBe('hard_stop');
+    expect(classifyOverlap('[cough]', '', shared).intent).toBe('noise');
+    expect(classifyOverlap('No no no!').intent).toBe('interrupt');
+  });
+
   it('knows noise without the model', () => {
     expect(classifyOverlap('[cough]').intent).toBe('noise');
     expect(classifyOverlap('...').intent).toBe('noise');

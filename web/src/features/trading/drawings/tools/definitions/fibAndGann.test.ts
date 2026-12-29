@@ -3,6 +3,7 @@ import { alertLevelPriceAt } from '../alertLevels';
 import { drawingToolDefinition, drawingPropertiesWithDefaults } from '../registry';
 import { pointAt, runTool, testServices } from '../../../../../test/drawingTools';
 import type { DrawingShape } from '../types';
+import { FIBONACCI_MIN_WIDTH } from './fibonacci';
 
 const segments = (shapes: readonly DrawingShape[]) => shapes.filter((shape): shape is Extract<DrawingShape, { kind: 'segment' }> => shape.kind === 'segment');
 const texts = (shapes: readonly DrawingShape[]) => shapes.flatMap((shape) => (shape.kind === 'text' ? [shape.text] : []));
@@ -24,6 +25,13 @@ describe('Fibonacci tools (TVP-3.2)', () => {
     expect(levels.map((level) => level.key)).toContain('level-1.618');
     expect(levels.find((level) => level.key === 'level-1')?.anchors[0]).toMatchObject({ time: pointAt(300, 0).time, price: 800 });
     expect(levels.every((level) => level.extend === 'right')).toBe(true);
+  });
+
+  it('a retracement saved with both anchors in one column still draws its levels, at the narrowest width', () => {
+    const { shapes } = runTool('fibonacci', [[100, 500], [100, 300]]);
+    expect(segments(shapes).every((shape) => shape.x1 === 100 && shape.x2 === 100 + FIBONACCI_MIN_WIDTH)).toBe(true);
+    expect(segments(shapes)).toHaveLength(7);
+    expect(drawingToolDefinition('fibonacci')?.creation).toEqual({ gesture: 'drag', minWidth: FIBONACCI_MIN_WIDTH });
   });
 
   it('fib time zone draws verticals at the Fibonacci multiples of A-B in bars', () => {

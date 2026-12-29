@@ -14,6 +14,7 @@ import { RpgWorldEntityCard } from './RpgWorldEntityCard';
 import { RpgWorldEntityDetail } from './RpgWorldEntityDetail';
 import { RpgWorldLoreLayout } from './RpgWorldLoreLayout';
 import './RpgWorldGenerationCandidateReview.css';
+import { asRecord, holdsAnything, humanize, inWords } from './rpgValues';
 
 interface Props {
   onAccepted: () => Promise<void> | void;
@@ -26,31 +27,10 @@ interface Props {
   worldId: string;
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {};
-}
-
 function rows(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value)
     ? value.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object')
     : [];
-}
-
-function text(value: unknown, fallback = ''): string {
-  return value == null || String(value).trim() === '' ? fallback : String(value).trim();
-}
-
-function label(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function meaningful(value: unknown): boolean {
-  if (value == null || value === '') return false;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === 'object') return Object.keys(value as Record<string, unknown>).length > 0;
-  return true;
 }
 
 function entityCards(
@@ -59,36 +39,36 @@ function entityCards(
 ): RpgAuthoringEntityCard[] {
   const defaultKind = section.entity_kind || section.id.replace(/s$/, '') || 'entity';
   return rows(candidate.entities).map((metadata, index) => {
-    const kind = text(metadata.kind ?? metadata.type, defaultKind);
-    const id = text(
+    const kind = inWords(metadata.kind ?? metadata.type, defaultKind);
+    const id = inWords(
       metadata.id ?? metadata.entity_id,
       `ent:${section.id}:${String(index + 1).padStart(3, '0')}`,
     );
     const idParts = id.split(':');
-    const title = text(
+    const title = inWords(
       metadata.name ?? metadata.title ?? metadata.label,
-      label(idParts[idParts.length - 1] || id),
+      humanize(idParts[idParts.length - 1] || id),
     );
-    const summary = text(
+    const summary = inWords(
       metadata.short_summary
       ?? metadata.summary
       ?? metadata.description
-      ?? record(metadata.dossier).short_summary,
+      ?? asRecord(metadata.dossier).short_summary,
       'No overview has been written yet.',
     );
     const highlights = Object.entries(metadata)
       .filter(([key, value]) => ![
         'id', 'entity_id', 'name', 'title', 'label', 'kind', 'type', 'summary',
         'short_summary', 'description', 'dossier', 'visibility', 'status',
-      ].includes(key) && meaningful(value))
+      ].includes(key) && holdsAnything(value))
       .filter(([, value]) => !Array.isArray(value) && typeof value !== 'object')
       .slice(0, 4)
-      .map(([key, value]) => ({ label: label(key), value }));
+      .map(([key, value]) => ({ label: humanize(key), value }));
     const groups = Object.entries(metadata)
       .filter(([, value]) => Array.isArray(value) && value.length)
       .slice(0, 5)
       .map(([key, value]) => ({
-        label: label(key),
+        label: humanize(key),
         items: value as unknown[],
         style: /(_ids|_refs|tags|languages|regions|locations|factions|classes)$/.test(key)
           ? 'chips'
@@ -106,8 +86,8 @@ function entityCards(
       card_type: section.id,
       presentation: {
         variant: kind,
-        eyebrow: label(kind),
-        badges: [metadata.visibility, metadata.status].filter(meaningful),
+        eyebrow: humanize(kind),
+        badges: [metadata.visibility, metadata.status].filter(holdsAnything),
         highlights,
         groups,
       },
@@ -120,8 +100,8 @@ function documentBody(candidate: Record<string, unknown>): RpgAuthoringDocumentB
   const blocks: RpgAuthoringDocumentBlock[] = rows(candidate.documents)
     .map((document) => ({
       kind: 'section',
-      title: text(document.title ?? document.name, 'Lore'),
-      body: text(
+      title: inWords(document.title ?? document.name, 'Lore'),
+      body: inWords(
         document.full_text
         ?? document.body
         ?? document.text
@@ -139,13 +119,13 @@ function documentBody(candidate: Record<string, unknown>): RpgAuthoringDocumentB
 function candidateTitle(candidate: Record<string, unknown>, section: RpgAuthoringSection): string {
   const document = rows(candidate.documents)[0] ?? {};
   const entity = rows(candidate.entities)[0] ?? {};
-  return text(document.title ?? entity.name ?? entity.title, section.label);
+  return inWords(document.title ?? entity.name ?? entity.title, section.label);
 }
 
 function candidateSummary(candidate: Record<string, unknown>, section: RpgAuthoringSection): string {
   const document = rows(candidate.documents)[0] ?? {};
   const entity = rows(candidate.entities)[0] ?? {};
-  return text(
+  return inWords(
     candidate.summary
     ?? candidate.description
     ?? document.summary
@@ -303,7 +283,7 @@ export function RpgWorldGenerationCandidateReview({
           </summary>
           {result.validation.issues.map((issue, index) => (
             <article key={`${issue.code}-${index}`}>
-              <strong>{label(issue.code)}</strong>
+              <strong>{humanize(issue.code)}</strong>
               <span>{[issue.entity_id, issue.field_id].filter(Boolean).join(' · ') || result.topic_id}</span>
               <p>{issue.message || result.validation.summary}</p>
             </article>

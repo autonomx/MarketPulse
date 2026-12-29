@@ -1289,6 +1289,8 @@ def _add_domain_capabilities(profile, intents, external, text, allow_text_semant
             external.append("calendar.create_event")
         if "contacts_read" in intents:
             external.extend(["contacts.search_contacts", "contacts.resolve_recipient"])
+        if "music_create" in intents:
+            external.append("music.make_song")
 
 
 def validate_required_evidence_capabilities(

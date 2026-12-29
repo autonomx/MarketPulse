@@ -7,6 +7,8 @@ SSE frames are held in a bounded per-generation buffer until the browser attache
 """
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import threading
 import time
 import uuid
@@ -95,6 +97,7 @@ def register_live_chat_speculation_handshake_routes(router: APIRouter,
         if session is None:
             raise HTTPException(status_code=404, detail="chat session not found")
         scene_possible = await speculation_runtime.refuse_speculation_in_scene(session)
+        await speculation_runtime.refuse_speculation_seeing_screen(store, request)
 
         provider_id, model_id, execution_lane = resolve_live_voice_chat_route(
             request.provider_id or session.provider_id,
@@ -117,8 +120,8 @@ def register_live_chat_speculation_handshake_routes(router: APIRouter,
         )
         generation = _HandshakeGeneration(store=store, session=session)
         worker = threading.Thread(
-            target=_run_generation,
-            args=(pending, generation),
+            target=copy_context().run,
+            args=(_run_generation, pending, generation),
             name=f"omnix-live-speculation-{generation_id[-8:]}",
             daemon=True,
         )

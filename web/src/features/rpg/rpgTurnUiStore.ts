@@ -3,9 +3,14 @@ import { registerFetchMiddleware } from '../../api/fetchPipeline';
 import { useEffect, useState } from 'react';
 import type { RpgStoryMessagePreview } from './rpgUiTypes';
 import {
+  CONSIDERING,
+  rpgCharacterEntries,
   rpgNarrationEntries,
   rpgTurnChangedDomains,
+  rpgRollOfferEntry,
   rpgTurnEntriesFromPayload,
+  STORYTELLER_WRITING,
+  type RpgTurnFailure,
   type RpgTurnResponseV2,
   type RpgTurnUiEntry,
   type RpgVisibleResponseV2,
@@ -18,6 +23,8 @@ import {
   type RpgTurnClientMilestones,
 } from './rpgTurnDiagnostics';
 import { recordRpgTurnOffers, resetRpgTurnOffersForTests } from './rpgTurnOffers';
+import { rpgNarrationStyle } from './rpgNarrationStyle';
+import { rpgClickToRoll } from './rpgDiceSettings';
 
 interface BeginSubmissionInput {
   sessionId: string;
@@ -56,8 +63,9 @@ export function createRpgSubmissionId(): string {
 }
 
 export function beginRpgTurnUiSubmission(input: BeginSubmissionInput): void {
+  // A roll shown and not rolled falls away when the player does anything else, or rolls it (dice.md).
   const current = getRpgTurnUiEntries(input.sessionId).filter(
-    (entry) => entry.submissionId !== input.submissionId,
+    (entry) => entry.submissionId !== input.submissionId && entry.status !== 'offered',
   );
   const playerEntry: RpgTurnUiEntry = {
     id: `${input.submissionId}:player`,
@@ -78,7 +86,7 @@ export function beginRpgTurnUiSubmission(input: BeginSubmissionInput): void {
     status: 'pending',
     avatar: 'O',
     speaker: 'Omnix',
-    text: 'Considering the scene…',
+    text: CONSIDERING,
     tone: 'narrator',
     messageKind: 'pending',
     messageIndex: 0,
@@ -93,6 +101,17 @@ export function completeRpgTurnUiSubmission(input: CompleteSubmissionInput): str
     (entry) => entry.submissionId === input.submissionId && entry.tone === 'player',
   );
   const remaining = current.filter((entry) => entry.submissionId !== input.submissionId);
+  const offer = input.payload.turn_taken === false ? input.payload.roll_offer : undefined;
+  if (offer) {
+    // The game shows the roll first (dice.md, Q-124): no turn was taken, so nothing changed and nothing is refreshed.
+    const command = playerEntry?.text ?? '';
+    setSessionEntries(input.sessionId, [
+      ...remaining,
+      ...(playerEntry ? [{ ...playerEntry, status: 'offered' as const }] : []),
+      rpgRollOfferEntry(input.sessionId, input.submissionId, command, offer),
+    ]);
+    return [];
+  }
   const completedPlayer = playerEntry
     ? {
         ...playerEntry,
@@ -146,18 +165,23 @@ export function draftRpgTurnUiSubmission(sessionId: string, submissionId: string
   if (changed) setSessionEntries(sessionId, next);
 }
 
+/** Said when no answer came: the turn may stand, so the player is never told to send it again. */
+const OUTCOME_UNKNOWN = 'No answer came back, so your turn may or may not have been taken. If it was, it will show here in a moment.';
+
 export function failRpgTurnUiSubmission(
   sessionId: string,
   submissionId: string,
   errorMessage: string,
+  failure: RpgTurnFailure = 'refused',
 ): void {
   const current = getRpgTurnUiEntries(sessionId);
   const next = current.map((entry) => {
     if (entry.submissionId !== submissionId) return entry;
-    if (entry.tone === 'player') return { ...entry, status: 'failed' as const };
+    if (entry.tone === 'player') return { ...entry, status: 'failed' as const, failure };
     return {
       ...entry,
       status: 'failed' as const,
+      failure,
       text: errorMessage || 'The turn could not be completed.',
     };
   });
@@ -169,6 +193,11 @@ export function discardRpgTurnUiSubmission(sessionId: string, submissionId: stri
     sessionId,
     getRpgTurnUiEntries(sessionId).filter((entry) => entry.submissionId !== submissionId),
   );
+}
+
+/** The campaign's next read goes to the gateway, not to the answer kept from the last one. */
+export function forgetRpgSessionRead(sessionId: string): void {
+  sessionResponseCache.delete(`/api/rpg/sessions/${encodeURIComponent(sessionId)}`);
 }
 
 export function getRpgTurnUiEntries(sessionId: string): RpgTurnUiEntry[] {
@@ -185,6 +214,15 @@ export function useRpgTurnUiEntries(sessionId: string): RpgTurnUiEntry[] {
     };
   }, []);
   return getRpgTurnUiEntries(sessionId);
+}
+
+/**
+ * Whether the story log already says the last turn failed, in words: then no second notice says it again
+ * (play-screen-look.md, 7.2). A failure that left nothing in the log (a queued job refused) still needs its notice.
+ */
+export function useRpgFailureInLog(sessionId: string): boolean {
+  const entries = useRpgTurnUiEntries(sessionId);
+  return entries.at(-1)?.status === 'failed';
 }
 
 export function mergeRpgTurnUiMessages(
@@ -205,7 +243,13 @@ export function mergeRpgTurnUiMessages(
   const identityFiltered = identifiedBase.filter(
     (message) => !message.interactionId || !authoritativeInteractionIds.has(message.interactionId),
   );
-  const baseWithoutReplacedTail = removeLatestBaseTurns(identityFiltered, completeTurnCount);
+  // A story that knows its turns (the campaign's interactions) loses only those the store holds. One that does not
+  // (told from the turn jobs) is taken to end with them; dropping turns by count from the first lost the turns
+  // before them, and a return after time away, which has no player line, lost the hero's last turn.
+  const knowsItsTurns = identifiedBase.some((message) => message.interactionId);
+  const baseWithoutReplacedTail = knowsItsTurns
+    ? identityFiltered
+    : removeLatestBaseTurns(identityFiltered, completeTurnCount);
   const seenIds = new Set(baseWithoutReplacedTail.map((message, index) => storyMessageIdentity(message, index)));
   const merged = [...baseWithoutReplacedTail];
   for (const entry of entries) {
@@ -240,6 +284,7 @@ export function refreshPathsForChangedDomains(sessionId: string, changedDomains:
 
 const TURN_FAILURE_MESSAGES: Record<string, string> = {
   dialogue_target_unresolved: 'Who are you speaking to?',
+  stale_card: 'That was offered for an earlier moment; things have moved on since.',
   target_not_found: 'There is no one or nothing by that name here.',
   insufficient_funds: 'You cannot afford that.',
   campaign_launch_blocked: 'This campaign is not ready to play yet.',
@@ -289,6 +334,10 @@ export function installRpgTurnUiFetchInterceptor(fetchImpl?: typeof fetch): () =
       // Followed on its stream, the turn answers at its commit and its narration comes after (RQ-6.2).
       const streamed = typeof globalThis.EventSource === 'function';
       if (streamed) headers.set('X-Omnix-Rpg-Turn-Stream', '1');
+      // How much the storyteller writes, the player's setting: it tells the turn, never decides it.
+      headers.set('X-Omnix-Rpg-Narration-Style', rpgNarrationStyle());
+      // The player rolls the hero's dice (dice.md): a turn that rolls is shown first. A card already rolled is not.
+      if (turnMatch[2] === 'turn' && rpgClickToRoll()) headers.set('X-Omnix-Rpg-Roll-First', '1');
       beginRpgTurnDiagnostics(sessionId, submissionId, requestStartedMs);
       beginRpgTurnUiSubmission({ sessionId, submissionId, command });
       const draftPolling = { active: !streamed };
@@ -301,8 +350,13 @@ export function installRpgTurnUiFetchInterceptor(fetchImpl?: typeof fetch): () =
         if (!response.ok) {
           if (response.status === 404 || response.status === 405) {
             discardRpgTurnUiSubmission(sessionId, submissionId);
-          } else {
+          } else if (response.status < 500 && response.status !== 408) {
             failRpgTurnUiSubmission(sessionId, submissionId, await turnFailureMessage(response.clone()));
+          } else {
+            // The gateway failed, perhaps after the turn was saved: the campaign is read again to see.
+            forgetRpgSessionRead(sessionId);
+            failRpgTurnUiSubmission(sessionId, submissionId,
+              `${await turnFailureMessage(response.clone())} ${OUTCOME_UNKNOWN}`, 'unknown');
           }
           return response;
         }
@@ -330,11 +384,8 @@ export function installRpgTurnUiFetchInterceptor(fetchImpl?: typeof fetch): () =
         }
         return response;
       } catch (error) {
-        failRpgTurnUiSubmission(
-          sessionId,
-          submissionId,
-          error instanceof Error ? error.message : 'The turn request failed.',
-        );
+        forgetRpgSessionRead(sessionId);
+        failRpgTurnUiSubmission(sessionId, submissionId, OUTCOME_UNKNOWN, 'unknown');
         throw error;
       }
     }
@@ -433,7 +484,9 @@ function commandFromBody(body: BodyInit | null | undefined): string {
 function followTurnNarration(sessionId: string, submissionId: string, interactionId: string, streamPath: string): void {
   const source = new globalThis.EventSource(streamPath);
   const close = () => source.close();
+  let drops = 0;
   source.addEventListener('narration.delta', (event) => {
+    drops = 0;
     const text = (JSON.parse((event as MessageEvent<string>).data) as { text?: unknown }).text;
     if (typeof text === 'string') draftRpgTurnUiSubmission(sessionId, submissionId, text);
   });
@@ -446,13 +499,24 @@ function followTurnNarration(sessionId: string, submissionId: string, interactio
     const raw = (event as MessageEvent<string>).data;
     if (typeof raw === 'string' && raw) {
       // The turn stands; only its narration failed. Reading the campaign later shows what it holds.
-      const message = (JSON.parse(raw) as { message?: unknown }).message;
-      finishRpgTurnNarration(sessionId, submissionId, [], typeof message === 'string' ? message : STORYTELLER_SILENT);
+      const { error, message } = JSON.parse(raw) as { error?: unknown; message?: unknown };
+      // A gateway started again since no longer holds the stream: what came before it is cut short.
+      if (error === 'turn_stream_not_found') finishRpgTurnNarration(sessionId, submissionId, [], STREAM_LOST, true);
+      else finishRpgTurnNarration(sessionId, submissionId, [], typeof message === 'string' ? message : STORYTELLER_SILENT);
+    } else {
+      // A dropped connection: the browser takes the stream up again after the last event it had. When it cannot, the
+      // line must not stand as still being written.
+      drops += 1;
+      if (source.readyState === STREAM_CONNECTING && drops < MAX_STREAM_DROPS) return;
+      finishRpgTurnNarration(sessionId, submissionId, [], STREAM_LOST, true);
     }
     close();
   });
 }
 
+const STREAM_CONNECTING = 0;  // EventSource.CONNECTING
+const MAX_STREAM_DROPS = 10;
+const STREAM_LOST = 'The connection was lost while the storyteller was writing. The turn stands; reload the page to read the rest of it.';
 const STORYTELLER_SILENT = 'The storyteller could not narrate this turn; what happened is in the outcome above.';
 
 /** The turn's pending narration replaced by what the stream ended with. */
@@ -461,14 +525,45 @@ export function finishRpgTurnNarration(
   submissionId: string,
   narration: RpgTurnUiEntry[],
   failure?: string,
+  /** What was written so far is only a part of it, so the failure is said under it. */
+  cutShort = false,
 ): void {
   const current = getRpgTurnUiEntries(sessionId);
   const at = current.findIndex((entry) => entry.submissionId === submissionId && entry.status === 'pending' && entry.tone !== 'player');
   if (at < 0) return;
+  // A failed narration keeps the game's plain account when one stood in for it.
+  const standIn = current[at].text !== STORYTELLER_WRITING ? current[at].text : '';
   const replacement = narration.length
     ? narration
-    : [{ ...current[at], status: 'complete' as const, text: failure || STORYTELLER_SILENT }];
+    : [{ ...current[at], status: 'complete' as const, text: standIn || failure || STORYTELLER_SILENT },
+      ...(cutShort && standIn && failure ? [{
+        ...current[at], id: `${current[at].id}:cut-short`, status: 'complete' as const, speaker: 'Omnix', text: failure,
+        messageKind: 'storyteller_unavailable',
+      }] : [])];
   setSessionEntries(sessionId, [...current.slice(0, at), ...replacement, ...current.slice(at + 1)]);
+}
+
+/**
+ * A turn the store holds, told in the words of another take of it: its narration and its people's lines give way,
+ * the player's line, the dice and the outcome stay. A turn it does not hold is read with the campaign.
+ */
+export function showRpgTurnTelling(sessionId: string, interactionId: string, visible: RpgVisibleResponseV2): void {
+  const current = getRpgTurnUiEntries(sessionId);
+  const told = (entry: RpgTurnUiEntry) => entry.interactionId === interactionId && (entry.id === `${interactionId}:narration`
+    || entry.id === `${interactionId}:response` || entry.id.startsWith(`${interactionId}:message:`));
+  const at = current.findIndex(told);
+  if (at < 0) return;
+  const telling = rpgNarrationEntries(sessionId, current[at].submissionId, interactionId, visible);
+  if (!telling.length) return;
+  setSessionEntries(sessionId, [...current.slice(0, at), ...telling, ...current.slice(at).filter((entry) => !told(entry))]);
+}
+
+/** A turn taken off the grid, the map or the pack tells no story of its own here; what it said of the hero's character
+ * is still theirs to read. It names no interaction, so the story the campaign keeps for that turn stays. */
+export function showRpgTurnCharacter(sessionId: string, said: RpgTurnResponseV2['your_character'] | null): void {
+  const submissionId = createRpgSubmissionId();
+  const entries = said && sessionId ? rpgCharacterEntries({ id: submissionId, sessionId, submissionId }, said) : [];
+  if (entries.length) setSessionEntries(sessionId, [...getRpgTurnUiEntries(sessionId), ...entries]);
 }
 
 const TURN_DRAFT_POLL_MS = 500;

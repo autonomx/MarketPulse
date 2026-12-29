@@ -24,6 +24,12 @@ export function recordRpgTurnOffers(
   for (const listener of listeners) listener();
 }
 
+/** The last turn is undone: what it offered is refused now, so the scene's own, read again, shows instead. */
+export function forgetRpgTurnOffers(sessionId: string): void {
+  if (!offersBySession.delete(sessionId)) return;
+  for (const listener of listeners) listener();
+}
+
 export function latestRpgTurnOffers(sessionId: string): RpgTurnOffers | undefined {
   return offersBySession.get(sessionId);
 }

@@ -1,6 +1,8 @@
 """Session-scoped persistent PCM websocket transport for live voice."""
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import asyncio
 import json
 import math
@@ -15,17 +17,18 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from app.conversation.performance_contract import apply_performance_plan_to_provider
+from app.gpu.lock import call_music_away
 from app.platform.live_voice.capacity import live_call_capacity
 from app.conversation.text import remove_emojis
-from app.platform.voice.contracts import TTSProviderResolver
+from app.platform.voice.contracts import (
+    PORTRAIT_RENDER_LEAD_SECONDS,
+    PlaybackRunway,
+    TTSProviderResolver,
+    speech_checked_audio,
+)
 from app.platform.live_voice.speech.pcm_diagnostics import (
     measured_pcm_block_streamer,
     measured_pcm_converter,
-)
-from app.platform.live_voice.speech.phrase_speech_check import (
-    PORTRAIT_RENDER_LEAD_SECONDS,
-    PlaybackRunway,
-    speech_checked_audio,
 )
 from app.platform.live_voice.speech.voice_likeness import VoiceLikeness
 from app.platform.live_voice.speech.startup_frame_policy import (
@@ -781,7 +784,8 @@ async def _stream_phrase(
                 )
 
         producer = threading.Thread(
-            target=produce,
+            target=copy_context().run,
+            args=(produce,),
             name=f"omnix-tts-live-{stream_id[:19]}",
             daemon=True,
         )
@@ -1002,6 +1006,7 @@ def register_tts_live_call_websocket(
                 capacity.release()
 
         live_lease = await asyncio.to_thread(LiveSpeechLease("live_call", f"live-call:{call_key}").start)
+        call_music_away("a live call")
         try:
             await websocket.accept()
             state = ConnectionState(

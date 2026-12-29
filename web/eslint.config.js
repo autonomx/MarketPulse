@@ -107,6 +107,9 @@ function restrictedFeatureImports(currentFeature) {
 }
 
 const mutationObserverAllowList = [
+  'src/design/motion/motionReduced.ts',
+  'src/design/motion/pill.ts',
+  'src/features/rpg/useRpgLayout.ts',
   'src/features/assistant/workspace/assistant-context-controller.ts',
   'src/features/assistant/workspace/chat-message-stream-audio-controller.ts',
   'src/features/assistant/workspace/desktop-companion-controls.ts',
@@ -123,12 +126,10 @@ const mutationObserverAllowList = [
   'src/features/assistant/chat/researchProgressController.ts',
   'src/features/assistant/chat/voice-session-evaluation-workspace.tsx',
   'src/features/rpg/RpgWorkspaceHeader.tsx',
-  'src/features/storyteller/story-audio-enhancer.ts',
 ];
 
 const bodyInsertionAllowList = [
   'src/features/rpg/RpgWorldBundleTransfer.tsx',
-  'src/features/storyteller/StoryAudioPanel.tsx',
   'src/features/storyteller/StorytellerWorkspace.tsx',
 ];
 
@@ -325,14 +326,11 @@ const appImports = {
 const functionLengthBaseline = {
   'src/features/assistant/workspace/live-voice-pcm-session.ts': 762,
   'src/features/assistant/chat/CharacterAvatarPanel.tsx': 349,
-  'src/features/assistant/chat/CharacterManagementPanel.tsx': 309,
-  'src/features/assistant/chat/OmnixRunCardCore.tsx': 464,
+  'src/features/assistant/chat/CharacterManagementPanel.tsx': 304,
   'src/features/image-generation/ImageGenerationWorkspaceMultiModel.tsx': 288,
   'src/features/podcast/PodcastWorkspace.tsx': 298,
-  'src/features/rpg/RpgCampaignCharacterStep.tsx': 428,
   'src/features/rpg/RpgLorePanel.tsx': 373,
-  'src/features/rpg/RpgWorkspace.tsx': 534,
-  'src/features/rpg/RpgWorldCampaignSetup.tsx': 289,
+  'src/features/rpg/RpgWorldCampaignSetup.tsx': 285,
   'src/features/rpg/RpgWorldEditorShell.tsx': 263,
   'src/features/rpg/RpgWorldEntityEditor.tsx': 309,
   'src/features/rpg/RpgWorldGenerationDashboard.tsx': 388,
@@ -345,7 +343,7 @@ const functionLengthBaseline = {
   'src/features/trading/TradingPositionOverlay.tsx': 333,
   'src/features/trading/TradingStrategiesPanel.tsx': 913,
   'src/features/trading/TradingTerminalDock.tsx': 296,
-  'src/features/trading/TradingWorkspace.tsx': 607,
+  'src/features/trading/TradingWorkspace.tsx': 600,
   'src/features/trading/indicators/tradingViewBuiltIns.ts': 254,
   'src/features/trading/persistence/useTradingWorkspacePersistence.ts': 263,
   'src/features/voice/VoiceWorkspace.tsx': 499,

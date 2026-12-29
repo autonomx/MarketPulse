@@ -16,6 +16,48 @@
     gap: 0.55rem;
   }
 
+  /* A person's row opens who they are, wherever it is pressed. */
+  .rpg-person-row {
+    position: relative;
+  }
+
+  .rpg-person-row:has(.rpg-person-open):hover {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 8%, transparent);
+  }
+
+  .rpg-person-open {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    min-width: 0;
+    padding: 0;
+    text-align: start;
+  }
+
+  /* As a name that opens its entry is marked in the story. */
+  .rpg-person-open strong {
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+  }
+
+  .rpg-person-open::after {
+    border-radius: 0.68rem;
+    content: "";
+    inset: 0;
+    position: absolute;
+  }
+
+  .rpg-person-open:focus-visible {
+    outline: none;
+  }
+
+  .rpg-person-open:focus-visible::after {
+    outline: 2px solid var(--color-focus, #3b82f6);
+    outline-offset: 2px;
+  }
+
   .rpg-world-panel-section h3 {
     color: var(--fg-slate-970-2);
     font-size: 0.95rem;

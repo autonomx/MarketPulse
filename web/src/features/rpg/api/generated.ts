@@ -926,6 +926,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/music/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Music Library
+         * @description The Music Studio's songs, for *Choose from your library*; none where it isn't installed.
+         */
+        get: operations["rpg_music_library_api_rpg_music_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/narrative-responses/{response_id}/cancel": {
         parameters: {
             query?: never;
@@ -1116,6 +1136,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/prompt-inspector": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Prompt Inspector */
+        get: operations["rpg_prompt_inspector_api_rpg_prompt_inspector_get"];
+        /**
+         * Rpg Switch Prompt Inspector
+         * @description Switched on, it records from then on and recovers nothing earlier; off, it records nothing. What was
+         *     recorded stays until its bounds.
+         */
+        put: operations["rpg_switch_prompt_inspector_api_rpg_prompt_inspector_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/quick-start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Quick Start */
+        post: operations["rpg_quick_start_api_rpg_quick_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/scenarios": {
         parameters: {
             query?: never;
@@ -1269,6 +1328,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{campaign_id}/songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Campaign Songs
+         * @description The songs made of the hero's deeds. The one being made goes on when this is asked.
+         */
+        get: operations["rpg_campaign_songs_api_rpg_sessions__campaign_id__songs_get"];
+        put?: never;
+        /** Rpg Ask For A Song */
+        post: operations["rpg_ask_for_a_song_api_rpg_sessions__campaign_id__songs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{campaign_id}/songs/{song_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg Remove A Song */
+        delete: operations["rpg_remove_a_song_api_rpg_sessions__campaign_id__songs__song_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{campaign_id}/songs/{song_id}/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Try A Song Again */
+        post: operations["rpg_try_a_song_again_api_rpg_sessions__campaign_id__songs__song_id__again_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{campaign_id}/songs/{song_id}/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Make A Song Now */
+        post: operations["rpg_make_a_song_now_api_rpg_sessions__campaign_id__songs__song_id__now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}": {
         parameters: {
             query?: never;
@@ -1303,6 +1434,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/bestiary/portraits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Bestiary Portraits */
+        get: operations["rpg_bestiary_portraits_api_rpg_sessions__session_id__bestiary_portraits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/campaign-genesis": {
         parameters: {
             query?: never;
@@ -1312,6 +1460,90 @@ export interface paths {
         };
         /** Rpg Campaign Genesis */
         get: operations["rpg_campaign_genesis_api_rpg_sessions__session_id__campaign_genesis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/chatter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Chatter View
+         * @description The last conversations here, what the last hour used, a guest's ceiling, a pause and the model.
+         */
+        get: operations["rpg_chatter_view_api_rpg_sessions__session_id__chatter_get"];
+        put?: never;
+        /**
+         * Rpg Chatter
+         * @description One conversation between two people near the hero, or why there is none.
+         */
+        post: operations["rpg_chatter_api_rpg_sessions__session_id__chatter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/chatter/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Chatter Now
+         * @description Whether a conversation may still be shown: nothing came first, and the revision is the one it was for.
+         */
+        get: operations["rpg_chatter_now_api_rpg_sessions__session_id__chatter_now_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/chatter/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Chatter Stop
+         * @description The browser gave up on the one being written (a call, a voice, the page left): the model stops too.
+         */
+        post: operations["rpg_chatter_stop_api_rpg_sessions__session_id__chatter_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/chronicle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Chronicle
+         * @description The journal's *Chronicle* (living-world.md, section 5): the events the hero knows, by season.
+         */
+        get: operations["rpg_chronicle_api_rpg_sessions__session_id__chronicle_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1354,6 +1586,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/director": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Director Drafts */
+        get: operations["rpg_director_drafts_api_rpg_sessions__session_id__director_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/director/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Director New Draft */
+        post: operations["rpg_director_new_draft_api_rpg_sessions__session_id__director_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg Director Discard */
+        delete: operations["rpg_director_discard_api_rpg_sessions__session_id__director_drafts__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Director Accept */
+        post: operations["rpg_director_accept_api_rpg_sessions__session_id__director_drafts__draft_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Director Regenerate */
+        post: operations["rpg_director_regenerate_api_rpg_sessions__session_id__director_drafts__draft_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Director Undo */
+        post: operations["rpg_director_undo_api_rpg_sessions__session_id__director_drafts__draft_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/export": {
         parameters: {
             query?: never;
@@ -1383,6 +1717,112 @@ export interface paths {
         put?: never;
         /** Rpg Ask Game Master */
         post: operations["rpg_ask_game_master_api_rpg_sessions__session_id__game_master_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Games */
+        get: operations["rpg_games_api_rpg_sessions__session_id__games_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/hero-picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Hero Picture */
+        get: operations["rpg_hero_picture_api_rpg_sessions__session_id__hero_picture_get"];
+        /** Rpg Show Hero Picture */
+        put: operations["rpg_show_hero_picture_api_rpg_sessions__session_id__hero_picture_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/hero-picture/drawing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Draw Hero */
+        post: operations["rpg_draw_hero_api_rpg_sessions__session_id__hero_picture_drawing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/hero-picture/painting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Paint Hero */
+        post: operations["rpg_paint_hero_api_rpg_sessions__session_id__hero_picture_painting_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Session Images */
+        get: operations["rpg_session_images_api_rpg_sessions__session_id__images_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/items/{item_id}/description": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Item Description
+         * @description A thing the hero carries or knows of, described: as written, or ``pending`` while the model writes it.
+         */
+        get: operations["rpg_item_description_api_rpg_sessions__session_id__items__item_id__description_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1525,6 +1965,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/map-chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Map Chain
+         * @description The maps from the world down to where the hero is (world, region, town, room) that they may open.
+         */
+        get: operations["rpg_map_chain_api_rpg_sessions__session_id__map_chain_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/maps/{map_id}": {
         parameters: {
             query?: never;
@@ -1536,6 +1996,47 @@ export interface paths {
         get: operations["rpg_session_map_definition_api_rpg_sessions__session_id__maps__map_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/maps/{map_id}/interior-design/redesign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Redesign Interior
+         * @description A building's inside designed again for this campaign only, with the player's note for the designer (Q-16).
+         *     The design shown stands until the new one is ready (the map's definition says ``redesigning``).
+         */
+        post: operations["rpg_redesign_interior_api_rpg_sessions__session_id__maps__map_id__interior_design_redesign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/maps/{map_id}/interior-design/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Undo Interior Redesign
+         * @description The design this campaign's last redesign of the place replaced comes back.
+         */
+        post: operations["rpg_undo_interior_redesign_api_rpg_sessions__session_id__maps__map_id__interior_design_undo_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1576,6 +2077,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/model-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Model Call Turns
+         * @description The campaign's turns that have recorded calls, newest first, each call named by kind and outcome.
+         */
+        get: operations["rpg_model_call_turns_api_rpg_sessions__session_id__model_calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/overheard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Overheard
+         * @description The journal's *Overheard*: what the hero overheard, newest first, with lines where written.
+         */
+        get: operations["rpg_overheard_api_rpg_sessions__session_id__overheard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/rename": {
         parameters: {
             query?: never;
@@ -1587,6 +2128,23 @@ export interface paths {
         put?: never;
         /** Rpg Rename Session */
         post: operations["rpg_rename_session_api_rpg_sessions__session_id__rename_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Restore Session */
+        post: operations["rpg_restore_session_api_rpg_sessions__session_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1671,6 +2229,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Campaign Settings
+         * @description The campaign's settings, by group, with each one's options (settings.md); changing them is a turn.
+         */
+        get: operations["rpg_campaign_settings_api_rpg_sessions__session_id__settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/speech-audio": {
         parameters: {
             query?: never;
@@ -1704,9 +2282,70 @@ export interface paths {
         put?: never;
         /**
          * Rpg Speech Plan
-         * @description How a final response is spoken: only its shown text, block by block in each speaker's cast voice.
+         * @description How a final response is spoken: only its shown text, block by block in each speaker's cast voice. With
+         *     ``only_if_ready``, and no engine ready to speak, ``ready`` is false and there is no plan.
          */
         post: operations["rpg_speech_plan_api_rpg_sessions__session_id__speech_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/talk-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Talk Lines
+         * @description Overheard conversations' lines by id (comma-separated), each with its state; only those the campaign's
+         *     document lists (ambient-talk.md, 5). With no ids, the "Around you" strip itself, which the rail re-reads
+         *     after each turn and while a thread is pending.
+         */
+        get: operations["rpg_talk_lines_api_rpg_sessions__session_id__talk_lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Trades */
+        get: operations["rpg_trades_api_rpg_sessions__session_id__trades_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/travel-means/{location_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Travel Means
+         * @description How the hero may go to a place picked on the map: on foot, by each own ride, by each line stopping there.
+         *     The map sends the one chosen with its travel action; the travel rule checks it again.
+         */
+        get: operations["rpg_travel_means_api_rpg_sessions__session_id__travel_means__location_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1750,6 +2389,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/turns/{turn_id}/model-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Turn Model Calls
+         * @description Each model call of a turn, and of the jobs that followed it: its request, parts, reply and outcome.
+         */
+        get: operations["rpg_turn_model_calls_api_rpg_sessions__session_id__turns__turn_id__model_calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/turns/{turn_id}/takes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Narration Takes */
+        get: operations["rpg_narration_takes_api_rpg_sessions__session_id__turns__turn_id__takes_get"];
+        put?: never;
+        /**
+         * Rpg Ask For Narration Take
+         * @description Tell the turn again in other words: the number reserved, and the stream its words come on.
+         */
+        post: operations["rpg_ask_for_narration_take_api_rpg_sessions__session_id__turns__turn_id__takes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/turns/{turn_id}/takes/choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rpg Choose Narration Take
+         * @description The telling the turn shows from now on, on the play screen and in the story so far; fixed by the next turn.
+         */
+        put: operations["rpg_choose_narration_take_api_rpg_sessions__session_id__turns__turn_id__takes_choice_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/voice-designs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Design Voices
+         * @description Design voices for the world's people (Q-154): one speaker, or everyone the Voices panel lists. Each is
+         *     made once, kept for the world and heard in every campaign of it; this campaign hears them once ready.
+         */
+        post: operations["rpg_design_voices_api_rpg_sessions__session_id__voice_designs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/voice-designs/automatic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rpg Voice Designs Automatic
+         * @description Whether the world's people are given voices as they are met (Q-159); switching it on asks for everyone met
+         *     in this campaign who has none.
+         */
+        put: operations["rpg_voice_designs_automatic_api_rpg_sessions__session_id__voice_designs_automatic_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/voice-designs/previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Previous Voice
+         * @description Go back to a person's previous voice after making it again (Q-162): heard again in every campaign of the
+         *     world, and the newer one dropped. 409 when there is none to go back to.
+         */
+        post: operations["rpg_previous_voice_api_rpg_sessions__session_id__voice_designs_previous_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/voices": {
         parameters: {
             query?: never;
@@ -1777,6 +2540,161 @@ export interface paths {
         get?: never;
         /** Rpg Choose Voice */
         put: operations["rpg_choose_voice_api_rpg_sessions__session_id__voices__speaker_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title */
+        get: operations["rpg_title_api_rpg_title_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title Campaigns */
+        get: operations["rpg_title_campaigns_api_rpg_title_campaigns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/worlds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title Worlds */
+        get: operations["rpg_title_worlds_api_rpg_title_worlds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/worlds/{world_id}/openings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title Openings */
+        get: operations["rpg_title_openings_api_rpg_title_worlds__world_id__openings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/worlds/{world_id}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Title Opening Ready */
+        post: operations["rpg_title_opening_ready_api_rpg_title_worlds__world_id__ready_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/{campaign_id}/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Campaign Music */
+        get: operations["rpg_campaign_music_api_rpg_title__campaign_id__music_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/{campaign_id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Scene Picture */
+        get: operations["rpg_scene_picture_api_rpg_title__campaign_id__picture_get"];
+        put?: never;
+        /** Rpg Paint Scene */
+        post: operations["rpg_paint_scene_api_rpg_title__campaign_id__picture_post"];
+        /** Rpg Remove Scene Picture */
+        delete: operations["rpg_remove_scene_picture_api_rpg_title__campaign_id__picture_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/{campaign_id}/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title Recap */
+        get: operations["rpg_title_recap_api_rpg_title__campaign_id__recap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/{campaign_id}/scenery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Place Scenery */
+        get: operations["rpg_place_scenery_api_rpg_title__campaign_id__scenery_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1897,6 +2815,27 @@ export interface paths {
         put?: never;
         /** Rpg World Continue Generation */
         post: operations["rpg_world_continue_generation_api_rpg_world_generation__run_id__continue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/world-generation/{run_id}/fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Fixes */
+        get: operations["rpg_world_fixes_api_rpg_world_generation__run_id__fixes_get"];
+        put?: never;
+        /**
+         * Rpg Fix World
+         * @description Starts putting the world right, and answers at once; the state says how far it is.
+         */
+        post: operations["rpg_fix_world_api_rpg_world_generation__run_id__fixes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2263,6 +3202,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/campaign-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Campaign Images */
+        get: operations["rpg_world_campaign_images_api_rpg_worlds__world_id__campaign_images_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/campaign-images/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Campaign Images Generate */
+        post: operations["rpg_world_campaign_images_generate_api_rpg_worlds__world_id__campaign_images_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/deferred-locations/{location_id}/materialize": {
         parameters: {
             query?: never;
@@ -2365,6 +3338,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Extras */
+        get: operations["rpg_world_extras_api_rpg_worlds__world_id__extras_get"];
+        put?: never;
+        /**
+         * Rpg Make World Extras
+         * @description Starts making what the world hasn't got, and answers at once; the state says how far it is.
+         */
+        post: operations["rpg_make_world_extras_api_rpg_worlds__world_id__extras_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/generation": {
         parameters: {
             query?: never;
@@ -2428,6 +3422,27 @@ export interface paths {
         put?: never;
         /** Rpg Retry World Genre Profile */
         post: operations["rpg_retry_world_genre_profile_api_rpg_worlds__world_id__genre_profile_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/hero-family/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg World Propose Hero Family
+         * @description The wizard's family step proposed from the hero's background (family.md, section 9): a proposal the
+         *     player accepts or edits; the launch checks it again.
+         */
+        post: operations["rpg_world_propose_hero_family_api_rpg_worlds__world_id__hero_family_proposal_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2587,6 +3602,171 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/main-story": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Main Story */
+        get: operations["rpg_world_main_story_api_rpg_worlds__world_id__main_story_get"];
+        /** Rpg World Save Main Story */
+        put: operations["rpg_world_save_main_story_api_rpg_worlds__world_id__main_story_put"];
+        post?: never;
+        /** Rpg World Remove Main Story */
+        delete: operations["rpg_world_remove_main_story_api_rpg_worlds__world_id__main_story_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/main-story/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Propose Main Story */
+        post: operations["rpg_world_propose_main_story_api_rpg_worlds__world_id__main_story_proposal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Map Atlas */
+        get: operations["rpg_world_map_atlas_api_rpg_worlds__world_id__map_atlas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Adopt World Map Atlas */
+        post: operations["rpg_adopt_world_map_atlas_api_rpg_worlds__world_id__map_atlas_adopt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Discard World Map Atlas */
+        post: operations["rpg_discard_world_map_atlas_api_rpg_worlds__world_id__map_atlas_discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Map Atlas Preview */
+        get: operations["rpg_world_map_atlas_preview_api_rpg_worlds__world_id__map_atlas_maps__map_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/redesign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Redesign World Interior
+         * @description The world's author has a building's inside designed again, with a note for the designer (Q-16): every
+         *     campaign of the world that has not redesigned the place itself draws the new design once it is ready.
+         */
+        post: operations["rpg_redesign_world_interior_api_rpg_worlds__world_id__map_atlas_maps__map_id__interior_design_redesign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Undo World Interior Redesign
+         * @description The design the author's last redesign of a world's place replaced comes back.
+         */
+        post: operations["rpg_undo_world_interior_redesign_api_rpg_worlds__world_id__map_atlas_maps__map_id__interior_design_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Propose World Map Atlas
+         * @description Asks the World Forge's model for the world's atlas; what survives the check waits for the author.
+         */
+        post: operations["rpg_propose_world_map_atlas_api_rpg_worlds__world_id__map_atlas_proposal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/map-blueprints": {
         parameters: {
             query?: never;
@@ -2638,6 +3818,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/map-paint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Map Paint */
+        get: operations["rpg_world_map_paint_api_rpg_worlds__world_id__map_paint_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-paint/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Map Paint Generate */
+        post: operations["rpg_world_map_paint_generate_api_rpg_worlds__world_id__map_paint_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/materialization-jobs": {
         parameters: {
             query?: never;
@@ -2666,6 +3880,145 @@ export interface paths {
         put?: never;
         /** Rpg Schedule World Materialization */
         post: operations["rpg_schedule_world_materialization_api_rpg_worlds__world_id__materialization_jobs_schedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Music */
+        get: operations["rpg_world_music_api_rpg_worlds__world_id__music_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music/make": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Make World Music */
+        post: operations["rpg_make_world_music_api_rpg_worlds__world_id__music_make_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music/make/{cue}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg Put World Music Away */
+        delete: operations["rpg_put_world_music_away_api_rpg_worlds__world_id__music_make__cue__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music/make/{cue}/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Make World Music Now */
+        post: operations["rpg_make_world_music_now_api_rpg_worlds__world_id__music_make__cue__now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music/pieces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Add World Music */
+        post: operations["rpg_add_world_music_api_rpg_worlds__world_id__music_pieces_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music/pieces/{piece_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg Remove World Music */
+        delete: operations["rpg_remove_world_music_api_rpg_worlds__world_id__music_pieces__piece_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/old-stories/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Propose World Old Story
+         * @description An old story for the author to read, change and save with the page (finds-and-old-stories.md, section 10).
+         */
+        post: operations["rpg_propose_world_old_story_api_rpg_worlds__world_id__old_stories_proposal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rpg World Pictures */
+        put: operations["rpg_world_pictures_api_rpg_worlds__world_id__pictures_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2724,6 +4077,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/population": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Population */
+        get: operations["rpg_world_population_api_rpg_worlds__world_id__population_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/population/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Regenerate World Population
+         * @description Forget a town's people; the next hero to arrive has them made anew. Campaigns that have them keep theirs.
+         */
+        post: operations["rpg_regenerate_world_population_api_rpg_worlds__world_id__population_regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/prepare-openings-for-launch": {
         parameters: {
             query?: never;
@@ -2735,6 +4125,78 @@ export interface paths {
         put?: never;
         /** Rpg World Prepare Openings For Launch */
         post: operations["rpg_world_prepare_openings_for_launch_api_rpg_worlds__world_id__prepare_openings_for_launch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/progression-tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Progression Tree */
+        get: operations["rpg_world_progression_tree_api_rpg_worlds__world_id__progression_tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/progression-tree/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Adopt World Progression Tree */
+        post: operations["rpg_adopt_world_progression_tree_api_rpg_worlds__world_id__progression_tree_adopt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/progression-tree/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Discard World Progression Tree */
+        post: operations["rpg_discard_world_progression_tree_api_rpg_worlds__world_id__progression_tree_discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/progression-tree/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Propose World Progression Tree
+         * @description Asks the World Forge's model to draft the tree from the world's lore (checked, with up to two repairs);
+         *     the draft waits for the author.
+         */
+        post: operations["rpg_propose_world_progression_tree_api_rpg_worlds__world_id__progression_tree_proposal_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2809,6 +4271,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/scenery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Scenery */
+        get: operations["rpg_world_scenery_api_rpg_worlds__world_id__scenery_get"];
+        put?: never;
+        /** Rpg Choose World Scenery */
+        post: operations["rpg_choose_world_scenery_api_rpg_worlds__world_id__scenery_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/share": {
         parameters: {
             query?: never;
@@ -2872,6 +4352,142 @@ export interface paths {
         /** Rpg World Starter Bubble Promote */
         post: operations["rpg_world_starter_bubble_promote_api_rpg_worlds__world_id__starter_bubble_promote_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Stories */
+        get: operations["rpg_world_stories_api_rpg_worlds__world_id__stories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World New Story */
+        post: operations["rpg_world_new_story_api_rpg_worlds__world_id__stories_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg World Discard Story */
+        delete: operations["rpg_world_discard_story_api_rpg_worlds__world_id__stories_drafts__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Edit Story */
+        post: operations["rpg_world_edit_story_api_rpg_worlds__world_id__stories_drafts__draft_id__edit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Regenerate Story */
+        post: operations["rpg_world_regenerate_story_api_rpg_worlds__world_id__stories_drafts__draft_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Save Story */
+        post: operations["rpg_world_save_story_api_rpg_worlds__world_id__stories_drafts__draft_id__save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Undo Story */
+        post: operations["rpg_world_undo_story_api_rpg_worlds__world_id__stories_drafts__draft_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/{story_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg World Remove Story */
+        delete: operations["rpg_world_remove_story_api_rpg_worlds__world_id__stories__story_key__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3052,10 +4668,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/image-generation/model/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Image Model Status */
+        get: operations["image_model_status_api_image_generation_model_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-generation/model/ensure-loaded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ensure Image Model Loaded
+         * @description Start the managed service and make the requested model resident.
+         */
+        post: operations["ensure_image_model_loaded_api_image_generation_model_ensure_loaded_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-generation/model/unload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unload Image Model */
+        post: operations["unload_image_model_api_image_generation_model_unload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AbilityEnded
+         * @description A held or readied ability over, and why; a sustained one's cooldown begins.
+         */
+        AbilityEnded: {
+            /** Ability Id */
+            ability_id: string;
+            /**
+             * Cause
+             * @enum {string}
+             */
+            cause: "let_go" | "replaced" | "stunned" | "downed" | "heavy_blow" | "fight_over" | "rested" | "ran_out" | "spent" | "silenced" | "shock";
+            /**
+             * Counted
+             * @default false
+             */
+            counted: boolean;
+            /**
+             * Helped
+             * @default
+             */
+            helped: string;
+            /**
+             * Minutes
+             * @default 0
+             */
+            minutes: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * On
+             * @default
+             */
+            on: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ability_ended";
+        };
+        /**
+         * AbilityHeld
+         * @description An ability of the hero's begun to be held (sustained), or readied for the next check ``on`` names: what it
+         *     ``helps`` (each check kind or kind of blow), from and until which minute of the campaign's clock, and for a
+         *     sustained one the cooldown that begins when it ends.
+         */
+        AbilityHeld: {
+            /** Ability Id */
+            ability_id: string;
+            /**
+             * Cooldown
+             * @default 0
+             */
+            cooldown: number;
+            /** Ends At */
+            ends_at: number;
+            /** Helps */
+            helps: {
+                [key: string]: number;
+            };
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * On
+             * @default
+             */
+            on: string;
+            /**
+             * Power
+             * @default false
+             */
+            power: boolean;
+            /** Started At */
+            started_at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ability_held";
+        };
         /**
          * AbilityUsed
          * @description An ability of the hero's used: ready again from ``ready_at_turn`` (its cooldown, in the hero's turns).
@@ -3063,6 +4819,11 @@ export interface components {
         AbilityUsed: {
             /** Ability Id */
             ability_id: string;
+            /**
+             * Gone
+             * @default 0
+             */
+            gone: number;
             /**
              * Name
              * @default
@@ -3075,15 +4836,308 @@ export interface components {
              * @enum {string}
              */
             type: "ability_used";
+            /**
+             * Until
+             * @default
+             */
+            until: number | string;
         };
         /** AccountResponse */
         AccountResponse: core["schemas"]["AccountResponse"];
-        /** ActivateLive2DAvatarRequest */
-        ActivateLive2DAvatarRequest: core["schemas"]["ActivateLive2DAvatarRequest"];
+        /**
+         * ActCommitted
+         * @description What the hero did that wrongs someone, as it happened (section 4): its kind, place, victim, what was taken and
+         *     its value, who was present and which companions, each noticer's decision (``{npc_id, decision, due}``, made once
+         *     from the state before the act, section 7), the action check's band and ``outcome`` (``done`` or ``failed``), the
+         *     law it fell under ("" for none) and when. The record is the hero's whoever of the party did it; ``doer`` says which
+         *     companion it was, "" for the hero (powers.md, 8).
+         */
+        ActCommitted: {
+            /** Act Id */
+            act_id: string;
+            /**
+             * Band
+             * @default
+             */
+            band: string;
+            /** Companions */
+            companions?: string[];
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Decisions */
+            decisions?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Doer
+             * @default
+             */
+            doer: string;
+            /** Guise */
+            guise?: {
+                [key: string]: string;
+            };
+            /** Kind */
+            kind: string;
+            /**
+             * Law Id
+             * @default
+             */
+            law_id: string;
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /**
+             * Outcome
+             * @default done
+             * @enum {string}
+             */
+            outcome: "done" | "failed";
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /** Present */
+            present?: string[];
+            /** Taken */
+            taken?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "act_committed";
+            /**
+             * Value
+             * @default 0
+             */
+            value: number;
+            /**
+             * Victim Id
+             * @default
+             */
+            victim_id: string;
+        };
+        /**
+         * ActNoticed
+         * @description Someone who came on an act later (a trespasser found, section 6) noticed it and decided, once.
+         */
+        ActNoticed: {
+            /** Act Id */
+            act_id: string;
+            /** Decision */
+            decision: string;
+            /**
+             * Due
+             * @default 0
+             */
+            due: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Saw
+             * @default
+             */
+            saw: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "act_noticed";
+        };
+        /**
+         * AffectionChanged
+         * @description How drawn someone is to the hero moved (party.md, 10), 0 to 100, beside their trust and apart from it, for a
+         *     ``reason`` (its source, which the day's caps count): kept on the relation row with the romance's last moves.
+         */
+        AffectionChanged: {
+            /** Day */
+            day: number;
+            /** Delta */
+            delta: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "affection_changed";
+        };
+        /**
+         * AlertClosed
+         * @description An alert or a pending arrest that came to nothing: the hero gone, or the guards' day turned.
+         */
+        AlertClosed: {
+            /**
+             * Alert Id
+             * @default
+             */
+            alert_id: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "alert_closed";
+        };
+        /**
+         * AllegianceMoved
+         * @description A settlement's allegiance to its sovereign after a week (politics.md, section 12), −100 to 100, with the day it
+         *     fell below −50 (None above it).
+         */
+        AllegianceMoved: {
+            /** Low Since */
+            low_since?: number | null;
+            /** Settlement Id */
+            settlement_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "allegiance_moved";
+            /** Value */
+            value: number;
+        };
         /** AlpacaIexCredentialStatus */
         AlpacaIexCredentialStatus: core["schemas"]["AlpacaIexCredentialStatus"];
         /** AlpacaIexCredentialUpdate */
         AlpacaIexCredentialUpdate: core["schemas"]["AlpacaIexCredentialUpdate"];
+        /**
+         * AnathemaDeclared
+         * @description A polity's sitting declares a ruler of another polity, or the hero, anathema (section 10.2): one a (polity,
+         *     subject), kept in politics' ``anathemas`` while in force.
+         */
+        AnathemaDeclared: {
+            /** Creed */
+            creed: string;
+            /** Day */
+            day: number;
+            /** Polity Id */
+            polity_id: string;
+            /** Subject */
+            subject: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "anathema_declared";
+            /**
+             * Word Id
+             * @default
+             */
+            word_id: string;
+        };
+        /**
+         * AnathemaLifted
+         * @description An anathema ended everywhere at once (section 10.2): by a sitting (told as a pardon), or removed when its
+         *     subject died or a ruler subject left office (no word).
+         */
+        AnathemaLifted: {
+            /** Day */
+            day: number;
+            /** Polity Id */
+            polity_id: string;
+            /** Subject */
+            subject: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "anathema_lifted";
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "sitting" | "death" | "office";
+        };
+        /**
+         * AnimalChanged
+         * @description What is given of the hero's animal is so from now on (5.3); what isn't given stays.
+         */
+        AnimalChanged: {
+            /** Animal Id */
+            animal_id: string;
+            /** Apart */
+            apart?: number | null;
+            /** Away Until */
+            away_until?: number | null;
+            /** Cared Day */
+            cared_day?: number | null;
+            /** Fed Day */
+            fed_day?: number | null;
+            /** Fed Over */
+            fed_over?: number | null;
+            /** Guards */
+            guards?: boolean | null;
+            /** Hp */
+            hp?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Place */
+            place?: ("with" | "waiting" | "staying") | null;
+            /** Place Id */
+            place_id?: string | null;
+            /** State */
+            state?: ("well" | "away") | null;
+            /** Trust */
+            trust?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "animal_changed";
+        };
+        /**
+         * AnimalJoined
+         * @description An animal is the hero's from now on, won or bought: its row, whole (5.3). One at a time.
+         */
+        AnimalJoined: {
+            /** Animal */
+            animal: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "animal_joined";
+        };
+        /**
+         * AnimalLeft
+         * @description The hero's animal is gone: it had no trust left in them, or they let it go (5.3).
+         */
+        AnimalLeft: {
+            /** Animal Id */
+            animal_id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "trust" | "let_go";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "animal_left";
+        };
         /** ApplyGeometryPatchCommand */
         ApplyGeometryPatchCommand: {
             /** Cells */
@@ -3113,6 +5167,471 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * Apprenticed
+         * @description A youth apprenticed (section 8): to a business of the hero's or a person of the town who agreed.
+         */
+        Apprenticed: {
+            /** Day */
+            day: number;
+            /** Master */
+            master: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "apprenticed";
+        };
+        /**
+         * ArcActLinked
+         * @description A thread's act folded in: its quest, its number and scope; the established scope rises to it at most.
+         */
+        ArcActLinked: {
+            /** Act */
+            act: number;
+            /** Cast */
+            cast?: string[];
+            /**
+             * Finale
+             * @default false
+             */
+            finale: boolean;
+            /** Notes */
+            notes?: string[];
+            /** Places */
+            places?: string[];
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Replaces
+             * @default false
+             */
+            replaces: boolean;
+            /** Scope */
+            scope: string;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_act_linked";
+        };
+        /** ArcCandidateDropped */
+        ArcCandidateDropped: {
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_candidate_dropped";
+        };
+        /**
+         * ArcCandidateKept
+         * @description A growth that found no slot, kept for when one frees (section 7).
+         */
+        ArcCandidateKept: {
+            /** Candidate */
+            candidate?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_candidate_kept";
+        };
+        /**
+         * ArcCrossed
+         * @description Two threads met causally (Q-114): what they share, the act that made the connection, and what changed.
+         */
+        ArcCrossed: {
+            /** Changes */
+            changes?: string[];
+            /** Quest Id */
+            quest_id: string;
+            /** Thread Ids */
+            thread_ids: string[];
+            /**
+             * Through
+             * @default
+             */
+            through: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_crossed";
+        };
+        /**
+         * ArcDormant
+         * @description A thread asleep until its condition holds (Q-115).
+         */
+        ArcDormant: {
+            /** Minute */
+            minute: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_dormant";
+            /** Until */
+            until?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * ArcEnded
+         * @description A thread ended by its finale (``resolved``) or its force's win (``lost``, the main thread's alone).
+         */
+        ArcEnded: {
+            /**
+             * Ending
+             * @default
+             */
+            ending: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "resolved" | "lost";
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_ended";
+        };
+        /**
+         * ArcFaded
+         * @description A thread let go, neglected or asleep past its time (Q-115).
+         */
+        ArcFaded: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "let_go" | "neglected" | "dormant_expired";
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_faded";
+        };
+        /**
+         * ArcFormed
+         * @description A premise's main thread receives its throughline from the first call (``gm_arc_start``), and runs.
+         */
+        ArcFormed: {
+            /** Notes */
+            notes?: string[];
+            /** Thread Id */
+            thread_id: string;
+            /** Throughline */
+            throughline?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_formed";
+        };
+        /**
+         * ArcGroundChanged
+         * @description A thread's force gained or lost ground (section 4): the thresholds it fired for the first time, and the minute
+         *     it stood at its cap from (none: no longer at it).
+         */
+        ArcGroundChanged: {
+            /** At Cap Since */
+            at_cap_since?: number | null;
+            /**
+             * Clock
+             * @default false
+             */
+            clock: boolean;
+            /** Delta */
+            delta: number;
+            /** Fired */
+            fired?: number[];
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_ground_changed";
+        };
+        /**
+         * ArcJobWanted
+         * @description The game master is asked for a thread's next piece (an act, a force move, a premise's start, a sequel, a
+         *     growth), bound to the revision of the turn that asked: a proposal from another timeline is refused (section 3).
+         *     A growth's ``thread_id`` is the id the grown thread would take; it waits in the section's ``growing``.
+         */
+        ArcJobWanted: {
+            /**
+             * Act
+             * @default 0
+             */
+            act: number;
+            /**
+             * Job
+             * @enum {string}
+             */
+            job: "act" | "move" | "start" | "sequel" | "grow";
+            /** Minute */
+            minute: number;
+            /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
+            /** Revision */
+            revision: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_job_wanted";
+        };
+        /**
+         * ArcMerged
+         * @description A thread became part of another (Q-114): both records are kept.
+         */
+        ArcMerged: {
+            /** From Thread */
+            from_thread: string;
+            /** Into */
+            into: string;
+            /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_merged";
+        };
+        /**
+         * ArcProgressed
+         * @description A stage of a thread's current act completed: the clock reads when (section 4).
+         */
+        ArcProgressed: {
+            /** Minute */
+            minute: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_progressed";
+        };
+        /**
+         * ArcRecorded
+         * @description An entry of a thread's record: an act's ending, a force move, a woven story's ending, an interruption, a
+         *     recurring person's line (section 2).
+         */
+        ArcRecorded: {
+            /** Entry */
+            entry?: {
+                [key: string]: unknown;
+            };
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_recorded";
+        };
+        /** ArcResumed */
+        ArcResumed: {
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_resumed";
+        };
+        /**
+         * ArcRetitled
+         * @description The card takes the throughline's title (Q-116); the working title stays in its history.
+         */
+        ArcRetitled: {
+            /** Thread Id */
+            thread_id: string;
+            /** Title */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_retitled";
+        };
+        /**
+         * ArcRevealed
+         * @description A part of a thread's throughline the hero now knows (Q-105): its way's told line said it.
+         */
+        ArcRevealed: {
+            /**
+             * Link
+             * @default
+             */
+            link: string;
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "link" | "title" | "premise" | "question" | "force";
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_revealed";
+        };
+        /** ArcSequelAnswered */
+        ArcSequelAnswered: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "begin" | "decline";
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_sequel_answered";
+        };
+        /**
+         * ArcSequelOffered
+         * @description A sequel to an ended main thread (section 6): its hidden throughline and the one line offered.
+         */
+        ArcSequelOffered: {
+            /** Offer */
+            offer: string;
+            /** Sequel */
+            sequel?: {
+                [key: string]: unknown;
+            };
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_sequel_offered";
+        };
+        /**
+         * ArcStalled
+         * @description A thread whose writing job failed (section 3): its clock stands; ``failed_days`` counts the retries.
+         *     ``refused`` is why the checks refused what the writer wrote, its last three tries' reasons (a try whose call
+         *     failed adds none): the next try is told them, as a failed line is asked again with its reason. A turn's report
+         *     carries a stall without them (``public_arc_change``).
+         */
+        ArcStalled: {
+            /** Failed Days */
+            failed_days: number;
+            /** Minute */
+            minute: number;
+            /**
+             * Refused
+             * @default
+             */
+            refused: string;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_stalled";
+        };
+        /**
+         * ArcStarted
+         * @description A story thread begins (section 1, 7): its whole first row (source, main, throughline, scope), ``forming`` for a
+         *     premise's main thread until its first call folds, else ``running``.
+         */
+        ArcStarted: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "author" | "premise" | "sequel" | "grown" | "pledge" | "director";
+            /** Thread */
+            thread?: {
+                [key: string]: unknown;
+            };
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_started";
+        };
+        /** ArcWoke */
+        ArcWoke: {
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_woke";
+        };
+        /**
+         * ArcWoven
+         * @description A story quest tied into a thread (section 5).
+         */
+        ArcWoven: {
+            /** Quest Id */
+            quest_id: string;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_woven";
+        };
+        /**
          * AreaDetailed
          * @description An entry of a larger area filled in as the hero approaches it (evolution roadmap EV-10): its id (an invention
          *     beside it, ``InventionAdded``), its kind, and for a rumour or a piece of lore its line.
@@ -3138,6 +5657,224 @@ export interface components {
              */
             type: "area_detailed";
         };
+        /** ArrestOpened */
+        ArrestOpened: {
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arrest_opened";
+        };
+        /**
+         * AskClosed
+         * @description An ask done with ungranted: lapsed (a fact's, at the day's end), void (the person gone from the world), moot
+         *     (its way no longer open) or not needed (they now give) (real-people.md, 2).
+         */
+        AskClosed: {
+            /** Ask Id */
+            ask_id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "lapsed" | "void" | "moot" | "not_needed";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ask_closed";
+        };
+        /**
+         * AskGranted
+         * @description A met ask granted: the fact told, or the way's step done (real-people.md, 2).
+         */
+        AskGranted: {
+            /** Ask Id */
+            ask_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ask_granted";
+        };
+        /**
+         * AskMade
+         * @description What a person wants before they tell or do something that costs them (real-people.md, 2): its terms, fixed
+         *     when it is made (``ways``: ``coin`` in copper, ``checks`` by kind with their difficulty, version 2's ``buy`` and
+         *     ``favour``).
+         */
+        AskMade: {
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /** Ask Id */
+            ask_id: string;
+            /** Expires At */
+            expires_at?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fact" | "way" | "recruit" | "introduce";
+            /**
+             * Made At
+             * @default 0
+             */
+            made_at: number;
+            /** Npc Id */
+            npc_id: string;
+            /** Subject */
+            subject: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ask_made";
+            /** Ways */
+            ways?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * AskMet
+         * @description An ask met: paid, or a check aimed at it won (real-people.md, 2). The person grants it on the hero's next
+         *     line to them.
+         */
+        AskMet: {
+            /** Ask Id */
+            ask_id: string;
+            /** Look */
+            look?: {
+                [key: string]: string;
+            };
+            /**
+             * Met At
+             * @default 0
+             */
+            met_at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ask_met";
+            /** Way */
+            way: string;
+        };
+        /**
+         * AspirationLearned
+         * @description The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from
+         *     ``source``); or, ``step``, how it goes on, up to that step of it (life-stories-next.md, section 3). The only one of the aspirations' changes a turn's report carries.
+         */
+        AspirationLearned: {
+            /** Aspiration Id */
+            aspiration_id: string;
+            /** Day */
+            day: number;
+            /**
+             * How
+             * @default told
+             */
+            how: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Step
+             * @default 0
+             */
+            step: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "aspiration_learned";
+        };
+        /**
+         * AspirationMoved
+         * @description Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left
+         *     unfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2
+         *     and 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a
+         *     turn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled
+         *     life and move them on by the days between (life-stories.md, Q-996, Q-1002). ``step`` is what a step of it was about
+         *     (life-stories-next.md, section 3): ``with`` whom, the ``need``, the ``trouble`` that came first, the ``undertaking``
+         *     or ``lesson`` it came of, ``due``, the day of an answer, and ``hero`` when it was their doing; ``since``, the day it
+         *     began, for a step that is the first thing written of a wish they began the campaign with. ``replaces`` names a dead person's row dropped for room; ``keep_past``
+         *     is 6 for someone the hero has met, else 1. Never sent.
+         */
+        AspirationMoved: {
+            /** Because */
+            because?: {
+                [key: string]: unknown;
+            };
+            /** Cause */
+            cause?: {
+                [key: string]: unknown;
+            };
+            /** Day */
+            day: number;
+            /** Id */
+            id: string;
+            /**
+             * Keep Past
+             * @default 6
+             */
+            keep_past: number;
+            /** Npc Id */
+            npc_id: string;
+            /** Of */
+            of?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Replaces
+             * @default
+             */
+            replaces: string;
+            /**
+             * Settlement
+             * @default
+             */
+            settlement: string;
+            /** Since */
+            since?: number | null;
+            /**
+             * State
+             * @default pursued
+             */
+            state: string;
+            /** Step */
+            step?: {
+                [key: string]: unknown;
+            };
+            /** Tried */
+            tried?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Turn
+             * @default taken
+             */
+            turn: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "aspiration_moved";
+            /** Until */
+            until?: number | null;
+            /** Wants */
+            wants: string;
+            /** Worked */
+            worked?: number | null;
+        };
         /** AssetContentResponse */
         AssetContentResponse: core["schemas"]["AssetContentResponse"];
         /** AssetLegacyRootScan */
@@ -3147,6 +5884,13 @@ export interface components {
          * @enum {string}
          */
         AssetType: core["schemas"]["AssetType"];
+        /**
+         * AssistantDefaults
+         * @description What setup can offer the assistant, and whether it already has an avatar of its own.
+         */
+        AssistantDefaults: core["schemas"]["AssistantDefaults"];
+        /** AssistantDefaultsApplied */
+        AssistantDefaultsApplied: core["schemas"]["AssistantDefaultsApplied"];
         /**
          * AssistantToolAction
          * @description Backend-owned action definition for an assistant tool.
@@ -3163,6 +5907,56 @@ export interface components {
          */
         AssistantToolSpec: core["schemas"]["AssistantToolSpec"];
         /**
+         * AttributesWorn
+         * @description The attribute points going without has worn away, by the need that wore them, as they now stand (needs.md);
+         *     the hero's own ``stats`` are never touched.
+         */
+        AttributesWorn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "attributes_worn";
+            /** Worn */
+            worn?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+        };
+        /**
+         * AugmentInstalled
+         * @description An augment installed in the hero by a person of the world's installer kind (its item is taken from the pack
+         *     by the item change that goes with it).
+         */
+        AugmentInstalled: {
+            /** Augment Id */
+            augment_id: string;
+            /**
+             * Points
+             * @default 0
+             */
+            points: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "augment_installed";
+        };
+        /**
+         * AugmentRemoved
+         * @description An augment taken out (its item goes back to the pack by the item change that goes with it).
+         */
+        AugmentRemoved: {
+            /** Augment Id */
+            augment_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "augment_removed";
+        };
+        /**
          * AuthOptionsResponse
          * @description How someone may sign in here; the sign-in page shows only these.
          */
@@ -3173,12 +5967,69 @@ export interface components {
         AuthSessionResponse: core["schemas"]["AuthSessionResponse"];
         /** AuthSessionSummary */
         AuthSessionSummary: core["schemas"]["AuthSessionSummary"];
+        /**
+         * AuthorityChanged
+         * @description Who holds an authority over a scope changes (politics.md, section 4): each kind named is set in the scope's
+         *     overlay row, a None removing it (the authored ground's answer returns).
+         */
+        AuthorityChanged: {
+            /** Authority */
+            authority?: {
+                [key: string]: string | null;
+            };
+            /** Scope */
+            scope: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "authority_changed";
+        };
         /** Band */
         Band: {
             /** High */
             high: number;
             /** Low */
             low: number;
+        };
+        /**
+         * BeastHandled
+         * @description A try at winning a beast with food, its day and how it went; or the end of the attempt (5.2).
+         */
+        BeastHandled: {
+            /**
+             * Affixes
+             * @default []
+             */
+            affixes: string[];
+            /** Creature */
+            creature: string;
+            /** Day */
+            day: number;
+            /**
+             * Level
+             * @default 1
+             */
+            level: number;
+            /** Name */
+            name: string;
+            /** Place Id */
+            place_id: string;
+            /**
+             * Rank
+             * @default
+             */
+            rank: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "beast_handled";
+            /**
+             * Went
+             * @enum {string}
+             */
+            went: "success" | "cost" | "failure" | "turned" | "struck" | "gone";
         };
         /**
          * BeatAdvanced
@@ -3236,6 +6087,753 @@ export interface components {
              */
             location: string;
         };
+        /**
+         * BeliefPruned
+         * @description Belief's daily pruning (section 15): the hero's past creeds kept (those a grown child's coming of age needs),
+         *     the sanctuary cooldowns run out, the days of ``broken_today`` dropped.
+         */
+        BeliefPruned: {
+            /** Cooldowns Ended */
+            cooldowns_ended?: string[];
+            /** Days Dropped */
+            days_dropped?: string[];
+            /** Past Kept */
+            past_kept?: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "belief_pruned";
+        };
+        /**
+         * BoardLapsed
+         * @description Listings gone from a board (their opportunities ``gone`` when no other board or door still has them).
+         */
+        BoardLapsed: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Gone */
+            gone?: string[];
+            /** Job Ids */
+            job_ids?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "board_lapsed";
+        };
+        /**
+         * BoardMoved
+         * @description A corporation's shares and control (politics.md, section 17): the holders' shares after a purchase with the
+         *     controller they make ("" for none), or the week's dividend as obligations to its holders (``shares`` None: they
+         *     stay). Refused for a polity that keeps no shares, or shares that don't add up to what it had.
+         */
+        BoardMoved: {
+            /**
+             * Controller
+             * @default
+             */
+            controller: string;
+            /** Obligations */
+            obligations?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Polity Id */
+            polity_id: string;
+            /** Shares */
+            shares?: {
+                [key: string]: number;
+            } | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "board_moved";
+        };
+        /**
+         * BoardPosted
+         * @description A broker's board on a day: the jobs it lists (each with its opportunity, grade and facts), the locked previews,
+         *     and the opportunities it found that the registry lacked.
+         */
+        BoardPosted: {
+            /** Broker Id */
+            broker_id: string;
+            /** Day */
+            day: number;
+            /** Jobs */
+            jobs?: {
+                [key: string]: unknown;
+            }[];
+            /** Opportunities */
+            opportunities?: {
+                [key: string]: unknown;
+            }[];
+            /** Preview Titles */
+            preview_titles?: {
+                [key: string]: string;
+            };
+            /** Previews */
+            previews?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "board_posted";
+        };
+        /**
+         * BoastTried
+         * @description A boast tried in a settlement, passed or failed: once per word and settlement (section 9).
+         */
+        BoastTried: {
+            /** Settlement */
+            settlement: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "boast_tried";
+            /** Word Id */
+            word_id: string;
+        };
+        /**
+         * BodyClocked
+         * @description The body's clocks (needs.md), as they now stand: minutes each need has gone without past critical, minutes it
+         *     has been eased below warning since, and the minutes the hero has been awake.
+         */
+        BodyClocked: {
+            /**
+             * Awake Minutes
+             * @default 0
+             */
+            awake_minutes: number;
+            /** Deprived */
+            deprived?: {
+                [key: string]: number;
+            };
+            /** Recovering */
+            recovering?: {
+                [key: string]: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "body_clocked";
+        };
+        /** BountyPaid */
+        BountyPaid: {
+            /** Bounty Id */
+            bounty_id: string;
+            /** Law Id */
+            law_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "bounty_paid";
+        };
+        /**
+         * BountyPosted
+         * @description The law's reward for whoever brings the hero in (section 11), its reserve moved into ``bounty:<id>``.
+         */
+        BountyPosted: {
+            /** Amount */
+            amount: number;
+            /** Bounty Id */
+            bounty_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * From Account
+             * @default
+             */
+            from_account: string;
+            /** Incident Ids */
+            incident_ids?: string[];
+            /** Law Id */
+            law_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "bounty_posted";
+        };
+        /** BountyWithdrawn */
+        BountyWithdrawn: {
+            /** Bounty Id */
+            bounty_id: string;
+            /**
+             * How
+             * @default cleared
+             * @enum {string}
+             */
+            how: "cleared" | "detained" | "raised";
+            /** Law Id */
+            law_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "bounty_withdrawn";
+        };
+        /** BribeTaken */
+        BribeTaken: {
+            /**
+             * Coins
+             * @default 0
+             */
+            coins: number;
+            /** Incident Id */
+            incident_id: string;
+            /** Law Id */
+            law_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "bribe_taken";
+        };
+        /** BriefLapsed */
+        BriefLapsed: {
+            /** Brief Id */
+            brief_id: string;
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "brief_lapsed";
+        };
+        /** BriefPending */
+        BriefPending: {
+            /** Brief Id */
+            brief_id: string;
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * Grade
+             * @default
+             */
+            grade: string;
+            /**
+             * Level
+             * @default 1
+             */
+            level: number;
+            /**
+             * Size
+             * @default standard
+             * @enum {string}
+             */
+            size: "standard" | "long";
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "brief_pending";
+        };
+        /** BriefRefused */
+        BriefRefused: {
+            /** Brief Id */
+            brief_id: string;
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "brief_refused";
+        };
+        /**
+         * Broker
+         * @description A world's broker of paid work (section 4): its group, keepers and workers, where its board is, the settlements
+         *     it serves, how jobs reach the hero (``board``, ``keeper`` or ``message``), its ladder, what joining asks, its cut,
+         *     open jobs, rivals, perks, the world's words for it, the sources it lists and its authored jobs.
+         */
+        Broker: {
+            /**
+             * Channel
+             * @default board
+             * @enum {string}
+             */
+            channel: "board" | "keeper" | "message";
+            /**
+             * Cut
+             * @default 10
+             */
+            cut: number;
+            /** Group Id */
+            group_id: string;
+            /** Id */
+            id: string;
+            /**
+             * Jobs
+             * @default []
+             */
+            jobs: components["schemas"]["BrokerJob"][];
+            /**
+             * @default {
+             *       "fee": 0,
+             *       "introduction": false,
+             *       "level": 0,
+             *       "standing": false,
+             *       "test": false
+             *     }
+             */
+            joining: components["schemas"]["BrokerJoining"];
+            /** Keeper Ids */
+            keeper_ids: string[];
+            ladder: components["schemas"]["BrokerLadder"];
+            /**
+             * Location Ids
+             * @default []
+             */
+            location_ids: string[];
+            /** Name */
+            name: string;
+            /**
+             * Open Jobs
+             * @default true
+             */
+            open_jobs: boolean;
+            /**
+             * Perks
+             * @default []
+             */
+            perks: components["schemas"]["BrokerPerk"][];
+            /**
+             * Rivals
+             * @default []
+             */
+            rivals: string[];
+            /**
+             * Serves
+             * @default []
+             */
+            serves: string[];
+            /** Sources */
+            sources?: {
+                [key: string]: number;
+            };
+            /** Words */
+            words?: {
+                [key: string]: string;
+            };
+            /**
+             * Worker Ids
+             * @default []
+             */
+            worker_ids: string[];
+        };
+        /**
+         * BrokerFaded
+         * @description A reputed broker's idle week: renown faded, never below the grade's floor by fading (Q-317).
+         */
+        BrokerFaded: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Renown */
+            renown: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "broker_faded";
+        };
+        /**
+         * BrokerGrade
+         * @description One grade of a broker's ladder: its id and the world's label, the renown it starts at, the hero level its work
+         *     is made for, and (certified only) whether promotion to it asks a test job.
+         */
+        BrokerGrade: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Level */
+            level: number;
+            /** Renown */
+            renown: number;
+            /**
+             * Test
+             * @default false
+             */
+            test: boolean;
+        };
+        /**
+         * BrokerJob
+         * @description An authored job template (section 7): its grade, its conditions (a step each, then the report unless
+         *     ``report`` is false), its pay in meals (0: the pay formula) and payer (a treasury, or a person who holds an
+         *     account; none: the mint), the days a listing lasts, and whether it is quiet or a promotion's test.
+         */
+        BrokerJob: {
+            /** Conditions */
+            conditions: components["schemas"]["QuestCondition"][];
+            /** Deadline Hours */
+            deadline_hours?: number | null;
+            /** Grade */
+            grade: string;
+            /** Id */
+            id: string;
+            /**
+             * Lapse Days
+             * @default 7
+             */
+            lapse_days: number;
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
+            /**
+             * Pay
+             * @default 0
+             */
+            pay: number;
+            /**
+             * Payer
+             * @default
+             */
+            payer: string;
+            /**
+             * Quiet
+             * @default false
+             */
+            quiet: boolean;
+            /**
+             * Report
+             * @default true
+             */
+            report: boolean;
+            /**
+             * Test
+             * @default false
+             */
+            test: boolean;
+            /** Title */
+            title: string;
+        };
+        /**
+         * BrokerJoining
+         * @description What joining asks, every one listed required (section 6): a ``fee`` in meals, a ``test`` job, an
+         *     ``introduction`` by a member who trusts the hero, ``standing`` neutral or better with the group, a ``level``.
+         */
+        BrokerJoining: {
+            /**
+             * Fee
+             * @default 0
+             */
+            fee: number;
+            /**
+             * Introduction
+             * @default false
+             */
+            introduction: boolean;
+            /**
+             * Level
+             * @default 0
+             */
+            level: number;
+            /**
+             * Standing
+             * @default false
+             */
+            standing: boolean;
+            /**
+             * Test
+             * @default false
+             */
+            test: boolean;
+        };
+        /**
+         * BrokerKeeperSet
+         * @description A default broker's keeper, given once its settlement is peopled (section 15).
+         */
+        BrokerKeeperSet: {
+            /** Broker Id */
+            broker_id: string;
+            /** Group Id */
+            group_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "broker_keeper_set";
+        };
+        /**
+         * BrokerLadder
+         * @description ``certified``: the grade is stored, and promotions are offered and taken; ``reputed``: the grade is read from
+         *     renown. 3 to 10 grades, lowest first, floors from 0 and levels strictly rising; ``story_from``, the grade story
+         *     jobs begin at ("" none).
+         */
+        BrokerLadder: {
+            /** Grades */
+            grades: components["schemas"]["BrokerGrade"][];
+            /**
+             * Kind
+             * @default certified
+             * @enum {string}
+             */
+            kind: "certified" | "reputed";
+            /**
+             * Story From
+             * @default
+             */
+            story_from: string;
+        };
+        /**
+         * BrokerMembershipChanged
+         * @description The hero joined a broker or is no longer its member (``why``: joined, left, expelled, rejoined). ``grade`` is
+         *     the stored grade a certified broker sets on joining; ``renown`` the record's renown after it; ``until`` the day an
+         *     expulsion ends (none: for good).
+         */
+        BrokerMembershipChanged: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * For Good
+             * @default false
+             */
+            for_good: boolean;
+            /**
+             * Grade
+             * @default
+             */
+            grade: string;
+            /** Member */
+            member: boolean;
+            /** Renown */
+            renown?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "broker_membership_changed";
+            /** Until */
+            until?: number | null;
+            /**
+             * Why
+             * @default joined
+             * @enum {string}
+             */
+            why: "joined" | "left" | "expelled" | "rejoined";
+        };
+        /**
+         * BrokerPerk
+         * @description A perk at a grade and above (section 12): a shop's ``discount`` (``percent``, at most 20), ``access`` to the
+         *     broker's restricted places, or ``intel`` in a job's notice.
+         */
+        BrokerPerk: {
+            /** Grade */
+            grade: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "discount" | "access" | "intel";
+            /**
+             * Location Ids
+             * @default []
+             */
+            location_ids: string[];
+            /**
+             * Percent
+             * @default 10
+             */
+            percent: number;
+            /**
+             * Shop Id
+             * @default
+             */
+            shop_id: string;
+        };
+        /**
+         * BrokerReportRequested
+         * @description The hero reported a job done (section 8): read by the quest's ``report`` condition on the turn it is made.
+         */
+        BrokerReportRequested: {
+            /** Broker Id */
+            broker_id: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "broker_report_requested";
+        };
+        /**
+         * BrokerTestRecorded
+         * @description A promotion's test job ended: passed, or failed on a day (retried three days after).
+         */
+        BrokerTestRecorded: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Grade */
+            grade: string;
+            /** Passed */
+            passed: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "broker_test_recorded";
+        };
+        /**
+         * BuildingClosed
+         * @description A work given up outside the economy's day (section 6.3): ``sold`` what was over, ``{good, holder, units,
+         *     coin}``; ``back`` what its payer has again, the hero by a ``PurseChanged`` after it; the rest is the households'.
+         *     ``row`` is what stays of it.
+         */
+        BuildingClosed: {
+            /**
+             * Back
+             * @default 0
+             */
+            back: number;
+            /** Row */
+            row: {
+                [key: string]: unknown;
+            };
+            /**
+             * Sold
+             * @default []
+             */
+            sold: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "building_closed";
+            /** Work Id */
+            work_id: string;
+        };
+        /**
+         * BuildingGiven
+         * @description Somebody puts coin, goods or hours into a work. ``coin`` leaves the account of ``by``; the hero's leaves the
+         *     purse by a ``PurseChanged`` of its own. ``goods`` their worth by group, ``stock`` the units; ``worth`` what the
+         *     goods and the unpaid hours are remembered as; ``rest`` the part of a copper the work owes for paid hours.
+         */
+        BuildingGiven: {
+            /** By */
+            by: string;
+            /**
+             * Coin
+             * @default 0
+             */
+            coin: number;
+            /** Goods */
+            goods?: {
+                [key: string]: number;
+            };
+            /**
+             * Hours
+             * @default 0
+             */
+            hours: number;
+            /** Rest */
+            rest?: number | null;
+            /** Stock */
+            stock?: {
+                [key: string]: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "building_given";
+            /** Work Id */
+            work_id: string;
+            /**
+             * Worth
+             * @default 0
+             */
+            worth: number;
+        };
+        /**
+         * BuildingOpened
+         * @description A building work begins, with nothing in its account yet (section 6.3): ``row`` as ``economy/works.new_row``
+         *     makes it, ``work_id`` the next number of its settlement.
+         */
+        BuildingOpened: {
+            /** Row */
+            row: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "building_opened";
+            /** Work Id */
+            work_id: string;
+        };
+        /**
+         * BuildingRevised
+         * @description A work's row as it stands from now on, its account as it was: its place got worse, or somebody else has it.
+         */
+        BuildingRevised: {
+            /** Row */
+            row: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "building_revised";
+            /** Work Id */
+            work_id: string;
+        };
         /** BuyBack */
         BuyBack: {
             /**
@@ -3276,10 +6874,614 @@ export interface components {
         /** CapabilityState */
         CapabilityState: core["schemas"]["CapabilityState"];
         /**
+         * CaptiveEffect
+         * @description Somebody taken and held, once the condition comes to hold (stealth-and-intrigue.md, 15): at a place, by a group or
+         *     by people of none, for a price or for one by their level. Whoever a law holds is kept by the law.
+         */
+        CaptiveEffect: {
+            /** At */
+            at: string;
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /** Npc */
+            npc: string;
+            /**
+             * Ransom
+             * @default 0
+             */
+            ransom: number;
+        };
+        /**
+         * CaptiveFreed
+         * @description Somebody is held no longer. A companion is with the party again when they ``rejoin`` and it has room, else they
+         *     wait at ``place_id``; the row alone changes for anybody else.
+         */
+        CaptiveFreed: {
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "paid" | "spoken" | "disguise" | "secret" | "force" | "away" | "served" | "dead";
+            /**
+             * Limit
+             * @default 0
+             */
+            limit: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * Rejoin
+             * @default false
+             */
+            rejoin: boolean;
+            /**
+             * Since
+             * @default 0
+             */
+            since: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "captive_freed";
+        };
+        /**
+         * CaptiveLed
+         * @description Somebody freed walks with the hero until they are safe from those who held them (``by``, at ``place_id``);
+         *     with nobody named, no one does any longer.
+         */
+        CaptiveLed: {
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /**
+             * Npc Id
+             * @default
+             */
+            npc_id: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "captive_led";
+        };
+        /**
+         * CaptiveTaken
+         * @description Somebody is held (stealth-and-intrigue.md, section 15), or held elsewhere from now on. ``by``: a group, a law
+         *     for a helper it holds ``until`` then (minutes), or the first of the road's captors, whose fellows are ``others``
+         *     (none for anybody but captors of the road); ``ransom`` in coins; ``known``: the hero knows where. A companion held
+         *     isn't a waiting one.
+         */
+        CaptiveTaken: {
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /**
+             * Known
+             * @default false
+             */
+            known: boolean;
+            /** Npc Id */
+            npc_id: string;
+            /** Others */
+            others?: string[] | null;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * Ransom
+             * @default 0
+             */
+            ransom: number;
+            /**
+             * Since
+             * @default 0
+             */
+            since: number;
+            /**
+             * Told As
+             * @default
+             */
+            told_as: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "captive_taken";
+            /**
+             * Until
+             * @default 0
+             */
+            until: number;
+            /**
+             * Why
+             * @default fled
+             * @enum {string}
+             */
+            why: "authored" | "fled" | "fact" | "accomplice";
+        };
+        /**
+         * CaptiveTold
+         * @description The hero hears where somebody is held: the place itself (``known``), or as much as a power names of it.
+         */
+        CaptiveTold: {
+            /**
+             * Known
+             * @default false
+             */
+            known: boolean;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * Told As
+             * @default
+             */
+            told_as: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "captive_told";
+        };
+        /**
+         * CaptorsGone
+         * @description The road's captors have gone, the living out of the world (``gone``), and the row of whom they held with them.
+         */
+        CaptorsGone: {
+            /** Gone */
+            gone?: string[];
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "captors_gone";
+        };
+        /**
+         * CaravanRobbed
+         * @description People of the world set upon a caravan on the road (undertakings.md, ``rob``, Q-718): its purse goes to ``to``
+         *     (the robbers' household or pot), its load is lost as in a loss, and its owner is warier of the route. Refused for
+         *     a caravan no longer travelling, or an account the book doesn't keep. Never sent.
+         */
+        CaravanRobbed: {
+            /** Caravan Id */
+            caravan_id: string;
+            /** Day */
+            day: number;
+            /** To */
+            to: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "caravan_robbed";
+        };
+        /**
+         * CaravanSpared
+         * @description A caravan the hero saved on the road (world-economy.md, section 10): the loss scheduled for it no longer falls.
+         *     Refused for a caravan no longer under way.
+         */
+        CaravanSpared: {
+            /** Caravan Id */
+            caravan_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "caravan_spared";
+        };
+        /**
+         * CareChanged
+         * @description A child's care (section 8, Q-388): ``cared``, ``grace`` (from ``since``) or ``taken_in`` (``by``), with the
+         *     carers counted.
+         */
+        CareChanged: {
+            /** Born */
+            born?: {
+                [key: string]: unknown;
+            };
+            /** Care */
+            care: {
+                [key: string]: unknown;
+            };
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "care_changed";
+        };
+        /**
+         * CarerPaid
+         * @description A paid carer's week (section 7): ``paid`` (their arrears cleared), else ``days`` added to their own arrears.
+         */
+        CarerPaid: {
+            /** Amount */
+            amount: number;
+            /** Carer Id */
+            carer_id: string;
+            /** Day */
+            day: number;
+            /**
+             * Days
+             * @default 7
+             */
+            days: number;
+            /**
+             * Paid
+             * @default true
+             */
+            paid: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "carer_paid";
+        };
+        /**
+         * CarerRemoved
+         * @description A paid carer gone from the set (section 8): let go, quit on their 14th unpaid day, or the home moved away.
+         */
+        CarerRemoved: {
+            /** Carer Id */
+            carer_id: string;
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "carer_removed";
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "let_go" | "unpaid" | "moved" | "died";
+        };
+        /**
+         * CarerSet
+         * @description A paid carer for the home's children (section 8, Q-388): a person of the town who agreed, or an unnamed hand
+         *     (``carer:hand:<settlement>``), paid ``wage`` a week, living in ``settlement``; never a resident.
+         */
+        CarerSet: {
+            /** Carer */
+            carer: {
+                [key: string]: unknown;
+            };
+            /** Carer Id */
+            carer_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "carer_set";
+        };
+        /**
+         * CasesCompacted
+         * @description The weekly compaction (section 8): acts dropped, cases summarized, summaries folded into counts, and the day's
+         *     bookkeeping pruned.
+         */
+        CasesCompacted: {
+            /** Act Ids */
+            act_ids?: string[];
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Folded */
+            folded?: {
+                [key: string]: number;
+            };
+            /** Incident Ids */
+            incident_ids?: string[];
+            /**
+             * Law Id
+             * @default
+             */
+            law_id: string;
+            /** Summaries */
+            summaries?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "cases_compacted";
+        };
+        /**
+         * ChallengeResolved
+         * @description A challenge to a polity's government settled (politics.md, section 12): on success the offices it names are
+         *     vacated (their holders kept as ``last_holder``), or given to ``installed``; the polity's legitimacy after it and
+         *     the influence its blocs keep. Kept among the decisions.
+         */
+        ChallengeResolved: {
+            /** Blocs */
+            blocs?: {
+                [key: string]: number;
+            };
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /** Challenge */
+            challenge: string;
+            /** Day */
+            day: number;
+            /** Installed */
+            installed?: {
+                [key: string]: string;
+            };
+            /** Legitimacy */
+            legitimacy: number;
+            /** Polity Id */
+            polity_id: string;
+            /** Success */
+            success: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "challenge_resolved";
+            /** Vacated */
+            vacated?: string[];
+        };
+        /**
+         * ChallengerMet
+         * @description A famous hero's challenger met on the road (section 7, Q-418): its day, so another comes at most a season on.
+         */
+        ChallengerMet: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "challenger_met";
+        };
+        /**
+         * ChangesSeen
+         * @description What the hero saw had changed among people they had met, coming back to a settlement after 14 days or more
+         *     (npc-lives.md, section 8): up to three ``{"npc_id", "what", "since"}``, only what can be seen. Never sent.
+         */
+        ChangesSeen: {
+            /** Day */
+            day: number;
+            /** Seen */
+            seen?: {
+                [key: string]: unknown;
+            }[];
+            /** Settlement */
+            settlement: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "changes_seen";
+        };
+        /**
          * CharacterAvatarPack
          * @description Durable shared-image references for one Character Mode live avatar.
          */
         CharacterAvatarPack: core["schemas"]["CharacterAvatarPack"];
+        /**
+         * CharacterChanged
+         * @description Someone is a little other than they were (conduct-and-character.md, section 6): one ``trait`` moved by one
+         *     (``was`` and ``now`` numbers), or one ``leaning`` by one step (``for``, ``against`` or none). ``because``: the
+         *     event, of whom, its cause, and what the dead were to them. ``uses``: it used up their year and the settlement's
+         *     quarter (every cause but an author's). ``spoken``: the hero had spoken with them by then; ``bent``: laid over a
+         *     bent, for want of a profile; ``swayed``: by the hero's example, once for good. Never sent as it stands.
+         */
+        CharacterChanged: {
+            /** Because */
+            because?: {
+                [key: string]: string;
+            };
+            /**
+             * Bent
+             * @default false
+             */
+            bent: boolean;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * Leaning
+             * @default
+             */
+            leaning: string;
+            /**
+             * Now
+             * @default
+             */
+            now: number | string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Quarter
+             * @default 0
+             */
+            quarter: number;
+            /**
+             * Settlement
+             * @default
+             */
+            settlement: string;
+            /**
+             * Spoken
+             * @default false
+             */
+            spoken: boolean;
+            /**
+             * Swayed
+             * @default false
+             */
+            swayed: boolean;
+            /**
+             * Trait
+             * @default
+             */
+            trait: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "character_changed";
+            /**
+             * Uses
+             * @default true
+             */
+            uses: boolean;
+            /**
+             * Was
+             * @default
+             */
+            was: number | string;
+            /**
+             * Year
+             * @default 0
+             */
+            year: number;
+        };
+        /**
+         * CharacterEffect
+         * @description Who someone is moved one step (conduct-and-character.md, 6): a trait up or down by one, or a leaning towards
+         *     ``for`` or ``against``, once each time the condition comes to hold.
+         */
+        CharacterEffect: {
+            /**
+             * Delta
+             * @default 0
+             * @enum {integer}
+             */
+            delta: -1 | 0 | 1;
+            /**
+             * Leaning
+             * @default
+             * @enum {string}
+             */
+            leaning: "" | "mercy" | "honesty" | "law" | "freedom" | "gain" | "loyalty" | "daring" | "caution";
+            /** Npc */
+            npc: string;
+            /**
+             * Stance
+             * @default
+             * @enum {string}
+             */
+            stance: "" | "for" | "against";
+            /**
+             * Trait
+             * @default
+             * @enum {string}
+             */
+            trait: "" | "warmth" | "caution" | "greed" | "candour" | "temper";
+        };
+        /**
+         * CharacterKept
+         * @description Their bent has decided something that happened, so it is who they are from now on (section 4): into ``bents``.
+         */
+        CharacterKept: {
+            /** Npc Ids */
+            npc_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "character_kept";
+        };
+        /**
+         * CharacterNoted
+         * @description What happened to people, noted, looked at, left to wait or done with (conduct-and-character.md, section 6):
+         *     ``events`` the new ones whole, ``gone`` and ``waits`` by id; thefts begun, ``struck`` off, ``counted`` as
+         *     unanswered, and the counts ``spent`` in a pattern (section 7); ``noticed`` whom the hero has now spoken with since
+         *     their change; ``emptied`` when the setting is off. Never sent.
+         */
+        CharacterNoted: {
+            /** Counted */
+            counted?: components["schemas"]["CharacterTheft"][];
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * Emptied
+             * @default false
+             */
+            emptied: boolean;
+            /** Events */
+            events?: {
+                [key: string]: unknown;
+            }[];
+            /** Gone */
+            gone?: string[];
+            /** Noticed */
+            noticed?: string[];
+            /** Spent */
+            spent?: string[];
+            /** Struck */
+            struck?: components["schemas"]["CharacterTheft"][];
+            /** Thefts */
+            thefts?: components["schemas"]["CharacterTheft"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "character_noted";
+            /** Waits */
+            waits?: string[];
+        };
+        /**
+         * CharacterTheft
+         * @description One of someone's own thefts, as ``characters.crimes`` keeps it: whose, which act ("" for all), its day.
+         */
+        CharacterTheft: {
+            /**
+             * Act Id
+             * @default
+             */
+            act_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+        };
         /** ChatMessage */
         ChatMessage: core["schemas"]["ChatMessage"];
         /** ChatSession */
@@ -3312,6 +7514,16 @@ export interface components {
          */
         CheckResolved: {
             /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * Ask Id
+             * @default
+             */
+            ask_id: string;
+            /**
              * Band
              * @enum {string}
              */
@@ -3326,6 +7538,18 @@ export interface components {
              * @default 0
              */
             difficulty: number;
+            /**
+             * Edge
+             * @default
+             * @enum {string}
+             */
+            edge: "" | "advantage" | "disadvantage";
+            /**
+             * First Band
+             * @default
+             * @enum {string}
+             */
+            first_band: "" | "strong" | "success" | "cost" | "failure";
             /** Kind */
             kind: string;
             /**
@@ -3345,11 +7569,25 @@ export interface components {
             minute: number;
             /** Natural */
             natural: number;
+            /** Other */
+            other?: number | null;
+            /**
+             * Perks
+             * @default []
+             */
+            perks: {
+                [key: string]: string;
+            }[];
             /**
              * Skill
              * @default
              */
             skill: string;
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
             /**
              * Target Id
              * @default
@@ -3360,6 +7598,11 @@ export interface components {
              * @default 0
              */
             total: number;
+            /**
+             * Treatment
+             * @default
+             */
+            treatment: string;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -3373,6 +7616,62 @@ export interface components {
         CheckpointBundleRequest: core["schemas"]["CheckpointBundleRequest"];
         /** CheckpointEnvelope */
         CheckpointEnvelope: core["schemas"]["CheckpointEnvelope"];
+        /**
+         * ChildBorn
+         * @description A child born on the due day (section 8): a new person of the world (``person``, their row with ``born``),
+         *     tied ``by: birth`` to both parents (``ties``), their care begun (``care``).
+         */
+        ChildBorn: {
+            /** Care */
+            care?: {
+                [key: string]: unknown;
+            };
+            /** Expecting Id */
+            expecting_id: string;
+            /** Person */
+            person: {
+                [key: string]: unknown;
+            };
+            /** Ties */
+            ties: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "child_born";
+        };
+        /**
+         * ChildExpected
+         * @description A couple expecting (section 8, Q-386): ``{"id", "parents", "day", "due"}``; nothing ends a term early.
+         */
+        ChildExpected: {
+            /** Expecting */
+            expecting: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "child_expected";
+        };
+        /**
+         * ChildNamed
+         * @description A child born in play named by the player (family.md, section 8): their world row's ``name``, once.
+         */
+        ChildNamed: {
+            /** Name */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "child_named";
+        };
         /** ClaimJobRequest */
         ClaimJobRequest: core["schemas"]["ClaimJobRequest"];
         /** ClaimJobResponse */
@@ -3381,10 +7680,108 @@ export interface components {
         ClientErrorAccepted: core["schemas"]["ClientErrorAccepted"];
         /** ClientErrorReport */
         ClientErrorReport: core["schemas"]["ClientErrorReport"];
+        /**
+         * ClosenessChanged
+         * @description A child's closeness with a parent or guardian (section 8), 0 to 100, for a ``reason``, once a day a source.
+         */
+        ClosenessChanged: {
+            /** Day */
+            day: number;
+            /** Delta */
+            delta: number;
+            /** Npc Id */
+            npc_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "closeness_changed";
+            /** With Id */
+            with_id: string;
+        };
         /** ClosesEffect */
         ClosesEffect: {
             /** Provider */
             provider: string;
+        };
+        /**
+         * ClueFound
+         * @description A clue of an open question found: its line, who said it or where it was. ``gives``: the thing that was hidden
+         *     and is a thing from now on, put where it was (``at``, a place's ground, with its spot) or in the hero's hands.
+         */
+        ClueFound: {
+            /**
+             * At
+             * @default
+             */
+            at: string;
+            /** Clue Id */
+            clue_id: string;
+            /**
+             * From Id
+             * @default
+             */
+            from_id: string;
+            /** Gives */
+            gives?: {
+                [key: string]: unknown;
+            };
+            /** Layer Id */
+            layer_id: string;
+            /**
+             * Line
+             * @default
+             */
+            line: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Said By
+             * @default
+             */
+            said_by: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "clue_found";
+        };
+        /**
+         * ClueLost
+         * @description Something a layer's clue or ending needed is out of reach for good: a person dead, a thing destroyed. Kept
+         *     with whose act it was, for the line that tells it and the rule on who caused a loss (section 8). Never told to
+         *     the player when they hadn't found it.
+         */
+        ClueLost: {
+            /**
+             * Act
+             * @default
+             * @enum {string}
+             */
+            act: "" | "killed" | "died" | "left" | "gave" | "sold" | "used" | "destroyed" | "taken" | "forgot";
+            /**
+             * By Hero
+             * @default false
+             */
+            by_hero: boolean;
+            /** Layer Id */
+            layer_id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Quest Id */
+            quest_id: string;
+            /** Source Id */
+            source_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "clue_lost";
         };
         /** CodexAuthStatus */
         CodexAuthStatus: core["schemas"]["CodexAuthStatus"];
@@ -3455,6 +7852,146 @@ export interface components {
             type: "combatant_hp_changed";
         };
         /**
+         * ComesOf
+         * @description One thing that comes of a story known (section 6).
+         */
+        ComesOf: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Entry
+             * @default
+             */
+            entry: string;
+            /**
+             * Fact
+             * @default
+             */
+            fact: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tell" | "knows" | "fact" | "recognized";
+            /**
+             * Line
+             * @default
+             */
+            line: string;
+            /**
+             * Memory
+             * @default
+             */
+            memory: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Npc
+             * @default
+             */
+            npc: string;
+            /**
+             * Regard
+             * @default 0
+             */
+            regard: number;
+            /**
+             * Thing
+             * @default
+             */
+            thing: string;
+        };
+        /**
+         * CompanionDied
+         * @description A member down when a fight ended, dead of it (party.md, 4, Q-183): the ``mortal_wound`` roll, only where
+         *     companions can die. They leave the party as one who leaves does (what the hero lent comes back to the pack) and
+         *     are dead in the world, nowhere from now on.
+         */
+        CompanionDied: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_died";
+        };
+        /**
+         * CompanionEquipped
+         * @description One of a carried thing handed to a member to wear or wield (party.md, 5): it leaves the pack for their
+         *     ``slot``, marked the hero's (``owner``). What the slot held goes back to the pack if it was the hero's, else
+         *     stays with them, put away. Not a gift: no gift memory and no bond.
+         */
+        CompanionEquipped: {
+            /** Item Id */
+            item_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Slot
+             * @enum {string}
+             */
+            slot: "weapon" | "armour" | "trinket";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_equipped";
+        };
+        /**
+         * CompanionFlagged
+         * @description A member's bond flags (party.md, 2): ``warned_at``, the turn they warned the hero (set; ``unwarned`` clears it,
+         *     back at ease); ``offer_made``, a hireling's offer to stay without pay (made, or withdrawn below friend). A field
+         *     left at None stays as it was.
+         */
+        CompanionFlagged: {
+            /** Npc Id */
+            npc_id: string;
+            /** Offer Made */
+            offer_made?: boolean | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_flagged";
+            /**
+             * Unwarned
+             * @default false
+             */
+            unwarned: boolean;
+            /** Warned At */
+            warned_at?: number | null;
+        };
+        /**
+         * CompanionGearReturned
+         * @description What a member wears in ``slot`` taken back: the hero's goes back into the pack (party.md, 5).
+         */
+        CompanionGearReturned: {
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Slot
+             * @enum {string}
+             */
+            slot: "weapon" | "armour" | "trinket";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_gear_returned";
+        };
+        /**
          * CompanionHpChanged
          * @description A companion's health, as a fight leaves it.
          */
@@ -3469,8 +8006,44 @@ export interface components {
              */
             type: "companion_hp_changed";
         };
-        /** CompanionJoined */
+        /**
+         * CompanionJoined
+         * @description Someone joins the party (party.md, 1): as a ``companion`` or a ``hireling`` at ``wage`` copper a day, for a
+         *     quest (``joined_for``) or for themselves, at the campaign minute ``joined_at``; ``limit``: the party's size, which
+         *     the reducer holds the party to (from the rule that decided the join, the one source).
+         */
         CompanionJoined: {
+            /**
+             * Joined At
+             * @default 0
+             */
+            joined_at: number;
+            /**
+             * Joined For
+             * @default
+             */
+            joined_for: string;
+            /**
+             * Kind
+             * @default companion
+             * @enum {string}
+             */
+            kind: "companion" | "hireling";
+            /**
+             * Level
+             * @default 1
+             */
+            level: number;
+            /**
+             * Limit
+             * @default 3
+             */
+            limit: number;
+            /**
+             * Max Hp
+             * @default 100
+             */
+            max_hp: number;
             /** Name */
             name: string;
             /** Npc Id */
@@ -3485,11 +8058,50 @@ export interface components {
              * @enum {string}
              */
             type: "companion_joined";
+            /**
+             * Wage
+             * @default 0
+             */
+            wage: number;
         };
-        /** CompanionLeft */
-        CompanionLeft: {
+        /**
+         * CompanionKindChanged
+         * @description A hireling who stays without pay, as a companion (party.md, 2: the offer, accepted).
+         */
+        CompanionKindChanged: {
+            /**
+             * Kind
+             * @default companion
+             * @enum {string}
+             */
+            kind: "companion" | "hireling";
             /** Npc Id */
             npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_kind_changed";
+        };
+        /**
+         * CompanionLeft
+         * @description A member leaves (party.md, 6) for ``reason``, going home to ``home_id`` (their routine's place, or where they
+         *     joined).
+         */
+        CompanionLeft: {
+            /**
+             * Home Id
+             * @default
+             */
+            home_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Reason
+             * @default dismissed
+             * @enum {string}
+             */
+            reason: "dismissed" | "bond" | "unpaid" | "breaking_deed" | "story_done" | "their_story" | "rival" | "heartbreak" | "died";
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -3497,24 +8109,198 @@ export interface components {
             type: "companion_left";
         };
         /**
+         * CompanionLevelled
+         * @description A member's level follows the hero's (party.md, 5): their new ``level`` and most health; what they have of it
+         *     rises by as much as the most did.
+         */
+        CompanionLevelled: {
+            /** Level */
+            level: number;
+            /** Max Hp */
+            max_hp: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_levelled";
+        };
+        /**
          * CompanionOrdered
-         * @description A standing order a companion keeps until given another: keep watch, stay here, follow.
+         * @description A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a
+         *     ``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count
+         *     (party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the
+         *     foe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the
+         *     same with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no
+         *     power clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used
+         *     (fight-tactics.md, 8). ``flank`` with a ``target`` goes round that foe of the fight ``encounter``. ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their
+         *     standing order too (no ``cell`` lets go of it); any other standing order takes the square away.
          */
         CompanionOrdered: {
+            /** Cell */
+            cell?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Encounter
+             * @default
+             */
+            encounter: string;
             /** Npc Id */
             npc_id: string;
             /** Order */
             order: string;
+            /**
+             * Power
+             * @default
+             */
+            power: string;
+            /**
+             * Round
+             * @default 0
+             */
+            round: number;
+            /**
+             * Since
+             * @default 0
+             */
+            since: number;
             /**
              * Stance
              * @default
              */
             stance: string;
             /**
+             * Target
+             * @default
+             */
+            target: string;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "companion_ordered";
+            /**
+             * Waiting At
+             * @default
+             */
+            waiting_at: string;
+        };
+        /**
+         * CompanionPaid
+         * @description A hireling's wage for a day, paid at its start (party.md, 1 and 4); the coin is the purse's own change.
+         */
+        CompanionPaid: {
+            /** Copper */
+            copper: number;
+            /** Day */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_paid";
+        };
+        /**
+         * CompanionPicked
+         * @description A member's pick on their companion path (party.md, 5) at a path level they have reached: +1 to hit, +2 most
+         *     health (what they have rises with it, unless they are down) or +1 on the checks they help with. Or a power of the
+         *     world's tree (``power:<ability id>``; powers.md, 8), with its row as the tree wrote it in ``power``. ``by`` "them"
+         *     is a pick they made themselves, and from then on they choose their own.
+         */
+        CompanionPicked: {
+            /**
+             * By
+             * @default player
+             * @enum {string}
+             */
+            by: "player" | "them";
+            /** Level */
+            level: number;
+            /** Npc Id */
+            npc_id: string;
+            /** Pick */
+            pick: string;
+            /** Power */
+            power?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_picked";
+        };
+        /**
+         * CompanionReturned
+         * @description A member who was waiting comes with the hero again (party.md, 3), within the active ``limit`` the rule read.
+         */
+        CompanionReturned: {
+            /** Limit */
+            limit: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_returned";
+        };
+        /**
+         * CompanionSaw
+         * @description What the turn's deeds of the hero's showed the companions who saw them (conduct-and-character.md, section 7),
+         *     and ``left``: whose tally goes, companions no more. Never sent.
+         */
+        CompanionSaw: {
+            /** Left */
+            left?: string[];
+            /** Tallies */
+            tallies?: components["schemas"]["CompanionTally"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_saw";
+        };
+        /**
+         * CompanionTally
+         * @description How many of the turn's deeds a companion saw go each way on one scale.
+         */
+        CompanionTally: {
+            /**
+             * Bad
+             * @default 0
+             */
+            bad: number;
+            /**
+             * Good
+             * @default 0
+             */
+            good: number;
+            /** Npc Id */
+            npc_id: string;
+            /** Scale */
+            scale: string;
+        };
+        /**
+         * CompanionWageMissed
+         * @description A hireling's wage the purse could not cover at a day's start: the first is a warning, the second they leave
+         *     over (party.md, 6, ``unpaid``).
+         */
+        CompanionWageMissed: {
+            /** Day */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_wage_missed";
         };
         /** CompatibilityHandoffPayload */
         CompatibilityHandoffPayload: core["schemas"]["CompatibilityHandoffPayload"];
@@ -3541,12 +8327,410 @@ export interface components {
             type: "conditions_changed";
         };
         /**
+         * ConductDeed
+         * @description One deed of the hero's as conduct counts it (conduct-and-character.md, section 3): the table's row (``kind``),
+         *     whom and where, and the theft behind it.
+         */
+        ConductDeed: {
+            /**
+             * Act Id
+             * @default
+             */
+            act_id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /**
+             * Share
+             * @default 0
+             */
+            share: number;
+            /**
+             * Target
+             * @default
+             */
+            target: string;
+        };
+        /**
+         * ConductLabel
+         * @description A world's own single scale for what the hero's deeds say of them (conduct-and-character.md, 5; Q-794): its two
+         *     ends, the low one first, up to three words on each side, the mildest first, and how much each of the four scales
+         *     counts in it (below 0: the other way). Worked out from the four each time, never stored.
+         */
+        ConductLabel: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Ends */
+            ends: [
+                string,
+                string
+            ];
+            /** High */
+            high: string[];
+            /** Low */
+            low: string[];
+        };
+        /**
+         * ConductMoved
+         * @description What this turn's deeds did to the hero's conduct (conduct-and-character.md, section 3): the deeds in the order
+         *     they were committed, worked out by the part's own arithmetic; ``attacked`` who is now remembered as someone the
+         *     hero struck or threatened first, and ``settled`` who no longer is. With the setting off only the last two are
+         *     sent. Never sent to a player, a companion or a model.
+         */
+        ConductMoved: {
+            /** Attacked */
+            attacked?: string[];
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Deeds */
+            deeds?: components["schemas"]["ConductDeed"][];
+            /** Settled */
+            settled?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "conduct_moved";
+        };
+        /**
+         * ConflictResolved
+         * @description A grandfathered conflict resolved: one romance ended; the one left, if it remains, gets its ``tie``.
+         */
+        ConflictResolved: {
+            /** Npc Id */
+            npc_id: string;
+            /** Tie */
+            tie?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "conflict_resolved";
+        };
+        /**
+         * ConflictTold
+         * @description The upgrade's grandfathered double commitments (section 3, Q-407) told to the player, once.
+         */
+        ConflictTold: {
+            /** Npc Ids */
+            npc_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "conflict_told";
+        };
+        /**
+         * ContestBout
+         * @description One bout of a contest: who met in which round, each throw (thrown again on a tie), and who went on.
+         */
+        ContestBout: {
+            /** First */
+            first: string;
+            /**
+             * Lead
+             * @default 0
+             */
+            lead: number;
+            /** Rolls */
+            rolls: [
+                number,
+                number
+            ][];
+            /** Round */
+            round: number;
+            /** Second */
+            second: string;
+            /** Winner */
+            winner: string;
+        };
+        /**
+         * ContestEntered
+         * @description The hero entered a festival's contest and paid its fee (section 2.6).
+         */
+        ContestEntered: {
+            /** Contest Id */
+            contest_id: string;
+            /** Day */
+            day: number;
+            /**
+             * Fee
+             * @default 0
+             */
+            fee: number;
+            /**
+             * Festival
+             * @default
+             */
+            festival: string;
+            /** Game */
+            game: string;
+            /**
+             * Market
+             * @default
+             */
+            market: string;
+            /** Name */
+            name: string;
+            /** Settlement */
+            settlement: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "contest_entered";
+        };
+        /**
+         * ContestResolved
+         * @description A contest was decided, or called off for want of people (section 2.6). ``paid`` is the coin the hero had of it:
+         *     a prize, or the fee back. ``short`` when the settlement's households no longer had the whole of the prize.
+         */
+        ContestResolved: {
+            /** Bouts */
+            bouts?: components["schemas"]["ContestBout"][];
+            /**
+             * Cancelled
+             * @default false
+             */
+            cancelled: boolean;
+            /** Contest Id */
+            contest_id: string;
+            /** Day */
+            day: number;
+            /** Entrants */
+            entrants?: string[];
+            /**
+             * Festival
+             * @default
+             */
+            festival: string;
+            /**
+             * First Prize
+             * @default 0
+             */
+            first_prize: number;
+            /** Game */
+            game: string;
+            /**
+             * Market
+             * @default
+             */
+            market: string;
+            /** Minute */
+            minute: number;
+            /** Name */
+            name: string;
+            /**
+             * Paid
+             * @default 0
+             */
+            paid: number;
+            /**
+             * Second
+             * @default
+             */
+            second: string;
+            /**
+             * Second Prize
+             * @default 0
+             */
+            second_prize: number;
+            /** Settlement */
+            settlement: string;
+            /**
+             * Short
+             * @default false
+             */
+            short: boolean;
+            /**
+             * Thing
+             * @default
+             */
+            thing: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "contest_resolved";
+            /**
+             * Winner
+             * @default
+             */
+            winner: string;
+        };
+        /**
+         * ContractSettled
+         * @description A hauling contract ended: ``delivered`` (its deposit back to the hero, the ``PurseChanged`` beside it) or
+         *     ``forfeit`` (its deposit to the goods' owner). Refused for one already ended.
+         */
+        ContractSettled: {
+            /** Contract Id */
+            contract_id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "delivered" | "forfeit";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "contract_settled";
+        };
+        /**
+         * ContractTaken
+         * @description A hauling contract taken (section 13): its account opened to hold the hero's deposit (the ``PurseChanged``
+         *     after it), its terms kept with it (``record``: owner, buyer, markets, definition, units, deposit, fee, quest).
+         */
+        ContractTaken: {
+            /** Contract Id */
+            contract_id: string;
+            /** Record */
+            record?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "contract_taken";
+        };
+        /**
+         * ConversationClosed
+         * @description A conversation closed (ambient-talk.md, 5): the hero left its place (``left``), it lapsed after three hours
+         *     (``lapsed``), or banter pushed it out of a place's three (``pushed``).
+         */
+        ConversationClosed: {
+            /** Conversation Id */
+            conversation_id: string;
+            /**
+             * Reason
+             * @default lapsed
+             * @enum {string}
+             */
+            reason: "left" | "lapsed" | "pushed";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "conversation_closed";
+        };
+        /**
+         * ConversationEnded
+         * @description A person who won't hear another word from the hero until ``until`` (a campaign minute: the next day's start).
+         */
+        ConversationEnded: {
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "conversation_ended";
+            /** Until */
+            until: number;
+        };
+        /**
+         * ConversationHeard
+         * @description A conversation within the hero's earshot (ambient-talk.md, 3), planned by code: ``plan`` holds its speakers,
+         *     lead, kind, ``about``, each speaker's ``must_say`` and ``may_say``, what the hero ``learns``, its ``gist``, its
+         *     ``pointer`` and ``lead``, and whether it ``gave`` the hero anything. It opens at ``place_id``; ``topic_key`` is
+         *     what it was about, for the place's week of topics. An ambient one counts toward the hour (``last``) and carries
+         *     the place's starvation counts (``passed``); banter's (``banter``) does neither.
+         */
+        ConversationHeard: {
+            /**
+             * Banter
+             * @default false
+             */
+            banter: boolean;
+            /** Conversation Id */
+            conversation_id: string;
+            /** Minute */
+            minute: number;
+            /** Passed */
+            passed?: {
+                [key: string]: number;
+            };
+            /** Place Id */
+            place_id: string;
+            /** Plan */
+            plan?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Topic Key
+             * @default
+             */
+            topic_key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "conversation_heard";
+        };
+        /**
+         * ConversationJoined
+         * @description The hero joined a conversation (ambient-talk.md, 6): it closes into the talk. ``also_by``: the other speaker
+         *     whose added line passed its check, or none; a companion's is the turn's one member speaker (party.md, 8).
+         */
+        ConversationJoined: {
+            /**
+             * Also By
+             * @default
+             */
+            also_by: string;
+            /** Conversation Id */
+            conversation_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "conversation_joined";
+        };
+        /**
          * CreateChatSessionRequest
          * @description Client selection; trusted identity/profile content is intentionally absent.
          */
         CreateChatSessionRequest: core["schemas"]["CreateChatSessionRequest"];
         /** CreateJobRequest */
         CreateJobRequest: core["schemas"]["CreateJobRequest"];
+        /**
+         * CreatureAttack
+         * @description One of the ways a creature strikes (action-points.md, 6): what one such blow costs of its points, what it
+         *     does, as written, and how often a turn holds it. It uses them in the order its author wrote them.
+         */
+        CreatureAttack: {
+            /** A Turn */
+            a_turn?: number | null;
+            /** Damage Max */
+            damage_max: number;
+            /** Damage Min */
+            damage_min: number;
+            /**
+             * Mode
+             * @default blow
+             * @enum {string}
+             */
+            mode: "blow" | "shot";
+            /** Name */
+            name: string;
+            /** Points */
+            points: number;
+            /** Pushes */
+            pushes?: number | null;
+        };
         /** CreatureBudget */
         CreatureBudget: {
             damage_max: components["schemas"]["Band"];
@@ -3554,9 +8738,76 @@ export interface components {
             hp: components["schemas"]["Band"];
         };
         /**
+         * CreatureHarm
+         * @description How a creature stands to the kinds of harm a power does, where it isn't as its kind would have it (powers.md, 4),
+         *     each in one way; and whether it is alive, has a mind, or is a machine, where its kind doesn't say so.
+         */
+        CreatureHarm: {
+            /** Alive */
+            alive?: boolean | null;
+            /** Machine */
+            machine?: boolean | null;
+            /** Minded */
+            minded?: boolean | null;
+            /**
+             * Resists
+             * @default []
+             */
+            resists: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit")[];
+            /**
+             * Untouched
+             * @default []
+             */
+            untouched: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit")[];
+            /**
+             * Usual
+             * @default []
+             */
+            usual: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit")[];
+            /**
+             * Weak
+             * @default []
+             */
+            weak: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit")[];
+            /** Weak Effect */
+            weak_effect?: ("stun" | "damage" | "morale") | null;
+        };
+        /**
+         * CreatureLeaves
+         * @description What a creature's power leaves on the ground of a fight, or the creature it calls to fight beside it
+         *     (fight-tactics.md, 12). A barrier is an author's slip, told by its own code (``creature_findings``).
+         */
+        CreatureLeaves: {
+            /**
+             * Creature
+             * @default
+             */
+            creature: string;
+            /** Damage Max */
+            damage_max?: number | null;
+            /** Damage Min */
+            damage_min?: number | null;
+            /** Harm */
+            harm?: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit") | null;
+            /** Health */
+            health?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "barrier" | "hazard" | "summon";
+            /** Sight */
+            sight?: boolean | null;
+            /** Squares */
+            squares?: ("one" | "burst") | number | null;
+            /** Turns */
+            turns?: number | null;
+        };
+        /**
          * CreaturePhase
          * @description A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its
-         *     weakness bare; ``told`` is said when it begins.
+         *     weakness bare; ``told`` is said when it begins. It may fight another way from then on (fight-tactics.md, 6); what it
+         *     doesn't name stays.
          */
         CreaturePhase: {
             /** At */
@@ -3581,6 +8832,12 @@ export interface components {
              * @default false
              */
             exposes_weakness: boolean;
+            /** Moves */
+            moves?: ("press" | "surround" | "hold" | "keep_away") | null;
+            /** Pace */
+            pace?: ("slow" | "ordinary" | "quick") | null;
+            /** Tactics */
+            tactics?: ("nearest" | "weakest" | "caster" | "protect" | "pack" | "avenge") | null;
             /**
              * Told
              * @default
@@ -3592,35 +8849,195 @@ export interface components {
          * @description How one of the world's creatures fights; a field left out is taken from its lore.
          */
         CreaturePlay: {
+            /**
+             * Ammunition
+             * @default
+             */
+            ammunition: string;
+            /** Archetype */
+            archetype?: ("brute" | "skirmisher" | "striker" | "guardian" | "ranged" | "swarm") | null;
+            /**
+             * Attacks
+             * @default []
+             */
+            attacks: components["schemas"]["CreatureAttack"][];
             /** Behaviour */
             behaviour?: ("fights" | "flees_when_hurt" | "calls_allies" | "guards" | "ambushes") | null;
+            /**
+             * Bred
+             * @default false
+             */
+            bred: boolean;
+            /** Carries */
+            carries?: ("bite" | "none") | null;
+            /**
+             * Champion Names
+             * @default []
+             */
+            champion_names: string[];
+            /**
+             * Companions
+             * @default []
+             */
+            companions: string[];
+            /** Diet */
+            diet?: ("meat" | "plants" | "both") | null;
+            /** Encounter Weight */
+            encounter_weight?: (1 | 3 | 6 | 10) | null;
+            /**
+             * Entrance
+             * @default
+             */
+            entrance: string;
+            /**
+             * Family
+             * @default
+             */
+            family: string;
+            /**
+             * Follows
+             * @default
+             */
+            follows: string;
+            /**
+             * Grounds
+             * @default []
+             */
+            grounds: components["schemas"]["SeasonalGrounds"][];
+            /** Group */
+            group?: ("solitary" | "pair" | "pack" | "swarm" | "band") | null;
+            harm?: components["schemas"]["CreatureHarm"] | null;
             /** Id */
             id: string;
+            /** Kind */
+            kind?: ("beast" | "vermin" | "humanoid" | "undead" | "construct" | "spirit" | "elemental" | "aberration" | "plant" | "dragon") | null;
+            /**
+             * Large
+             * @default false
+             */
+            large: boolean;
+            levels?: components["schemas"]["LevelRange"] | null;
             /**
              * Loot
              * @default []
              */
             loot: components["schemas"]["LootDrop"][];
+            /** Moves */
+            moves?: ("press" | "surround" | "hold" | "keep_away") | null;
             /**
              * No Escape
              * @default false
              */
             no_escape: boolean;
+            /** Pace */
+            pace?: ("slow" | "ordinary" | "quick") | null;
             /**
              * Phases
              * @default []
              */
             phases: components["schemas"]["CreaturePhase"][];
+            /** Points */
+            points?: number | null;
+            /** Power User */
+            power_user?: ("mundane" | "martial" | "magic" | "technology" | "psionic" | "divine" | "occult" | "mutation" | "mythic" | "social_power" | "scrap" | "custom") | null;
+            /**
+             * Powers
+             * @default []
+             */
+            powers: components["schemas"]["CreaturePower"][];
+            /** Price Meals */
+            price_meals?: number | null;
+            /** Rank */
+            rank?: ("young" | "normal" | "elder" | "alpha") | null;
+            /** Reach */
+            reach?: (1 | 2) | null;
             /** Recovers */
             recovers?: number | null;
+            /**
+             * Regions
+             * @default []
+             */
+            regions: string[];
             /**
              * Resists
              * @default []
              */
             resists: string[];
+            /**
+             * Signature
+             * @default
+             */
+            signature: string;
+            /**
+             * Site Kinds
+             * @default []
+             */
+            site_kinds: ("cave" | "mine" | "crypt" | "ruin" | "camp" | "lair" | "tower" | "cellar" | "sewer" | "grove")[];
+            /** Size */
+            size?: (1 | 2 | 3) | null;
             stats?: components["schemas"]["CreatureStats"] | null;
+            /** Tactics */
+            tactics?: ("nearest" | "weakest" | "caster" | "protect" | "pack" | "avenge") | null;
+            /** Tame */
+            tame?: boolean | null;
+            /**
+             * Terrains
+             * @default []
+             */
+            terrains: ("road" | "fields" | "forest" | "jungle" | "hills" | "mountain" | "snow" | "volcanic" | "swamp" | "desert" | "coast" | "water" | "underground" | "ruin")[];
+            /**
+             * Unique
+             * @default false
+             */
+            unique: boolean;
             /** Weakness Effect */
             weakness_effect?: ("stun" | "damage" | "morale") | null;
+        };
+        /**
+         * CreaturePower
+         * @description One of a creature's powers (powers.md, 7): its source, its price in the creature's points, whom it takes, what it
+         *     does (harm of a kind, a condition, or both; its damage as written is all of it; a push, or what it leaves on the
+         *     ground: fight-tactics.md, 12) and the turns it rests after.
+         */
+        CreaturePower: {
+            /** Condition */
+            condition?: ("burning" | "bleeding" | "poisoned" | "slowed" | "dimmed" | "off_guard" | "pinned" | "silenced" | "stunned") | null;
+            /** Damage Max */
+            damage_max?: number | null;
+            /** Damage Min */
+            damage_min?: number | null;
+            /** Harm */
+            harm?: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit") | null;
+            leaves?: components["schemas"]["CreatureLeaves"] | null;
+            /** Name */
+            name: string;
+            /**
+             * Points
+             * @default 4
+             */
+            points: number;
+            /**
+             * Power
+             * @enum {string}
+             */
+            power: "mundane" | "martial" | "magic" | "technology" | "psionic" | "divine" | "occult" | "mutation" | "mythic" | "social_power" | "scrap" | "custom";
+            /** Pushes */
+            pushes?: number | null;
+            /** Range */
+            range?: number | null;
+            /**
+             * Rest
+             * @default 0
+             */
+            rest: number;
+            /**
+             * Shape
+             * @default one
+             * @enum {string}
+             */
+            shape: "one" | "burst" | "line" | "around";
+            /** Strength */
+            strength?: number | null;
         };
         /** CreatureStats */
         CreatureStats: {
@@ -3645,6 +9062,176 @@ export interface components {
              */
             xp_value: number;
         };
+        /**
+         * CreedFounded
+         * @description A runtime creed a schism founded (section 10.3), built by code from its parent: politics' state.
+         */
+        CreedFounded: {
+            /** Creed */
+            creed: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "creed_founded";
+        };
+        /**
+         * CreedLeft
+         * @description The hero renounces their creed (section 6.1): its last service and pilgrimage days are cleared, and a
+         *     pilgrimage under way ends with it.
+         */
+        CreedLeft: {
+            /**
+             * Actor
+             * @default hero
+             */
+            actor: string;
+            /** Creed */
+            creed: string;
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "creed_left";
+        };
+        /**
+         * CreedTaken
+         * @description The hero takes a creed (section 6.1): by ``initiation`` before an officiant, or chosen in the wizard.
+         */
+        CreedTaken: {
+            /**
+             * Actor
+             * @default hero
+             */
+            actor: string;
+            /** Creed */
+            creed: string;
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "creed_taken";
+        };
+        /**
+         * CurrencyUnitPlay
+         * @description One of the world's coins (world-economy.md, 3): its name and plural, and its worth in internal units.
+         */
+        CurrencyUnitPlay: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Plural
+             * @default
+             */
+            plural: string;
+            /** Worth */
+            worth: number;
+        };
+        /**
+         * DayBegan
+         * @description The world's day ``day`` begins (politics.md, section 10): the changes after it, up to the next, are that day's.
+         *     It guards the day's turn-over: ``runtime_state.day_turned`` is set to ``day``, refused unless it is the next.
+         */
+        DayBegan: {
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "day_began";
+        };
+        /**
+         * DecisionDelayed
+         * @description A report somebody means to make, put off (stealth-and-intrigue.md, section 6): once for each act they saw.
+         */
+        DecisionDelayed: {
+            /** Act Id */
+            act_id: string;
+            /**
+             * Minutes
+             * @default 1440
+             */
+            minutes: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "decision_delayed";
+        };
+        /**
+         * DecisionSetAside
+         * @description A noticer's stored decision that will not be carried out: the victim's own, settled by a return or their ask
+         *     met (section 4), or a hush paid.
+         */
+        DecisionSetAside: {
+            /** Act Id */
+            act_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "decision_set_aside";
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
+        /**
+         * DeedCounted
+         * @description A deed of the hero's counted for a consequence the world's author hung on it (delayed-consequences.md, 5):
+         *     ``source`` is that entry's address (``deed:<id>``), which counts once in a campaign; ``npc_id`` whom it was done to.
+         */
+        DeedCounted: {
+            /** Deed */
+            deed: string;
+            /**
+             * Npc Id
+             * @default
+             */
+            npc_id: string;
+            /** Source */
+            source: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "deed_counted";
+        };
+        /**
+         * DeedFacts
+         * @description What the hero does to someone outside a quest, and the facts it leaves (delayed-consequences.md, 5): the first
+         *     time they do ``deed`` to ``who`` (left out: to anyone), once in a campaign.
+         */
+        DeedFacts: {
+            /**
+             * Deed
+             * @enum {string}
+             */
+            deed: "spared" | "killed_yielded" | "stole" | "gave";
+            /** Id */
+            id: string;
+            /** Sets */
+            sets: components["schemas"]["FactWrite"][];
+            /**
+             * Who
+             * @default
+             */
+            who: string;
+        };
         /** DefaultChoice */
         DefaultChoice: core["schemas"]["DefaultChoice"];
         /** DefaultModels */
@@ -3661,6 +9248,12 @@ export interface components {
         DefeatRecorded: {
             /** Defeats */
             defeats: number;
+            /**
+             * Reason
+             * @default defeated
+             * @enum {string}
+             */
+            reason: "defeated" | "starved" | "parched";
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -3680,6 +9273,34 @@ export interface components {
          * @description The window keeps ``nonce``; the desktop app opens ``begin_url`` in the system browser.
          */
         DesktopGoogleStartResponse: core["schemas"]["DesktopGoogleStartResponse"];
+        /**
+         * DeviceUsed
+         * @description One use of a device, a thing with so many a day (powers.md, 3): how many are ``gone`` until ``back_at``. It is the
+         *     hero's, or ``npc_id``'s own.
+         */
+        DeviceUsed: {
+            /** Back At */
+            back_at: number;
+            /** Gone */
+            gone: number;
+            /** Item Id */
+            item_id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Npc Id
+             * @default
+             */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "device_used";
+        };
         /** DiagnosticsPayload */
         DiagnosticsPayload: core["schemas"]["DiagnosticsPayload"];
         /**
@@ -3688,6 +9309,15 @@ export interface components {
          *     hero is talking to.
          */
         DialogueExchanged: {
+            /** Look */
+            look?: {
+                [key: string]: string;
+            };
+            /**
+             * Manner
+             * @default
+             */
+            manner: string;
             /**
              * Name
              * @default
@@ -3706,6 +9336,12 @@ export interface components {
              */
             player_line: string;
             /**
+             * Present
+             * @default []
+             */
+            present: string[];
+            small_talk?: components["schemas"]["SmallTalkMark"] | null;
+            /**
              * Step
              * @default
              */
@@ -3717,9 +9353,172 @@ export interface components {
             type: "dialogue_exchanged";
         };
         /**
+         * DiceRoll
+         * @description One of the hero's rolls as its die shows it (dice.md, ``rules/dice.py``): what it was for, the die's range, the
+         *     natural roll, the bonus, the total, what it was against and the result. ``chosen`` marks the roll of the hero's
+         *     chosen action, the one offered before it is made.
+         */
+        DiceRoll: {
+            /** Against */
+            against?: number | null;
+            /**
+             * Against Label
+             * @default
+             */
+            against_label: string;
+            /**
+             * Bonus
+             * @default 0
+             */
+            bonus: number;
+            /**
+             * Chosen
+             * @default false
+             */
+            chosen: boolean;
+            /**
+             * Edge
+             * @default
+             * @enum {string}
+             */
+            edge: "" | "advantage" | "disadvantage";
+            /**
+             * Edges
+             * @default []
+             */
+            edges: string[];
+            /**
+             * High
+             * @default 20
+             */
+            high: number;
+            /** Label */
+            label: string;
+            /**
+             * Low
+             * @default 1
+             */
+            low: number;
+            /** Natural */
+            natural: number;
+            /** Other */
+            other?: number | null;
+            /**
+             * Result
+             * @default
+             * @enum {string}
+             */
+            result: "strong" | "success" | "cost" | "failure" | "hit" | "miss" | "critical" | "";
+            /**
+             * Terms
+             * @default []
+             */
+            terms: components["schemas"]["DiceTerm"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * DiceTerm
+         * @description One thing a roll's bonus is made of, as its die names it ("Dexterity +2", "+1 Ines"; ``rules/rolls.py``).
+         */
+        DiceTerm: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+        };
+        /**
+         * DiplomacyMoved
+         * @description Between polities (politics.md, section 15): relations by ``a|b``, vassalage contracts by ``liege>vassal`` and
+         *     offers by id, each row set or, as None, removed; and the obligations an accepted offer or a decision requests
+         *     (tribute, an appeasement, a sale's price). ``polity_id`` names the polity whose day it is.
+         */
+        DiplomacyMoved: {
+            /** Day */
+            day: number;
+            /** Obligations */
+            obligations?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Offers */
+            offers?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                } | null;
+            };
+            /** Polity Id */
+            polity_id: string;
+            /** Relations */
+            relations?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                } | null;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "diplomacy_moved";
+            /** Vassalages */
+            vassalages?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                } | null;
+            };
+        };
+        /**
+         * DirectionAnswered
+         * @description What came of a direction when the game master's proposals folded in: ``taken_up`` (it still stands),
+         *     ``done`` (fulfilled: it no longer stands), or ``could_not`` with the reason (it still stands).
+         */
+        DirectionAnswered: {
+            /** Direction Id */
+            direction_id: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "taken_up" | "done" | "could_not";
+            /** Turn */
+            turn: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "direction_answered";
+        };
+        /**
+         * DirectionGiven
+         * @description A direction the player gave the game master, in their own words (game-master-directions.md): it stands until
+         *     the game master fulfils it or the player withdraws it.
+         */
+        DirectionGiven: {
+            /** Direction Id */
+            direction_id: string;
+            /** Text */
+            text: string;
+            /** Turn */
+            turn: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "direction_given";
+        };
+        /**
          * DirectionTracked
          * @description The game master's bookkeeping (EV-0): the turn of the last meaningful event; and, for one of its own events,
-         *     the day it is counted against (``day``) and the scene a complication was had in.
+         *     the day it is counted against (``day``) and the scene a complication was had in (``scene_left``: the hero left it,
+         *     and what was counted for it goes). And the story's pace
+         *     (``direction.pace_tracked``): the run of turns in which play stood still, and the last peak's turn and kind; each
+         *     of the three set replaces what is kept, and each left ``None`` keeps it.
          */
         DirectionTracked: {
             /**
@@ -3729,24 +9528,515 @@ export interface components {
             complication_scene: string;
             /** Day */
             day?: number | null;
+            /** Idle Run */
+            idle_run?: number | null;
             /** Last Event Turn */
             last_event_turn: number;
+            /** Last Peak Kind */
+            last_peak_kind?: ("fight" | "quest" | "story") | null;
+            /** Last Peak Turn */
+            last_peak_turn?: number | null;
+            /**
+             * Scene Left
+             * @default false
+             */
+            scene_left: boolean;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "direction_tracked";
         };
+        /**
+         * DirectionWithdrawn
+         * @description A standing direction the player took back.
+         */
+        DirectionWithdrawn: {
+            /** Direction Id */
+            direction_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "direction_withdrawn";
+        };
+        /**
+         * DoubtActed
+         * @description A member acts on what they hold (section 10), one step further a day at most and each step after the one
+         *     before it, so the rule of warning holds: they ``asked`` about the hero (the sign), gave a ``false_day``, ``excluded``
+         *     them, or ``called_off`` the whole of it. Never sent.
+         */
+        DoubtActed: {
+            /**
+             * Act
+             * @enum {string}
+             */
+            act: "asked" | "false_day" | "excluded" | "called_off";
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Level */
+            level: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "doubt_acted";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
+         * DoubtAnswered
+         * @description A doubt struck out (section 10): by the hero's ``account``, a friend's ``word`` or a ``proof``. Never sent.
+         */
+        DoubtAnswered: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Event */
+            event: string;
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "account" | "word" | "proof";
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "doubt_answered";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
+         * DoubtRaised
+         * @description What a member holds against the hero (section 10): what it is, the committed ``event`` it points to, who saw
+         *     it, ``source`` when another member told them of it ("" when it was their own eyes), its weight. Never sent.
+         */
+        DoubtRaised: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Event */
+            event: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Seen By
+             * @default []
+             */
+            seen_by: string[];
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "doubt_raised";
+            /** Undertaking Id */
+            undertaking_id: string;
+            /** Weight */
+            weight: number;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "listened" | "asked" | "refused" | "seen_with_law" | "warned" | "spoiled" | "left" | "robbed_first" | "turning" | "absent";
+        };
+        /**
+         * DuesClosed
+         * @description A settlement no longer owes dues (politics.md, section 13): its tally and terms removed, and what its escrow
+         *     holds paid at once to ``payee`` (whoever is sovereign that day) before the escrow closes.
+         */
+        DuesClosed: {
+            /** Payee */
+            payee: string;
+            /** Settlement Id */
+            settlement_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "dues_closed";
+        };
+        /**
+         * DuesOpened
+         * @description A settlement comes to owe dues, or its terms change (politics.md, section 13): its treasury keeps the day's
+         *     market tax (``tax_today``) and its escrow ``dues:<settlement>`` is opened; ``share_k`` of the net receipts are set
+         *     apart each day and paid weekly to ``payee``.
+         */
+        DuesOpened: {
+            /** Payee */
+            payee: string;
+            /** Settlement Id */
+            settlement_id: string;
+            /**
+             * Share K
+             * @default 200
+             */
+            share_k: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "dues_opened";
+        };
+        /**
+         * EcologyAdvanced
+         * @description The record of the world's creatures (enemies.md, 8, 10 and 13b): the last champion met (``last_champion``: its
+         *     definition, name and encounter), a champion's name now used (``name_used``, of ``definition_id``), a region made
+         *     calm by its master's fall (``calm``: ``region``, ``until``, ``master``), and what the hero saw of each kind
+         *     (``bestiary``: definition id -> a note of ``met`` (a count), ``rank``, ``region``, ``terrain``, ``beaten`` (a
+         *     count), ``drops`` (names), ``learned`` (its weakness), ``habit`` (how it fights) and ``resisted`` (materials), each
+         *     added to what is kept).
+         */
+        EcologyAdvanced: {
+            /** Bestiary */
+            bestiary?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Calm */
+            calm?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Definition Id
+             * @default
+             */
+            definition_id: string;
+            /** Last Champion */
+            last_champion?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Name Used
+             * @default
+             */
+            name_used: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ecology_advanced";
+        };
+        /**
+         * EconomicEventStarted
+         * @description An economic event the game master proposed, checked by code (world-economy.md, sections 11 and 17): kept in
+         *     the book's ``events`` (``kind``, ``scope``, ``place``, ``start``, ``end``, ``source``), run by the economy's day
+         *     from its start. Refused when its id is kept already.
+         */
+        EconomicEventStarted: {
+            /** Event */
+            event: {
+                [key: string]: unknown;
+            };
+            /** Event Id */
+            event_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "economic_event_started";
+        };
+        /**
+         * EconomyAdvanced
+         * @description The world's economy moved on by the days ``from_day`` to ``to_day`` (world-economy.md, sections 8 and 21): the
+         *     records that changed, whole (holders, households, treasuries; the caravans part whole when any changed), the
+         *     counters, the ledger and the notable moves as they are left. Refused unless ``from_day`` is the day after the last one advanced.
+         */
+        EconomyAdvanced: {
+            /** Caravans */
+            caravans?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            } | null;
+            /** Contracts */
+            contracts?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Counters */
+            counters?: {
+                [key: string]: unknown;
+            };
+            /** Events */
+            events?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            } | null;
+            /** From Day */
+            from_day: number;
+            /** Growth */
+            growth?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Holders */
+            holders?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Households */
+            households?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Ledger */
+            ledger?: {
+                [key: string]: unknown;
+            };
+            /** Notable */
+            notable?: {
+                [key: string]: unknown;
+            }[];
+            /** Surplus */
+            surplus?: {
+                [key: string]: number;
+            };
+            /** To Day */
+            to_day: number;
+            /** Treasuries */
+            treasuries?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "economy_advanced";
+            /** Works */
+            works?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Works Dropped */
+            works_dropped?: string[];
+        };
         /** EconomyDraft */
         EconomyDraft: {
+            currency?: components["schemas"]["WorldCurrency"] | null;
             /**
              * Providers
              * @default []
              */
             providers: components["schemas"]["ProviderEconomy"][];
+            /** Settlements */
+            settlements?: components["schemas"]["EconomySettlement"][] | null;
+        };
+        /**
+         * EconomySettlement
+         * @description What one of the world's settlements is to its trade (world-economy.md, sections 6 and 25): its wealth class and
+         *     the wares it makes. What it doesn't make, its people buy from the settlements its roads reach that do, so places
+         *     that make different wares are what trade between them comes from. ``makes`` left out: every ware its size makes.
+         */
+        EconomySettlement: {
+            /** Makes */
+            makes?: ("cloth" | "tools" | "medicine" | "luxury")[] | null;
+            /** Settlement */
+            settlement: string;
+            /** Wealth */
+            wealth?: ("poor" | "common" | "prosperous" | "rich") | null;
+        };
+        /**
+         * EffectEnded
+         * @description A timed effect over: its time ran out, or a better one replaced it.
+         */
+        EffectEnded: {
+            /** Kind */
+            kind: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "effect_ended";
+        };
+        /**
+         * EffectGained
+         * @description A timed effect on the hero (well fed, sick; needs.md) until ``expires_at`` on the campaign clock; one of a kind,
+         *     so gaining one again replaces it.
+         */
+        EffectGained: {
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /** Expires At */
+            expires_at: number;
+            /** Kind */
+            kind: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "effect_gained";
         };
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
+        /**
+         * EncounterAdvanced
+         * @description A wayside encounter as the turn leaves it (who the hero helped, the fight it led to).
+         */
+        EncounterAdvanced: {
+            /** Encounter */
+            encounter?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "encounter_advanced";
+        };
+        /**
+         * EncounterEnded
+         * @description A wayside encounter over (Q-86): its strangers ``gone`` leave the world with what the campaign kept of them; those
+         *     ``kept`` (something notable passed between them and the hero) stay on as people of the world, met again where
+         *     they were met.
+         */
+        EncounterEnded: {
+            /** Encounter Id */
+            encounter_id: string;
+            /** Gone */
+            gone?: string[];
+            /** Kept */
+            kept?: string[];
+            /**
+             * Outcome
+             * @default
+             */
+            outcome: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "encounter_ended";
+        };
+        /**
+         * EncounterOpened
+         * @description A wayside encounter begins where the hero stands: the card drawn (taken from its region's deck), and its
+         *     strangers joining the world's people for as long as it lasts (``people``: each a person's row, and a seller's
+         *     ``provider`` and ``offers``), present with the hero.
+         */
+        EncounterOpened: {
+            /** Encounter */
+            encounter?: {
+                [key: string]: unknown;
+            };
+            /** People */
+            people?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "encounter_opened";
+        };
+        /**
+         * EncounterSpotted
+         * @description What a member scouting ahead spotted waiting where the hero has come (party.md, 3), before it started: a road
+         *     creature (``foe``) or a wayside card (``card_id``), named ``what``, seen at the campaign minute ``at`` after a road
+         *     of ``minutes``. An empty ``place`` clears it (met, gone around, or moved on).
+         */
+        EncounterSpotted: {
+            /**
+             * At
+             * @default 0
+             */
+            at: number;
+            /**
+             * Came From
+             * @default
+             */
+            came_from: string;
+            /**
+             * Card Id
+             * @default
+             */
+            card_id: string;
+            /**
+             * Foe
+             * @default
+             */
+            foe: string;
+            /**
+             * Minutes
+             * @default 0
+             */
+            minutes: number;
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "encounter_spotted";
+            /**
+             * What
+             * @default
+             */
+            what: string;
+        };
+        /**
+         * EndingShut
+         * @description An ending tried and failed: gone for good, and nothing settled. Kept on the quest's row.
+         */
+        EndingShut: {
+            /** Ending Id */
+            ending_id: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Layer Id */
+            layer_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Told
+             * @default
+             */
+            told: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ending_shut";
+        };
+        /**
+         * EngineCredit
+         * @description A link that an engine's licence asks for where its songs are made or played.
+         */
+        EngineCredit: core["schemas"]["EngineCredit"];
         /**
          * EntryMet
          * @description An entry of the world the hero now knows (evolution roadmap EV-1): a person or creature met, a place
@@ -3773,10 +10063,87 @@ export interface components {
             type: "entry_met";
         };
         /**
+         * EscortChanged
+         * @description A yielded wanted person following the hero to the law (``law.escort``), or no one.
+         */
+        EscortChanged: {
+            /**
+             * Law Id
+             * @default
+             */
+            law_id: string;
+            /**
+             * Npc Id
+             * @default
+             */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "escort_changed";
+        };
+        /**
+         * EstateSettled
+         * @description A dead person's estate to its heir (section 5, Q-401): family names the heir (``estate_heirs_of``), the economy
+         *     executes it, the dead's account's coin moved to the heir's (opened for them where they hold none), held for a
+         *     child until they are adult. ``heir`` "" leaves it to the settlement's treasury (``treasury``).
+         */
+        EstateSettled: {
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /** Day */
+            day: number;
+            /**
+             * Heir
+             * @default
+             */
+            heir: string;
+            /**
+             * Held
+             * @default false
+             */
+            held: boolean;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Treasury
+             * @default
+             */
+            treasury: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "estate_settled";
+        };
+        /**
          * EventReaderDiagnostics
          * @description Live job events in this process (WP-5.4).
          */
         EventReaderDiagnostics: core["schemas"]["EventReaderDiagnostics"];
+        /**
+         * ExpectingHomeChosen
+         * @description Where a child yet to be born will live, chosen by the hero when the couple part (section 8, Q-400):
+         *     ``hero`` or ``partner``.
+         */
+        ExpectingHomeChosen: {
+            /** Expecting Id */
+            expecting_id: string;
+            /**
+             * Home With
+             * @enum {string}
+             */
+            home_with: "hero" | "partner";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "expecting_home_chosen";
+        };
         /** ExperienceGained */
         ExperienceGained: {
             /** Amount */
@@ -3803,13 +10170,55 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * FactClaimed
+         * @description A write of the value a fact holds already (delayed-consequences.md, section 3): a newer deed about it, which
+         *     changes nothing in the world. It may teach the hero (``known``), and gives ``told`` and ``because`` to a fact
+         *     that has no line. ``rules/later.py`` makes it.
+         */
+        FactClaimed: {
+            /**
+             * Because
+             * @default
+             */
+            because: string;
+            /** Fact Id */
+            fact_id: string;
+            /**
+             * Known
+             * @default false
+             */
+            known: boolean;
+            /** Order */
+            order?: number | null;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Told
+             * @default
+             */
+            told: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "fact_claimed";
+            /** Value */
+            value: string | number | boolean;
+        };
+        /**
          * FactEffect
          * @description What the world's facts change (EV-1): while ``when`` holds (every fact at its value; empty, always), one effect,
          *     read by the rule that owns it (``rules/consequences.py``); ``told`` is said when it comes to hold.
          */
         FactEffect: {
+            captive?: components["schemas"]["CaptiveEffect"] | null;
+            character?: components["schemas"]["CharacterEffect"] | null;
             closes?: components["schemas"]["ClosesEffect"] | null;
             place?: components["schemas"]["PlaceEffect"] | null;
+            pressure?: components["schemas"]["PressureEffect"] | null;
             price?: components["schemas"]["PriceEffect"] | null;
             quest?: components["schemas"]["QuestEffect"] | null;
             standing?: components["schemas"]["StandingEffect"] | null;
@@ -3826,8 +10235,26 @@ export interface components {
             whereabouts?: components["schemas"]["WhereaboutsEffect"] | null;
         };
         /**
+         * FactEffectsAdded
+         * @description A story's endings' fact effects, added to the world model's ``fact_effects`` (section 5).
+         */
+        FactEffectsAdded: {
+            /** Effects */
+            effects?: {
+                [key: string]: unknown;
+            }[];
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "fact_effects_added";
+        };
+        /**
          * FactLearned
-         * @description The hero comes to know a fact that holds, by seeing it or being told.
+         * @description The hero comes to know a fact, by seeing it or being told. ``word_id``: the word that told it, which teaches
+         *     what it tells and no more; without one they learn what is so.
          */
         FactLearned: {
             /** Fact Id */
@@ -3842,6 +10269,11 @@ export interface components {
              * @enum {string}
              */
             type: "fact_learned";
+            /**
+             * Word Id
+             * @default
+             */
+            word_id: string;
         };
         /**
          * FactSet
@@ -3849,6 +10281,11 @@ export interface components {
          *     behind. ``known``: the hero saw it happen.
          */
         FactSet: {
+            /**
+             * Because
+             * @default
+             */
+            because: string;
             /** Fact Id */
             fact_id: string;
             /**
@@ -3856,6 +10293,8 @@ export interface components {
              * @default true
              */
             known: boolean;
+            /** Order */
+            order?: number | null;
             /**
              * Source
              * @default
@@ -3876,16 +10315,58 @@ export interface components {
         };
         /**
          * FactWrite
-         * @description A world fact a way or an ending leaves (EV-1), and the author's line for it ("What has changed").
+         * @description A world fact a way, an ending or a beat leaves (EV-1), and the author's line for it ("What has changed").
+         *
+         *     With ``after_days`` it waits for its day (delayed-consequences.md, 3): it has an ``id``, says what the hero hears
+         *     (``told``), where (``told_at``: places, or ``hero``) and why (``because``), or is ``silent``; ``hint`` foreshadows
+         *     it, and it is dropped when one of ``unless`` holds that day or ``needs_alive`` is dead.
          */
         FactWrite: {
+            /** After Days */
+            after_days?: number | [
+                number,
+                number
+            ] | null;
+            /**
+             * Because
+             * @default
+             */
+            because: string;
             /** Fact */
             fact: string;
+            /**
+             * Hint
+             * @default
+             */
+            hint: string;
+            /**
+             * Id
+             * @default
+             */
+            id: string;
+            /**
+             * Needs Alive
+             * @default
+             */
+            needs_alive: string;
+            /**
+             * Silent
+             * @default false
+             */
+            silent: boolean;
             /**
              * Told
              * @default
              */
             told: string;
+            /** Told At */
+            told_at?: "hero" | string[] | null;
+            /** Told To */
+            told_to?: ("here" | "near" | "far" | "distant") | null;
+            /** Unless */
+            unless?: {
+                [key: string]: boolean | number | string;
+            };
             /**
              * Value
              * @default true
@@ -3894,6 +10375,324 @@ export interface components {
         };
         /** FailJobRequest */
         FailJobRequest: core["schemas"]["FailJobRequest"];
+        /**
+         * FamilyScene
+         * @description The turn's family scene (family.md, section 8), for the narrator to write from it alone: ``kind`` (``home`` at a
+         *     home rest, ``wedding``), who is there, the committed milestones it may tell (marked told), and what it is about;
+         *     an empty ``scene`` clears last turn's.
+         */
+        FamilyScene: {
+            /** Scene */
+            scene?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "family_scene";
+        };
+        /**
+         * FeudEnded
+         * @description A feud over: the avenger dead, paid, forgiving, or a year gone.
+         */
+        FeudEnded: {
+            /** Day */
+            day: number;
+            /** Feud Id */
+            feud_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "feud_ended";
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "died" | "paid" | "forgave" | "lapsed";
+        };
+        /**
+         * FeudMet
+         * @description An avenger met on the road, once (section 5): they fight, or are talked down.
+         */
+        FeudMet: {
+            /** Day */
+            day: number;
+            /** Feud Id */
+            feud_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "feud_met";
+        };
+        /**
+         * FeudSworn
+         * @description An avenger for a death the hero is blamed for (section 5): ``{"id", "avenger", "victim", "since", "until",
+         *     "means"}``, one per death.
+         */
+        FeudSworn: {
+            /** Feud */
+            feud: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "feud_sworn";
+        };
+        /**
+         * Finds
+         * @description What a hero may come upon while they gather (8.4), at one place or on one kind of ground.
+         */
+        Finds: {
+            /**
+             * Ground
+             * @default
+             * @enum {string}
+             */
+            ground: "" | "cave" | "coast" | "forest" | "grove" | "hills" | "lake" | "mine" | "mountain" | "pass" | "plain" | "river" | "ruin" | "swamp" | "temperate";
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /** Things */
+            things: components["schemas"]["app__apps__rpg__genesis__worlds__play_sections_professions__FoundThing"][];
+        };
+        /**
+         * FinePaid
+         * @description Part or all of what is outstanding on an offence, paid (its coin moves as a ``PurseChanged``).
+         */
+        FinePaid: {
+            /** Coins */
+            coins: number;
+            /** Incident Id */
+            incident_id: string;
+            /** Law Id */
+            law_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "fine_paid";
+        };
+        /**
+         * FineRaised
+         * @description An offence's fine raised by a court the hero asked for in vain (stealth-and-intrigue.md, section 13).
+         */
+        FineRaised: {
+            /** Coins */
+            coins: number;
+            /** Incident Id */
+            incident_id: string;
+            /** Law Id */
+            law_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "fine_raised";
+        };
+        /**
+         * FineRemitted
+         * @description An offence's fine lessened: its value part taken off by restitution (section 4), or, ``warning``, half of what
+         *     was outstanding when the watch was talked down (section 9).
+         */
+        FineRemitted: {
+            /** Coins */
+            coins: number;
+            /** Incident Id */
+            incident_id: string;
+            /** Item Ids */
+            item_ids?: string[];
+            /** Law Id */
+            law_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "fine_remitted";
+            /**
+             * Why
+             * @default returned
+             * @enum {string}
+             */
+            why: "returned" | "warning" | "court";
+        };
+        /**
+         * Foraged
+         * @description A search of a place for food or water (needs.md), counted for the day it was made, found or not.
+         */
+        Foraged: {
+            /** Day */
+            day: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "food" | "water" | "materials";
+            /** Location Id */
+            location_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "foraged";
+        };
+        /**
+         * Forgiven
+         * @description The creed's forgiveness point moved to ``through`` (a confession's tick): every ``profaned`` record of the
+         *     hero's against it made at or before it is forgiven by that creed's standing (section 6.2).
+         */
+        Forgiven: {
+            /** Creed */
+            creed: string;
+            /** Through */
+            through: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "forgiven";
+        };
+        /** FoundSpot */
+        FoundSpot: {
+            /**
+             * Check Difficulty
+             * @default 10
+             */
+            check_difficulty: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Things
+             * @default []
+             */
+            things: components["schemas"]["app__apps__rpg__genesis__worlds__play_sections_finds__FoundThing"][];
+        };
+        /** FoundWriting */
+        FoundWriting: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Reads */
+            reads: string;
+        };
+        /**
+         * FuneralAttended
+         * @description The hero attended a death's funeral (section 11, family's act), there on its day: each recipient of the death's
+         *     kin news remembers it once their news has reached them.
+         */
+        FuneralAttended: {
+            /** Day */
+            day: number;
+            /** Death */
+            death: string;
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /** Recipients */
+            recipients?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "funeral_attended";
+        };
+        /**
+         * FuneralRemembered
+         * @description A recipient of a death's kin news remembered the hero at its funeral (section 11), once.
+         */
+        FuneralRemembered: {
+            /** Death */
+            death: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "funeral_remembered";
+        };
+        /**
+         * GamePlayed
+         * @description A sitting with somebody ended (section 2). ``day`` is the day it began, ``minute`` when it ended; ``market`` is
+         *     "" where there is none, and ``stake`` 0 for a game for nothing. ``rolls`` are the rounds, the hero's throw first;
+         *     ``void`` is a sitting broken off because the opponent caught the hero cheating. ``brought`` is what the opponent
+         *     came with to lose that day, settled by the day's first sitting, ``None`` for one who doesn't play for coin;
+         *     ``goodwill`` the regard they gave for the evening.
+         *     ``barred`` are those who noticed a cheat, who play no more before ``barred_until``.
+         */
+        GamePlayed: {
+            /** Barred */
+            barred?: string[];
+            /**
+             * Barred Until
+             * @default 0
+             */
+            barred_until: number;
+            /** Brought */
+            brought?: number | null;
+            /**
+             * Cheat
+             * @default
+             * @enum {string}
+             */
+            cheat: "" | "strong" | "success" | "cost" | "failure";
+            /** Day */
+            day: number;
+            /** Game */
+            game: string;
+            /**
+             * Goodwill
+             * @default 0
+             */
+            goodwill: number;
+            /**
+             * Lead
+             * @default 0
+             */
+            lead: number;
+            /**
+             * Market
+             * @default
+             */
+            market: string;
+            /** Minute */
+            minute: number;
+            /** Name */
+            name: string;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "won" | "lost" | "tie" | "void";
+            /** Rolls */
+            rolls?: [
+                number,
+                number
+            ][];
+            /**
+             * Stake
+             * @default 0
+             */
+            stake: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "game_played";
+            /** Who */
+            who: string;
+        };
         /** GatewayHealth */
         GatewayHealth: core["schemas"]["GatewayHealth"];
         /**
@@ -3910,6 +10709,23 @@ export interface components {
             ];
             /** Terrain Code */
             terrain_code?: string | null;
+        };
+        /**
+         * GoalAdded
+         * @description A goal, with its beats, for one of the world's people (a story's opposition, ``hidden``; section 3).
+         */
+        GoalAdded: {
+            /** Goal */
+            goal?: {
+                [key: string]: unknown;
+            };
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "goal_added";
         };
         /**
          * GoalBeat
@@ -3932,6 +10748,8 @@ export interface components {
             /** Id */
             id: string;
             move?: components["schemas"]["BeatMove"] | null;
+            /** Reach */
+            reach?: number | null;
             /**
              * Rumour
              * @default
@@ -3957,8 +10775,113 @@ export interface components {
                 [key: string]: boolean | number | string;
             };
         };
+        /**
+         * GoalHire
+         * @description A goal the person will pay someone to see done (guilds-and-fixers.md, 7, Q-320): ``pay`` in the world's meals,
+         *     ``done_when`` one quest condition (``defeat``, ``hold``, ``fact``, ``reach`` or ``check``), and the ``level`` its
+         *     work is made for (none: read from the condition).
+         */
+        GoalHire: {
+            done_when: components["schemas"]["QuestCondition"];
+            /** Level */
+            level?: number | null;
+            /** Pay */
+            pay: number;
+        };
+        /**
+         * GoodsHeld
+         * @description Goods of one group a person holds of their own, ``delta`` units more or fewer (undertakings.md, Q-720): a haul
+         *     taken, a load sold to a fence. Never sent.
+         */
+        GoodsHeld: {
+            /** Day */
+            day: number;
+            /** Delta */
+            delta: number;
+            /** Group */
+            group: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "goods_held";
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
         /** GpuResidencyPolicy */
         GpuResidencyPolicy: core["schemas"]["GpuResidencyPolicy"];
+        /**
+         * GradeChanged
+         * @description A certified broker's stored grade moved (``promoted`` one at a time, ``fell`` however far, ``rejoined``).
+         */
+        GradeChanged: {
+            /** Broker Id */
+            broker_id: string;
+            /** Grade */
+            grade: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "grade_changed";
+            /**
+             * Why
+             * @default promoted
+             * @enum {string}
+             */
+            why: "promoted" | "fell" | "rejoined";
+        };
+        /**
+         * GroundBurnt
+         * @description A wildfire's places are burnt ground from the day it ended; marks from before ``forget_before`` go (4.3).
+         *     ``known``: the hero has seen or heard that they are.
+         */
+        GroundBurnt: {
+            /** Day */
+            day: number;
+            /**
+             * Forget Before
+             * @default 0
+             */
+            forget_before: number;
+            /**
+             * Known
+             * @default false
+             */
+            known: boolean;
+            /** Places */
+            places: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ground_burnt";
+        };
+        /**
+         * GroupMemberAdded
+         * @description A person joins a group in the world model (a broker's worker or its keeper), and the group row when it is
+         *     new (``group``: its name and summary).
+         */
+        GroupMemberAdded: {
+            /** Group */
+            group?: {
+                [key: string]: unknown;
+            };
+            /** Group Id */
+            group_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "group_member_added";
+        };
         /**
          * GroupMembers
          * @description Who answers for a group in conversation, where the lore does not say (EV-1).
@@ -3986,8 +10909,476 @@ export interface components {
         };
         /** GuestUpgradeRequest */
         GuestUpgradeRequest: core["schemas"]["GuestUpgradeRequest"];
+        /**
+         * GuiseDropped
+         * @description The hero shows their own face again: taken off, slept off, lost in a fight, its item gone, or taken from them.
+         */
+        GuiseDropped: {
+            /** Look */
+            look: string;
+            /**
+             * Reason
+             * @default taken_off
+             * @enum {string}
+             */
+            reason: "taken_off" | "slept" | "fight" | "item_gone" | "uncovered" | "custody";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "guise_dropped";
+        };
+        /**
+         * GuiseLooked
+         * @description Someone tested the look, or a ``name`` given in it (``look`` is ``face`` for a bare face), and what they made of
+         *     it (section 5): ``fooled`` for the day, ``knows`` and ``wary`` for good. ``told``: the hero was shown it. Never sent
+         *     to the player's screen: what was made of it is told by the turn, when it is said.
+         */
+        GuiseLooked: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Look */
+            look: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Owned
+             * @default false
+             */
+            owned: boolean;
+            /**
+             * Seen
+             * @enum {string}
+             */
+            seen: "fooled" | "knows" | "wary";
+            /**
+             * Told
+             * @default false
+             */
+            told: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "guise_looked";
+        };
+        /**
+         * GuiseMade
+         * @description The hero covered who they are (stealth-and-intrigue.md, section 4), and wears it from this minute: the look by
+         *     ``look`` (the same clothes and kit are the same look), its words, whom its dress passes for, the items it rests on
+         *     and how well it holds. ``forget``: older looks that nothing refers to any more, which go.
+         */
+        GuiseMade: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Forget */
+            forget?: string[];
+            /**
+             * Hold
+             * @enum {string}
+             */
+            hold: "strong" | "success" | "cost";
+            /** Items */
+            items?: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "covered" | "dressed" | "made_up" | "dressed_and_made_up";
+            /** Look */
+            look: string;
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /** Passes For */
+            passes_for?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "guise_made";
+            /** Words */
+            words: string;
+        };
+        /**
+         * GuiseTied
+         * @description A law or a settlement (``to``) knows the look for the hero's (section 8). Never sent to the player's screen.
+         */
+        GuiseTied: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * How
+             * @default
+             */
+            how: string;
+            /** Look */
+            look: string;
+            /** To */
+            to: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "guise_tied";
+        };
+        /**
+         * GuiseWorn
+         * @description The look worn goes by another name (``name``), holds less well after a fight (``hold``), or is put on again as it
+         *     was, from this minute.
+         */
+        GuiseWorn: {
+            /**
+             * Hold
+             * @default
+             * @enum {string}
+             */
+            hold: "" | "strong" | "success" | "cost";
+            /** Look */
+            look: string;
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "guise_worn";
+        };
         /** HTTPValidationError */
         HTTPValidationError: core["schemas"]["HTTPValidationError"];
+        /**
+         * HandsUsed
+         * @description Minutes of the hero's own hands' work, counted whole on the ``day`` it was begun (section 3.5).
+         */
+        HandsUsed: {
+            /** Day */
+            day: number;
+            /** Minutes */
+            minutes: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hands_used";
+        };
+        /**
+         * HealthDayKept
+         * @description The health of the world's day at its close (section 7): each open outbreak's cases and how many are ill, the
+         *     people whose rows moved (an empty list: none left), and the ended outbreaks forgotten.
+         */
+        HealthDayKept: {
+            /** Day */
+            day: number;
+            /**
+             * Forgotten
+             * @default []
+             */
+            forgotten: string[];
+            /** Outbreaks */
+            outbreaks?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** People */
+            people?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "health_day_kept";
+        };
+        /**
+         * HealthNoted
+         * @description What a healer gave the hero on a day (their time, a bandage, a splint, a remedy by its name), or that they were
+         *     ``busy`` with the sick or ``out`` of what was asked for, and who was there for it (sections 6 and 9).
+         */
+        HealthNoted: {
+            /** Day */
+            day: number;
+            /** Healer Id */
+            healer_id: string;
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /**
+             * Note
+             * @default
+             * @enum {string}
+             */
+            note: "" | "busy" | "out";
+            /**
+             * Present
+             * @default []
+             */
+            present: string[];
+            /**
+             * Supply
+             * @default
+             */
+            supply: string;
+            /**
+             * Times
+             * @default 0
+             */
+            times: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "health_noted";
+        };
+        /**
+         * HearingClosed
+         * @description The hearing over (section 13): ``found`` for or against, ``dropped`` (no court, or the hero got away), or
+         *     ``missed`` by a hero on bail. ``lied``: the offences a lie believed there was told about.
+         */
+        HearingClosed: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Findings */
+            findings?: {
+                [key: string]: "acquitted" | "lesser" | "proved";
+            };
+            /**
+             * How
+             * @default found
+             * @enum {string}
+             */
+            how: "found" | "dropped" | "missed";
+            /** Law Id */
+            law_id: string;
+            /** Lied */
+            lied?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hearing_closed";
+        };
+        /**
+         * HearingMoved
+         * @description One thing done about a hearing (section 13): bail paid (``coins``, after ``waited`` minutes in the cells), put
+         *     off to another ``minute``, a failed escape counted, opened (``who`` judges it, of ``incident_ids``, with the
+         *     counting ``witnesses`` by offence), or one of the hero's moves at it, with what it added to or took from each
+         *     offence's ``points``.
+         */
+        HearingMoved: {
+            /**
+             * Band
+             * @default
+             */
+            band: string;
+            /**
+             * Coins
+             * @default 0
+             */
+            coins: number;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Incident Ids */
+            incident_ids?: string[];
+            /**
+             * Lie
+             * @default false
+             */
+            lie: boolean;
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /**
+             * Move
+             * @enum {string}
+             */
+            move: "bail" | "put_off" | "tried" | "opened" | "plead" | "speak" | "call" | "question" | "pay";
+            /** Points */
+            points?: {
+                [key: string]: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hearing_moved";
+            /**
+             * Waited
+             * @default 0
+             */
+            waited: number;
+            /**
+             * Who
+             * @default
+             */
+            who: string;
+            /** Witnesses */
+            witnesses?: {
+                [key: string]: string[];
+            };
+        };
+        /**
+         * HearingSet
+         * @description A hearing set by one law for the hero's offences it holds open (section 13): at the court's place, on ``day`` at
+         *     ``minute`` (campaign time). ``asked``: the hero asked for it, rather than pay or serve.
+         */
+        HearingSet: {
+            /**
+             * Asked
+             * @default false
+             */
+            asked: boolean;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Incident Ids */
+            incident_ids?: string[];
+            /** Judge Id */
+            judge_id: string;
+            /** Law Id */
+            law_id: string;
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hearing_set";
+        };
+        /**
+         * HeldReturned
+         * @description ``law_id``'s things in the evidence chest given back (every law's, when empty): on release, or once that law
+         *     has nothing more against the hero. Another law's stay keeps its own.
+         */
+        HeldReturned: {
+            /**
+             * Law Id
+             * @default
+             */
+            law_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "held_returned";
+        };
+        /**
+         * HelpAsked
+         * @description Somebody outside was asked for help with the cells (section 14), once a day whatever the answer.
+         */
+        HelpAsked: {
+            /**
+             * Answer
+             * @default false
+             */
+            answer: boolean;
+            /** Day */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "help_asked";
+        };
+        /** HelpBrought */
+        HelpBrought: {
+            /**
+             * Brings
+             * @enum {string}
+             */
+            brings: "key" | "distraction" | "coat";
+            /** Day */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "help_brought";
+        };
+        /**
+         * HelpGiven
+         * @description Food or a bed given to the hero by somebody close to them (improvements-after-vesper-9.md, 3): the day it was
+         *     given, kept under who gave it; a bed's is the day its night began.
+         */
+        HelpGiven: {
+            /** Day */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "help_given";
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "meal" | "bed";
+        };
+        /**
+         * HelpSpent
+         * @description The help is used by a try, or gone without one.
+         */
+        HelpSpent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "help_spent";
+            /**
+             * Used
+             * @default false
+             */
+            used: boolean;
+        };
         /** HermesAdapterPreviewRequest */
         HermesAdapterPreviewRequest: {
             /** Context */
@@ -4747,6 +12138,257 @@ export interface components {
             response?: string;
         };
         /**
+         * HeroFound
+         * @description The hero is hidden no longer: seen by those named in ``by``, come out by themself, or gone from there.
+         */
+        HeroFound: {
+            /** By */
+            by?: string[];
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Place Id */
+            place_id: string;
+            /**
+             * Reason
+             * @default came_out
+             * @enum {string}
+             */
+            reason: "seen" | "heard" | "came_out" | "struck" | "left";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hero_found";
+        };
+        /**
+         * HeroHid
+         * @description The hero is out of sight at a public place, as well as the check went (section 10). Where they may not be, the
+         *     visit says so instead (``VisitChanged``).
+         */
+        HeroHid: {
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "strong" | "success" | "cost";
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hero_hid";
+        };
+        /**
+         * HeroKinMade
+         * @description The hero's own kin from the creation wizard (family.md, section 9, Q-393), one graph checked by code and
+         *     committed at launch: new people of the world (``person:hero_kin:<slot>``), their ties (``kin:hero:…``, each through
+         *     the partner check, in order), the hero's band, and the care of a young child among them.
+         */
+        HeroKinMade: {
+            /** Care */
+            care?: {
+                [key: string]: unknown;
+            };
+            /** Hero */
+            hero?: {
+                [key: string]: unknown;
+            };
+            /** People */
+            people?: {
+                [key: string]: unknown;
+            }[];
+            /** Ties */
+            ties?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hero_kin_made";
+        };
+        /**
+         * HeroNameHeard
+         * @description These people have heard the hero's name: said to them or where they could hear it (Q-128). From now on they
+         *     know it, and speak to the hero by it.
+         */
+        HeroNameHeard: {
+            /** Npc Ids */
+            npc_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hero_name_heard";
+        };
+        /**
+         * HeroPartChanged
+         * @description The hero's part in an undertaking (undertakings.md, section 10), the one place it is kept: ``none``,
+         *     ``invited``, ``taking_part``, ``excluded`` or ``left``, and ``by`` whom (who asked them in, or turned them away).
+         *     ``did`` is one thing the hero did in it (section 9: ``{"move", ...}``), kept with it, for what follows to read:
+         *     a step helped, a warning, what the law was told. Sent in the turn's report: the hero has it.
+         */
+        HeroPartChanged: {
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Did */
+            did?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "none" | "invited" | "taking_part" | "excluded" | "left";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hero_part_changed";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
+         * HeroPoliticsMoved
+         * @description The hero's own political record (politics.md, sections 16 and 19), set whole: the ungoverned place their band
+         *     holds and since when (founding), their part in the day's battle (its place, side and the power their fights
+         *     added, in thousandths), and the siege acts of the day (a place scouted, a gate opened).
+         */
+        HeroPoliticsMoved: {
+            /** Hero */
+            hero?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hero_politics_moved";
+        };
+        /**
+         * HolderOpened
+         * @description A made or invented seller's account opened (world-economy.md, section 5): its holder record, and its starting
+         *     cash moved from its market's households (``funded_by``), never made.
+         */
+        HolderOpened: {
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /**
+             * Funded By
+             * @default
+             */
+            funded_by: string;
+            /** Holder */
+            holder?: {
+                [key: string]: unknown;
+            };
+            /** Holder Id */
+            holder_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "holder_opened";
+        };
+        /**
+         * HoldingChanged
+         * @description A holding the hero rents, owns or holds a stake in (world-economy.md, section 19), its record whole: rented,
+         *     bought, paid for, stocked, sold, given up or seized. ``profile``: a business's holder profile set with it (what it
+         *     deals in, its margin). Refused for a holding already ended.
+         */
+        HoldingChanged: {
+            /** Holding Id */
+            holding_id: string;
+            /** Profile */
+            profile?: {
+                [key: string]: unknown;
+            } | null;
+            /** Record */
+            record?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "holding_changed";
+        };
+        /**
+         * HomeLost
+         * @description The home lost (section 7): a house seized or sold, a rent lapsed; the residents go by rule.
+         */
+        HomeLost: {
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "home_lost";
+            /** Why */
+            why: string;
+        };
+        /**
+         * HomeMoved
+         * @description Someone of the world moves to another settlement (lives-that-change.md, section 3): their home there from
+         *     ``day``, read before the world's rows by whoever asks where they live. Never sent.
+         */
+        HomeMoved: {
+            /** Cause */
+            cause?: {
+                [key: string]: string;
+            };
+            /** Day */
+            day: number;
+            /** From Settlement */
+            from_settlement: string;
+            /** Npc Id */
+            npc_id: string;
+            /** Settlement */
+            settlement: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "home_moved";
+        };
+        /**
+         * HomeSet
+         * @description The hero's home (section 7, Q-397): ``{"place", "kind", "holding_id", "settlement", "since"}``, and who keeps
+         *     it (``keeper``: a spouse at home).
+         */
+        HomeSet: {
+            /** Home */
+            home: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "home_set";
+        };
+        /**
          * HotbarChanged
          * @description A hotbar slot set to one of the hero's abilities, or cleared (``ability_id`` empty): the play screen's.
          */
@@ -4765,6 +12407,32 @@ export interface components {
             type: "hotbar_changed";
         };
         /**
+         * HouseholdOwed
+         * @description The household's expenses for a week (section 7): ``paid`` from the hero's purse (its ``PurseChanged`` beside
+         *     it), else ``arrears`` in days added. Never a cause for a carer to leave or a child to be taken in.
+         */
+        HouseholdOwed: {
+            /** Amount */
+            amount: number;
+            /** Day */
+            day: number;
+            /**
+             * Days
+             * @default 7
+             */
+            days: number;
+            /**
+             * Paid
+             * @default true
+             */
+            paid: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "household_owed";
+        };
+        /**
          * HpChanged
          * @description The hero's health, kept between 0 and its maximum.
          */
@@ -4779,6 +12447,57 @@ export interface components {
         };
         /** HubTokenWrite */
         HubTokenWrite: core["schemas"]["HubTokenWrite"];
+        /** HuntersBribed */
+        HuntersBribed: {
+            /** Law Id */
+            law_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hunters_bribed";
+            /** Until */
+            until: number;
+        };
+        /**
+         * HushAsked
+         * @description A greedy onlooker's price for keeping quiet (section 7): a fifth of the fine, by the end of ``due_day``.
+         */
+        HushAsked: {
+            /** Act Id */
+            act_id: string;
+            /** Coins */
+            coins: number;
+            /**
+             * Due Day
+             * @default 0
+             */
+            due_day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hush_asked";
+        };
+        /** HushSettled */
+        HushSettled: {
+            /** Act Id */
+            act_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Paid
+             * @default true
+             */
+            paid: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hush_settled";
+        };
         /** IbkrSettingsPayload */
         IbkrSettingsPayload: core["schemas"]["IbkrSettingsPayload"];
         /** IbkrSettingsStatus */
@@ -4799,6 +12518,72 @@ export interface components {
          * @description What the IBKR Web API connection has saved: never a secret, only whether it is there.
          */
         IbkrWebApiStatus: core["schemas"]["IbkrWebApiStatus"];
+        /** ImageModelActionRequest */
+        ImageModelActionRequest: core["schemas"]["ImageModelActionRequest"];
+        /** ImageModelDownloadProgress */
+        ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
+        /** ImageModelEntry */
+        ImageModelEntry: core["schemas"]["ImageModelEntry"];
+        /** ImageModelLocalStatus */
+        ImageModelLocalStatus: core["schemas"]["ImageModelLocalStatus"];
+        /** ImageModelStatusResponse */
+        ImageModelStatusResponse: core["schemas"]["ImageModelStatusResponse"];
+        /**
+         * IncidentKnown
+         * @description The law's case (section 4): something it knows happened under it, reported or discovered.
+         */
+        IncidentKnown: {
+            /**
+             * Act Id
+             * @default
+             */
+            act_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Guise */
+            guise?: {
+                [key: string]: string;
+            };
+            /**
+             * How
+             * @default reported
+             * @enum {string}
+             */
+            how: "reported" | "discovered";
+            /** Incident Id */
+            incident_id: string;
+            /** Kind */
+            kind: string;
+            /** Law Id */
+            law_id: string;
+            /** Notice */
+            notice?: {
+                [key: string]: number;
+            };
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "incident_known";
+            /**
+             * Value
+             * @default 0
+             */
+            value: number;
+            /**
+             * Victim Id
+             * @default
+             */
+            victim_id: string;
+        };
         /** InstallLive2DModelRequest */
         InstallLive2DModelRequest: core["schemas"]["InstallLive2DModelRequest"];
         /**
@@ -4906,7 +12691,9 @@ export interface components {
         InviteSummaryResponse: core["schemas"]["InviteSummaryResponse"];
         /**
          * ItemAdded
-         * @description Stacks into the pack: onto the stack with the same item id, else a new stack.
+         * @description Stacks into the pack: onto the stack with the same item id, else a new stack. An instance carries its
+         *     definition's id and its snapshot (``gear``, gear-and-items.md section 10); ``made`` when it is made now (a
+         *     purchase, a drop, a reward), not moved, so a unique is recorded as made.
          */
         ItemAdded: {
             /**
@@ -4914,12 +12701,26 @@ export interface components {
              * @default
              */
             category: string;
+            /**
+             * Definition Id
+             * @default
+             */
+            definition_id: string;
             /** Fields */
             fields?: {
                 [key: string]: unknown;
             };
+            /** Gear */
+            gear?: {
+                [key: string]: unknown;
+            };
             /** Item Id */
             item_id: string;
+            /**
+             * Made
+             * @default false
+             */
+            made: boolean;
             /** Name */
             name: string;
             /**
@@ -4949,6 +12750,11 @@ export interface components {
             /** Location Id */
             location_id: string;
             /**
+             * Owner
+             * @default
+             */
+            owner: string;
+            /**
              * Quantity
              * @default 1
              */
@@ -4973,21 +12779,19 @@ export interface components {
         };
         /**
          * ItemImproved
-         * @description A carried piece of gear improved by one tier (evolution roadmap EV-5, the trade rule's ``upgrade``): its tier
-         *     and the numbers it fights with now.
+         * @description A carried piece of gear improved by one tier (evolution roadmap EV-5, the trade rule's ``upgrade``): one is
+         *     taken from the stack ``item_id`` and made again as a new instance (``new_item_id``, its snapshot ``gear``), worn
+         *     where the piece was worn; the rest of the stack stays as it was (gear-and-items.md section 3).
          */
         ItemImproved: {
+            /** Gear */
+            gear?: {
+                [key: string]: unknown;
+            };
             /** Item Id */
             item_id: string;
-            /**
-             * Slot
-             * @default
-             */
-            slot: string;
-            /** Stats */
-            stats?: {
-                [key: string]: number;
-            };
+            /** New Item Id */
+            new_item_id: string;
             /** Tier */
             tier: number;
             /**
@@ -5005,6 +12809,20 @@ export interface components {
             item_id: string;
             /** Location Id */
             location_id: string;
+            /** Marks */
+            marks?: {
+                [key: string]: unknown;
+            };
+            /**
+             * New Item Id
+             * @default
+             */
+            new_item_id: string;
+            /**
+             * Owner
+             * @default
+             */
+            owner: string;
             /**
              * Quantity
              * @default 1
@@ -5021,6 +12839,17 @@ export interface components {
          * @description Taken from the pack's stack (used, sold, given); the stack goes when it is empty.
          */
         ItemRemoved: {
+            /**
+             * Act
+             * @default
+             * @enum {string}
+             */
+            act: "" | "gave" | "sold" | "used" | "destroyed" | "taken";
+            /**
+             * Definition Id
+             * @default
+             */
+            definition_id: string;
             /** Item Id */
             item_id: string;
             /**
@@ -5029,10 +12858,20 @@ export interface components {
              */
             quantity: number;
             /**
+             * To Npc
+             * @default
+             */
+            to_npc: string;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "item_removed";
+            /**
+             * Worth
+             * @default 0
+             */
+            worth: number;
         };
         /** ItemUnequipped */
         ItemUnequipped: {
@@ -5043,6 +12882,182 @@ export interface components {
              * @enum {string}
              */
             type: "item_unequipped";
+        };
+        /**
+         * ItemsHeld
+         * @description The hero's things kept in the evidence chest (section 10): taken from the pack into ``law.held``, each stack
+         *     marked as ``law_id``'s (its ``held_by``).
+         */
+        ItemsHeld: {
+            /** Item Ids */
+            item_ids?: string[];
+            /**
+             * Law Id
+             * @default
+             */
+            law_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "items_held";
+        };
+        /**
+         * ItemsReturned
+         * @description Stolen things given back to their owner (section 4), each to its source: ``to`` is ``stall`` (a holder's
+         *     count), ``offer`` (an offer's stock), ``floor``, ``strongbox`` or ``pocket``; ``by`` is ``hero`` (the hero's own
+         *     giving) or ``law`` (restitution at an arrest or the cells).
+         */
+        ItemsReturned: {
+            /** Act Id */
+            act_id: string;
+            /**
+             * By
+             * @default hero
+             * @enum {string}
+             */
+            by: "hero" | "law";
+            /**
+             * Definition Id
+             * @default
+             */
+            definition_id: string;
+            /**
+             * From Held
+             * @default false
+             */
+            from_held: boolean;
+            /** Item Ids */
+            item_ids?: string[];
+            /**
+             * Market
+             * @default
+             */
+            market: string;
+            /**
+             * Owner Id
+             * @default
+             */
+            owner_id: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+            /**
+             * Target
+             * @default
+             */
+            target: string;
+            /**
+             * To
+             * @default stall
+             * @enum {string}
+             */
+            to: "stall" | "offer" | "floor" | "strongbox" | "pocket";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "items_returned";
+        };
+        /**
+         * Jailed
+         * @description The hero taken to the cells (section 10): moved there, until the minute their time is served.
+         */
+        Jailed: {
+            /**
+             * Awaiting
+             * @default false
+             */
+            awaiting: boolean;
+            /**
+             * Escorted To
+             * @default
+             */
+            escorted_to: string;
+            /** Heard */
+            heard?: string[];
+            /**
+             * Hours
+             * @default 0
+             */
+            hours: number;
+            /** Law Id */
+            law_id: string;
+            /** Place Id */
+            place_id: string;
+            /**
+             * Tried Day
+             * @default -1
+             */
+            tried_day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "jailed";
+            /** Until */
+            until: number;
+            /**
+             * Went Quietly
+             * @default false
+             */
+            went_quietly: boolean;
+        };
+        /** JobCompleted */
+        JobCompleted: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Cut
+             * @default 0
+             */
+            cut: number;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Owed
+             * @default 0
+             */
+            owed: number;
+            /**
+             * Paid
+             * @default 0
+             */
+            paid: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_completed";
+        };
+        /** JobEnded */
+        JobEnded: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Ended At Minute
+             * @default 0
+             */
+            ended_at_minute: number;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "completed" | "failed" | "expired" | "abandoned" | "withdrawn";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_ended";
         };
         /** JobError */
         JobError: core["schemas"]["JobError"];
@@ -5055,6 +13070,20 @@ export interface components {
          * @description A page of jobs, newest first (WP-5.5).
          */
         JobListResponse: core["schemas"]["JobListResponse"];
+        /** JobLoud */
+        JobLoud: {
+            /** Broker Id */
+            broker_id: string;
+            /** Incident Id */
+            incident_id: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_loud";
+        };
         /** JobProgress */
         JobProgress: core["schemas"]["JobProgress"];
         /** JobProgress */
@@ -5070,6 +13099,126 @@ export interface components {
          * @enum {string}
          */
         JobStatus: core["schemas"]["JobStatus"];
+        /** JobTaken */
+        JobTaken: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Grade
+             * @default
+             */
+            grade: string;
+            /**
+             * Hero Grade
+             * @default
+             */
+            hero_grade: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /**
+             * Open
+             * @default false
+             */
+            open: boolean;
+            /** Opportunity Id */
+            opportunity_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Quiet
+             * @default false
+             */
+            quiet: boolean;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Test
+             * @default false
+             */
+            test: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_taken";
+        };
+        /** JobTakenByOthers */
+        JobTakenByOthers: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Opportunity Id
+             * @default
+             */
+            opportunity_id: string;
+            /**
+             * Pressure Id
+             * @default
+             */
+            pressure_id: string;
+            /**
+             * Push
+             * @default 0
+             */
+            push: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_taken_by_others";
+        };
+        /** JobWithdrawn */
+        JobWithdrawn: {
+            /** Broker Id */
+            broker_id: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_withdrawn";
+            /**
+             * Why
+             * @default fell
+             * @enum {string}
+             */
+            why: "fell" | "expelled";
+        };
+        /** JobWordsWritten */
+        JobWordsWritten: {
+            /** Broker Id */
+            broker_id: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
+            /** Title */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_words_written";
+        };
         /**
          * JournalWritten
          * @description The turn in the player's journal and on the campaign calendar, as the journal keeper left them.
@@ -5090,10 +13239,134 @@ export interface components {
             type: "journal_written";
         };
         JsonValue: unknown;
+        /**
+         * KinLearned
+         * @description News landed on its due day (section 5), or closed ``undelivered`` (the recipient died first); a landing starts
+         *     their grief (``grief``: ``{"since", "until", "angry", "for"}``, with ``at`` for the look they are angry with where
+         *     it isn't the hero) where the news is of a death.
+         */
+        KinLearned: {
+            /** Day */
+            day: number;
+            /**
+             * Delivered
+             * @default true
+             */
+            delivered: boolean;
+            /** Grief */
+            grief?: {
+                [key: string]: unknown;
+            };
+            /** Record Id */
+            record_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "kin_learned";
+        };
+        /**
+         * KinNewsNamed
+         * @description News told of a guise turns out to be of the hero (stealth-and-intrigue.md, section 7): the record is ``blamed``.
+         *     Where it had landed (``named``: that day), they are to hear it again, and what is left of their anger is at the
+         *     hero. What it does to them comes beside it.
+         */
+        KinNewsNamed: {
+            /** Day */
+            day: number;
+            /** Record Id */
+            record_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "kin_news_named";
+        };
+        /**
+         * KinNewsSent
+         * @description News on its way to kin (section 5, Q-389): each record decided at the event, once, with its fixed due day:
+         *     ``{"id", "about", "event", "day", "place", "to", "home", "tie", "due", "blamed"}``, and ``guise`` (``{"look",
+         *     "name"}``) where they were told of a guise of the hero's, who isn't ``blamed`` then (stealth-and-intrigue.md, 7).
+         */
+        KinNewsSent: {
+            /** Records */
+            records: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "kin_news_sent";
+        };
+        /**
+         * KinTied
+         * @description A tie made in play (family.md, section 3): ``{"id", "kind", "a", "b", "since", "source": "made"}`` with its
+         *     ``state``, ``by``, ``as`` or ``half``. Its id comes from its cause (``kin:committed:<person>:<day>``, ...), never
+         *     from a place in a list; the reducer refuses one it has, and a partner tie ``partner_free`` refuses.
+         */
+        KinTied: {
+            /** Tie */
+            tie: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "kin_tied";
+        };
+        /**
+         * KinUntied
+         * @description A tie ended (section 3): a world's tie through ``family.tie_changes``, the campaign's own in place.
+         */
+        KinUntied: {
+            /** Day */
+            day: number;
+            /** Tie Id */
+            tie_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "kin_untied";
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "death" | "parted" | "annulled";
+        };
+        /**
+         * KnowledgeAdded
+         * @description What a person knows, in the knowledge section's four sharing modes (section 3).
+         */
+        KnowledgeAdded: {
+            /** Facts */
+            facts?: {
+                [key: string]: unknown;
+            }[];
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "knowledge_added";
+        };
         /** KnowledgeFact */
         KnowledgeFact: {
+            /**
+             * Concerns
+             * @default []
+             */
+            concerns: string[];
             /** Fact Id */
             fact_id: string;
+            /**
+             * Hook
+             * @default false
+             */
+            hook: boolean;
             price?: components["schemas"]["Price"] | null;
             /**
              * Shares
@@ -5113,6 +13386,23 @@ export interface components {
              * @default 0
              */
             trust_needed: number;
+            /** Weight */
+            weight?: number | null;
+        };
+        /**
+         * KnowledgeForgotten
+         * @description Something taken out of a person's head: they know it no longer, and can tell nobody.
+         */
+        KnowledgeForgotten: {
+            /** Fact Ids */
+            fact_ids?: string[];
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "knowledge_forgotten";
         };
         /**
          * KnowledgeShared
@@ -5124,10 +13414,268 @@ export interface components {
             /** Npc Id */
             npc_id: string;
             /**
+             * Overheard
+             * @default false
+             */
+            overheard: boolean;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "knowledge_shared";
+        };
+        /**
+         * LaterFactSet
+         * @description A fact that comes on a later day (delayed-consequences.md): the row waits in ``later_facts`` until ``due``,
+         *     with the order of the deed that wrote it, which the reducer gives. ``told_at``: ``"hero"``, or the places it is
+         *     told at; nothing for a ``silent`` row. An id is made once in a campaign. The game master's row has none here: the
+         *     reducer names it by its order (section 6).
+         */
+        LaterFactSet: {
+            /**
+             * Because
+             * @default
+             */
+            because: string;
+            /** Due */
+            due: number;
+            /** Fact Id */
+            fact_id: string;
+            /**
+             * Needs Alive
+             * @default
+             */
+            needs_alive: string;
+            /**
+             * Row Id
+             * @default
+             */
+            row_id: string;
+            /**
+             * Silent
+             * @default false
+             */
+            silent: boolean;
+            /** Source */
+            source: string;
+            /**
+             * Told
+             * @default
+             */
+            told: string;
+            /** Told At */
+            told_at?: "hero" | string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "later_fact_set";
+            /** Unless */
+            unless?: {
+                [key: string]: unknown;
+            };
+            /** Value */
+            value: string | number | boolean;
+        };
+        /**
+         * LaterFactSettled
+         * @description A waiting fact's day came: it ``landed``, only ``claimed`` a value that held, or was ``dropped``, and why.
+         */
+        LaterFactSettled: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "landed" | "claimed" | "dropped";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Row Id */
+            row_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "later_fact_settled";
+        };
+        /**
+         * LawRecorded
+         * @description The hero's standing with a law (world-economy.md, section 15), by its scope (``faction:<id>``), its record
+         *     whole: the offences counted and the bounties posted, as they now stand.
+         */
+        LawRecorded: {
+            /** Record */
+            record?: {
+                [key: string]: unknown;
+            };
+            /** Scope */
+            scope: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "law_recorded";
+        };
+        /**
+         * LayerAdded
+         * @description A written layer joins a quest's row, undisclosed until its question opens. Private: never reported.
+         */
+        LayerAdded: {
+            /** Layer */
+            layer?: {
+                [key: string]: unknown;
+            };
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "layer_added";
+        };
+        /**
+         * LayerSettled
+         * @description The hero settled a layer by one of its endings; ``failed``, its check fell badly and it is settled all the
+         *     same. The unsettled layers above it close.
+         */
+        LayerSettled: {
+            /**
+             * Band
+             * @default
+             */
+            band: string;
+            /** Ending Id */
+            ending_id: string;
+            /**
+             * Failed
+             * @default false
+             */
+            failed: boolean;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Layer Id */
+            layer_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Served
+             * @default true
+             */
+            served: boolean;
+            /**
+             * Told
+             * @default
+             */
+            told: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "layer_settled";
+        };
+        /**
+         * LayerWriting
+         * @description How the writing of a quest's next layer stands (section 5): ``asked`` for on ``revision``, one ``drafted`` and
+         *     waiting for its question, ``failed`` today, or a draft ``dropped`` because the world has moved on from it. Private:
+         *     never reported.
+         */
+        LayerWriting: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Draft */
+            draft?: {
+                [key: string]: unknown;
+            };
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "asked" | "drafted" | "failed" | "dropped";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "layer_writing";
+            /** Under */
+            under: string;
+        };
+        /**
+         * LeadNoted
+         * @description A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or
+         *     heard a hook; or a member at ``friend`` is owed their own story (``personal``, party.md, 7). Kept in the direction
+         *     section until a story job's package uses it, or it lapses.
+         */
+        LeadNoted: {
+            /**
+             * Kind
+             * @default pledge
+             * @enum {string}
+             */
+            kind: "pledge" | "reveal" | "personal";
+            /** Lead Id */
+            lead_id: string;
+            /** Minute */
+            minute: number;
+            /** Npc Id */
+            npc_id: string;
+            /** Topic */
+            topic: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lead_noted";
+        };
+        /**
+         * LeadUsed
+         * @description A lead done with: a story made of it (counted against the day's one new story), its job failed, or it lapsed.
+         */
+        LeadUsed: {
+            /** Day */
+            day?: number | null;
+            /** Lead Id */
+            lead_id: string;
+            /**
+             * Outcome
+             * @default story
+             * @enum {string}
+             */
+            outcome: "story" | "failed" | "lapsed";
+            /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lead_used";
         };
         /** LegacyGenerateTitleRequest */
         LegacyGenerateTitleRequest: core["schemas"]["LegacyGenerateTitleRequest"];
@@ -5146,6 +13694,79 @@ export interface components {
         /** LegacySuccessResponse */
         LegacySuccessResponse: core["schemas"]["LegacySuccessResponse"];
         /**
+         * LegitimacyMoved
+         * @description A polity's legitimacy after a day (politics.md, section 9), with its ``causes`` record: the day's kinds, its
+         *     one-off cooldowns, its last negative day and its treasury's cash at the week's start.
+         */
+        LegitimacyMoved: {
+            /** Causes */
+            causes?: {
+                [key: string]: unknown;
+            };
+            /** Legitimacy */
+            legitimacy: number;
+            /** Polity Id */
+            polity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "legitimacy_moved";
+        };
+        /**
+         * LessonsAgreed
+         * @description A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{"id", "teacher", "pupil", "trade",
+         *     "at", "hour", "weekdays", "since", "undertaking"}``, with ``way`` when the pupil travels to it. Never sent.
+         */
+        LessonsAgreed: {
+            /** Lesson */
+            lesson?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lessons_agreed";
+        };
+        /**
+         * LessonsCounted
+         * @description A day of practice for each lesson named, counted once at the day's turn-over (npc-lives.md, section 4). Never
+         *     sent.
+         */
+        LessonsCounted: {
+            /** Day */
+            day: number;
+            /** Lessons */
+            lessons?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lessons_counted";
+        };
+        /**
+         * LessonsEnded
+         * @description An arrangement to teach ends (npc-lives.md, section 4): ``why`` learned, lapsed, gone (one of them dead or
+         *     away). Never sent.
+         */
+        LessonsEnded: {
+            /** Day */
+            day: number;
+            /** Lesson Id */
+            lesson_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lessons_ended";
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
+        /**
          * LevelBudget
          * @description What a hero of ``level`` should meet, carry and earn.
          */
@@ -5163,51 +13784,20 @@ export interface components {
             site_reward: components["schemas"]["RewardBudget"];
         };
         /**
-         * LevelChoiceMade
-         * @description A level's choice made (progression.md): an attribute raised, an ability learned, or two skills a rank.
+         * LevelRange
+         * @description A creature type's lowest and highest level (enemies.md, 7).
          */
-        LevelChoiceMade: {
-            /**
-             * Ability Id
-             * @default
-             */
-            ability_id: string;
-            /**
-             * Attribute
-             * @default
-             */
-            attribute: string;
-            /**
-             * Choice
-             * @enum {string}
-             */
-            choice: "attribute" | "ability" | "skills";
-            /**
-             * Skills
-             * @default []
-             */
-            skills: string[];
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "level_choice_made";
-            /**
-             * Value
-             * @default 0
-             */
-            value: number;
+        LevelRange: {
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
         };
         /**
          * LevelReached
          * @description The hero rose a level (or several): where their progression now stands.
          */
         LevelReached: {
-            /**
-             * Choices Pending
-             * @default 0
-             */
-            choices_pending: number;
             /** Level */
             level: number;
             /**
@@ -5215,6 +13805,21 @@ export interface components {
              * @default 0
              */
             max_hp_gain: number;
+            /**
+             * Max Mana Gain
+             * @default 0
+             */
+            max_mana_gain: number;
+            /**
+             * Max Stamina Gain
+             * @default 0
+             */
+            max_stamina_gain: number;
+            /**
+             * Points Gained
+             * @default 0
+             */
+            points_gained: number;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -5234,6 +13839,158 @@ export interface components {
             xp: number;
             /** Xp To Next */
             xp_to_next: number;
+        };
+        /**
+         * Licence
+         * @description What a watch sells leave to use a forbidden power under, and for how much (meals x1000; two meals for none).
+         */
+        Licence: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Price */
+            price?: number | null;
+        };
+        /**
+         * LicenceBought
+         * @description The hero bought a market's licence (world-economy.md, section 12): trading its goods there no longer asks for
+         *     one. The fee is the ``PurseChanged`` beside it, paid to the market's treasury.
+         */
+        LicenceBought: {
+            /** Settlement Id */
+            settlement_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "licence_bought";
+        };
+        /**
+         * LieExposed
+         * @description A lie (or a denial, ``deny:<word>``) found out in a settlement on its own evidence (section 7).
+         */
+        LieExposed: {
+            /**
+             * At Once
+             * @default false
+             */
+            at_once: boolean;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Lie Id */
+            lie_id: string;
+            /** Settlement */
+            settlement: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lie_exposed";
+        };
+        /**
+         * LieFound
+         * @description What the hero swore about an offence at a hearing is shown to be a lie (section 13): forgotten here, once the
+         *     law has its ``perjury``.
+         */
+        LieFound: {
+            /** Incident Id */
+            incident_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lie_found";
+        };
+        /**
+         * LifeStoriesKept
+         * @description The life stories' record after a turn (life-stories.md, section 4): the parts that changed, whole. It holds
+         *     what the hero hasn't heard of. Never sent.
+         */
+        LifeStoriesKept: {
+            /** Aside */
+            aside?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Day */
+            day: number;
+            /** Deeds */
+            deeds?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            } | null;
+            /** Open */
+            open?: {
+                [key: string]: unknown;
+            } | null;
+            /** Over */
+            over?: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "life_stories_kept";
+        };
+        /**
+         * LifeStoryTold
+         * @description A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one
+         *     sentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and
+         *     which of the open things it turns on. ``missing`` are the questions a last chapter leaves without an answer, taken so
+         *     after enough tries. ``failed`` for a try that came to nothing: what was written was refused, or no model answered.
+         *     Never sent: the card shows it.
+         */
+        LifeStoryTold: {
+            /** Day */
+            day: number;
+            /**
+             * Failed
+             * @default
+             * @enum {string}
+             */
+            failed: "" | "refused" | "unreached";
+            /**
+             * Goal
+             * @default
+             */
+            goal: string;
+            /**
+             * Lead
+             * @default
+             */
+            lead: string;
+            /** Missing */
+            missing?: string[];
+            /** N */
+            n: number;
+            /** Story Id */
+            story_id: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "life_story_told";
+            /**
+             * Wording
+             * @default
+             */
+            wording: string;
         };
         /**
          * LifecycleRecorded
@@ -5258,12 +14015,77 @@ export interface components {
              */
             type: "lifecycle_recorded";
         };
-        /** Live2DAvatarActionResponse */
-        Live2DAvatarActionResponse: core["schemas"]["Live2DAvatarActionResponse"];
         /** Live2DModelCatalogItem */
         Live2DModelCatalogItem: core["schemas"]["Live2DModelCatalogItem"];
         /** Live2DModelCatalogResponse */
         Live2DModelCatalogResponse: core["schemas"]["Live2DModelCatalogResponse"];
+        /**
+         * LivesExpected
+         * @description A world couple expecting (living-world.md, section 4, Q-454), kept apart from the hero's terms:
+         *     ``{"id", "tie", "parents", "settlement", "since", "due"}`` in ``family.lives.expecting``; nothing ends it.
+         */
+        LivesExpected: {
+            /** Expecting */
+            expecting: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lives_expected";
+        };
+        /**
+         * LivesNamed
+         * @description A world newborn's name, proposed off the turn by the population writer and checked by family's
+         *     ``lives.fold_name`` (living-world.md, section 4, Q-458): their world row's ``name``, once.
+         */
+        LivesNamed: {
+            /** Name */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lives_named";
+        };
+        /**
+         * LivesSeason
+         * @description The world's people's lives (living-world.md, section 4): each settlement's season cursor moved to the absolute
+         *     season index it was processed for, or given as its baseline (``{settlement: index}``).
+         */
+        LivesSeason: {
+            /** Settlements */
+            settlements?: {
+                [key: string]: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lives_season";
+        };
+        /**
+         * LoanChanged
+         * @description A loan opened, repaid in part or whole, its interest added, a notice told, or ended (world-economy.md, section
+         *     18): its record whole (lender, borrower, what is owed, the interest's remainder, rate, due day, state, the late
+         *     steps told). The coin that moves with it is the ``PurseChanged`` beside it. Refused for a loan already ended.
+         */
+        LoanChanged: {
+            /** Loan Id */
+            loan_id: string;
+            /** Record */
+            record?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "loan_changed";
+        };
         /** LocalLoginRequest */
         LocalLoginRequest: core["schemas"]["LocalLoginRequest"];
         /**
@@ -5296,6 +14118,54 @@ export interface components {
              * @enum {string}
              */
             type: "location_changed";
+        };
+        /** LockOpened */
+        LockOpened: {
+            /** Target Id */
+            target_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lock_opened";
+            /** Until */
+            until: number;
+        };
+        /**
+         * LooseEndCold
+         * @description No layer can come of a loose end that was taken up: it stays a thing that never added up. ``by_world``: the
+         *     world closed the way down, and it leaves the log.
+         */
+        LooseEndCold: {
+            /**
+             * By World
+             * @default false
+             */
+            by_world: boolean;
+            /** Layer Id */
+            layer_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "loose_end_cold";
+        };
+        /**
+         * LooseEndTaken
+         * @description The hero took up what never added up under a layer; the next question opens, now or when it is written.
+         */
+        LooseEndTaken: {
+            /** Layer Id */
+            layer_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "loose_end_taken";
         };
         /** LootDrop */
         LootDrop: {
@@ -5350,6 +14220,78 @@ export interface components {
             direction?: string;
             /** Document Id */
             document_id: string;
+        };
+        /**
+         * Makes
+         * @description What a recipe makes, and how many: one, up to 20 of a used-up thing, up to 10 bundles of shots.
+         */
+        Makes: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+        };
+        /**
+         * MakingRecipe
+         * @description A world's own way to make a thing (5.1), in place of the code's: ``known`` true, nobody has to learn it. What is
+         *     left out is the code's to say; how much of each good it takes always is.
+         */
+        MakingRecipe: {
+            /**
+             * Goods
+             * @default []
+             */
+            goods: components["schemas"]["RecipeGood"][];
+            /** Hours */
+            hours?: number | null;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["RecipeItem"][];
+            /**
+             * Known
+             * @default false
+             */
+            known: boolean;
+            /** Level */
+            level?: ("" | "learning" | "able" | "master") | null;
+            makes: components["schemas"]["Makes"];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Station */
+            station?: ("forge" | "workbench" | "table" | "hearth") | null;
+            /** Trade */
+            trade?: ("smithing" | "carpentry" | "weaving" | "fine_work" | "healing" | "cooking") | null;
+        };
+        /**
+         * MannerLanded
+         * @description How the hero's manner landed with a person today (real-people.md, 4, version 2): counted once per approach a
+         *     day, the day's total capped.
+         */
+        MannerLanded: {
+            /** Day */
+            day: number;
+            /**
+             * Manner
+             * @enum {string}
+             */
+            manner: "polite" | "rude" | "flattering" | "flirting" | "joking" | "honest" | "blunt" | "generous" | "pushy" | "threatening" | "plain";
+            /** Npc Id */
+            npc_id: string;
+            /** Points */
+            points: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "manner_landed";
         };
         /** MapContentIssueResponse */
         MapContentIssueResponse: {
@@ -5453,6 +14395,145 @@ export interface components {
              */
             type: "map_state_projected";
         };
+        /**
+         * MarkSeen
+         * @description The hero saw or heard the mark an act against their question left.
+         */
+        MarkSeen: {
+            /** Layer Id */
+            layer_id: string;
+            /**
+             * Line
+             * @default
+             */
+            line: string;
+            /**
+             * Move Id
+             * @default
+             */
+            move_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "mark_seen";
+        };
+        /**
+         * MarketGoodsMoved
+         * @description Trade goods moved by the hero's trade (world-economy.md, sections 5 and 9): each ``moves`` row a holder's count
+         *     of a definition in a market (``holder``, ``market``, ``definition``, ``delta``); each ``transfers`` row coin from
+         *     one account (or a named source) to another (or a sink, or ``outside``), in order (``from``, ``to``, ``amount``,
+         *     ``why``); ``keeps`` the provisions stall's remainders in thousandths, by holder and group, as they are left.
+         */
+        MarketGoodsMoved: {
+            /** Keeps */
+            keeps?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Moves */
+            moves?: {
+                [key: string]: unknown;
+            }[];
+            /** Transfers */
+            transfers?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "market_goods_moved";
+        };
+        /**
+         * MarriageAsked
+         * @description A spouse's request to end the marriage (section 6), standing from ``day``; ``withdrawn`` clears it.
+         */
+        MarriageAsked: {
+            /** Day */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "marriage_asked";
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+            /**
+             * Withdrawn
+             * @default false
+             */
+            withdrawn: boolean;
+        };
+        /**
+         * MarriageEnded
+         * @description A marriage ended (section 6, Q-404) by the hero, the spouse or both: the tie ended (``parted``), or
+         *     ``separated`` where the world's customs say marriages can't end.
+         */
+        MarriageEnded: {
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "hero" | "them" | "both";
+            /** Day */
+            day: number;
+            /**
+             * Separated
+             * @default false
+             */
+            separated: boolean;
+            /** Tie Id */
+            tie_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "marriage_ended";
+        };
+        /**
+         * MatchDeclined
+         * @description The hero declined a polity's match (family.md, section 6): no other offer from it for a while.
+         */
+        MatchDeclined: {
+            /** Day */
+            day: number;
+            /** Polity Id */
+            polity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "match_declined";
+        };
+        /**
+         * MatchMade
+         * @description A match (family.md, section 6, Q-382; politics' ``marriage`` move): a ``partner`` tie made ``wed`` at once,
+         *     through the reducer's partner check, with no romance stage; ``polity_id`` the house that gave the spouse.
+         */
+        MatchMade: {
+            /** Day */
+            day: number;
+            /** Polity Id */
+            polity_id: string;
+            /** Tie */
+            tie: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "match_made";
+        };
         /** Material */
         Material: {
             /** Item Id */
@@ -5462,6 +14543,219 @@ export interface components {
              * @default 1
              */
             quantity: number;
+        };
+        /**
+         * MaximumsChanged
+         * @description Each pool's factor in hundredths (needs.md: worn Constitution and effects); the reducer sets each pool's most
+         *     from its ``base_max`` by it and holds the current under it.
+         */
+        MaximumsChanged: {
+            /**
+             * Hp
+             * @default 100
+             */
+            hp: number;
+            /**
+             * Mana
+             * @default 100
+             */
+            mana: number;
+            /**
+             * Stamina
+             * @default 100
+             */
+            stamina: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "maximums_changed";
+        };
+        /**
+         * MeetingsPlanned
+         * @description The day's meetings (social-life.md, section 4): each ``{"id", "reason", "who", "at", "from", "to", "seen",
+         *     "visited"}``; they replace the day before's, whose people are kept so nobody meets two days running. ``away``:
+         *     one person each keeping out of someone's way, ``{"id", "who", "at", "from", "to", "seen"}``. Never sent.
+         */
+        MeetingsPlanned: {
+            /** Away */
+            away?: {
+                [key: string]: unknown;
+            }[];
+            /** Day */
+            day: number;
+            /** Meetings */
+            meetings?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "meetings_planned";
+        };
+        /**
+         * MemberChanged
+         * @description Someone joins an undertaking, or is no longer in it (section 3): ``npc_id``, their ``role``, and ``in``.
+         */
+        MemberChanged: {
+            /** Day */
+            day: number;
+            /**
+             * Joined
+             * @default true
+             */
+            joined: boolean;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Role
+             * @default partner
+             * @enum {string}
+             */
+            role: "leader" | "partner" | "hand";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "member_changed";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
+         * MemberNeedsChanged
+         * @description A party member's hunger, thirst and fatigue (party.md, 4): their body, carried along the hero's time, eating
+         *     from the hero's pack and resting with them; each kept from 0 to 100. A member never dies of it (Q-168).
+         */
+        MemberNeedsChanged: {
+            /**
+             * Fatigue
+             * @default 0
+             */
+            fatigue: number;
+            /**
+             * Hunger
+             * @default 0
+             */
+            hunger: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Thirst
+             * @default 0
+             */
+            thirst: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "member_needs_changed";
+        };
+        /**
+         * MemberPowerUsed
+         * @description A member's power used outside a fight (powers.md, 8): theirs again at ``back_at``, in minutes of the campaign.
+         *     ``turned``: it turned on them, in a fight, and until then is gone in one too (9).
+         */
+        MemberPowerUsed: {
+            /** Ability Id */
+            ability_id: string;
+            /** Back At */
+            back_at: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Turned
+             * @default false
+             */
+            turned: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "member_power_used";
+        };
+        /**
+         * MemoryNoted
+         * @description Something one of the world's people remembers of the hero (docs/rpg/design/memory.md): it replaces the memory
+         *     they keep of the same kind, subject and event, and their list is then cut to ``keep`` (the campaign's memories
+         *     per person, as the rule read it), least important first and, between equals, oldest first.
+         */
+        MemoryNoted: {
+            /**
+             * Assault
+             * @default false
+             */
+            assault: boolean;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * Event
+             * @default
+             */
+            event: string;
+            /** Guise */
+            guise?: {
+                [key: string]: string;
+            };
+            /**
+             * Importance
+             * @default 2
+             */
+            importance: number;
+            /**
+             * Keep
+             * @default 50
+             */
+            keep: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "confided" | "promised" | "lied" | "asked" | "did" | "saw" | "heard";
+            /**
+             * Knew
+             * @default false
+             */
+            knew: boolean;
+            /** Memory Id */
+            memory_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Status
+             * @default
+             * @enum {string}
+             */
+            status: "" | "open" | "kept" | "broken" | "void";
+            /** Subject */
+            subject: string;
+            /** Text */
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "memory_noted";
+        };
+        /**
+         * MilestoneReached
+         * @description A child's milestone, committed by code on its seeded day, then told (section 8).
+         */
+        MilestoneReached: {
+            /** Day */
+            day: number;
+            /** Kind */
+            kind: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "milestone_reached";
         };
         /** ModelCalls */
         ModelCalls: {
@@ -5522,15 +14816,113 @@ export interface components {
             semantic_hash: string;
         };
         /**
+         * NatureEventBegan
+         * @description A flood or a wildfire begins in a region: its record whole, its course worked out (4.2).
+         */
+        NatureEventBegan: {
+            /** Event */
+            event: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "nature_event_began";
+        };
+        /**
+         * NatureEventChanged
+         * @description An event's record changed by what the hero met or did about it, whole; what they know of it stays as it is (4.5).
+         */
+        NatureEventChanged: {
+            /** Event */
+            event: {
+                [key: string]: unknown;
+            };
+            /** Event Id */
+            event_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "nature_event_changed";
+        };
+        /**
+         * NatureEventForgotten
+         * @description An event long over is dropped, and with it its region's quiet time (4.2).
+         */
+        NatureEventForgotten: {
+            /** Event Id */
+            event_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "nature_event_forgotten";
+        };
+        /**
+         * NatureEventKnown
+         * @description What the hero knows of an event now: ``{stage, minute, how, places, roads}``, whole (4.4).
+         */
+        NatureEventKnown: {
+            /** Event Id */
+            event_id: string;
+            /** Known */
+            known: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "nature_event_known";
+        };
+        /**
+         * NatureSignTold
+         * @description A region's sign of creatures on the move was shown to the hero on a day: one a day for each region (3.6).
+         */
+        NatureSignTold: {
+            /** Day */
+            day: number;
+            /** Region Id */
+            region_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "nature_sign_told";
+        };
+        /**
          * NeedsChanged
          * @description Hunger, thirst and fatigue, each kept at zero or above.
          */
         NeedsChanged: {
             /**
+             * By
+             * @default
+             * @enum {string}
+             */
+            by: "" | "act" | "counter" | "pack";
+            /**
              * Fatigue
              * @default 0
              */
             fatigue: number;
+            /**
+             * Food
+             * @default
+             */
+            food: string;
+            /**
+             * Food Id
+             * @default
+             */
+            food_id: string;
+            /**
+             * Goods
+             * @default
+             */
+            goods: string;
             /**
              * Hunger
              * @default 0
@@ -5547,8 +14939,42 @@ export interface components {
              */
             type: "needs_changed";
         };
+        /**
+         * NeedsSet
+         * @description Hunger and thirst brought down to at most these (a setback after starving, needs.md); ``None`` leaves one.
+         */
+        NeedsSet: {
+            /** Hunger At Most */
+            hunger_at_most?: number | null;
+            /** Thirst At Most */
+            thirst_at_most?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "needs_set";
+        };
+        /**
+         * NewsHeard
+         * @description Landed news written into the recipients' memories (a ``heard`` memory each), the records marked.
+         */
+        NewsHeard: {
+            /** Record Ids */
+            record_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "news_heard";
+        };
         /** NpcGoal */
         NpcGoal: {
+            /**
+             * Aspires
+             * @default
+             * @enum {string}
+             */
+            aspires: "" | "none" | "learn_trade" | "better_work" | "own_place" | "pass_it_on" | "make_peace";
             /**
              * Beats
              * @default []
@@ -5556,16 +14982,27 @@ export interface components {
             beats: components["schemas"]["GoalBeat"][];
             /** Goal Id */
             goal_id: string;
+            hire?: components["schemas"]["GoalHire"] | null;
             /**
              * Location Id
              * @default
              */
             location_id: string;
+            /** Of */
+            of?: {
+                [key: string]: string;
+            };
             /**
              * Priority
              * @default 1
              */
             priority: number;
+            /**
+             * Shares
+             * @default
+             * @enum {string}
+             */
+            shares: "" | "freely" | "when_trusted" | "never";
             /** Summary */
             summary: string;
             /**
@@ -5591,6 +15028,7 @@ export interface components {
              * @default []
              */
             goals: components["schemas"]["NpcGoal"][];
+            job?: components["schemas"]["RoutineJob"] | null;
             /** Npc Id */
             npc_id: string;
             /**
@@ -5599,13 +15037,490 @@ export interface components {
              */
             schedule: components["schemas"]["RoutineStep"][];
         };
+        /**
+         * OffenceIdentified
+         * @description An incident the law can put to the hero (section 8): its fine assessed once (and what was paid at once), its
+         *     severity and the standing it costs, charged by ``record.identify`` as a ``StandingChanged`` beside it.
+         */
+        OffenceIdentified: {
+            /**
+             * Assessed
+             * @default 0
+             */
+            assessed: number;
+            /**
+             * Base
+             * @default 0
+             */
+            base: number;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * How
+             * @default witness
+             * @enum {string}
+             */
+            how: "witness" | "recognized" | "confessed" | "caught" | "tied" | "named";
+            /** Incident Id */
+            incident_id: string;
+            /** Law Id */
+            law_id: string;
+            /**
+             * Paid
+             * @default 0
+             */
+            paid: number;
+            /**
+             * Sacred
+             * @default false
+             */
+            sacred: boolean;
+            /**
+             * Severity
+             * @default 1
+             */
+            severity: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "offence_identified";
+        };
+        /**
+         * OffenceSettled
+         * @description Offences closed: ``paid``, ``served``, ``pardoned``, ``dropped`` (a bribe), ``returned``, ``cold`` or
+         *     ``acquitted`` (a court found nothing, stealth-and-intrigue.md, section 13).
+         */
+        OffenceSettled: {
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "paid" | "served" | "pardoned" | "dropped" | "returned" | "cold" | "acquitted";
+            /** Incident Ids */
+            incident_ids: string[];
+            /** Law Id */
+            law_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "offence_settled";
+        };
+        /**
+         * OfferMoved
+         * @description Coin offered to the hero to leave a question alone, taken; or taken and the question asked on (``broken``).
+         */
+        OfferMoved: {
+            /** Layer Id */
+            layer_id: string;
+            /**
+             * Move Id
+             * @default
+             */
+            move_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * State
+             * @default taken
+             * @enum {string}
+             */
+            state: "taken" | "broken";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "offer_moved";
+        };
+        /**
+         * OfficeFilled
+         * @description Succession fills a vacant office (politics.md, section 12): its holder and how they came to it; an empty
+         *     holder is a regency, the seats governing without the office. The hero's backing for it is spent. A minor heir
+         *     holds it under a ``regent`` who acts for them until they are grown (family.md, section 10); "" for none, which
+         *     also ends a regent's term (``how`` ``came_of_age`` or ``regent``, the holder unchanged). ``how``
+         *     ``heir_waits`` is a regency over a living child left with no regent: its ``last_holder`` stays the line's.
+         */
+        OfficeFilled: {
+            /** Day */
+            day: number;
+            /**
+             * Holder
+             * @default
+             */
+            holder: string;
+            /** How */
+            how: string;
+            /** Office Id */
+            office_id: string;
+            /** Polity Id */
+            polity_id: string;
+            /**
+             * Regent
+             * @default
+             */
+            regent: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "office_filled";
+        };
+        /** OldStory */
+        OldStory: {
+            /**
+             * About
+             * @default []
+             */
+            about: string[];
+            /**
+             * Comes Of It
+             * @default []
+             */
+            comes_of_it: components["schemas"]["ComesOf"][];
+            /** Enough */
+            enough: string[][];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Pieces */
+            pieces: components["schemas"]["StoryPiece"][];
+            /** Told */
+            told: string;
+            /** Truth */
+            truth: string;
+        };
+        /**
+         * OpenRouterKeyCheck
+         * @description The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).
+         */
+        OpenRouterKeyCheck: core["schemas"]["OpenRouterKeyCheck"];
+        /** OpportunitiesCompacted */
+        OpportunitiesCompacted: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Ids */
+            ids?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "opportunities_compacted";
+        };
+        /** OpportunityClaimed */
+        OpportunityClaimed: {
+            /**
+             * Broker Id
+             * @default
+             */
+            broker_id: string;
+            /** Opportunity Id */
+            opportunity_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Route
+             * @default broker
+             * @enum {string}
+             */
+            route: "broker" | "trader";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "opportunity_claimed";
+        };
+        /** OpportunityEnded */
+        OpportunityEnded: {
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /** Opportunity Id */
+            opportunity_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "gone";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "opportunity_ended";
+        };
+        /**
+         * OpportunityRegistered
+         * @description An opportunity a trader offers in person (its other door, section 7), with the row it was offered as.
+         */
+        OpportunityRegistered: {
+            /** Opportunity */
+            opportunity?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "opportunity_registered";
+        };
+        /**
+         * OrderMarked
+         * @description A shopkeeper of a settlement offered the hero an order, or one that was taken was ``broken`` (section 9).
+         */
+        OrderMarked: {
+            /**
+             * Broken
+             * @default false
+             */
+            broken: boolean;
+            /** Day */
+            day: number;
+            /** Settlement */
+            settlement: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "order_marked";
+        };
+        /**
+         * OtherActCommitted
+         * @description Another person's act (undertakings.md, section 7), into the law section's ``others``: the act (its id, law,
+         *     place, the account robbed, the coin taken, the minute), who noticed and what each decided, its doers. Never the
+         *     hero's record: the hero's count of the past is theirs alone. The coin moves into the undertaking's pot beside it
+         *     (``MarketGoodsMoved``).
+         */
+        OtherActCommitted: {
+            /** Act */
+            act?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "other_act_committed";
+        };
+        /**
+         * OtherActMoved
+         * @description Another person's case moves (section 7): its ``state`` (``reported``, ``settled``, ``closed``), ``evidence``
+         *     found, noticers whose decision is carried out (``done``), a piece a corrupt watch ``lost``, the day it was looked
+         *     at.
+         */
+        OtherActMoved: {
+            /** Act Id */
+            act_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Done */
+            done?: {
+                [key: string]: string;
+            };
+            /** Evidence */
+            evidence?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Lost
+             * @default false
+             */
+            lost: boolean;
+            /**
+             * State
+             * @default
+             * @enum {string}
+             */
+            state: "" | "reported" | "settled" | "closed";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "other_act_moved";
+        };
+        /**
+         * OtherDoerMoved
+         * @description One doer of another person's act (section 7): ``charged``, ``held`` (where, until a day), ``sought`` (where
+         *     they hide, the reward in meals, since when), ``dropped``, ``served``, ``acquitted``, ``dead``. Where the law has a
+         *     court (stealth-and-intrigue.md, 13): the day of their ``hearing``, what the hero ``spoke`` there, what it
+         *     ``found``.
+         */
+        OtherDoerMoved: {
+            /** Act Id */
+            act_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * Found
+             * @default
+             * @enum {string}
+             */
+            found: "" | "acquitted" | "lesser" | "proved";
+            /**
+             * Hearing
+             * @default 0
+             */
+            hearing: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * Reward
+             * @default 0
+             */
+            reward: number;
+            /**
+             * Spoke
+             * @default
+             * @enum {string}
+             */
+            spoke: "" | "for" | "against" | "nothing";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "free" | "charged" | "held" | "sought" | "dropped" | "served" | "acquitted" | "dead";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "other_doer_moved";
+            /**
+             * Until
+             * @default 0
+             */
+            until: number;
+        };
+        /**
+         * OthersPetitioned
+         * @description People of one settlement who share a grievance press it on their polity together (lives-that-change.md,
+         *     section 4, Q-729): it weighs on that issue at the next sitting, half a hero's petition a person. Never sent.
+         */
+        OthersPetitioned: {
+            /** Day */
+            day: number;
+            /** Issue */
+            issue: string;
+            /** Polity Id */
+            polity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "others_petitioned";
+            /** Who */
+            who: string[];
+        };
+        /**
+         * OutbreakBegan
+         * @description An illness broke out in a settlement: its record whole, its days rolled (section 7).
+         */
+        OutbreakBegan: {
+            /** Outbreak */
+            outbreak: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "outbreak_began";
+        };
+        /**
+         * OutbreakEnded
+         * @description An outbreak is over.
+         */
+        OutbreakEnded: {
+            /** Day */
+            day: number;
+            /** Outbreak Id */
+            outbreak_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "outbreak_ended";
+        };
+        /**
+         * OutbreakExposed
+         * @description The hero's or a companion's exposure to an outbreak was rolled for a day.
+         */
+        OutbreakExposed: {
+            /** Actor Id */
+            actor_id: string;
+            /** Day */
+            day: number;
+            /** Outbreak Id */
+            outbreak_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "outbreak_exposed";
+        };
+        /**
+         * OutbreakPeopled
+         * @description A settlement got its people in the middle of an outbreak: how many it has now, and how many of them count as
+         *     have been taken as its cases, ``ill`` of them still so.
+         */
+        OutbreakPeopled: {
+            /** Basis */
+            basis: number;
+            /** Cases */
+            cases: number;
+            /**
+             * Ill
+             * @default 0
+             */
+            ill: number;
+            /** Outbreak Id */
+            outbreak_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "outbreak_peopled";
+        };
+        /**
+         * OutbreakSpread
+         * @description An outbreak was carried to another settlement, which has or will have its own.
+         */
+        OutbreakSpread: {
+            /** Outbreak Id */
+            outbreak_id: string;
+            /** Settlement */
+            settlement: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "outbreak_spread";
+        };
         /** OutcomeFact */
         OutcomeFact: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "coin" | "item" | "health" | "condition" | "experience" | "level" | "quest" | "offer" | "check" | "regard" | "fight";
+            kind: "coin" | "item" | "health" | "condition" | "experience" | "level" | "quest" | "offer" | "check" | "regard" | "fight" | "craft" | "game";
             /** Text */
             text: string;
             /**
@@ -5614,6 +15529,53 @@ export interface components {
              * @enum {string}
              */
             tone: "gain" | "loss" | "neutral";
+        };
+        /**
+         * Overheard
+         * @description The hero listened from hiding to two people speaking of what they keep between them (section 12): the ``pair``
+         *     ("a|b", by id) is marked for the ``day``, won or lost. No pair: a new day, those of days before forgotten. Sent to
+         *     the player's screen only when ``won``.
+         */
+        Overheard: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * Pair
+             * @default
+             */
+            pair: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "overheard";
+            /**
+             * Won
+             * @default false
+             */
+            won: boolean;
+        };
+        /** OwedCollected */
+        OwedCollected: {
+            /** Amount */
+            amount: number;
+            /** Broker Id */
+            broker_id: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "owed_collected";
         };
         /** PackModelLicence */
         PackModelLicence: core["schemas"]["PackModelLicence"];
@@ -5635,14 +15597,471 @@ export interface components {
          * @description One bundle on this machine: what it installs and whether it can run here.
          */
         PackVerdict: core["schemas"]["PackVerdict"];
+        /**
+         * PairRegardChanged
+         * @description What two members now make of each other (party.md, 8): their pair's regard, -50 to 50, after a deed they
+         *     judged alike or apart; ``first`` and ``second`` in order.
+         */
+        PairRegardChanged: {
+            /**
+             * Deed
+             * @default
+             */
+            deed: string;
+            /**
+             * Delta
+             * @default 0
+             */
+            delta: number;
+            /** First */
+            first: string;
+            /** Regard */
+            regard: number;
+            /** Second */
+            second: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pair_regard_changed";
+        };
+        /**
+         * PartyReacted
+         * @description The turn's one member who speaks (party.md, 2 and 8): a reaction to a deed (who, to what, approving or not), or
+         *     an interjection (``about``: what gives them cause, as the narrator is told it; ``remarked``: the cause's key, kept
+         *     on their row so it is spoken of once); ``npc_id`` empty clears the last turn's. The narration may quote only this
+         *     member of the party this turn.
+         */
+        PartyReacted: {
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * Approves
+             * @default false
+             */
+            approves: boolean;
+            /**
+             * Deed
+             * @default
+             */
+            deed: string;
+            /**
+             * Npc Id
+             * @default
+             */
+            npc_id: string;
+            /**
+             * Remarked
+             * @default
+             */
+            remarked: string;
+            /**
+             * Scene
+             * @default
+             */
+            scene: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "party_reacted";
+            /**
+             * With Id
+             * @default
+             */
+            with_id: string;
+        };
         /** PasswordChangeRequest */
         PasswordChangeRequest: core["schemas"]["PasswordChangeRequest"];
         /** PasswordChangeResponse */
         PasswordChangeResponse: core["schemas"]["PasswordChangeResponse"];
         /** PasswordLoginRequest */
         PasswordLoginRequest: core["schemas"]["PasswordLoginRequest"];
+        /**
+         * PasswordResetRequest
+         * @description A reset link's token (``/login?reset=...``, issued by the operator) and the new password.
+         */
+        PasswordResetRequest: core["schemas"]["PasswordResetRequest"];
+        /**
+         * PatternLearned
+         * @description The hero knows how one thing is made (section 4): ``source`` is who or what taught it, ``quest`` what the favour
+         *     was for.
+         */
+        PatternLearned: {
+            /**
+             * At
+             * @default 0
+             */
+            at: number;
+            /** Definition Id */
+            definition_id: string;
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "taught" | "favour" | "written" | "apart" | "before";
+            /**
+             * Quest
+             * @default
+             */
+            quest: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pattern_learned";
+        };
+        /**
+         * PeaceMoved
+         * @description What the hero did, or what became of it, between two people at odds (life-stories-next.md, section 4). ``row`` is
+         *     all that is kept of the two from here on (``social_book``), nothing when nothing is. ``over`` names what stands
+         *     between them: open quarrels, and wishes for peace or to be forgiven. ``turn``: ``ready`` or ``refused``, whoever
+         *     was spoken to (``other_id``) for ``npc_id``; ``named``, an hour for the two; ``goes_on``, one of them couldn't come;
+         *     ``missed``, the hero didn't; ``mended`` or ``worse``, how it went; ``lapsed``, no hour was named; ``broken`` by the
+         *     hero's own doing since; ``over``, nothing of it stands any more, and ``soured``, another go-between made it worse;
+         *     ``held`` and ``runs``, the days that wait for that go-between; ``sided`` with ``npc_id``; ``passed`` on to
+         *     ``other_id`` what ``npc_id`` said, and ``came_out``, that they know; ``forgotten``, what counts no longer. Never
+         *     sent: the turn's lines tell the hero what they see of it.
+         */
+        PeaceMoved: {
+            /** Day */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /** Other Id */
+            other_id: string;
+            /** Over */
+            over?: string[];
+            /** Row */
+            row?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Turn
+             * @enum {string}
+             */
+            turn: "ready" | "refused" | "named" | "goes_on" | "missed" | "mended" | "worse" | "lapsed" | "broken" | "over" | "soured" | "held" | "runs" | "sided" | "passed" | "came_out" | "forgotten";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "peace_moved";
+        };
+        /** PenanceDone */
+        PenanceDone: {
+            /** Creed */
+            creed: string;
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "penance_done";
+        };
+        /**
+         * PenanceLapsed
+         * @description A penance broken (a fast eaten through) or expired (30 days passed).
+         */
+        PenanceLapsed: {
+            /** Creed */
+            creed: string;
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "penance_lapsed";
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "broken" | "expired";
+        };
+        /**
+         * PenanceSet
+         * @description A penance the hero accepted at confession (section 6.2): ``{"creed", "kind", "through", "set", "deadline",
+         *     ...}`` with its requirements (the gift's sum and place, the fast's day, the pilgrimage's destination).
+         */
+        PenanceSet: {
+            /**
+             * Actor
+             * @default hero
+             */
+            actor: string;
+            /** Penance */
+            penance: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "penance_set";
+        };
+        /**
+         * PerkUsed
+         * @description A second chance taken (perks-and-styles.md, 4.2): one more on ``day``, counted from the campaign's start.
+         */
+        PerkUsed: {
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "perk_used";
+        };
         /** PersistenceInventory */
         PersistenceInventory: core["schemas"]["PersistenceInventory"];
+        /**
+         * PersonBorn
+         * @description A world child born on its term's due day (living-world.md, section 4): a new person of the world
+         *     (``person:lives:…``, their row with ``born``, never ``in_play``), tied ``by: birth`` to both parents.
+         */
+        PersonBorn: {
+            /** Expecting Id */
+            expecting_id: string;
+            /** Person */
+            person: {
+                [key: string]: unknown;
+            };
+            /** Ties */
+            ties: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_born";
+        };
+        /**
+         * PersonCourseChanged
+         * @description One condition row of one of the world's people, as care or time left it, or ``gone``; a mark may be new.
+         */
+        PersonCourseChanged: {
+            /**
+             * Gone
+             * @default false
+             */
+            gone: boolean;
+            /** Npc Id */
+            npc_id: string;
+            /** Row */
+            row: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_course_changed";
+        };
+        /**
+         * PersonDeepened
+         * @description A light person made full (population.md, 6): their light mark cleared, their goals, secret and knowledge
+         *     added beside it.
+         */
+        PersonDeepened: {
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_deepened";
+        };
+        /**
+         * PersonDelivered
+         * @description A wanted person taken in alive to a post of the law, held in its cells at ``place_id`` from then on; or, where
+         *     the law wanted them dead or alive, their finishing claimed there (``alive`` false). Section 14.
+         */
+        PersonDelivered: {
+            /**
+             * Act Id
+             * @default
+             */
+            act_id: string;
+            /**
+             * Alive
+             * @default true
+             */
+            alive: boolean;
+            /**
+             * Hearing
+             * @default 0
+             */
+            hearing: number;
+            /** Law Id */
+            law_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_delivered";
+            /**
+             * Until
+             * @default 0
+             */
+            until: number;
+        };
+        /**
+         * PersonDied
+         * @description A person of the world dead of age (later of illness) off the hero's path (living-world.md, section 4, Q-455,
+         *     Q-456): dead, and nowhere from now on. It carries where and on which day, so family's news is dated from them.
+         */
+        PersonDied: {
+            /**
+             * Cause
+             * @default age
+             * @enum {string}
+             */
+            cause: "age" | "illness" | "captivity";
+            /** Day */
+            day: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_died";
+        };
+        /**
+         * PersonFellSick
+         * @description One of the world's people caught an illness, its whole course rolled (disease-and-medicine.md, sections 3, 7).
+         */
+        PersonFellSick: {
+            /** Course */
+            course: {
+                [key: string]: unknown;
+            };
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_fell_sick";
+        };
+        /**
+         * PersonFinished
+         * @description A person who had yielded, killed by the hero when the player asked for it in words (party.md, 2, Q-182): they
+         *     are dead, and nowhere from now on (``routines.whereabouts``).
+         */
+        PersonFinished: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_finished";
+        };
+        /**
+         * PersonProfiled
+         * @description Who a person is, come into the campaign once (real-people.md, 1): their bio, temperament, interests, values,
+         *     whom they shield, manner and what they want, from the world's store. A second is refused.
+         */
+        PersonProfiled: {
+            /** Npc Id */
+            npc_id: string;
+            /** Profile */
+            profile?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Provenance
+             * @default generated
+             * @enum {string}
+             */
+            provenance: "authored" | "generated";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_profiled";
+        };
+        /**
+         * PersonRead
+         * @description What a power read of a person, in this talk: what they openly want, a help to the next try with them; ``used``:
+         *     that try was made.
+         */
+        PersonRead: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_read";
+            /**
+             * Used
+             * @default false
+             */
+            used: boolean;
+        };
+        /**
+         * PersonRecovered
+         * @description One of the world's people is well again, and immune to that illness until ``immune_until``.
+         */
+        PersonRecovered: {
+            /** Caught */
+            caught: number;
+            /** Illness */
+            illness: string;
+            /** Immune Until */
+            immune_until: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_recovered";
+        };
         /** PersonWhereabouts */
         PersonWhereabouts: {
             /**
@@ -5650,6 +16069,11 @@ export interface components {
              * @default
              */
             activity: string;
+            /**
+             * Lent
+             * @default false
+             */
+            lent: boolean;
             /** Location Id */
             location_id: string;
             /** Npc Id */
@@ -5675,6 +16099,224 @@ export interface components {
              */
             type: "phase_entered";
         };
+        /**
+         * PieceFound
+         * @description A piece of an old story came to the hero, by the first of its sources that did.
+         */
+        PieceFound: {
+            /** Piece Id */
+            piece_id: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /** Story Id */
+            story_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "piece_found";
+        };
+        /**
+         * PieceMade
+         * @description The hero made one thing; ``counted`` when it gave practice (section 3.3).
+         */
+        PieceMade: {
+            /**
+             * Counted
+             * @default false
+             */
+            counted: boolean;
+            /** Definition Id */
+            definition_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "piece_made";
+        };
+        /**
+         * PieceSource
+         * @description Where a piece is found: the same names as a clue's sources (deep-quests.md, 4).
+         */
+        PieceSource: {
+            /**
+             * Fact
+             * @default
+             */
+            fact: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "spot" | "place" | "inscription" | "thing" | "person";
+            /**
+             * Line
+             * @default
+             */
+            line: string;
+            /**
+             * Way
+             * @default
+             * @enum {string}
+             */
+            way: "" | "notice";
+        };
+        /**
+         * PieceTakenApart
+         * @description The hero took one thing apart (section 4.3).
+         */
+        PieceTakenApart: {
+            /** Definition Id */
+            definition_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "piece_taken_apart";
+        };
+        /**
+         * PilgrimageBegun
+         * @description A pilgrimage under way (section 6.1), one at a time, with its deadline (90 days; a penance's own, 30 from its
+         *     setting).
+         */
+        PilgrimageBegun: {
+            /**
+             * Actor
+             * @default hero
+             */
+            actor: string;
+            /** Creed */
+            creed: string;
+            /** Day */
+            day: number;
+            /** Deadline */
+            deadline: number;
+            /** Destination */
+            destination: string;
+            /**
+             * Penance
+             * @default false
+             */
+            penance: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pilgrimage_begun";
+        };
+        /**
+         * PilgrimageEnded
+         * @description A pilgrimage ended: arrived (``course.py``), renounced, or lapsed at its deadline.
+         */
+        PilgrimageEnded: {
+            /** Creed */
+            creed: string;
+            /** Day */
+            day: number;
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "arrived" | "renounced" | "lapsed";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pilgrimage_ended";
+        };
+        /**
+         * PlaceCleared
+         * @description A raised building was taken down, and its lot is free again (section 6.1).
+         */
+        PlaceCleared: {
+            /** Day */
+            day: number;
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "place_cleared";
+        };
+        /**
+         * PlaceConditionChanged
+         * @description A building was damaged, shut, ruined or made whole (building-and-places.md, 3). ``by`` who did it, when somebody
+         *     did; ``line`` an author's own sentence; ``outcome`` which of the author's outcomes it was (``authored.outcome_key``).
+         */
+        PlaceConditionChanged: {
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /**
+             * Cause
+             * @enum {string}
+             */
+            cause: "fire" | "flood" | "war" | "arson" | "author" | "pulled_down" | "repair";
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "sound" | "damaged" | "shut" | "ruined";
+            /** Day */
+            day: number;
+            /**
+             * Line
+             * @default
+             */
+            line: string;
+            /**
+             * Outcome
+             * @default
+             */
+            outcome: string;
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "place_condition_changed";
+        };
+        /**
+         * PlaceConditionKnown
+         * @description What the hero now knows of these buildings and since which minute it is true, the rows that go because they saw
+         *     the place whole, and the minute they last left a settlement or a lone building (section 3.5).
+         */
+        PlaceConditionKnown: {
+            /** Left */
+            left?: {
+                [key: string]: number;
+            };
+            /** Places */
+            places?: {
+                [key: string]: {
+                    [key: string]: string | number;
+                };
+            };
+            /**
+             * Seen Sound
+             * @default []
+             */
+            seen_sound: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "place_condition_known";
+        };
         /** PlaceEffect */
         PlaceEffect: {
             /** Line */
@@ -5683,21 +16325,168 @@ export interface components {
             location: string;
         };
         /**
+         * PlaceFinds
+         * @description What can be searched and read in a place beside what the place's own entry says (section 10): what an old story
+         *     that was written after the lore puts there.
+         */
+        PlaceFinds: {
+            /** Id */
+            id: string;
+            /**
+             * Inscriptions
+             * @default []
+             */
+            inscriptions: components["schemas"]["FoundWriting"][];
+            /**
+             * Spots
+             * @default []
+             */
+            spots: components["schemas"]["FoundSpot"][];
+        };
+        /** PlaceGood */
+        PlaceGood: {
+            /**
+             * Good
+             * @enum {string}
+             */
+            good: "timber" | "metal" | "stone" | "medicine" | "materials" | "fuel" | "luxury";
+            /**
+             * Rich
+             * @default fair
+             * @enum {string}
+             */
+            rich: "poor" | "fair" | "rich";
+        };
+        /**
+         * PlaceRaised
+         * @description A building put up in play stands (section 8.3): ``row`` as ``places/raising.row_of`` makes it, with its ground, its
+         *     owner and ``built``; ``beside`` the place its road leads to; ``lot`` its number on the town's map, if it has one.
+         */
+        PlaceRaised: {
+            /** Beside */
+            beside: string;
+            /** Lot */
+            lot?: number | null;
+            /** Place Id */
+            place_id: string;
+            /** Row */
+            row: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "place_raised";
+            /**
+             * Work Id
+             * @default
+             */
+            work_id: string;
+        };
+        /**
+         * PlaceRead
+         * @description What a power read of a place (``rules/powers/finding.py``; powers.md, section 6), for the day: that it was read
+         *     for hidden things, the room whose danger surprises no one now, the creature whose fresh tracks help the next hunt
+         *     here (``followed``: a hunt used them).
+         */
+        PlaceRead: {
+            /**
+             * Danger
+             * @default
+             */
+            danger: string;
+            /** Day */
+            day: number;
+            /**
+             * Followed
+             * @default false
+             */
+            followed: boolean;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /** Place Id */
+            place_id: string;
+            /**
+             * Tracks
+             * @default
+             */
+            tracks: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "place_read";
+        };
+        /**
+         * PlaceYield
+         * @description What a place's ground gives, in place of the table's goods (8.1); one with no goods bears nothing.
+         */
+        PlaceYield: {
+            /**
+             * Goods
+             * @default []
+             */
+            goods: components["schemas"]["PlaceGood"][];
+            /** Place */
+            place: string;
+        };
+        /**
+         * PlanChanged
+         * @description An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),
+         *     and whose idea it was (``by``: a member, the rules, or the hero, whose idea the window then keeps as ``idea``). A
+         *     window put off counts in ``put_off``. ``aim`` replaces the aim when set: a target warned (``warned``).
+         */
+        PlanChanged: {
+            /** Aim */
+            aim?: {
+                [key: string]: unknown;
+            };
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "plan_changed";
+            /** Undertaking Id */
+            undertaking_id: string;
+            /** Window */
+            window?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
          * PlaySectionsDraft
          * @description What a world's author wrote of how it plays, as the world editor keeps it. Once saved it is the whole of
          *     it: a section left empty is played from the world's lore.
          */
         PlaySectionsDraft: {
+            /** Belief */
+            belief?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Bestiary
              * @default []
              */
             bestiary: components["schemas"]["CreaturePlay"][];
+            /** Brokers */
+            brokers?: components["schemas"]["Broker"][] | null;
             /**
              * Budgets
              * @default []
              */
             budgets: components["schemas"]["LevelBudget"][];
+            conduct?: components["schemas"]["ConductLabel"] | null;
+            /** Deed Facts */
+            deed_facts?: components["schemas"]["DeedFacts"][] | null;
             /**
              * @default {
              *       "providers": []
@@ -5709,21 +16498,36 @@ export interface components {
              * @default []
              */
             fact_effects: components["schemas"]["FactEffect"][];
+            /** Games */
+            games?: components["schemas"]["WorldGame"][] | null;
             /**
              * Group Members
              * @default []
              */
             group_members: components["schemas"]["GroupMembers"][];
+            /** Illnesses */
+            illnesses?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Knowledge
              * @default []
              */
             knowledge: components["schemas"]["NpcKnowledge"][];
+            /** Old Stories */
+            old_stories?: components["schemas"]["OldStory"][] | null;
+            /** Place Finds */
+            place_finds?: components["schemas"]["PlaceFinds"][] | null;
+            /** Place Works */
+            place_works?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Pressures
              * @default []
              */
             pressures: components["schemas"]["WorldPressure"][];
+            professions?: components["schemas"]["Professions"] | null;
             /** Quests */
             quests?: components["schemas"]["QuestPlay"][] | null;
             /**
@@ -5731,6 +16535,35 @@ export interface components {
              * @default []
              */
             routines: components["schemas"]["NpcRoutine"][];
+            /** Texts */
+            texts?: {
+                [key: string]: components["schemas"]["WrittenText"];
+            } | null;
+            /** Travel */
+            travel?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Watch
+             * @default []
+             */
+            watch: components["schemas"]["Watch"][];
+            word?: components["schemas"]["WordWords"] | null;
+        };
+        /** PocketTried */
+        PocketTried: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pocket_tried";
         };
         /** PodcastResearchRequest */
         PodcastResearchRequest: core["schemas"]["PodcastResearchRequest"];
@@ -5738,6 +16571,323 @@ export interface components {
         PodcastResearchResponse: core["schemas"]["PodcastResearchResponse"];
         /** PodcastResearchSource */
         PodcastResearchSource: core["schemas"]["PodcastResearchSource"];
+        /**
+         * PointsRefunded
+         * @description A respec (ability-trees.md): every point spent comes back, the skills fall to the path's free ranks (their
+         *     practice kept), the bought abilities are forgotten and off the hotbar, the attributes back to their scores
+         *     before, and the pools lose what those gave.
+         */
+        PointsRefunded: {
+            /**
+             * Abilities
+             * @default []
+             */
+            abilities: string[];
+            /** Attributes */
+            attributes?: {
+                [key: string]: number;
+            };
+            /**
+             * Max Hp Loss
+             * @default 0
+             */
+            max_hp_loss: number;
+            /**
+             * Max Mana Loss
+             * @default 0
+             */
+            max_mana_loss: number;
+            /**
+             * Max Stamina Loss
+             * @default 0
+             */
+            max_stamina_loss: number;
+            /** Points */
+            points: number;
+            /** Skills */
+            skills?: {
+                [key: string]: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "points_refunded";
+        };
+        /**
+         * PointsSpent
+         * @description Points spent on the hero's growth (ability-trees.md): a skill's next rank, an ability, or +1 to an attribute.
+         *     The rules decided it may be bought; ``points`` is what it costs, and the pools' gains what it adds (a rank that
+         *     widens a pool, an attribute that counts for the levels already gained).
+         */
+        PointsSpent: {
+            /**
+             * Ability Id
+             * @default
+             */
+            ability_id: string;
+            /**
+             * Attribute
+             * @default
+             */
+            attribute: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "skill" | "ability" | "attribute";
+            /**
+             * Max Hp Gain
+             * @default 0
+             */
+            max_hp_gain: number;
+            /**
+             * Max Mana Gain
+             * @default 0
+             */
+            max_mana_gain: number;
+            /**
+             * Max Stamina Gain
+             * @default 0
+             */
+            max_stamina_gain: number;
+            /** Perk */
+            perk?: {
+                [key: string]: unknown;
+            } | null;
+            /** Points */
+            points: number;
+            /**
+             * Rank
+             * @default 0
+             */
+            rank: number;
+            /**
+             * Skill Id
+             * @default
+             */
+            skill_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "points_spent";
+            /**
+             * Value
+             * @default 0
+             */
+            value: number;
+        };
+        /**
+         * PolicyDecided
+         * @description A sitting's decision (politics.md, section 11), in effect from the next day: the policies it sets at each scope
+         *     (a value of None ends one, restoring the derived baseline), the obligations it requests, the decision with its
+         *     public vote kept 60 days, the polity's legitimacy after it and its next sitting.
+         */
+        PolicyDecided: {
+            /** Day */
+            day: number;
+            /** Decision */
+            decision?: {
+                [key: string]: unknown;
+            };
+            /** Legitimacy */
+            legitimacy: number;
+            /** Next Sitting */
+            next_sitting: number;
+            /** Obligations */
+            obligations?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Policies */
+            policies?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Polity Id */
+            polity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "policy_decided";
+        };
+        /**
+         * PolicyVetoed
+         * @description The ruler vetoed what the council passed (politics.md, section 11): the proposal returns at the next sitting,
+         *     where it can't be vetoed again.
+         */
+        PolicyVetoed: {
+            /** Day */
+            day: number;
+            /** Next Sitting */
+            next_sitting: number;
+            /** Polity Id */
+            polity_id: string;
+            /** Proposal */
+            proposal: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "policy_vetoed";
+            /** Votes */
+            votes?: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * PoliticalActDone
+         * @description The hero works on a polity (politics.md, sections 18 and 19): a petition put to its next sitting, a vote swayed
+         *     by a favour or a bribe until a day, a candidate backed for a vacant or coming office (the hero standing is the
+         *     hero backed); and, holding its rule, the court's decision on the matter (``decide``: the issue and the proposal,
+         *     "" to reject it) or a standing order for an issue (``order``).
+         */
+        PoliticalActDone: {
+            /**
+             * Act
+             * @enum {string}
+             */
+            act: "petition" | "favour" | "bribe" | "back" | "decide" | "order";
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /** Day */
+            day: number;
+            /** Polity Id */
+            polity_id: string;
+            /** Subject */
+            subject: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "political_act_done";
+            /**
+             * Until
+             * @default 0
+             */
+            until: number;
+            /**
+             * Value
+             * @default
+             */
+            value: string;
+        };
+        /**
+         * PolityDissolved
+         * @description A runtime polity left empty for its days dissolves (politics.md, section 5); an authored one never does.
+         */
+        PolityDissolved: {
+            /** Polity Id */
+            polity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "polity_dissolved";
+        };
+        /**
+         * PolityFounded
+         * @description A polity made in play (politics.md, section 5): its record kept under ``polity_id``, a runtime one's id stable
+         *     and campaign-local. Refused for an id already kept, or a runtime polity past the campaign's cap.
+         */
+        PolityFounded: {
+            /** Polity */
+            polity?: {
+                [key: string]: unknown;
+            };
+            /** Polity Id */
+            polity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "polity_founded";
+        };
+        /**
+         * PopulationFolded
+         * @description A slice of a town's made people folded into the campaign (docs/rpg/design/population.md, 4): each person's
+         *     rows in the world model's shapes (``npc``, ``routine``, and for a trader ``provider`` and ``offers``), and the
+         *     unit's record (its places, the package's digest, the slice, the crowd with the first slice).
+         */
+        PopulationFolded: {
+            /**
+             * Anchor
+             * @default
+             */
+            anchor: string;
+            /** Crowd */
+            crowd?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Digest */
+            digest: string;
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /** People */
+            people?: {
+                [key: string]: unknown;
+            }[];
+            /** Places */
+            places?: string[];
+            /** Skipped */
+            skipped?: string[];
+            /** Slice */
+            slice: number;
+            /** Slice Count */
+            slice_count: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "population_folded";
+            /** Unit Id */
+            unit_id: string;
+        };
+        /**
+         * PowerFound
+         * @description The party found a power that has to be found (powers.md, 9): one finding is enough for all of them, and a respec
+         *     doesn't take it back.
+         */
+        PowerFound: {
+            /** Ability Id */
+            ability_id: string;
+            /** At */
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "power_found";
+        };
+        /**
+         * PowerLawTold
+         * @description The hero knows of a law against a source (powers.md, 9), by the place of the watch's row that forbids it.
+         */
+        PowerLawTold: {
+            /** At */
+            at: number;
+            /** Place Id */
+            place_id: string;
+            /** Source */
+            source: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "power_law_told";
+        };
         /**
          * PreferenceNoted
          * @description A wish of the player's for the story (EV-0's panel): its kind and value; the latest of a kind stands.
@@ -5800,15 +16950,35 @@ export interface components {
              */
             location_name: string;
             /**
+             * Notices
+             * @default []
+             */
+            notices: string[];
+            /**
              * Refused
              * @default false
              */
             refused: boolean;
             /**
+             * Rolls
+             * @default []
+             */
+            rolls: components["schemas"]["DiceRoll"][];
+            /**
              * Suggestions
              * @default []
              */
             suggestions: components["schemas"]["Suggestion"][];
+        };
+        /**
+         * PressureEffect
+         * @description A pressure moved once, when the effect's condition comes to hold (main-story.md, ``rules/pressures.py``).
+         */
+        PressureEffect: {
+            /** Delta */
+            delta: number;
+            /** Id */
+            id: string;
         };
         /** PressureLever */
         PressureLever: {
@@ -5885,6 +17055,102 @@ export interface components {
              */
             why: string;
         };
+        /**
+         * PrivateHeard
+         * @description A private thing someone now knows, or no longer keeps (social-life.md, section 6): ``heard`` is the row
+         *     ``{"id", "about", "what", "subject", "from", "first", "sure", "day", "knows"}`` (``sure`` one of ``saw``, ``told``,
+         *     ``they_say``), and ``dropped`` the ids that go (forgotten, or making room). ``npc_id`` may be ``hero``. Never sent but
+         *     the hero's own.
+         */
+        PrivateHeard: {
+            /** Day */
+            day: number;
+            /** Dropped */
+            dropped?: string[];
+            /** Heard */
+            heard?: {
+                [key: string]: unknown;
+            };
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "private_heard";
+        };
+        /** Professions */
+        Professions: {
+            /**
+             * Finds
+             * @default []
+             */
+            finds: components["schemas"]["Finds"][];
+            /**
+             * Materials
+             * @default []
+             */
+            materials: components["schemas"]["SpecialMaterial"][];
+            /**
+             * Recipes
+             * @default []
+             */
+            recipes: components["schemas"]["MakingRecipe"][];
+            /** Trade Words */
+            trade_words?: {
+                [key: string]: string;
+            };
+            /**
+             * Yields
+             * @default []
+             */
+            yields: components["schemas"]["PlaceYield"][];
+        };
+        /**
+         * ProfileExtended
+         * @description Fields a person's profile was written without (their leanings), from the world's store, once (party.md, State:
+         *     ``profile_extension``). Kept beside the profile in the campaign; an author's values always win.
+         */
+        ProfileExtended: {
+            /** Fields */
+            fields?: {
+                [key: string]: unknown;
+            };
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "profile_extended";
+        };
+        /** PromotionOffered */
+        PromotionOffered: {
+            /** Broker Id */
+            broker_id: string;
+            /** Grade */
+            grade: string;
+            /**
+             * Test
+             * @default false
+             */
+            test: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "promotion_offered";
+        };
+        /** PromotionWithdrawn */
+        PromotionWithdrawn: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "promotion_withdrawn";
+        };
         /** PromptRenderRequest */
         PromptRenderRequest: core["schemas"]["PromptRenderRequest"];
         /** PromptTemplate */
@@ -5944,11 +17210,25 @@ export interface components {
         PublicAssetRecord: core["schemas"]["PublicAssetRecord"];
         /**
          * PurseChanged
-         * @description Coin gained (positive) or spent (negative), in copper.
+         * @description Coin gained (positive) or spent (negative), in the smallest unit, and the other side of it
+         *     (docs/rpg/design/world-economy.md, section 4): an account of the world's economy (a holder, a market's households,
+         *     a treasury), whose cash moves the other way; or a named source (``mint:<source>``) or sink (``sink:<name>``), or
+         *     ``outside``. ``diff`` marks a change read from a document's difference for display, never reduced into the
+         *     ledger. Every rule that makes one names it.
          */
         PurseChanged: {
+            /**
+             * Counterparty
+             * @default
+             */
+            counterparty: string;
             /** Delta Copper */
             delta_copper: number;
+            /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
             /**
              * Reason
              * @default
@@ -5960,11 +17240,135 @@ export interface components {
              */
             type: "purse_changed";
         };
+        /** PushApplied */
+        PushApplied: {
+            /** Opportunity Id */
+            opportunity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "push_applied";
+        };
+        /**
+         * PushedBack
+         * @description Who minds a question did something about it (deep-quests.md, section 2, People push back). ``takes`` is the
+         *     spot taken down, with all that lay in it, or the thing gone; ``whom`` the person warned. Kept for the inspector:
+         *     the hero reads of it when they come on its mark.
+         */
+        PushedBack: {
+            /**
+             * Act
+             * @default warn
+             * @enum {string}
+             */
+            act: "warn" | "offer" | "threaten" | "away" | "destroy";
+            /** Layer Id */
+            layer_id: string;
+            /** Move Id */
+            move_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Takes
+             * @default
+             */
+            takes: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pushed_back";
+            /**
+             * Whom
+             * @default
+             */
+            whom: string;
+        };
+        /**
+         * QuestAdded
+         * @description A story quest's full row joins the log (both copies), ``held`` until its giver is with the hero. Private: a
+         *     turn's report names it by id only (dynamic-quests.md, 3 and 4).
+         */
+        QuestAdded: {
+            /** Quest */
+            quest?: {
+                [key: string]: unknown;
+            };
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quest_added";
+        };
+        /**
+         * QuestArchived
+         * @description An ended quest moved out of the quest log, or back (dynamic-quests.md, 7); nothing changes in the world.
+         */
+        QuestArchived: {
+            /**
+             * Archived
+             * @default true
+             */
+            archived: boolean;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quest_archived";
+        };
+        /**
+         * QuestBottomReached
+         * @description No deeper layer can come: the fourth layer, the author's last, a way closed, a loose end gone cold, or a
+         *     question let lie without an answer. Sent once a quest. Private: never reported.
+         */
+        QuestBottomReached: {
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "fourth" | "last" | "let_lie" | "closed" | "cold";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quest_bottom_reached";
+        };
+        /**
+         * QuestChapterAdded
+         * @description A story's next chapter: its stages appended to the row, which runs again from their first (section 5).
+         */
+        QuestChapterAdded: {
+            /** Chapter */
+            chapter: number;
+            /** Quest Id */
+            quest_id: string;
+            /** Steps */
+            steps?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quest_chapter_added";
+        };
         /**
          * QuestCondition
          * @description One thing a quest's step asks: ``reach`` a place, ``talk`` to someone (about one of ``about``'s words, when
          *     given), ``hold`` an item, ``defeat`` ``count`` of a creature, pass a ``check`` (its kind, ``rules/checks.py``,
-         *     against ``target`` when named), or have a ``companion`` (someone, or ``anyone``) in the party.
+         *     against ``target`` when named), have a ``companion`` (someone, or ``anyone``) in the party, ``give`` an item (to
+         *     ``target`` when named), have a world ``fact`` hold ``value``, or be thought of by someone (``regard``) at least
+         *     ``at_least`` (dynamic-quests.md, 8), or talk to ``target`` while they take the hero for one of a group or a trade
+         *     (``guise``: stealth-and-intrigue.md, 7), or someone held be free (``freed``: section 15).
          */
         QuestCondition: {
             /**
@@ -5973,15 +17377,25 @@ export interface components {
              */
             about: string[];
             /**
+             * At Least
+             * @default 0
+             */
+            at_least: number;
+            /**
              * Count
              * @default 1
              */
             count: number;
             /**
+             * Grade
+             * @default
+             */
+            grade: string;
+            /**
              * Kind
              * @enum {string}
              */
-            kind: "reach" | "talk" | "hold" | "defeat" | "check" | "companion";
+            kind: "reach" | "talk" | "hold" | "defeat" | "check" | "companion" | "give" | "fact" | "regard" | "member" | "guise" | "freed";
             /** Subject */
             subject: string;
             /**
@@ -5989,6 +17403,11 @@ export interface components {
              * @default
              */
             target: string;
+            /**
+             * Value
+             * @default true
+             */
+            value: boolean | number | string;
         };
         /** QuestEffect */
         QuestEffect: {
@@ -6009,6 +17428,10 @@ export interface components {
          *     a pressure raised, quests.md) comes with its row.
          */
         QuestOffered: {
+            /** Look */
+            look?: {
+                [key: string]: string;
+            };
             /** Npc Id */
             npc_id: string;
             /** Quest */
@@ -6017,11 +17440,33 @@ export interface components {
             };
             /** Quest Id */
             quest_id: string;
+            /** Reward */
+            reward?: {
+                [key: string]: unknown;
+            };
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "quest_offered";
+        };
+        /**
+         * QuestPaid
+         * @description A layered quest's one payment, by its profile. A second is refused, and the turn with it.
+         */
+        QuestPaid: {
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "full" | "experience" | "none" | "half";
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quest_paid";
         };
         /** QuestPlaceReached */
         QuestPlaceReached: {
@@ -6087,13 +17532,28 @@ export interface components {
         };
         /** QuestStatusChanged */
         QuestStatusChanged: {
+            /**
+             * By Log
+             * @default false
+             */
+            by_log: boolean;
+            /**
+             * Cause
+             * @default
+             * @enum {string}
+             */
+            cause: "" | "time" | "given_up";
+            /** Look */
+            look?: {
+                [key: string]: string;
+            };
             /** Quest Id */
             quest_id: string;
             /**
              * Status
              * @enum {string}
              */
-            status: "available" | "active" | "completed" | "failed";
+            status: "held" | "available" | "active" | "inactive" | "awaiting_chapter" | "completed" | "failed" | "abandoned" | "expired";
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -6144,13 +17604,64 @@ export interface components {
             type: "quest_step_completed";
         };
         /**
+         * QuestTimeHeld
+         * @description Minutes in which a flood or a wildfire alone kept the hero from a quest's step, off its deadline and off its
+         *     chapter's (living-nature.md, 4.4).
+         */
+        QuestTimeHeld: {
+            /**
+             * Chapter Minutes
+             * @default 0
+             */
+            chapter_minutes: number;
+            /** Minutes */
+            minutes: number;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quest_time_held";
+        };
+        /**
          * QuestWay
          * @description One way to do a step: all of its conditions, what is told when it is taken (an ending's branch), and the facts
-         *     it leaves.
+         *     it leaves. Its marks (real-people.md, 3), kept only when set: what it ``needs`` of the one person it talks to
+         *     (who may want something first), how much (``weight``), whether that person was told to do it (``arranged``) or
+         *     someone sent the hero (``sent_by``), the items it hands over (``gives``) and their ``price``, and whom it bears
+         *     on (``concerns``), and which word of the hero's conduct opens it (``conduct``: conduct-and-character.md, 5).
          */
         QuestWay: {
+            /**
+             * Arranged
+             * @default false
+             */
+            arranged: boolean;
+            /**
+             * Concerns
+             * @default []
+             */
+            concerns: string[];
             /** Conditions */
             conditions: components["schemas"]["QuestCondition"][];
+            /** Conduct */
+            conduct?: {
+                [key: string]: string;
+            };
+            /**
+             * Gives
+             * @default []
+             */
+            gives: string[];
+            /** Needs */
+            needs?: ("information" | "work" | "access" | "item") | null;
+            price?: components["schemas"]["Price"] | null;
+            /**
+             * Sent By
+             * @default
+             */
+            sent_by: string;
             /**
              * Sets
              * @default []
@@ -6161,16 +17672,198 @@ export interface components {
              * @default
              */
             told: string;
+            /** Weight */
+            weight?: number | null;
+        };
+        /**
+         * QuestionAnswered
+         * @description Every part of a layer's answer is shown by what the hero found; its loose end comes into the log.
+         */
+        QuestionAnswered: {
+            /** Layer Id */
+            layer_id: string;
+            /**
+             * Loose End
+             * @default
+             */
+            loose_end: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "question_answered";
+        };
+        /**
+         * QuestionHeard
+         * @description Somebody knows the hero is asking a layer's question: they were asked it, or stood by. What whoever minds can
+         *     come to hear. Kept for the inspector.
+         */
+        QuestionHeard: {
+            /** Layer Id */
+            layer_id: string;
+            /** Npc Ids */
+            npc_ids: string[];
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "question_heard";
+        };
+        /**
+         * QuestionLetLie
+         * @description One question closed without an ending: by the hero, or by the world (``by_world``, its loose end gone too).
+         */
+        QuestionLetLie: {
+            /**
+             * By World
+             * @default false
+             */
+            by_world: boolean;
+            /** Layer Id */
+            layer_id: string;
+            /**
+             * Line
+             * @default
+             */
+            line: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "question_let_lie";
+        };
+        /**
+         * QuestionLost
+         * @description Some part of the answer can't be shown any more; ``back``, what was missing came back.
+         */
+        QuestionLost: {
+            /**
+             * Back
+             * @default false
+             */
+            back: boolean;
+            /** Layer Id */
+            layer_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "question_lost";
+        };
+        /**
+         * QuestionOpened
+         * @description A layer's question comes into the log (section 2). What the hero knows already counts at once.
+         */
+        QuestionOpened: {
+            /** Layer Id */
+            layer_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "question_opened";
+        };
+        /**
+         * RebandedTold
+         * @description The people the upgrade found to be children, and took out of play (section 4), told to the player, once.
+         */
+        RebandedTold: {
+            /** Npc Ids */
+            npc_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "rebanded_told";
+        };
+        /**
+         * RecipeGood
+         * @description A group of goods, and its share of what the goods are worth, in thousandths.
+         */
+        RecipeGood: {
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "food" | "drink" | "fuel" | "cloth" | "metal" | "timber" | "stone" | "tools" | "arms" | "armour" | "medicine" | "luxury" | "livestock" | "materials";
+            /** Share */
+            share: number;
+        };
+        /** RecipeItem */
+        RecipeItem: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
         };
         /** RedirectUrlResponse */
         RedirectUrlResponse: core["schemas"]["RedirectUrlResponse"];
         /**
          * RegardChanged
-         * @description How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100.
+         * @description How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100. A member's move for a deed
+         *     they saw names the deed and the leaning that judged it (party.md, 2); the reducer keeps the last moves on the
+         *     relation row, for the party tab to say why.
          */
         RegardChanged: {
+            /**
+             * Danger
+             * @default false
+             */
+            danger: boolean;
+            /**
+             * Deed
+             * @default
+             */
+            deed: string;
             /** Delta */
             delta: number;
+            /** Guise */
+            guise?: {
+                [key: string]: string;
+            };
+            /**
+             * Held
+             * @default false
+             */
+            held: boolean;
+            /**
+             * Leaning
+             * @default
+             */
+            leaning: string;
             /**
              * Name
              * @default
@@ -6191,8 +17884,76 @@ export interface components {
         };
         /** RegisterRequest */
         RegisterRequest: core["schemas"]["RegisterRequest"];
+        /**
+         * RelationCaused
+         * @description A cause of a relation between two polities (family.md, section 6, Q-431): a marriage's (the match's tie id)
+         *     or a feud's (``feud:<id>``), set or, as None, removed. The relation's state is read from its causes and
+         *     politics' own standing, ``war`` over ``ally`` over ``rival`` over ``embargo`` over ``peace``.
+         */
+        RelationCaused: {
+            /** Cause */
+            cause?: {
+                [key: string]: unknown;
+            } | null;
+            /** Cause Id */
+            cause_id: string;
+            /** Key */
+            key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "relation_caused";
+        };
+        /** Released */
+        Released: {
+            /** Law Id */
+            law_id: string;
+            /**
+             * Served
+             * @default true
+             */
+            served: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "released";
+        };
         /** RenderedPrompt */
         RenderedPrompt: core["schemas"]["RenderedPrompt"];
+        /**
+         * RenownChanged
+         * @description The hero's renown at a broker moved (or a worker's, ``npc_id``); clamped to the ladder's span.
+         */
+        RenownChanged: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Ceiling
+             * @default 0
+             */
+            ceiling: number;
+            /** Day */
+            day?: number | null;
+            /** Delta */
+            delta: number;
+            /**
+             * Npc Id
+             * @default
+             */
+            npc_id: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "renown_changed";
+        };
         /** ReplayPrimitive */
         ReplayPrimitive: core["schemas"]["ReplayPrimitive"];
         /** ReplayPrimitiveList */
@@ -6201,6 +17962,21 @@ export interface components {
         ReportArtifact: core["schemas"]["ReportArtifact"];
         /** ReportListResponse */
         ReportListResponse: core["schemas"]["ReportListResponse"];
+        /**
+         * ReportMade
+         * @description A noticer's stored decision to report, carried out (section 7); never decided again.
+         */
+        ReportMade: {
+            /** Act Id */
+            act_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "report_made";
+        };
         /** ResearchBudgetStatus */
         ResearchBudgetStatus: core["schemas"]["ResearchBudgetStatus"];
         /** ResearchCompatibilityStatus */
@@ -6306,6 +18082,281 @@ export interface components {
             xp: components["schemas"]["Band"];
         };
         /**
+         * RideAdded
+         * @description A ride the hero now has, as a pack row of its own (one row per ride, section 9): ``carry:<ride>:<number>``,
+         *     ``number`` from the campaign's counter (``passage.next_ride_number``), which only rises.
+         */
+        RideAdded: {
+            /**
+             * Category
+             * @default mount
+             */
+            category: string;
+            /** Definition Id */
+            definition_id: string;
+            /** Fields */
+            fields?: {
+                [key: string]: unknown;
+            };
+            /** Gear */
+            gear?: {
+                [key: string]: unknown;
+            };
+            /** Item Id */
+            item_id: string;
+            /** Name */
+            name: string;
+            /** Number */
+            number: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ride_added";
+        };
+        /**
+         * RideFuelAdded
+         * @description Tank fuel put into a ride (bought into the tank, or poured from cans: section 8).
+         */
+        RideFuelAdded: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ride_fuel_added";
+            /** Units */
+            units: number;
+        };
+        /**
+         * RideFuelUsed
+         * @description A powered ride's tank after the minutes it ran (section 8): its whole units left and the minutes run on the
+         *     one in use.
+         */
+        RideFuelUsed: {
+            /** Fuel Minutes Used */
+            fuel_minutes_used: number;
+            /** Fuel Units */
+            fuel_units: number;
+            /** Item Id */
+            item_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ride_fuel_used";
+        };
+        /**
+         * RideHireExtended
+         * @description A hired ride kept longer: its last campaign day (section 9).
+         */
+        RideHireExtended: {
+            /** Hired Until */
+            hired_until: number;
+            /** Item Id */
+            item_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ride_hire_extended";
+        };
+        /**
+         * RideMarked
+         * @description A ride's marks set by its day (section 9): ``unfed_days``, ``storage_owed`` (settlement → copper), and the
+         *     night ledger's charged days cleared (``cleared``).
+         */
+        RideMarked: {
+            /** Cleared */
+            cleared?: string[];
+            /** Item Id */
+            item_id: string;
+            /** Marks */
+            marks?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ride_marked";
+        };
+        /**
+         * RideMoved
+         * @description Where a ride is now: ``with_party``, or ``parked`` / ``waiting`` at ``place_id`` (section 9).
+         */
+        RideMoved: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Place
+             * @default with_party
+             * @enum {string}
+             */
+            place: "with_party" | "parked" | "waiting";
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ride_moved";
+        };
+        /**
+         * RideNightsNoted
+         * @description Where a ride spent each night of a turn (section 9's night ledger): campaign day → settlement, or ``road``.
+         */
+        RideNightsNoted: {
+            /** Item Id */
+            item_id: string;
+            /** Nights */
+            nights?: {
+                [key: string]: string;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ride_nights_noted";
+        };
+        /**
+         * RiteObserved
+         * @description A rite kept (section 6.1): an ``offering`` (its coin moves by the economy's own change), a ``service``, or a
+         *     completed ``pilgrimage``; ``held``: whether the creed was the hero's own then (a service and a pilgrimage count
+         *     toward its standing only so).
+         */
+        RiteObserved: {
+            /**
+             * Actor
+             * @default hero
+             */
+            actor: string;
+            /** Creed */
+            creed: string;
+            /** Day */
+            day: number;
+            /**
+             * Held
+             * @default false
+             */
+            held: boolean;
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /**
+             * Rite
+             * @enum {string}
+             */
+            rite: "offering" | "service" | "pilgrimage";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "rite_observed";
+        };
+        /**
+         * RoadWatched
+         * @description The road a keeper lives by is open again, from ``day`` (``None``: it is choked once more), told on the trouble
+         *     it had brought them (life-stories.md, section 4). A week of it ends the trouble.
+         */
+        RoadWatched: {
+            /** Day */
+            day?: number | null;
+            /** Trouble Id */
+            trouble_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "road_watched";
+        };
+        /**
+         * RomanceEnded
+         * @description A romance with the hero ended (party.md, 10, Q-180), by the hero or by them, for a ``reason``: the stage goes
+         *     back to none, and it cannot start again until ``until`` (a day).
+         */
+        RomanceEnded: {
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "hero" | "them";
+            /** Day */
+            day: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "romance_ended";
+            /** Until */
+            until: number;
+        };
+        /**
+         * RomanceScene
+         * @description A romance scene between the hero and ``npc_id`` at camp, for ``stage`` (party.md, 10): had once a stage.
+         */
+        RomanceScene: {
+            /** Day */
+            day: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "none" | "interested" | "courting" | "together" | "committed";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "romance_scene";
+        };
+        /**
+         * RomanceStageChanged
+         * @description A romance with the hero moved to a stage (party.md, 10), only ever by code.
+         */
+        RomanceStageChanged: {
+            /** Day */
+            day: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "none" | "interested" | "courting" | "together" | "committed";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "romance_stage_changed";
+        };
+        /**
          * RoomCleared
          * @description A room of a site whose encounter is beaten or whose loot is taken (EV-10).
          */
@@ -6326,6 +18377,18 @@ export interface components {
              */
             type: "room_cleared";
         };
+        /**
+         * RoutineJob
+         * @description What a person's work is, where it can't be told from the rest (undertakings.md, section 3): ``for``, the person
+         *     or group they work for when that isn't whoever trades from the place (their own id: they work for themselves).
+         */
+        RoutineJob: {
+            /**
+             * For
+             * @default
+             */
+            for: string;
+        };
         /** RoutineStep */
         RoutineStep: {
             /**
@@ -6335,8 +18398,16 @@ export interface components {
             activity: string;
             /** From Hour */
             from_hour: number;
+            /** Kind */
+            kind?: ("work" | "home" | "leisure" | "duty") | null;
             /** Location Id */
             location_id: string;
+            /**
+             * State
+             * @default awake
+             * @enum {string}
+             */
+            state: "awake" | "asleep";
             /** To Hour */
             to_hour: number;
         };
@@ -6411,14 +18482,25 @@ export interface components {
         };
         /** RpgApplyTurnRequestBody */
         RpgApplyTurnRequestBody: {
+            /** Addressee */
+            addressee?: string | null;
             /** Card */
             card?: {
                 [key: string]: unknown;
             } | null;
+            chatter?: components["schemas"]["RpgJoinedChatter"] | null;
             /** Command */
             command?: string | {
                 [key: string]: unknown;
             } | null;
+            /** Direction */
+            direction?: {
+                [key: string]: string;
+            } | null;
+            /** Joining */
+            joining?: string | null;
+            life_story?: components["schemas"]["RpgLifeStoryMove"] | null;
+            matter?: components["schemas"]["RpgMatterMove"] | null;
             /** Message */
             message?: string | {
                 [key: string]: unknown;
@@ -6431,10 +18513,19 @@ export interface components {
             preference?: {
                 [key: string]: unknown;
             } | null;
+            /** Settings */
+            settings?: {
+                [key: string]: string;
+            } | null;
+            /** Story */
+            story?: {
+                [key: string]: string;
+            } | null;
             /** Text */
             text?: string | {
                 [key: string]: unknown;
             } | null;
+            undertaking?: components["schemas"]["RpgUndertakingMove"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -6824,6 +18915,33 @@ export interface components {
             /** Topic Ids */
             topic_ids: string[];
         };
+        /**
+         * RpgBestiaryPortrait
+         * @description One creature's designed look: ``ready`` with the look (looks.md: names from the art style's lists, which the
+         *     parts kit draws), or ``pending`` while it is designed.
+         */
+        RpgBestiaryPortrait: {
+            /** Art Style */
+            art_style: string;
+            /** Look */
+            look: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "pending";
+        };
+        /** RpgBestiaryPortraitsResponse */
+        RpgBestiaryPortraitsResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Portraits */
+            portraits: {
+                [key: string]: components["schemas"]["RpgBestiaryPortrait"];
+            };
+        };
         /** RpgBindCampaignWorldRequestBody */
         RpgBindCampaignWorldRequestBody: {
             /** World Id */
@@ -6885,6 +19003,87 @@ export interface components {
             session_id: string;
             storage: components["schemas"]["RpgLoreStorage"];
         };
+        /** RpgCampaignImageJob */
+        RpgCampaignImageJob: {
+            /** Job Id */
+            job_id: string;
+            /** Status */
+            status: string;
+            /** Target Id */
+            target_id: string;
+        };
+        /**
+         * RpgCampaignImageTarget
+         * @description One thing a campaign's hero met, as a target to paint: ``entity_id`` is its key (``creature:{id}``,
+         *     ``person:{id}``, ``item:{kind}:{material}``); the metadata names it and its campaign.
+         */
+        RpgCampaignImageTarget: {
+            /** Active Asset Id */
+            active_asset_id: string | null;
+            /** Campaign Id */
+            campaign_id: string;
+            /** Entity Id */
+            entity_id: string;
+            /** Error */
+            error: {
+                [key: string]: unknown;
+            };
+            /** Latest Job Id */
+            latest_job_id: string | null;
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Review State */
+            review_state: string;
+            /** Role */
+            role: string;
+            /** Status */
+            status: string;
+            /** Suggested Prompt */
+            suggested_prompt: string;
+            /** Target Id */
+            target_id: string;
+            /** Target Type */
+            target_type: string;
+        };
+        /** RpgCampaignImagesGenerateRequest */
+        RpgCampaignImagesGenerateRequest: {
+            /**
+             * Provider Id
+             * @default
+             */
+            provider_id?: string;
+            /** Target Ids */
+            target_ids?: string[];
+        };
+        /** RpgCampaignImagesGenerateResponse */
+        RpgCampaignImagesGenerateResponse: {
+            /** Jobs */
+            jobs: components["schemas"]["RpgCampaignImageJob"][];
+            /** Ok */
+            ok: boolean;
+            /** World Id */
+            world_id: string;
+        };
+        /** RpgCampaignImagesResponse */
+        RpgCampaignImagesResponse: {
+            /** Campaigns */
+            campaigns: components["schemas"]["RpgCampaignRef"][];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drawn" | "painted";
+            /** Ok */
+            ok: boolean;
+            /** Targets */
+            targets: components["schemas"]["RpgCampaignImageTarget"][];
+            /** Waiting */
+            waiting: number;
+            /** World Id */
+            world_id: string;
+        };
         /**
          * RpgCampaignImportBody
          * @description A campaign's save package, as ``/export`` wrote it; ``import_campaign`` checks what it holds.
@@ -6944,6 +19143,21 @@ export interface components {
             locations?: components["schemas"]["RpgAuthoringEntityCard"][];
         };
         /**
+         * RpgCampaignMusic
+         * @description ``credits``, here and below: the links that the licences of the songs' engines ask for beside them.
+         */
+        RpgCampaignMusic: {
+            /** Credits */
+            credits: components["schemas"]["EngineCredit"][];
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /** Pieces */
+            pieces: components["schemas"]["RpgMusicPiece"][];
+        };
+        /**
          * RpgCampaignPackage
          * @description A campaign as a save package (format 8) with its ``transfer`` section (RQ-8.6): a file to keep or carry.
          */
@@ -6961,6 +19175,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** RpgCampaignRef */
+        RpgCampaignRef: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+        };
         /**
          * RpgCampaignWorldBindingResponse
          * @description ``binding`` is the stored ``CampaignWorldBinding`` document.
@@ -6973,14 +19194,184 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
-        /** RpgCastableVoice */
+        /**
+         * RpgCastableVoice
+         * @description A voice in the library: castable ones may be given automatically; any may be chosen by the player.
+         */
         RpgCastableVoice: {
+            /** Castable */
+            castable?: boolean;
             /** Description */
             description: string;
             /** Name */
             name: string;
             /** Voice Id */
             voice_id: string;
+        };
+        /** RpgChatterCeiling */
+        RpgChatterCeiling: {
+            /** Limit */
+            limit: number;
+            /** Used */
+            used: number;
+        };
+        /**
+         * RpgChatterConversation
+         * @description One conversation as it was written: for which revision and place, and how many times the two have gone on;
+         *     ``cue``, code's words when the two lower their voices (undertakings.md, section 8), with Listen beside them.
+         */
+        RpgChatterConversation: {
+            /** Cue */
+            cue?: string;
+            /** Id */
+            id: number;
+            /** Lines */
+            lines: components["schemas"]["RpgChatterLine"][];
+            /** Place Id */
+            place_id: string;
+            /** Revision */
+            revision: number;
+            /** Speakers */
+            speakers: components["schemas"]["RpgChatterSpeaker"][];
+            /** Thread */
+            thread: number;
+        };
+        /** RpgChatterHour */
+        RpgChatterHour: {
+            /** Calls */
+            calls: number;
+            /** Estimated */
+            estimated: boolean;
+            /** Tokens */
+            tokens: number;
+        };
+        /** RpgChatterLine */
+        RpgChatterLine: {
+            /** Name */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /** Text */
+            text: string;
+        };
+        /** RpgChatterModel */
+        RpgChatterModel: {
+            /** Cannot Stop */
+            cannot_stop: boolean;
+            /** Local */
+            local: boolean;
+            /** Ready */
+            ready: boolean;
+        };
+        /**
+         * RpgChatterNowResponse
+         * @description Read before each line: whether something the player waits for is running, and the campaign's revision.
+         */
+        RpgChatterNowResponse: {
+            /** Held */
+            held: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Revision */
+            revision: number;
+        };
+        /**
+         * RpgChatterPause
+         * @description A wait after failures: the seconds left, and limit, slow or unanswered.
+         */
+        RpgChatterPause: {
+            /** Seconds */
+            seconds: number;
+            /** Why */
+            why: string;
+        };
+        /**
+         * RpgChatterResponse
+         * @description One conversation, or why there is none: held, no_one, resting, busy, too_soon, stale, stopped, refused, failed,
+         *     no_model, cannot_stop or ceiling.
+         */
+        RpgChatterResponse: {
+            conversation: components["schemas"]["RpgChatterConversation"] | null;
+            /** Limit */
+            limit?: number;
+            /** Ok */
+            ok: boolean;
+            /** Reason */
+            reason: string;
+            /** Retry After Seconds */
+            retry_after_seconds?: number;
+            /** Why */
+            why?: string;
+        };
+        /** RpgChatterSpeaker */
+        RpgChatterSpeaker: {
+            /** Name */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+        };
+        /** RpgChatterStopResponse */
+        RpgChatterStopResponse: {
+            /** Ok */
+            ok: boolean;
+        };
+        /**
+         * RpgChatterViewResponse
+         * @description The card's last conversations here, and what the settings show.
+         */
+        RpgChatterViewResponse: {
+            ceiling: components["schemas"]["RpgChatterCeiling"] | null;
+            hour: components["schemas"]["RpgChatterHour"];
+            model: components["schemas"]["RpgChatterModel"];
+            /** Ok */
+            ok: boolean;
+            pause: components["schemas"]["RpgChatterPause"] | null;
+            /** Recent */
+            recent: components["schemas"]["RpgChatterConversation"][];
+        };
+        /**
+         * RpgChronicleResponse
+         * @description The journal's *Chronicle*: what the hero knows of what happened, by season, newest first; ``ended``: the
+         *     campaign has ended, and the whole chronicle is open (living-world.md, section 5, Q-460); ``your_character``: its
+         *     last page, once it has ended (conduct-and-character.md, section 4).
+         */
+        RpgChronicleResponse: {
+            /** Ended */
+            ended: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Seasons */
+            seasons: components["schemas"]["RpgChronicleSeason"][];
+            /** Your Character */
+            your_character: components["schemas"]["RpgConductWord"][];
+        };
+        /**
+         * RpgChronicleRow
+         * @description One event of the chronicle as the journal shows it (living-world.md, section 5).
+         */
+        RpgChronicleRow: {
+            /** Act */
+            act: string;
+            /** Cause */
+            cause: string;
+            /** Day */
+            day: number;
+            /** Deed */
+            deed: string;
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * RpgChronicleSeason
+         * @description A season of the world's calendar and its events, newest first.
+         */
+        RpgChronicleSeason: {
+            /** Label */
+            label: string;
+            /** Rows */
+            rows: components["schemas"]["RpgChronicleRow"][];
         };
         /**
          * RpgCompatibilityRequest
@@ -6995,6 +19386,32 @@ export interface components {
          */
         RpgCompatibilityResponse: {
             [key: string]: components["schemas"]["JsonValue"];
+        };
+        /**
+         * RpgConductAct
+         * @description One of the hero's own deeds as *Your character* tells it: what they did, and where and when.
+         */
+        RpgConductAct: {
+            /** Text */
+            text: string;
+            /** When */
+            when: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RpgConductWord
+         * @description A word that holds of the hero, and the deeds that did most for it (conduct-and-character.md, section 4).
+         */
+        RpgConductWord: {
+            /** Acts */
+            acts: components["schemas"]["RpgConductAct"][];
+            /** Ends */
+            ends?: string[];
+            /** Word */
+            word: string;
+        } & {
+            [key: string]: unknown;
         };
         /** RpgCreateScenarioRequestBody */
         RpgCreateScenarioRequestBody: {
@@ -7067,6 +19484,20 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * RpgCreedChoice
+         * @description A creed a new hero may hold (belief-and-culture.md, section 4): never its secret.
+         */
+        RpgCreedChoice: {
+            /** Description */
+            description: string;
+            /** Held At */
+            held_at: string[];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** RpgDebugClientEventRequestBody */
         RpgDebugClientEventRequestBody: {
             /** Duration Ms */
@@ -7135,6 +19566,133 @@ export interface components {
             acknowledge_permanent?: unknown;
             /** Confirmation Title */
             confirmation_title?: unknown;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RpgDirectorCampaignResponse
+         * @description A campaign's drafts as the player sees them, the open director quests' whole stories, and the sizes.
+         */
+        RpgDirectorCampaignResponse: {
+            /**
+             * Drafts
+             * @default []
+             */
+            drafts: {
+                [key: string]: unknown;
+            }[];
+            /** Ok */
+            ok: boolean;
+            /** Session Id */
+            session_id: string;
+            /**
+             * Sizes
+             * @default {}
+             */
+            sizes: {
+                [key: string]: unknown;
+            };
+            /**
+             * Stories
+             * @default {}
+             */
+            stories: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /** RpgDirectorDraftBody */
+        RpgDirectorDraftBody: {
+            /** Brief */
+            brief: string;
+            /** Options */
+            options?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * RpgDirectorDraftResponse
+         * @description A draft's id and where it stands after a request.
+         */
+        RpgDirectorDraftResponse: {
+            /** Draft Id */
+            draft_id: string;
+            /** Ok */
+            ok: boolean;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** RpgDirectorEditBody */
+        RpgDirectorEditBody: {
+            /** Edits */
+            edits: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** RpgDirectorRegenerateBody */
+        RpgDirectorRegenerateBody: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Options */
+            options?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * RpgDirectorWorldResponse
+         * @description World Forge's Stories page: saved stories (with whether each still fits), drafts, secrets, people, sizes.
+         */
+        RpgDirectorWorldResponse: {
+            /**
+             * Drafts
+             * @default []
+             */
+            drafts: {
+                [key: string]: unknown;
+            }[];
+            /** Ok */
+            ok: boolean;
+            /**
+             * People
+             * @default []
+             */
+            people: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Secrets
+             * @default []
+             */
+            secrets: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Sizes
+             * @default {}
+             */
+            sizes: {
+                [key: string]: unknown;
+            };
+            /**
+             * Stories
+             * @default []
+             */
+            stories: {
+                [key: string]: unknown;
+            }[];
+            /** World Id */
+            world_id: string;
         } & {
             [key: string]: unknown;
         };
@@ -7256,6 +19814,55 @@ export interface components {
             validator?: boolean;
         };
         /**
+         * RpgForgedOldStory
+         * @description An old story as the page takes it in: the story, its texts, and what lies in the places for it.
+         */
+        RpgForgedOldStory: {
+            /** Place Finds */
+            place_finds: components["schemas"]["PlaceFinds"][];
+            story: components["schemas"]["OldStory"];
+            /** Texts */
+            texts: {
+                [key: string]: components["schemas"]["WrittenText"];
+            };
+        };
+        /** RpgGameHere */
+        RpgGameHere: {
+            /** Cheats */
+            cheats: components["schemas"]["RpgGameStake"][];
+            /** Game Id */
+            game_id: string;
+            /** Kind */
+            kind: string;
+            /** Lead */
+            lead: number;
+            /** Lead Why */
+            lead_why: string;
+            /** Name */
+            name: string;
+            /** Stakes */
+            stakes: components["schemas"]["RpgGameStake"][];
+        };
+        /**
+         * RpgGameMasterDirection
+         * @description A direction the player gave the game master, and where it stands (game-master-directions.md): ``waiting``,
+         *     ``taken_up`` (still standing), ``done``, ``could_not`` (with the reason; still standing) or ``withdrawn``.
+         */
+        RpgGameMasterDirection: {
+            /** Given Turn */
+            given_turn?: number;
+            /** Id */
+            id: string;
+            /** Reason */
+            reason?: string;
+            /** Status */
+            status: string;
+            /** Taken Turn */
+            taken_turn?: number;
+            /** Text */
+            text: string;
+        };
+        /**
          * RpgGameMasterEntry
          * @description One question to the game master, and the answer shown (EV-0).
          */
@@ -7279,6 +19886,8 @@ export interface components {
         };
         /** RpgGameMasterResponse */
         RpgGameMasterResponse: {
+            /** Directions */
+            directions?: components["schemas"]["RpgGameMasterDirection"][];
             /** Entries */
             entries?: components["schemas"]["RpgGameMasterEntry"][];
             entry?: components["schemas"]["RpgGameMasterEntry"];
@@ -7286,6 +19895,10 @@ export interface components {
             ok: boolean;
             /** Session Id */
             session_id: string;
+            /** Wishes */
+            wishes?: {
+                [key: string]: string;
+            };
         };
         /**
          * RpgGameMasterWish
@@ -7296,6 +19909,45 @@ export interface components {
             kind: string;
             /** Value */
             value: string;
+        };
+        /**
+         * RpgGamePerson
+         * @description Somebody here: ``why_not`` they don't sit down now, or ""; the most they can be played for, "" for no coin.
+         */
+        RpgGamePerson: {
+            /** Games */
+            games: components["schemas"]["RpgGameHere"][];
+            /** Most */
+            most: string;
+            /** Most Why */
+            most_why: string;
+            /** Name */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /** Why Not */
+            why_not: string;
+        };
+        /**
+         * RpgGameStake
+         * @description One stake a game can be played for: the command its log keeps and the card.
+         */
+        RpgGameStake: {
+            /** Card */
+            card: {
+                [key: string]: unknown;
+            };
+            /** Command */
+            command: string;
+            /** Label */
+            label: string;
+        };
+        /** RpgGamesResponse */
+        RpgGamesResponse: {
+            /** Ok */
+            ok: boolean;
+            /** People */
+            people: components["schemas"]["RpgGamePerson"][];
         };
         /**
          * RpgGeometryPatchResponse
@@ -7331,6 +19983,123 @@ export interface components {
             /** Token */
             token: string;
         };
+        /**
+         * RpgGridAim
+         * @description Where the power being aimed may go: whom it reaches, or the squares it may be put on. An area aimed at a foe has
+         *     both: the squares are the foe's own.
+         */
+        RpgGridAim: {
+            /** Power */
+            power: string;
+            /** Reaches */
+            reaches: string[];
+            /** Squares */
+            squares: components["schemas"]["RpgGridAimSquare"][];
+        };
+        /**
+         * RpgGridAimSquare
+         * @description A square the power being aimed may be put on: the squares it would take, of those the hero sees, whom it would
+         *     catch in words, and who of the hero's own side is among them. A barrier has each twice: ``turned`` says which way it
+         *     runs, and is empty for anything else.
+         */
+        RpgGridAimSquare: {
+            /** Catches */
+            catches: string;
+            /** Cell */
+            cell: [
+                number,
+                number
+            ];
+            /** Covers */
+            covers: [
+                number,
+                number
+            ][];
+            /** Party */
+            party: string[];
+            /**
+             * Turned
+             * @enum {string}
+             */
+            turned: "" | "across" | "down";
+        };
+        /**
+         * RpgGridAmmunition
+         * @description What the weapon in hand has left to shoot (ammunition.md, 9); empty for one that uses nothing up.
+         */
+        RpgGridAmmunition: {
+            /** Can Reload */
+            can_reload?: boolean;
+            /** Low */
+            low?: boolean;
+            /** Ready */
+            ready?: number;
+            /** Reload */
+            reload?: number;
+            /** Text */
+            text?: string;
+            /** Uses */
+            uses?: string;
+        };
+        /**
+         * RpgGridGround
+         * @description What a power left lying there, of the squares the hero sees: a barrier's health as a word ("" for a hazard), and
+         *     the rounds it has left.
+         */
+        RpgGridGround: {
+            /** Cells */
+            cells: [
+                number,
+                number
+            ][];
+            /** Health */
+            health: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "barrier" | "hazard";
+            /** Name */
+            name: string;
+            /** Rounds */
+            rounds: number;
+        };
+        /**
+         * RpgGridLocked
+         * @description What somebody gathers, and the squares of it that the hero sees: whoever stands in them when it comes is struck.
+         */
+        RpgGridLocked: {
+            /** Actor Id */
+            actor_id: string;
+            /** Cells */
+            cells: [
+                number,
+                number
+            ][];
+            /** Name */
+            name: string;
+        };
+        /**
+         * RpgGridPartyMember
+         * @description A companion to be ordered about: where they stand, while the hero sees them, and the squares they may be told to
+         *     hold.
+         */
+        RpgGridPartyMember: {
+            /** Actor Id */
+            actor_id: string;
+            /** Cell */
+            cell?: [
+                number,
+                number
+            ];
+            /** May Hold */
+            may_hold: [
+                number,
+                number
+            ][];
+        };
         /** RpgGridPerformanceProfileRequestBody */
         RpgGridPerformanceProfileRequestBody: {
             /** Budget */
@@ -7355,6 +20124,232 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * RpgGridPower
+         * @description One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, a
+         *     ``square``, or a square and a ``way`` to run.
+         */
+        RpgGridPower: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /**
+             * Wants
+             * @enum {string}
+             */
+            wants: "somebody" | "square" | "way";
+        };
+        /** RpgGridPrices */
+        RpgGridPrices: {
+            /** Blow */
+            blow: number;
+            /** Close In */
+            close_in: number;
+            /** Hard Square */
+            hard_square: number;
+            /** Open Ground */
+            open_ground: number;
+            /** Square */
+            square: number;
+            /** Step Clear */
+            step_clear: number;
+        };
+        /**
+         * RpgGridSquareBody
+         * @description A square the hero's points walk to: its price, whether they could still strike from it, how many foes would
+         *     strike them as they go, what cover it gives from the foes that shoot (the worst of them), who of their own side
+         *     they would no longer have beside them, and the most ``harm`` that what lies on the way would do them.
+         */
+        RpgGridSquareBody: {
+            /** Blows */
+            blows: number;
+            /** Cell */
+            cell: [
+                number,
+                number
+            ];
+            /** Cost */
+            cost: number;
+            /**
+             * Cover
+             * @enum {string}
+             */
+            cover: "none" | "half" | "full";
+            /** Harm */
+            harm: number;
+            /** Leaves Guard */
+            leaves_guard: string[];
+            /** Strikes */
+            strikes: boolean;
+        };
+        /**
+         * RpgGridTacticalBody
+         * @description The hero's turn in the fight on this map; with no fight on, ``combat_active`` and the names of whoever is about.
+         */
+        RpgGridTacticalBody: {
+            /** Actor Names */
+            actor_names?: {
+                [key: string]: string;
+            };
+            aim?: components["schemas"]["RpgGridAim"];
+            /** Ally Actor Ids */
+            ally_actor_ids?: string[];
+            ammunition?: components["schemas"]["RpgGridAmmunition"];
+            /** Beside */
+            beside?: string[];
+            /** Called */
+            called?: {
+                [key: string]: string;
+            };
+            /** Combat Active */
+            combat_active: boolean;
+            /** Current Actor Id */
+            current_actor_id?: string;
+            /** End Defence */
+            end_defence?: number;
+            /** First */
+            first?: boolean;
+            /** From */
+            from?: string;
+            /** Ground */
+            ground?: components["schemas"]["RpgGridGround"][];
+            /** Hostile Actor Ids */
+            hostile_actor_ids?: string[];
+            /** Locked */
+            locked?: components["schemas"]["RpgGridLocked"][];
+            /** Max Points */
+            max_points?: number;
+            /** Off Grid */
+            off_grid?: boolean;
+            /** Party */
+            party?: components["schemas"]["RpgGridPartyMember"][];
+            /** Points Left */
+            points_left?: number;
+            /** Powers */
+            powers?: components["schemas"]["RpgGridPower"][];
+            prices?: components["schemas"]["RpgGridPrices"];
+            /** Reach */
+            reach?: number;
+            /** Round */
+            round?: number;
+            /** Shoots */
+            shoots?: boolean;
+            /** Squares */
+            squares?: components["schemas"]["RpgGridSquareBody"][];
+            /** Targets */
+            targets?: string[];
+            /** Walks */
+            walks?: components["schemas"]["RpgGridWalk"][];
+            /** Your Turn */
+            your_turn?: boolean;
+        };
+        /**
+         * RpgGridWalk
+         * @description The squares somebody walked, first to last, as far as the hero saw them. ``n`` grows with every walk of the
+         *     fight, so a walk already drawn is not drawn again.
+         */
+        RpgGridWalk: {
+            /** Actor Id */
+            actor_id: string;
+            /** N */
+            n: number;
+            /** Path */
+            path: [
+                number,
+                number
+            ][];
+        };
+        /**
+         * RpgHeroDrawingRequest
+         * @description ``first``: the drawing the hero came with, in place of another one.
+         */
+        RpgHeroDrawingRequest: {
+            /**
+             * First
+             * @default false
+             */
+            first?: boolean;
+        };
+        /**
+         * RpgHeroFamilyProposalRequest
+         * @description The player's own words about their hero, read for kin (family.md, section 9).
+         */
+        RpgHeroFamilyProposalRequest: {
+            /**
+             * Words
+             * @default
+             */
+            words?: string;
+        };
+        /**
+         * RpgHeroFamilyProposalResponse
+         * @description A family the model proposed and code could make whole, for the wizard to show; None with why.
+         */
+        RpgHeroFamilyProposalResponse: {
+            /** Family */
+            family: {
+                [key: string]: unknown;
+            } | null;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Refused
+             * @default
+             */
+            refused: string;
+        };
+        /**
+         * RpgHeroPictureRequest
+         * @description What to show, "" for what the world shows. ``asset_id``: a picture of the player's own, uploaded as an image
+         *     reference.
+         */
+        RpgHeroPictureRequest: {
+            /**
+             * Asset Id
+             * @default
+             */
+            asset_id?: string;
+            /**
+             * Show
+             * @enum {string}
+             */
+            show: "" | "drawing" | "picture";
+        };
+        /**
+         * RpgHeroPictureResponse
+         * @description ``shown``: the player's choice, "" while they have made none. ``picture``: the picture there is (an asset), shown
+         *     or not. ``face``: what another drawing changes of the hero's look. ``state``: where a painting stands, and
+         *     ``reason`` why it failed. Without ``can_change`` the campaign has no world to keep a picture beside.
+         */
+        RpgHeroPictureResponse: {
+            /** Can Change */
+            can_change: boolean;
+            /** Can Paint */
+            can_paint: boolean;
+            /** Face */
+            face: {
+                [key: string]: string;
+            };
+            /** Ok */
+            ok: boolean;
+            /** Picture */
+            picture: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Shown
+             * @enum {string}
+             */
+            shown: "" | "drawing" | "picture";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "queued" | "painting" | "ready" | "failed";
+        };
         /** RpgImportLegacyCampaignBibleRequestBody */
         RpgImportLegacyCampaignBibleRequestBody: {
             /** Scenario Id */
@@ -7364,8 +20359,63 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RpgInteriorDesignResponse */
+        RpgInteriorDesignResponse: {
+            /** Design */
+            design: string;
+            /** Location Id */
+            location_id: string;
+            /** Map Id */
+            map_id: string;
+            /** Ok */
+            ok: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RpgInteriorRedesignRequestBody
+         * @description What the player would like different about the place (optional; at most 300 characters are sent).
+         */
+        RpgInteriorRedesignRequestBody: {
+            /**
+             * Instructions
+             * @default
+             */
+            instructions?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RpgItemDescriptionResponse
+         * @description A thing's description written by the model (Q-129): ``description`` when ready, ``pending`` while written.
+         */
+        RpgItemDescriptionResponse: {
+            /** Description */
+            description: string;
+            /** Item Id */
+            item_id: string;
+            /** Ok */
+            ok: boolean;
+            /** Pending */
+            pending: boolean;
+            /** Session Id */
+            session_id: string;
+        };
+        /** RpgJoinedChatter */
+        RpgJoinedChatter: {
+            /** Id */
+            id: number;
+            /** Lines */
+            lines: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** RpgLaunchResponse */
         RpgLaunchResponse: {
+            /** Around You */
+            around_you?: {
+                [key: string]: unknown;
+            };
             /** Creation Job */
             creation_job?: {
                 [key: string]: unknown;
@@ -7398,6 +20448,9 @@ export interface components {
             session_id?: string;
             /** Status */
             status?: string;
+            /** Suggestions */
+            suggestions?: components["schemas"]["Suggestion"][];
+            table?: components["schemas"]["RpgTableLook"];
         };
         /**
          * RpgLegacyWorldImportResponse
@@ -7422,6 +20475,41 @@ export interface components {
             world_release: components["schemas"]["RpgStoredWorldRelease"];
             world_revision: components["schemas"]["RpgStoredWorldRevision"];
         };
+        /** RpgLibrarySong */
+        RpgLibrarySong: {
+            /** Seconds */
+            seconds: number;
+            /** Title */
+            title: string;
+            /** Too Long */
+            too_long: boolean;
+            /** Url */
+            url: string;
+            /** Version Id */
+            version_id: string;
+        };
+        /** RpgLibrarySongs */
+        RpgLibrarySongs: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /** Songs */
+            songs: components["schemas"]["RpgLibrarySong"][];
+        };
+        /** RpgLifeStoryMove */
+        RpgLifeStoryMove: {
+            /**
+             * Move
+             * @enum {string}
+             */
+            move: "follow" | "stop";
+            /** Npc Id */
+            npc_id: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** RpgLoadoutActionRequest */
         RpgLoadoutActionRequest: {
             /** Ability Id */
@@ -7432,7 +20520,9 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "use" | "equip" | "unequip" | "drop" | "use_ability" | "hotbar" | "unlock_ability" | "assign_hotbar" | "remove_hotbar";
+            action: "use" | "equip" | "unequip" | "drop" | "use_ability" | "let_go" | "hotbar" | "unlock_ability" | "grow" | "assign_hotbar" | "remove_hotbar" | "hand" | "take_back";
+            /** Choice */
+            choice?: string | null;
             /** Hotbar Slot */
             hotbar_slot?: string | number | null;
             /** Item Name */
@@ -7442,6 +20532,10 @@ export interface components {
         };
         /** RpgLoadoutActionResponse */
         RpgLoadoutActionResponse: {
+            /** Around You */
+            around_you?: {
+                [key: string]: unknown;
+            };
             /** Creation Job */
             creation_job?: {
                 [key: string]: unknown;
@@ -7478,6 +20572,10 @@ export interface components {
             session_id?: string;
             /** Status */
             status?: string;
+            /** Suggestions */
+            suggestions?: components["schemas"]["Suggestion"][];
+            table?: components["schemas"]["RpgTableLook"];
+            your_character?: components["schemas"]["RpgTurnCharacter"];
         };
         /** RpgLocalDialogueFixtureRequestBody */
         RpgLocalDialogueFixtureRequestBody: {
@@ -7706,7 +20804,9 @@ export interface components {
         };
         /**
          * RpgLoreEntryView
-         * @description What a link opens (EV-12): the entry's public lore, what the hero has learned of it, and links onward.
+         * @description What a link opens (EV-12): the entry's public lore, what the hero has learned of it, and links onward; for a
+         *     person, also how they and the hero stand (``with_you``) and the turns in their life the hero knows of
+         *     (``since_you_met``).
          */
         RpgLoreEntryView: {
             /** Entry Id */
@@ -7721,6 +20821,11 @@ export interface components {
             };
             /** Name */
             name: string;
+            /** Since You Met */
+            since_you_met?: components["schemas"]["RpgLoreSinceYouMet"][];
+            /** Who They Know */
+            who_they_know?: components["schemas"]["RpgLoreWhoTheyKnow"][];
+            with_you?: components["schemas"]["RpgLoreWithYou"];
         };
         /** RpgLoreGeneration */
         RpgLoreGeneration: {
@@ -7813,6 +20918,25 @@ export interface components {
             session_id: string;
             storage: components["schemas"]["RpgLoreStorage"];
         };
+        /**
+         * RpgLoreMemory
+         * @description Something a person remembers of the hero (Q-75), with its day; a promise's standing when it is one.
+         */
+        RpgLoreMemory: {
+            /** Day */
+            day: number;
+            /** Promise */
+            promise?: string;
+            /** Text */
+            text: string;
+        };
+        /** RpgLoreQuestFrom */
+        RpgLoreQuestFrom: {
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+        };
         /** RpgLoreRegenerationResponse */
         RpgLoreRegenerationResponse: {
             document: components["schemas"]["RpgLoreDocument"];
@@ -7851,6 +20975,18 @@ export interface components {
             /** World Id */
             world_id: string;
         };
+        /**
+         * RpgLoreSinceYouMet
+         * @description A turn in a person's life the hero knows of (npc-lives.md, section 8): when, in words, and how they know.
+         */
+        RpgLoreSinceYouMet: {
+            /** Day */
+            day: number;
+            /** How */
+            how: string;
+            /** Text */
+            text: string;
+        };
         /** RpgLoreStorage */
         RpgLoreStorage: {
             current_location?: components["schemas"]["RpgLoreStorageCurrentLocation"] | null;
@@ -7874,6 +21010,47 @@ export interface components {
             /** Name */
             name?: string;
         };
+        /**
+         * RpgLoreWhoTheyKnow
+         * @description Someone a person knows, as the hero knows it (social-life.md, section 8): their name, how the two know each
+         *     other ("live under one roof", "work together", "fallen out"), and how the hero knows.
+         */
+        RpgLoreWhoTheyKnow: {
+            /** How */
+            how: string;
+            /** Known */
+            known: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * RpgLoreWithYou
+         * @description A person and the hero, as the hero could tell it: how they take the hero (friendly, neutral or wary), whether
+         *     they know the hero's name (Q-128), what they remember of the hero, the trades, their wares and their quests; their
+         *     kin the hero has met, how they and the hero are bound, and whether they grieve (family.md, section 12).
+         */
+        RpgLoreWithYou: {
+            /** Dealings */
+            dealings: string[];
+            /** Family */
+            family?: string;
+            /** Grieving */
+            grieving?: boolean;
+            /** Kin */
+            kin?: string[];
+            /** Knows Your Name */
+            knows_your_name: boolean;
+            /** Quests */
+            quests: components["schemas"]["RpgLoreQuestFrom"][];
+            /** Regard */
+            regard: string;
+            /** Remembers */
+            remembers: components["schemas"]["RpgLoreMemory"][];
+            /** Sells */
+            sells: string[];
+            /** Told Name */
+            told_name?: string;
+        };
         /** RpgMapActionRequestBody */
         RpgMapActionRequestBody: {
             /**
@@ -7883,14 +21060,47 @@ export interface components {
             action: "travel" | "inspect" | "enter" | "talk" | "trade";
             /** Client Action Id */
             client_action_id?: string | null;
+            /**
+             * Confirm Supplies
+             * @default false
+             */
+            confirm_supplies?: boolean;
             /** Definition Revision */
             definition_revision: string;
+            /**
+             * Line Id
+             * @default
+             */
+            line_id?: string;
+            /**
+             * Means
+             * @default
+             * @enum {string}
+             */
+            means?: "" | "walk" | "own" | "line";
             /** Overlay Revision */
             overlay_revision: number;
+            /**
+             * Ride Act
+             * @default
+             * @enum {string}
+             */
+            ride_act?: "" | "leave";
+            /**
+             * Ride Id
+             * @default
+             */
+            ride_id?: string;
             /** Route Id */
             route_id?: string | null;
             /** Target Object Id */
             target_object_id: string;
+            /**
+             * Trip Act
+             * @default
+             * @enum {string}
+             */
+            trip_act?: "" | "board" | "call";
         } & {
             [key: string]: unknown;
         };
@@ -7926,6 +21136,7 @@ export interface components {
             session_id: string;
             /** Session Turn Index */
             session_turn_index: number;
+            your_character: components["schemas"]["RpgTurnCharacter"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -7982,6 +21193,41 @@ export interface components {
             /** World Id */
             world_id: string;
         };
+        /**
+         * RpgMapChainPoint
+         * @description Where the hero stands on one map of the chain, in its own units.
+         */
+        RpgMapChainPoint: {
+            /** Map Id */
+            map_id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** RpgMapChainResponse */
+        RpgMapChainResponse: {
+            /** Chain */
+            chain: string[];
+            /**
+             * Drawn From Grid
+             * @default
+             */
+            drawn_from_grid: string;
+            /** Location Id */
+            location_id: string;
+            /** Ok */
+            ok: boolean;
+            /** Points */
+            points: components["schemas"]["RpgMapChainPoint"][];
+            /** Session Id */
+            session_id: string;
+            /**
+             * Turn
+             * @default 0
+             */
+            turn: number;
+        };
         /** RpgMapDefinitionResponse */
         RpgMapDefinitionResponse: {
             /** Definition */
@@ -8013,6 +21259,78 @@ export interface components {
             session_turn_index: number;
         } & {
             [key: string]: unknown;
+        };
+        /** RpgMapPaintGenerateRequest */
+        RpgMapPaintGenerateRequest: {
+            /** Guides */
+            guides?: {
+                [key: string]: string;
+            };
+            /**
+             * Provider Id
+             * @default
+             */
+            provider_id?: string;
+            /** Target Ids */
+            target_ids?: string[];
+        };
+        /** RpgMapPaintResponse */
+        RpgMapPaintResponse: {
+            /** Art Style */
+            art_style: string;
+            /** Images */
+            images: {
+                [key: string]: string;
+            };
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drawn" | "painted";
+            /** Ok */
+            ok: boolean;
+            /** Targets */
+            targets: components["schemas"]["RpgMapPaintTarget"][];
+            /** Waiting */
+            waiting: number;
+            /** World Id */
+            world_id: string;
+        };
+        /**
+         * RpgMapPaintTarget
+         * @description A surface (``target_type`` ``surface``, ``entity_id`` its key ``surface:{style}:{name}``) or a backdrop
+         *     (``backdrop``, ``entity_id`` its map); the metadata names it, its key and the size it is painted at.
+         */
+        RpgMapPaintTarget: {
+            /** Active Asset Id */
+            active_asset_id: string | null;
+            /** Entity Id */
+            entity_id: string;
+            /** Error */
+            error: {
+                [key: string]: unknown;
+            };
+            /** Latest Job Id */
+            latest_job_id: string | null;
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Review State */
+            review_state: string;
+            /** Role */
+            role: string;
+            /** Status */
+            status: string;
+            /** Suggested Prompt */
+            suggested_prompt: string;
+            /** Target Id */
+            target_id: string;
+            /**
+             * Target Type
+             * @enum {string}
+             */
+            target_type: "surface" | "backdrop";
         };
         /** RpgMaterializationJob */
         RpgMaterializationJob: {
@@ -8116,6 +21434,253 @@ export interface components {
             source_world_revision?: unknown;
         } & {
             [key: string]: unknown;
+        };
+        /** RpgMatterMove */
+        RpgMatterMove: {
+            /** Matter Id */
+            matter_id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RpgModelCall
+         * @description One call: the application request as RPG handed it to the provider service, the parts that explain it, the
+         *     reply, and what the code made of the reply.
+         */
+        RpgModelCall: {
+            /** Created At */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Outcome */
+            outcome: {
+                [key: string]: unknown;
+            };
+            /** Parts */
+            parts: components["schemas"]["RpgModelCallPart"][];
+            /** Prompt Id */
+            prompt_id: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Request */
+            request: {
+                [key: string]: unknown;
+            };
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Route */
+            route: string;
+            /** Tokens In */
+            tokens_in: number | null;
+            /** Tokens Out */
+            tokens_out: number | null;
+        };
+        /** RpgModelCallPart */
+        RpgModelCallPart: {
+            /** Label */
+            label: string;
+            /** Text */
+            text?: string;
+        };
+        /** RpgModelCallSummary */
+        RpgModelCallSummary: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Outcome */
+            outcome: string;
+        };
+        /** RpgModelCallTurn */
+        RpgModelCallTurn: {
+            /** Calls */
+            calls: components["schemas"]["RpgModelCallSummary"][];
+            /** Revision */
+            revision: number | null;
+            /** Turn Id */
+            turn_id: string;
+        };
+        /** RpgModelCallTurnsResponse */
+        RpgModelCallTurnsResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Session Id */
+            session_id: string;
+            /** Turns */
+            turns: components["schemas"]["RpgModelCallTurn"][];
+        };
+        /** RpgModelCallsResponse */
+        RpgModelCallsResponse: {
+            /** Calls */
+            calls: components["schemas"]["RpgModelCall"][];
+            /** Ok */
+            ok: boolean;
+            /** Session Id */
+            session_id: string;
+            /** Turn Id */
+            turn_id: string;
+        };
+        /**
+         * RpgMusicChoice
+         * @description A version from the library, or the number of a take that was made for the moment.
+         */
+        RpgMusicChoice: {
+            /**
+             * Cue
+             * @enum {string}
+             */
+            cue: "title" | "town" | "inn" | "song" | "wilds" | "harsh" | "deep" | "night" | "fight" | "boss" | "fallen";
+            /**
+             * Take
+             * @default 0
+             */
+            take?: number;
+            /**
+             * Version Id
+             * @default
+             */
+            version_id?: string;
+        };
+        /** RpgMusicCue */
+        RpgMusicCue: {
+            /** Cue */
+            cue: string;
+            /** Making */
+            making: components["schemas"]["RpgMusicTake"][];
+            /** Pieces */
+            pieces: components["schemas"]["RpgMusicPiece"][];
+            /** Words */
+            words: string;
+        };
+        /** RpgMusicLimits */
+        RpgMusicLimits: {
+            /** Bytes */
+            bytes: number;
+            /** Of A Cue */
+            of_a_cue: number;
+            /** Pieces */
+            pieces: number;
+            /** Seconds */
+            seconds: number;
+        };
+        /** RpgMusicOrder */
+        RpgMusicOrder: {
+            /**
+             * Cue
+             * @enum {string}
+             */
+            cue: "title" | "town" | "inn" | "song" | "wilds" | "harsh" | "deep" | "night" | "fight" | "boss" | "fallen";
+            /** Form Key */
+            form_key: string;
+            /** Words */
+            words: string;
+        };
+        /** RpgMusicPiece */
+        RpgMusicPiece: {
+            /** Cue */
+            cue: string;
+            /** Id */
+            id: string;
+            /** Made With */
+            made_with: string;
+            /** Seconds */
+            seconds: number;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * RpgMusicTake
+         * @description A take the Music Studio is making; ``waits_for`` is ``quiet`` while *Make it now* would skip the wait.
+         */
+        RpgMusicTake: {
+            /** Message */
+            message: string;
+            /** Number */
+            number: number;
+            /** Queue Place */
+            queue_place: number | null;
+            /** Stage */
+            stage: string;
+            /** State */
+            state: string;
+            /** Url */
+            url: string;
+            /** Waits For */
+            waits_for: string;
+        };
+        /** RpgNarrationChoiceBody */
+        RpgNarrationChoiceBody: {
+            /** Take */
+            take: number;
+        };
+        /** RpgNarrationTake */
+        RpgNarrationTake: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "writing" | "ready" | "late" | "failed";
+            /** Style */
+            style: string;
+            /** Take */
+            take: number;
+            /** Visible Response */
+            visible_response: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** RpgNarrationTakeAskedResponse */
+        RpgNarrationTakeAskedResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Session Id */
+            session_id: string;
+            /** Stream Path */
+            stream_path: string;
+            /** Style */
+            style: string;
+            /** Submission Id */
+            submission_id: string;
+            /** Take */
+            take: number;
+            /** Turn Id */
+            turn_id: string;
+        };
+        /** RpgNarrationTakeBody */
+        RpgNarrationTakeBody: {
+            /** Style */
+            style?: ("brief" | "vivid" | "immersive") | null;
+        };
+        /** RpgNarrationTakesResponse */
+        RpgNarrationTakesResponse: {
+            /** Can Ask */
+            can_ask: boolean;
+            /** Chosen */
+            chosen: number;
+            /** Left */
+            left: number;
+            /** Message */
+            message: string;
+            /** Ok */
+            ok: boolean;
+            /** Reason */
+            reason: string;
+            /** Session Id */
+            session_id: string;
+            /** Takes */
+            takes: components["schemas"]["RpgNarrationTake"][];
+            /** Turn Id */
+            turn_id: string;
         };
         /** RpgNarrativeDelivery */
         RpgNarrativeDelivery: {
@@ -8246,6 +21811,8 @@ export interface components {
         };
         /** RpgObserveMapRequestBody */
         RpgObserveMapRequestBody: {
+            /** Aiming */
+            aiming?: string | null;
             /** Detection Radius */
             detection_radius?: number | null;
             /** Expected Knowledge Revision */
@@ -8285,10 +21852,7 @@ export interface components {
              * @enum {string}
              */
             status: "observed" | "current";
-            /** Tactical */
-            tactical: {
-                [key: string]: unknown;
-            };
+            tactical: components["schemas"]["RpgGridTacticalBody"];
         };
         /**
          * RpgObserverProjectionResponse
@@ -8313,10 +21877,62 @@ export interface components {
             }[];
             /** Stale */
             stale: boolean;
-            /** Tactical */
-            tactical: {
-                [key: string]: unknown;
-            };
+            tactical: components["schemas"]["RpgGridTacticalBody"];
+        };
+        /**
+         * RpgOldStoryProposalResponse
+         * @description World Forge's old story for the author to read, change and save; not kept until they do.
+         */
+        RpgOldStoryProposalResponse: {
+            /** Ok */
+            ok: boolean;
+            proposal: components["schemas"]["RpgForgedOldStory"] | null;
+            /** Refused */
+            refused: string;
+            /** World Id */
+            world_id: string;
+        };
+        /**
+         * RpgOpeningChoice
+         * @description ``under_way``: a story already begun, with its hero, party and journal.
+         */
+        RpgOpeningChoice: {
+            /** Description */
+            description: string;
+            /** Heroes */
+            heroes: components["schemas"]["RpgReadyHero"][];
+            /** Id */
+            id: string;
+            /** Level */
+            level: number;
+            /** Place */
+            place: string;
+            /** Recommended */
+            recommended: boolean;
+            /** Title */
+            title: string;
+            /** Under Way */
+            under_way: boolean;
+        };
+        /** RpgOpeningChoicesResponse */
+        RpgOpeningChoicesResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Openings */
+            openings: components["schemas"]["RpgOpeningChoice"][];
+            world: components["schemas"]["RpgWorldChoice"];
+        };
+        /** RpgOpeningReadyRequest */
+        RpgOpeningReadyRequest: {
+            /** Scenario Id */
+            scenario_id: string;
+        };
+        /** RpgOpeningReadyResponse */
+        RpgOpeningReadyResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Scenario Id */
+            scenario_id: string;
         };
         /**
          * RpgOperationsDay
@@ -8362,6 +21978,34 @@ export interface components {
             /** Turns */
             turns: number;
         };
+        /**
+         * RpgOverheardResponse
+         * @description The journal's *Overheard*, newest first (ambient-talk.md, 4).
+         */
+        RpgOverheardResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Overheard */
+            overheard: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * RpgPathChoice
+         * @description A path a new hero may start on (ability-trees.md): one of the tree's that the campaign will play.
+         */
+        RpgPathChoice: {
+            /** Capability */
+            capability: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Skills */
+            skills: string[];
+            /** Summary */
+            summary: string;
+        };
         /** RpgPersonWhereabouts */
         RpgPersonWhereabouts: {
             /** Activity */
@@ -8374,6 +22018,35 @@ export interface components {
             name: string;
             /** Npc Id */
             npc_id: string;
+        };
+        /** RpgPictureModeRequest */
+        RpgPictureModeRequest: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drawn" | "painted";
+        };
+        /** RpgPictureModeResponse */
+        RpgPictureModeResponse: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drawn" | "painted";
+            /** Ok */
+            ok: boolean;
+            /** World Id */
+            world_id: string;
+        };
+        /** RpgPlaceScenery */
+        RpgPlaceScenery: {
+            /** Ok */
+            ok: boolean;
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
         };
         /**
          * RpgPlaySectionsDraftResponse
@@ -8402,6 +22075,11 @@ export interface components {
              */
             budgets: "authored" | "derived";
             /**
+             * Deed Facts
+             * @enum {string}
+             */
+            deed_facts: "authored" | "derived";
+            /**
              * Economy
              * @enum {string}
              */
@@ -8422,6 +22100,11 @@ export interface components {
              */
             knowledge: "authored" | "derived";
             /**
+             * Place Works
+             * @enum {string}
+             */
+            place_works: "authored" | "derived";
+            /**
              * Pressures
              * @enum {string}
              */
@@ -8441,6 +22124,8 @@ export interface components {
         RpgPlaySectionsReadinessView: {
             draft: components["schemas"]["RpgPlaySectionsReadiness"];
             published: components["schemas"]["RpgPlaySectionsReadiness"] | null;
+            /** Systems */
+            systems: components["schemas"]["RpgWorldSystemReadiness"][];
         };
         /** RpgPlaySectionsReference */
         RpgPlaySectionsReference: {
@@ -8451,27 +22136,61 @@ export interface components {
         };
         /**
          * RpgPlaySectionsReferences
-         * @description What a section may name: the world's people, places, items, creatures, regions and quests.
+         * @description What a section may name: the world's people, places, items, creatures, regions, quests, groups and
+         *     settlements, the types of shots a seller may sell, the trades there are, and its governments' offices; and, for
+         *     its professions, the trades that make things, the stations, the groups of goods and those a ground bears, the kinds
+         *     of ground, the kinds of gear and what a special material can give one; and, for its old stories, the spots, the
+         *     inscriptions and the marked things a piece can be found by.
          */
         RpgPlaySectionsReferences: {
             /** Creatures */
             creatures: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Gear Kinds */
+            gear_kinds: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Goods Groups */
+            goods_groups: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Ground Goods */
+            ground_goods: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Grounds */
+            grounds: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Groups */
+            groups: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Inscriptions */
+            inscriptions: components["schemas"]["RpgPlaySectionsReference"][];
             /** Items */
             items: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Making Trades */
+            making_trades: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Offices */
+            offices: components["schemas"]["RpgPlaySectionsReference"][];
             /** People */
             people: components["schemas"]["RpgPlaySectionsReference"][];
             /** Places */
             places: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Properties */
+            properties: components["schemas"]["RpgPlaySectionsReference"][];
             /** Quests */
             quests: components["schemas"]["RpgPlaySectionsReference"][];
             /** Regions */
             regions: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Settlements */
+            settlements: components["schemas"]["RpgPlaySectionsSettlement"][];
+            /** Shots */
+            shots: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Spots */
+            spots: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Stations */
+            stations: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Things */
+            things: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Trades */
+            trades: components["schemas"]["RpgPlaySectionsReference"][];
         };
         /**
          * RpgPlaySectionsResponse
          * @description How a world plays, in the world editor (RQ-4.1): the author's draft (else what the latest revision carries),
          *     the hash a save must name, whether a draft is kept and not yet published, readiness as published and as drafted,
-         *     the references the next publication would refuse, and what the sections may name.
+         *     the references the next publication would refuse, what it only notes, and what the sections may name.
          */
         RpgPlaySectionsResponse: {
             /** Content Hash */
@@ -8479,6 +22198,8 @@ export interface components {
             document: components["schemas"]["PlaySectionsDraft"];
             /** Findings */
             findings: string[];
+            /** Notes */
+            notes: string[];
             /** Ok */
             ok: boolean;
             /** Published Revision */
@@ -8492,6 +22213,36 @@ export interface components {
             /** World Id */
             world_id: string;
         };
+        /** RpgPlaySectionsRoad */
+        RpgPlaySectionsRoad: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * RpgPlaySectionsSettlement
+         * @description A town or a district as the world's map has it: its size, how many plots its size gives a hero to build on, its
+         *     buildings and its places, by id, and the roads that leave it (building-and-places.md, 12).
+         */
+        RpgPlaySectionsSettlement: {
+            /** Buildings */
+            buildings: string[];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Places */
+            places: string[];
+            /** Plots */
+            plots: number;
+            /** Roads */
+            roads: components["schemas"]["RpgPlaySectionsRoad"][];
+            /** Size */
+            size: string;
+            /** Works */
+            works: string[];
+        };
         /** RpgPlayerOptions */
         RpgPlayerOptions: {
             /**
@@ -8499,6 +22250,11 @@ export interface components {
              * @default Wanderer
              */
             background?: string;
+            /**
+             * Backstory
+             * @default
+             */
+            backstory?: string;
             /**
              * Build
              * @default balanced_adventurer
@@ -8576,6 +22332,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: core["schemas"]["RpgPromptInspectorBody"];
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: core["schemas"]["RpgPromptInspectorResponse"];
         /** RpgPublishScenarioRevisionRequestBody */
         RpgPublishScenarioRevisionRequestBody: {
             /**
@@ -8775,6 +22535,113 @@ export interface components {
             /** World Forge Invoked */
             world_forge_invoked?: boolean;
         };
+        /**
+         * RpgQuickStartGameplay
+         * @description The player's saved defaults for pace and danger, as a new game takes them.
+         */
+        RpgQuickStartGameplay: {
+            /**
+             * Combat Lethality
+             * @default normal
+             * @enum {string}
+             */
+            combat_lethality?: "safe" | "normal" | "deadly";
+            /**
+             * Companions Enabled
+             * @default true
+             */
+            companions_enabled?: boolean;
+            /**
+             * Difficulty
+             * @default normal
+             * @enum {string}
+             */
+            difficulty?: "story" | "normal" | "harsh";
+            /**
+             * Economy Pressure
+             * @default normal
+             * @enum {string}
+             */
+            economy_pressure?: "relaxed" | "normal" | "strict";
+            /**
+             * Permadeath
+             * @default false
+             */
+            permadeath?: boolean;
+            /**
+             * World Activity
+             * @default standard
+             * @enum {string}
+             */
+            world_activity?: "quiet" | "standard" | "living_world";
+        };
+        /**
+         * RpgQuickStartPage
+         * @description The starter world's name and art style, the scene behind its heroes and the heroes.
+         */
+        RpgQuickStartPage: {
+            /** Heroes */
+            heroes: components["schemas"]["RpgReadyHero"][];
+            scene: components["schemas"]["RpgScene"];
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
+            /** Style */
+            style: string;
+            /** World */
+            world: string;
+        };
+        /** RpgQuickStartRequest */
+        RpgQuickStartRequest: {
+            /** Features */
+            features?: {
+                [key: string]: boolean;
+            };
+            gameplay?: components["schemas"]["RpgQuickStartGameplay"];
+            /** Hero Id */
+            hero_id: string;
+            /**
+             * Main Story Premise
+             * @default
+             */
+            main_story_premise?: string;
+            /** Request Id */
+            request_id: string;
+            /**
+             * Scenario Id
+             * @default
+             */
+            scenario_id?: string;
+            /** Seed */
+            seed?: number | null;
+            /**
+             * World Id
+             * @default
+             */
+            world_id?: string;
+        };
+        /** RpgQuickStartResponse */
+        RpgQuickStartResponse: {
+            card: components["schemas"]["RpgTitleCard"];
+            /** Ok */
+            ok: boolean;
+        };
+        /** RpgReadyHero */
+        RpgReadyHero: {
+            /** Id */
+            id: string;
+            /** Look */
+            look: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+            /** Sentence */
+            sentence: string;
+            /** What */
+            what: string;
+        };
         /** RpgRegenerateWorldEntityDossierRequestBody */
         RpgRegenerateWorldEntityDossierRequestBody: {
             /** Directives */
@@ -8830,6 +22697,12 @@ export interface components {
         RpgRenameSessionRequest: {
             /** Name */
             name: string;
+        };
+        /** RpgRestoreResponse */
+        RpgRestoreResponse: {
+            card: components["schemas"]["RpgTitleCard"];
+            /** Ok */
+            ok: boolean;
         };
         /** RpgRestoreWorldTopicDraftRequestBody */
         RpgRestoreWorldTopicDraftRequestBody: {
@@ -8958,6 +22831,54 @@ export interface components {
             /** World Id */
             world_id: string;
         };
+        /**
+         * RpgScene
+         * @description Four words from closed lists (opening-screen.md, 2.4); the web has a fallback for one it can't draw.
+         */
+        RpgScene: {
+            /** Ground */
+            ground: string;
+            /**
+             * Light
+             * @enum {string}
+             */
+            light: "dawn" | "day" | "dusk" | "night" | "lamplight";
+            /** Season */
+            season: string;
+            /** Sky */
+            sky: string;
+        };
+        /**
+         * RpgScenePicture
+         * @description The painting of the scene ``key`` names: where it stands, the picture shown meanwhile and why the last failed.
+         */
+        RpgScenePicture: {
+            /** Can Paint */
+            can_paint: boolean;
+            /** Key */
+            key: string;
+            /** Ok */
+            ok: boolean;
+            /** Picture */
+            picture: string;
+            /** Reason */
+            reason: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "queued" | "painting" | "ready" | "failed";
+        };
+        /**
+         * RpgScenePictureRequest
+         * @description ``guide_asset_id``: the scene's drawing, uploaded as an image reference; ``key``: the scene it was drawn from.
+         */
+        RpgScenePictureRequest: {
+            /** Guide Asset Id */
+            guide_asset_id: string;
+            /** Key */
+            key: string;
+        };
         /** RpgScheduleCampaignMaterializationRequestBody */
         RpgScheduleCampaignMaterializationRequestBody: {
             /** Current Location Id */
@@ -8998,6 +22919,25 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * RpgSessionImagesResponse
+         * @description In a painted world, each ready image's asset by thing (``creature:{id}``, ``person:{id}``,
+         *     ``item:{kind}:{material}``) and the map paint (``surface:{style}:{name}``, ``backdrop:{map_id}:{terrain_key}``);
+         *     in a drawn one, none.
+         */
+        RpgSessionImagesResponse: {
+            /** Images */
+            images: {
+                [key: string]: string;
+            };
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drawn" | "painted";
+            /** Ok */
+            ok: boolean;
+        };
         /** RpgSessionListResponse */
         RpgSessionListResponse: {
             /** Ok */
@@ -9026,6 +22966,92 @@ export interface components {
             /** Session Id */
             session_id?: string;
         };
+        /** RpgSetting */
+        RpgSetting: {
+            /** Advanced */
+            advanced: boolean;
+            /** Default */
+            default: string;
+            /** Description */
+            description: string;
+            /** Harder */
+            harder: number;
+            /** Hint */
+            hint: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Options */
+            options: components["schemas"]["RpgSettingOption"][];
+            /** Value */
+            value: string;
+            /** While On */
+            while_on: string;
+        };
+        /** RpgSettingOption */
+        RpgSettingOption: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** RpgSettingsGroup */
+        RpgSettingsGroup: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Presets */
+            presets: components["schemas"]["RpgSettingsPreset"][];
+            /** Settings */
+            settings: components["schemas"]["RpgSetting"][];
+        };
+        /**
+         * RpgSettingsPreset
+         * @description One control over several of its group's settings; ``value`` is ``custom`` when they hold no choice's values.
+         */
+        RpgSettingsPreset: {
+            /** Description */
+            description: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Options */
+            options: components["schemas"]["RpgSettingsPresetOption"][];
+            /** Rows */
+            rows: string[];
+            /** Value */
+            value: string;
+        };
+        /** RpgSettingsPresetOption */
+        RpgSettingsPresetOption: {
+            /** Label */
+            label: string;
+            /** Refused */
+            refused: string;
+            /** Settings */
+            settings: {
+                [key: string]: string;
+            };
+            /** Value */
+            value: string;
+        };
+        /**
+         * RpgSettingsResponse
+         * @description The campaign's settings (docs/rpg/design/settings.md), by group; a hardcore campaign's only get harder.
+         */
+        RpgSettingsResponse: {
+            /** Groups */
+            groups: components["schemas"]["RpgSettingsGroup"][];
+            /** Hardcore */
+            hardcore: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Session Id */
+            session_id: string;
+        };
         /** RpgSharedWorldStateResponse */
         RpgSharedWorldStateResponse: {
             /** Adopted */
@@ -9048,6 +23074,61 @@ export interface components {
             source_world_id: string;
             /** World Id */
             world_id: string;
+        };
+        /**
+         * RpgSong
+         * @description A song made of a deed. ``state`` is ``writing`` (its words), ``making`` (its sound), ``ready`` or ``failed``.
+         */
+        RpgSong: {
+            /** Deed */
+            deed: string;
+            /** Id */
+            id: string;
+            /** Line */
+            line: string;
+            /** Made With */
+            made_with: string;
+            /** Message */
+            message: string;
+            /** Queue Place */
+            queue_place: number | null;
+            /** Seconds */
+            seconds: number;
+            /** State */
+            state: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Waits For */
+            waits_for: string;
+            /** Words */
+            words: string;
+        };
+        /** RpgSongOrder */
+        RpgSongOrder: {
+            /** Deed */
+            deed: string;
+            /** Form Key */
+            form_key: string;
+        };
+        /** RpgSongs */
+        RpgSongs: {
+            /** Can Make */
+            can_make: boolean;
+            /** Credits */
+            credits: components["schemas"]["EngineCredit"][];
+            /** Most */
+            most: number;
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /** Reason */
+            reason: string;
+            /** Songs */
+            songs: components["schemas"]["RpgSong"][];
         };
         /**
          * RpgSpatialStateResponse
@@ -9083,11 +23164,18 @@ export interface components {
         RpgSpeechPlanBody: {
             /** Blocks */
             blocks: components["schemas"]["RpgSpeechBlock"][];
+            /**
+             * Only If Ready
+             * @default false
+             */
+            only_if_ready?: boolean;
         };
         /** RpgSpeechPlanResponse */
         RpgSpeechPlanResponse: {
             /** Ok */
             ok: boolean;
+            /** Ready */
+            ready?: boolean;
             /** Segments */
             segments: components["schemas"]["RpgSpeechSegment"][];
             /** Session Id */
@@ -9138,6 +23226,20 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * RpgStartingItemChoice
+         * @description One of the world's things a new hero may pick for their starting pack (``starting_item_choices``).
+         */
+        RpgStartingItemChoice: {
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+        };
         /** RpgStoredScenarioRevision */
         RpgStoredScenarioRevision: {
             /** Content Hash */
@@ -9184,6 +23286,8 @@ export interface components {
             content_hash: string;
             /** Created At */
             created_at: string;
+            /** Creeds */
+            creeds?: components["schemas"]["RpgCreedChoice"][];
             /** Document */
             document: {
                 [key: string]: unknown;
@@ -9191,10 +23295,23 @@ export interface components {
             play_sections?: components["schemas"]["RpgPlaySectionsReadiness"];
             /** Revision */
             revision: number;
+            /** Starting Items */
+            starting_items?: components["schemas"]["RpgStartingItemChoice"][];
             /** Workspace Id */
             workspace_id: string;
             /** World Id */
             world_id: string;
+        };
+        /**
+         * RpgTableLook
+         * @description What the play screen dresses itself by (play-screen-look.md, 6.4): the world's genre key and its art style,
+         *     each empty when unknown.
+         */
+        RpgTableLook: {
+            /** Art Style */
+            art_style: string;
+            /** Genre */
+            genre: string;
         };
         /** RpgTacticalAttackRequestBody */
         RpgTacticalAttackRequestBody: {
@@ -9212,6 +23329,16 @@ export interface components {
             expected_campaign_revision: number;
             /** Expected Map State Revision */
             expected_map_state_revision?: number | null;
+            /**
+             * Keep
+             * @default false
+             */
+            keep?: boolean;
+            /**
+             * Roll First
+             * @default false
+             */
+            roll_first?: boolean;
             /** Submission Id */
             submission_id: string;
             /** Target Id */
@@ -9234,6 +23361,8 @@ export interface components {
             expected_campaign_revision: number;
             /** Expected Map State Revision */
             expected_map_state_revision?: number | null;
+            /** Leaving */
+            leaving?: string[];
             /** Submission Id */
             submission_id: string;
         } & {
@@ -9261,6 +23390,8 @@ export interface components {
              * @enum {string}
              */
             kind: "tactical_move" | "tactical_attack";
+            /** Lines */
+            lines?: string[];
             /** Map Event */
             map_event?: {
                 [key: string]: unknown;
@@ -9273,6 +23404,18 @@ export interface components {
             map_state_revision: number;
             /** Ok */
             ok: boolean;
+            /** Roll Offer */
+            roll_offer?: {
+                [key: string]: unknown;
+            };
+            /** Rolls */
+            rolls?: {
+                [key: string]: unknown;
+            }[];
+            /** Suggestions */
+            suggestions?: {
+                [key: string]: unknown;
+            }[];
             /** Tactical */
             tactical: {
                 [key: string]: unknown;
@@ -9281,6 +23424,375 @@ export interface components {
             target_id?: string;
             /** Turn Id */
             turn_id?: string;
+            /** Turn Taken */
+            turn_taken?: boolean;
+            your_character?: components["schemas"]["RpgTurnCharacter"];
+        };
+        /**
+         * RpgTalkLinesResponse
+         * @description Conversations' lines by id, each with its state: written, pending or gist; with no ids asked, the "Around
+         *     you" strip (ambient-talk.md, 5).
+         */
+        RpgTalkLinesResponse: {
+            /** Around You */
+            around_you?: {
+                [key: string]: unknown;
+            };
+            /** Lines */
+            lines: {
+                [key: string]: unknown;
+            };
+            /** Ok */
+            ok: boolean;
+        };
+        /**
+         * RpgTitleCampaignsResponse
+         * @description ``total``: how many there are, whatever was searched for. ``next``: what ``after`` is for the next page.
+         */
+        RpgTitleCampaignsResponse: {
+            /** Cards */
+            cards: components["schemas"]["RpgTitleCard"][];
+            /** Next */
+            next: string;
+            /** Ok */
+            ok: boolean;
+            /** Total */
+            total: number;
+        };
+        /**
+         * RpgTitleCard
+         * @description ``picture``: the asset of the scene's painting, "" while it is only drawn. ``can_paint``: whether one can be asked
+         *     for. ``painting``: one waits or is being painted. ``scenery``: the pieces its world has chosen, by part; none for the
+         *     ground's own drawing.
+         */
+        RpgTitleCard: {
+            /**
+             * Can Paint
+             * @default false
+             */
+            can_paint: boolean;
+            /** Companions */
+            companions: components["schemas"]["RpgTitleFigure"][];
+            /** Day */
+            day: number | null;
+            /** Days Left */
+            days_left: number | null;
+            hero: components["schemas"]["RpgTitleFigure"] | null;
+            /** Id */
+            id: string;
+            /** Last Played */
+            last_played: string;
+            /** Level */
+            level: number;
+            /**
+             * Painting
+             * @default false
+             */
+            painting: boolean;
+            /** Part Of Day */
+            part_of_day: string;
+            /**
+             * Picture
+             * @default
+             */
+            picture: string;
+            /** Place */
+            place: string;
+            /** Place Id */
+            place_id: string;
+            /** Readable */
+            readable: boolean;
+            scene: components["schemas"]["RpgScene"];
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
+            /** Style */
+            style: string;
+            /** Title */
+            title: string;
+            /** Turns */
+            turns: number;
+        };
+        /**
+         * RpgTitleFigure
+         * @description The hero or a companion: a name and a look (looks.md) the web's parts kit draws.
+         */
+        RpgTitleFigure: {
+            /** Look */
+            look: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+        };
+        /** RpgTitleRecapResponse */
+        RpgTitleRecapResponse: {
+            /** Campaign Id */
+            campaign_id: string;
+            /** Ok */
+            ok: boolean;
+            /** Recap */
+            recap: string;
+        };
+        /** RpgTitleResponse */
+        RpgTitleResponse: {
+            /** Cards */
+            cards: components["schemas"]["RpgTitleCard"][];
+            /** Ok */
+            ok: boolean;
+            quick_start: components["schemas"]["RpgQuickStartPage"];
+            remembered: components["schemas"]["RpgTitleCard"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "returning" | "only_deleted" | "first_visit";
+        };
+        /**
+         * RpgTradeAction
+         * @description What a button plays: the command its log keeps and the card; ``why_not`` it can't be done now, or "".
+         */
+        RpgTradeAction: {
+            /** Card */
+            card: {
+                [key: string]: unknown;
+            };
+            /** Command */
+            command: string;
+            /** Label */
+            label: string;
+            /** Why Not */
+            why_not: string;
+        };
+        /** RpgTradeGround */
+        RpgTradeGround: {
+            /** Good */
+            good: string;
+            /** Name */
+            name: string;
+            /** Room */
+            room: number;
+            take: components["schemas"]["RpgTradeAction"];
+            /** Units */
+            units: number;
+        };
+        /** RpgTradeHeld */
+        RpgTradeHeld: {
+            /** Closed */
+            closed: string;
+            /** Last Learned */
+            last_learned: boolean;
+            leave: components["schemas"]["RpgTradeAction"];
+            /** Level */
+            level: string;
+            /** Level Word */
+            level_word: string;
+            /** Masterpiece */
+            masterpiece: string;
+            /** Next Step */
+            next_step: string;
+            /** Practice */
+            practice: number;
+            /** Trade */
+            trade: string;
+            /** Ways */
+            ways: components["schemas"]["RpgTradeWay"][];
+            /** Word */
+            word: string;
+        };
+        /** RpgTradeInput */
+        RpgTradeInput: {
+            /** Have */
+            have: number;
+            /** Name */
+            name: string;
+            /** Need */
+            need: number;
+        };
+        /** RpgTradeKnownOf */
+        RpgTradeKnownOf: {
+            /** Definition Id */
+            definition_id: string;
+            /** Level */
+            level: string;
+            /** Level Word */
+            level_word: string;
+            /** Name */
+            name: string;
+            /** Rarity */
+            rarity: string;
+            /** Sources */
+            sources: string[];
+            /** Trade */
+            trade: string;
+            /** Trade Word */
+            trade_word: string;
+        };
+        /** RpgTradeLesson */
+        RpgTradeLesson: {
+            /** Hours */
+            hours: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "lesson" | "pattern";
+            /** Npc Id */
+            npc_id: string;
+            /** Price */
+            price: string;
+            take: components["schemas"]["RpgTradeAction"];
+            /** Trade */
+            trade: string;
+            /** What */
+            what: string;
+            /** Who */
+            who: string;
+        };
+        /** RpgTradeMake */
+        RpgTradeMake: {
+            /** Amount */
+            amount: string;
+            /** At Own */
+            at_own: boolean;
+            /** Definition Id */
+            definition_id: string;
+            /** Hours */
+            hours: number;
+            /** Inputs */
+            inputs: components["schemas"]["RpgTradeInput"][];
+            make: components["schemas"]["RpgTradeAction"];
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            odds: components["schemas"]["RpgTradeOdds"];
+            /** Rarity */
+            rarity: string;
+            /** Rent */
+            rent: string | null;
+            /** Shots */
+            shots: boolean;
+            /** Specials */
+            specials: components["schemas"]["RpgTradeSpecial"][];
+            /** Station */
+            station: string;
+            /** Stations */
+            stations: string[];
+            /** Trade */
+            trade: string;
+            /** Trade Word */
+            trade_word: string;
+        };
+        /**
+         * RpgTradeOdds
+         * @description How many in a hundred tries come out so.
+         */
+        RpgTradeOdds: {
+            /** As Meant */
+            as_meant: number;
+            /** Finer */
+            finer: number;
+            /** Rougher */
+            rougher: number;
+        };
+        /**
+         * RpgTradeSpecial
+         * @description A special material the hero carries that the piece takes: what it would give, and the card that puts it in.
+         */
+        RpgTradeSpecial: {
+            /** Gives */
+            gives: string;
+            /** Name */
+            name: string;
+            use: components["schemas"]["RpgTradeAction"];
+        };
+        /**
+         * RpgTradeWay
+         * @description A way to learn the last of a trade that the hero knows of.
+         */
+        RpgTradeWay: {
+            action: components["schemas"]["RpgTradeAction"] | null;
+            /** Text */
+            text: string;
+        };
+        /** RpgTradesResponse */
+        RpgTradesResponse: {
+            /** Ground */
+            ground: components["schemas"]["RpgTradeGround"][];
+            /** Hours Left */
+            hours_left: number;
+            /** Known Of */
+            known_of: components["schemas"]["RpgTradeKnownOf"][];
+            /** Lessons */
+            lessons: components["schemas"]["RpgTradeLesson"][];
+            /** Makes */
+            makes: components["schemas"]["RpgTradeMake"][];
+            /** Ok */
+            ok: boolean;
+            /** Trades */
+            trades: components["schemas"]["RpgTradeHeld"][];
+        };
+        /** RpgTravelMeansChoice */
+        RpgTravelMeansChoice: {
+            /** Label */
+            label: string;
+            /**
+             * Line Id
+             * @default
+             */
+            line_id: string;
+            /**
+             * Means
+             * @default
+             * @enum {string}
+             */
+            means: "" | "walk" | "own" | "line";
+            /**
+             * Ride Act
+             * @default
+             * @enum {string}
+             */
+            ride_act: "" | "leave";
+            /**
+             * Ride Id
+             * @default
+             */
+            ride_id: string;
+            /**
+             * Trip Act
+             * @default
+             * @enum {string}
+             */
+            trip_act: "" | "board" | "call";
+        };
+        /**
+         * RpgTravelMeansResponse
+         * @description The ways to a place chosen on the map (travel-modes.md, section 11): the play screen's own cards.
+         */
+        RpgTravelMeansResponse: {
+            /** Location Id */
+            location_id: string;
+            /** Means */
+            means: components["schemas"]["RpgTravelMeansChoice"][];
+            /** Ok */
+            ok: boolean;
+            /** Session Id */
+            session_id: string;
+        };
+        /**
+         * RpgTurnCharacter
+         * @description What a turn says of the hero's own conduct, to the player alone (conduct-and-character.md, section 4): the
+         *     line when a word is gained or lost, and the last page when the campaign ends on it.
+         */
+        RpgTurnCharacter: {
+            /** Line */
+            line?: string;
+            /** Page */
+            page?: components["schemas"]["RpgConductWord"][];
+        } & {
+            [key: string]: unknown;
         };
         /**
          * RpgTurnDraftResponse
@@ -9296,6 +23808,10 @@ export interface components {
         };
         /** RpgTurnResponse */
         RpgTurnResponse: {
+            /** Around You */
+            around_you?: {
+                [key: string]: unknown;
+            };
             /** Canonical Narrative Response */
             canonical_narrative_response?: {
                 [key: string]: unknown;
@@ -9343,6 +23859,10 @@ export interface components {
             /** Turn Id */
             turn_id?: string | null;
             visible_response: components["schemas"]["RpgTurnVisibleResponse"];
+            /** Your Character */
+            your_character?: {
+                [key: string]: unknown;
+            };
         } & {
             [key: string]: unknown;
         };
@@ -9428,6 +23948,31 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RpgUndertakingMove */
+        RpgUndertakingMove: {
+            /** Choice */
+            choice?: string | null;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Money */
+            money?: string | null;
+            /** Move */
+            move: string;
+            /** Price */
+            price?: boolean | null;
+            /** Speakers */
+            speakers?: string[] | null;
+            /** Step */
+            step?: string | null;
+            /** Target */
+            target?: string | null;
+            /** Trouble Id */
+            trouble_id?: string | null;
+            /** Undertaking Id */
+            undertaking_id?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** RpgUpdateWorldEntityDossierRequestBody */
         RpgUpdateWorldEntityDossierRequestBody: {
             /** Dossier */
@@ -9502,6 +24047,11 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RpgVoiceAutomaticBody */
+        RpgVoiceAutomaticBody: {
+            /** Automatic */
+            automatic: boolean;
+        };
         /**
          * RpgVoiceCastEntry
          * @description The narrator or a person who speaks, and their voice (EV-13).
@@ -9522,6 +24072,7 @@ export interface components {
         RpgVoiceCastResponse: {
             /** Cast */
             cast: components["schemas"]["RpgVoiceCastEntry"][];
+            designs: components["schemas"]["RpgVoiceDesigns"];
             /** Ok */
             ok: boolean;
             /** Session Id */
@@ -9533,6 +24084,61 @@ export interface components {
         RpgVoiceChoiceBody: {
             /** Voice Id */
             voice_id: string;
+        };
+        /**
+         * RpgVoiceDesignBody
+         * @description Whose voices to design: the speakers named, or (none named) everyone the Voices panel lists. ``directions``,
+         *     for one voice made again (Q-161), say how it should change; "" clears those kept, and none keeps them.
+         */
+        RpgVoiceDesignBody: {
+            /** Directions */
+            directions?: string | null;
+            /** Speaker Ids */
+            speaker_ids?: string[] | null;
+        };
+        /**
+         * RpgVoiceDesignEntry
+         * @description Where a speaker's voice designed for the world stands (designed-voices.md): queued, describing, described,
+         *     designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed;
+         *     the directions kept for making it again (Q-161), and whether there is a previous voice to go back to (Q-162).
+         */
+        RpgVoiceDesignEntry: {
+            /** Can Go Back */
+            can_go_back: boolean;
+            /** Description */
+            description: string;
+            /** Directions */
+            directions: string;
+            /** Error */
+            error: string;
+            /** Has Voice */
+            has_voice: boolean;
+            /** Inferred */
+            inferred: boolean;
+            /** Speaker Id */
+            speaker_id: string;
+            /** Status */
+            status: string;
+        };
+        /**
+         * RpgVoiceDesigns
+         * @description The world's designed voices: whether the campaign has a world to keep them for, whether its people are given
+         *     them as they are met (Q-159), and whether this player may ask for them (``voice:clone``).
+         */
+        RpgVoiceDesigns: {
+            /** Automatic */
+            automatic: boolean;
+            /** Available */
+            available: boolean;
+            /** Designs */
+            designs: components["schemas"]["RpgVoiceDesignEntry"][];
+            /** May Design */
+            may_design: boolean;
+        };
+        /** RpgVoicePreviousBody */
+        RpgVoicePreviousBody: {
+            /** Speaker Id */
+            speaker_id: string;
         };
         /** RpgWorldAdoptRequestBody */
         RpgWorldAdoptRequestBody: {
@@ -9760,6 +24366,42 @@ export interface components {
             /** Worlds */
             worlds: components["schemas"]["RpgWorldCatalogEntry"][];
         };
+        /**
+         * RpgWorldChoice
+         * @description A world to begin in. ``state``: ``adopt`` for one made in another Omnix and not yet adopted, ``prepare`` for one
+         *     without a published opening. ``picture``: the asset of its painted cover, "" when its cover is drawn.
+         */
+        RpgWorldChoice: {
+            /** Genre */
+            genre: string;
+            /** Id */
+            id: string;
+            /** Line */
+            line: string;
+            /** Picture */
+            picture: string;
+            scene: components["schemas"]["RpgScene"];
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "adopt" | "prepare";
+            /** Style */
+            style: string;
+            /** Title */
+            title: string;
+        };
+        /** RpgWorldChoicesResponse */
+        RpgWorldChoicesResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Worlds */
+            worlds: components["schemas"]["RpgWorldChoice"][];
+        };
         /** RpgWorldDeletionBlocker */
         RpgWorldDeletionBlocker: {
             /** Code */
@@ -9813,6 +24455,8 @@ export interface components {
         RpgWorldDetailResponse: {
             /** Generation Runs */
             generation_runs: components["schemas"]["RpgWorldGenerationRun"][];
+            /** Hero Paths */
+            hero_paths?: components["schemas"]["RpgPathChoice"][];
             /** Map Blueprints */
             map_blueprints: components["schemas"]["RpgMapBlueprintRevision"][];
             /** Ok */
@@ -9902,6 +24546,115 @@ export interface components {
             topics: components["schemas"]["RpgWorldTopic"][];
             /** World Id */
             world_id: string;
+        };
+        /**
+         * RpgWorldExtra
+         * @description ``waiting``: a draft its author has yet to adopt. ``reason``: why it wasn't made, for a failed one.
+         */
+        RpgWorldExtra: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "maps" | "progression" | "main_story" | "old_stories";
+            /** Label */
+            label: string;
+            /**
+             * Reason
+             * @default
+             * @enum {string}
+             */
+            reason: "" | "model_unavailable" | "not_made";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "missing" | "queued" | "making" | "made" | "failed" | "waiting";
+        };
+        /** RpgWorldExtrasResponse */
+        RpgWorldExtrasResponse: {
+            /** Items */
+            items: components["schemas"]["RpgWorldExtra"][];
+            /** Ok */
+            ok: boolean;
+            /** Published */
+            published: boolean;
+            /** Running */
+            running: boolean;
+            /** World Id */
+            world_id: string;
+        };
+        /**
+         * RpgWorldFixChange
+         * @description One field of an entry, before and after (the words around what changed, for a long text).
+         */
+        RpgWorldFixChange: {
+            /** After */
+            after: string;
+            /** Before */
+            before: string;
+            /** Entity Id */
+            entity_id: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Topic Id */
+            topic_id: string;
+        };
+        /**
+         * RpgWorldFixResult
+         * @description ``partly``: some problems stay. ``problems`` are the checks' own rows, with the entry each names.
+         */
+        RpgWorldFixResult: {
+            /** Changes */
+            changes: components["schemas"]["RpgWorldFixChange"][];
+            /**
+             * Finished At
+             * @default
+             */
+            finished_at: string;
+            /** Problems */
+            problems: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Reason
+             * @default
+             * @enum {string}
+             */
+            reason: "" | "model_unavailable" | "world_changed" | "not_fixed";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "fixed" | "partly" | "stuck" | "failed";
+        };
+        /** RpgWorldFixesResponse */
+        RpgWorldFixesResponse: {
+            /**
+             * Found
+             * @default 0
+             */
+            found: number;
+            /**
+             * Left
+             * @default 0
+             */
+            left: number;
+            /** Ok */
+            ok: boolean;
+            result: components["schemas"]["RpgWorldFixResult"] | null;
+            /** Run Id */
+            run_id: string;
+            /** Running */
+            running: boolean;
+            /**
+             * Step
+             * @default
+             * @enum {string}
+             */
+            step: "" | "checking" | "fixing" | "confirming" | "saving";
         };
         /** RpgWorldGenerationAcceptAllRequestBody */
         RpgWorldGenerationAcceptAllRequestBody: {
@@ -10586,6 +25339,21 @@ export interface components {
             targets: components["schemas"]["RpgWorldImageTarget"][];
             world: components["schemas"]["RpgWorldSummary"];
         };
+        /** RpgWorldInteriorDesignResponse */
+        RpgWorldInteriorDesignResponse: {
+            /** Design */
+            design: string;
+            /** Location Id */
+            location_id: string;
+            /** Map Id */
+            map_id: string;
+            /** Ok */
+            ok: boolean;
+            /** World Id */
+            world_id: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** RpgWorldLaunchRepairResponse */
         RpgWorldLaunchRepairResponse: {
             /** Certification */
@@ -10653,6 +25421,142 @@ export interface components {
             ok: boolean;
             /** Worlds */
             worlds: components["schemas"]["RpgWorldSummary"][];
+        };
+        /**
+         * RpgWorldMainStoryBody
+         * @description An author's main story (main-story.md): checked against the world's latest revision when saved.
+         */
+        RpgWorldMainStoryBody: {
+            /** Epic Facts */
+            epic_facts?: string[];
+            /** Force */
+            force: {
+                [key: string]: unknown;
+            };
+            /** Opening */
+            opening?: string[];
+            /** Premise */
+            premise: string;
+            /** Question */
+            question: string;
+            /** Title */
+            title: string;
+            /**
+             * Tone
+             * @default
+             */
+            tone?: string;
+        };
+        /**
+         * RpgWorldMainStoryResponse
+         * @description World Forge's main story: as saved, whether it still fits the latest revision, and what the form may name.
+         */
+        RpgWorldMainStoryResponse: {
+            /**
+             * Choices
+             * @default {}
+             */
+            choices: {
+                [key: string]: unknown;
+            };
+            /** Main Story */
+            main_story: {
+                [key: string]: unknown;
+            } | null;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Problem
+             * @default
+             */
+            problem: string;
+            /** Proposal */
+            proposal: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Refused
+             * @default
+             */
+            refused: string;
+            /** World Id */
+            world_id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** RpgWorldMapAtlasResponse */
+        RpgWorldMapAtlasResponse: {
+            /** Adopted */
+            adopted: {
+                [key: string]: unknown;
+            } | null;
+            /** Derived */
+            derived: {
+                [key: string]: unknown;
+            };
+            /** Ok */
+            ok: boolean;
+            /** Proposal */
+            proposal: {
+                [key: string]: unknown;
+            } | null;
+            /** World Id */
+            world_id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RpgWorldMusic
+         * @description ``can_choose``: the Music Studio is installed; ``can_make``: it can make songs here now, else ``reason``.
+         */
+        RpgWorldMusic: {
+            /** Bytes */
+            bytes: number;
+            /** Can Choose */
+            can_choose: boolean;
+            /** Can Make */
+            can_make: boolean;
+            /** Credits */
+            credits: components["schemas"]["EngineCredit"][];
+            /** Cues */
+            cues: components["schemas"]["RpgMusicCue"][];
+            limits: components["schemas"]["RpgMusicLimits"];
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /** RpgWorldPopulationRegenerateBody */
+        RpgWorldPopulationRegenerateBody: {
+            /** Unit Id */
+            unit_id: string;
+        };
+        /**
+         * RpgWorldPopulationResponse
+         * @description A world's made people by town (docs/rpg/design/population.md): what its author sees in World Forge.
+         */
+        RpgWorldPopulationResponse: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Units
+             * @default []
+             */
+            units: {
+                [key: string]: unknown;
+            }[];
+            /** World Id */
+            world_id: string;
+        } & {
+            [key: string]: unknown;
         };
         /** RpgWorldProfileDomain */
         RpgWorldProfileDomain: {
@@ -10744,6 +25648,37 @@ export interface components {
             /** Standard */
             standard?: number[];
         };
+        /**
+         * RpgWorldProgressionTreeResponse
+         * @description The world's adopted tree, the draft waiting for its author (with what the checker still finds wrong), and the
+         *     generic tree a world without its own plays, with what each kind of perk does (its plain form and its stronger one).
+         */
+        RpgWorldProgressionTreeResponse: {
+            /** Adopted */
+            adopted: {
+                [key: string]: unknown;
+            } | null;
+            /** Generic */
+            generic: {
+                [key: string]: unknown;
+            };
+            /** Ok */
+            ok: boolean;
+            /** Perks */
+            perks: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Proposal */
+            proposal: {
+                [key: string]: unknown;
+            } | null;
+            /** World Id */
+            world_id: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** RpgWorldRelease */
         RpgWorldRelease: {
             /** Created At */
@@ -10786,6 +25721,8 @@ export interface components {
             content_hash: string;
             /** Created At */
             created_at: string;
+            /** Creeds */
+            creeds?: components["schemas"]["RpgCreedChoice"][];
             /** Document */
             document: {
                 [key: string]: unknown;
@@ -10793,6 +25730,8 @@ export interface components {
             play_sections?: components["schemas"]["RpgPlaySectionsReadiness"];
             /** Revision */
             revision: number;
+            /** Starting Items */
+            starting_items?: components["schemas"]["RpgStartingItemChoice"][];
         };
         /** RpgWorldRevisionResponse */
         RpgWorldRevisionResponse: {
@@ -10821,6 +25760,34 @@ export interface components {
             topic_id?: unknown;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * RpgWorldScenery
+         * @description The pieces a world's scenes are drawn with, by ground and for special places. ``failed``: the last try did; what
+         *     was chosen before it, if anything, is still in use.
+         */
+        RpgWorldScenery: {
+            /** Failed */
+            failed: boolean;
+            /** Grounds */
+            grounds: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Ok */
+            ok: boolean;
+            /** Places */
+            places: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "choosing" | "ready" | "failed";
         };
         /** RpgWorldShareRequestBody */
         RpgWorldShareRequestBody: {
@@ -10948,6 +25915,26 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
+        /**
+         * RpgWorldSystemReadiness
+         * @description One game system in a published world: written by its author, inferred at launch, or missing.
+         */
+        RpgWorldSystemReadiness: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "written" | "inferred" | "missing";
+            /**
+             * System
+             * @enum {string}
+             */
+            system: "people" | "companions" | "economy" | "routines" | "knowledge" | "pressures" | "consequences" | "law" | "politics" | "belief" | "brokers" | "illnesses" | "games" | "professions" | "travel" | "bestiary" | "quests" | "main_story" | "ability_tree" | "atlas";
+            /** Total */
+            total?: number;
+            /** Written */
+            written?: number;
+        };
         /** RpgWorldTokenUsage */
         RpgWorldTokenUsage: {
             /** Completion Tokens */
@@ -11064,7 +26051,8 @@ export interface components {
         };
         /**
          * RumourHeard
-         * @description The hero is told a rumour (EV-4): by someone of its place, or for a price.
+         * @description The hero is told a rumour (EV-4): by someone of its place, or for a price. Before version 51 only: word
+         *     replaced rumours (``WordHeard``); kept so older turns' stored changes still read.
          */
         RumourHeard: {
             /** Rumour Id */
@@ -11083,7 +26071,8 @@ export interface components {
         /**
          * RumourSpread
          * @description Word the people of a place come to know and will tell (EV-4, ``rules/rumours.py``). ``text_id`` names its
-         *     authored line (a beat's rumour); ``text`` holds one no author wrote (the game master's).
+         *     authored line (a beat's rumour); ``text`` holds one no author wrote (the game master's). Before version 51 only:
+         *     word replaced rumours (``WordMade``); kept so older turns' stored changes still read.
          */
         RumourSpread: {
             /** Place Id */
@@ -11118,6 +26107,138 @@ export interface components {
         RuntimeDiagnostics: core["schemas"]["RuntimeDiagnostics"];
         /** RuntimeStatusPayload */
         RuntimeStatusPayload: core["schemas"]["RuntimeStatusPayload"];
+        /**
+         * SanctuaryLeft
+         * @description Sanctuary ended where the hero stands (section 10.1): ``left`` the place, ``expired`` at its term, ``forfeit``
+         *     by violence there; every ending starts the place's 30-day cooldown from ``minute``.
+         */
+        SanctuaryLeft: {
+            /** Minute */
+            minute: number;
+            /** Place */
+            place: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "sanctuary_left";
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "left" | "expired" | "forfeit";
+        };
+        /**
+         * SanctuaryTaken
+         * @description Sanctuary taken at an observance place (section 10.1): minutes, ``until`` seven days on.
+         */
+        SanctuaryTaken: {
+            /**
+             * Actor
+             * @default hero
+             */
+            actor: string;
+            /** Minute */
+            minute: number;
+            /** Place */
+            place: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "sanctuary_taken";
+            /** Until */
+            until: number;
+        };
+        /**
+         * SchismRecorded
+         * @description A schism's record (section 10.3): ``{"id", "parent_creed", "new_creed", "seceding_settlements", "share",
+         *     "seed", "day"}``, read by the resolver's schism stage.
+         */
+        SchismRecorded: {
+            /** Record */
+            record: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "schism_recorded";
+        };
+        /**
+         * ScreenFrames
+         * @description The shared screen now and the seconds before it (screen burst, 2026-11-28): the current frame, and at most
+         *     three earlier frames on one contact sheet labelled with their ages. Never kept: a glance's vision call or the
+         *     call's own reply sees them, and only a description, if any, is stored.
+         */
+        ScreenFrames: core["schemas"]["ScreenFrames"];
+        /**
+         * SeasonalGrounds
+         * @description Where a creature goes in some seasons (living-nature.md, 3.1): what it names stands in place of the creature's
+         *     own, what it leaves out stays.
+         */
+        SeasonalGrounds: {
+            /**
+             * Regions
+             * @default []
+             */
+            regions: string[];
+            /** Seasons */
+            seasons: ("early_spring" | "spring" | "summer" | "early_autumn" | "late_autumn" | "winter")[];
+            /**
+             * Site Kinds
+             * @default []
+             */
+            site_kinds: ("cave" | "mine" | "crypt" | "ruin" | "camp" | "lair" | "tower" | "cellar" | "sewer" | "grove")[];
+            /**
+             * Terrains
+             * @default []
+             */
+            terrains: ("road" | "fields" | "forest" | "jungle" | "hills" | "mountain" | "snow" | "volcanic" | "swamp" | "desert" | "coast" | "water" | "underground" | "ruin")[];
+        };
+        /**
+         * SecretAdded
+         * @description A story's hidden truth, kept by one of the world's people as a secret of theirs (section 3).
+         */
+        SecretAdded: {
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
+            /** Secret */
+            secret: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "secret_added";
+        };
+        /**
+         * SecretRevealed
+         * @description A story's hidden truth comes out: the keeper's secret becomes something they share freely (section 4).
+         */
+        SecretRevealed: {
+            /** Fact Id */
+            fact_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
+            /** Secret */
+            secret: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "secret_revealed";
+        };
         /** SelectionRequest */
         SelectionRequest: core["schemas"]["SelectionRequest"];
         /** SelectionSize */
@@ -11176,6 +26297,22 @@ export interface components {
         };
         /** SetDefaultModels */
         SetDefaultModels: core["schemas"]["SetDefaultModels"];
+        /**
+         * SettingsChanged
+         * @description The campaign's settings the player changed (settings.md, ``rules/settings.py``): each one's new value; the
+         *     others stand.
+         */
+        SettingsChanged: {
+            /** Settings */
+            settings: {
+                [key: string]: string;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "settings_changed";
+        };
         /** SettingsPatch */
         SettingsPatch: core["schemas"]["SettingsPatch"];
         /** SettingsPayload */
@@ -11192,6 +26329,44 @@ export interface components {
         SettingsProfileSaveRequest: core["schemas"]["SettingsProfileSaveRequest"];
         /** SettingsSaveResponse */
         SettingsSaveResponse: core["schemas"]["SettingsSaveResponse"];
+        /**
+         * SettlementLeft
+         * @description The hero's place stopped belonging to a settlement (npc-lives.md, section 8): the day and the world's minute,
+         *     to tell what changed there when they come back. Never sent.
+         */
+        SettlementLeft: {
+            /** Day */
+            day: number;
+            /** Minute */
+            minute: number;
+            /** Settlement */
+            settlement: string;
+            /**
+             * Tick
+             * @default 0
+             */
+            tick: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "settlement_left";
+        };
+        /**
+         * SettlementWoke
+         * @description A settlement has its days from now on (section 4): the hero has come to it.
+         */
+        SettlementWoke: {
+            /** Day */
+            day: number;
+            /** Settlement */
+            settlement: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "settlement_woke";
+        };
         /** ShopOffer */
         ShopOffer: {
             /**
@@ -11224,10 +26399,30 @@ export interface components {
             stock?: number | null;
         };
         /**
+         * SightSeen
+         * @description The hero looked closely at a thing (kept on the thing, wherever it is).
+         */
+        SightSeen: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "sight_seen";
+        };
+        /**
          * SiteFound
-         * @description A hidden place found by exploring (EV-10, ``rules/exploration.py``): it joins the roads, and the hero can go.
+         * @description A hidden place found (EV-10, ``rules/exploration.py``; finds-and-old-stories.md, 4.4): it joins the
+         *     world's places and roads, and the hero can go. ``found_after``: how many places the hero had raised by then, so a map
+         *     lays it after those and before the next; its place's row keeps it, as the mark of one that was found.
          */
         SiteFound: {
+            /**
+             * Found After
+             * @default 0
+             */
+            found_after: number;
             /** Location Id */
             location_id: string;
             /**
@@ -11242,12 +26437,34 @@ export interface components {
             type: "site_found";
         };
         /**
+         * SittingAnnounced
+         * @description A polity's next sitting announced, three days before it (politics.md, section 11): its matter, the proposal
+         *     brought and the alternative, and the day it sits.
+         */
+        SittingAnnounced: {
+            /** Matter */
+            matter?: {
+                [key: string]: unknown;
+            };
+            /** Polity Id */
+            polity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "sitting_announced";
+        };
+        /**
          * SkillProgressed
-         * @description A skill's progress as the rules computed it (level-ups are the rules' decision, not the reducer's).
+         * @description A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and
+         *     a full bar marks that rank practised (``practiced``) and starts the next, up to two beyond the rank bought
+         *     (perks-and-styles.md, 3.2); only points buy a rank (``PointsSpent``).
          */
         SkillProgressed: {
             /** Level */
             level: number;
+            /** Practiced */
+            practiced?: number | null;
             /** Skill Id */
             skill_id: string;
             /**
@@ -11260,10 +26477,164 @@ export interface components {
             /** Xp To Next */
             xp_to_next: number;
         };
+        /**
+         * SmallTalkMark
+         * @description That an exchange was small talk the hero joined, nothing in it established (npc-chatter.md, 6): the world's
+         *     entries the answer named by chance, those the overheard lines truly spoke of, and those its plan held.
+         */
+        SmallTalkMark: {
+            /**
+             * Held
+             * @default []
+             */
+            held: string[];
+            /**
+             * Named
+             * @default []
+             */
+            named: string[];
+            /**
+             * Real
+             * @default []
+             */
+            real: string[];
+        };
+        /**
+         * SpecialMaterial
+         * @description A thing that stands in for a group of goods and leaves its mark on the piece (5.3): it is worth ``units`` of
+         *     ``group``, and ``gives`` a weapon's ``material:<word>`` or a property, on the kinds named.
+         */
+        SpecialMaterial: {
+            /** Gives */
+            gives: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "food" | "drink" | "fuel" | "cloth" | "metal" | "timber" | "stone" | "tools" | "arms" | "armour" | "medicine" | "luxury" | "livestock" | "materials";
+            /** Item Id */
+            item_id: string;
+            /** On */
+            on: ("knife" | "blade" | "heavy" | "blunt" | "polearm" | "bow" | "crossbow" | "pistol" | "rifle" | "thrown" | "light_armour" | "medium_armour" | "heavy_armour" | "shield" | "helm" | "cloak" | "ring" | "amulet" | "lockpicks" | "rope" | "spyglass" | "book" | "focus" | "compass" | "light" | "healer_kit" | "instrument")[];
+            /**
+             * Units
+             * @default 1
+             */
+            units: number;
+        };
         /** SpeechModelListResponse */
         SpeechModelListResponse: core["schemas"]["SpeechModelListResponse"];
         /** SpeechModelStatus */
         SpeechModelStatus: core["schemas"]["SpeechModelStatus"];
+        /**
+         * SpotAdded
+         * @description Somewhere to search that a written layer adds to a place there already is. Private: never reported.
+         */
+        SpotAdded: {
+            /** Location Id */
+            location_id: string;
+            /** Spot */
+            spot?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "spot_added";
+        };
+        /**
+         * SpotSearched
+         * @description A place's spot gone through: what is in plain sight there can be seen and used from now on.
+         */
+        SpotSearched: {
+            /** Location Id */
+            location_id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Spot Id */
+            spot_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "spot_searched";
+        };
+        /**
+         * StakeReturned
+         * @description The hero gave back the stake they had just won (section 2.7).
+         */
+        StakeReturned: {
+            /** Amount */
+            amount: number;
+            /**
+             * Goodwill
+             * @default 0
+             */
+            goodwill: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stake_returned";
+            /** Who */
+            who: string;
+        };
+        /**
+         * StallKept
+         * @description A dead seller's stall kept for their child heir (family.md, section 5): run by ``runner``, the child's guardian
+         *     or the grown close kin they live with, as its seller, its takings the child's; ``runner`` "" closes it, its goods
+         *     kept in the child's name.
+         */
+        StallKept: {
+            /** Day */
+            day: number;
+            /** Heir */
+            heir: string;
+            /** Provider Id */
+            provider_id: string;
+            /**
+             * Runner
+             * @default
+             */
+            runner: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stall_kept";
+        };
+        /**
+         * StandWorked
+         * @description A ground gave goods (section 8): what is ``left`` of one good there, in sixtieths of a unit, since ``day``.
+         *     ``found``: a find that is there once, taken along or laid down; ``full``: other goods there whose stands are full
+         *     again, whose rows go.
+         */
+        StandWorked: {
+            /** Day */
+            day: number;
+            /**
+             * Found
+             * @default
+             */
+            found: string;
+            /** Full */
+            full?: string[];
+            /** Good */
+            good: string;
+            /** Left */
+            left: number;
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stand_worked";
+        };
         /**
          * StandingChanged
          * @description A group's standing with the hero moved, from -100 to 100.
@@ -11291,10 +26662,109 @@ export interface components {
             /** Group */
             group: string;
         };
+        /**
+         * StandingLost
+         * @description What ``identify``'s ``StandingChanged`` actually took after the reducer's clamp (section 8).
+         */
+        StandingLost: {
+            /** Delta */
+            delta: number;
+            /** Group Id */
+            group_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "standing_lost";
+        };
+        /**
+         * StandingRecovered
+         * @description A week's recovery of the standing the crimes took (section 8).
+         */
+        StandingRecovered: {
+            /** Delta */
+            delta: number;
+            /** Group Id */
+            group_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "standing_recovered";
+        };
         /** StateHashRequest */
         StateHashRequest: core["schemas"]["StateHashRequest"];
         /** StateHashResponse */
         StateHashResponse: core["schemas"]["StateHashResponse"];
+        /**
+         * StepPlanned
+         * @description A step of an undertaking is planned, or planned once more (section 3): the whole step, by its ``step`` id.
+         */
+        StepPlanned: {
+            /** Step */
+            step?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "step_planned";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
+         * StepTaken
+         * @description What became of a step at its minute (section 3): its state, what it gave, who noticed. ``coins`` move into the
+         *     undertaking's pot from ``from_account`` with it (a sum raised, section 6).
+         */
+        StepTaken: {
+            /**
+             * By Hero
+             * @default false
+             */
+            by_hero: boolean;
+            /**
+             * Coins
+             * @default 0
+             */
+            coins: number;
+            /**
+             * From Account
+             * @default
+             */
+            from_account: string;
+            /** Gave */
+            gave?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Hero Saw
+             * @default false
+             */
+            hero_saw: boolean;
+            /** Minute */
+            minute: number;
+            /**
+             * Seen By
+             * @default []
+             */
+            seen_by: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "under_way" | "done" | "failed" | "missed" | "spoiled";
+            /** Step Id */
+            step_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "step_taken";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
         /**
          * StockTaken
          * @description What an offer has left after a sale, and the campaign day of it (stock grows back from there).
@@ -11310,10 +26780,231 @@ export interface components {
             /** Remaining */
             remaining: number;
             /**
+             * Returned
+             * @default false
+             */
+            returned: boolean;
+            /**
+             * Stolen
+             * @default false
+             */
+            stolen: boolean;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "stock_taken";
+        };
+        /**
+         * StopMade
+         * @description A wanted hero stopped by the watch at a place, once a day there (section 9).
+         */
+        StopMade: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stop_made";
+        };
+        /**
+         * StoryKnown
+         * @description The hero holds enough of an old story to know what happened, for the first time. ``opened``: the quest its
+         *     fact opens, for the journal.
+         */
+        StoryKnown: {
+            /**
+             * Opened
+             * @default
+             */
+            opened: string;
+            /** Story Id */
+            story_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "story_known";
+        };
+        /** StoryPiece */
+        StoryPiece: {
+            /** Id */
+            id: string;
+            /**
+             * Line
+             * @default
+             */
+            line: string;
+            /** Log */
+            log: string;
+            /** Sources */
+            sources: components["schemas"]["PieceSource"][];
+        };
+        /**
+         * StoryPrepared
+         * @description A story job's checked draft package, kept on its opportunity until a claim folds it (section 7).
+         */
+        StoryPrepared: {
+            /**
+             * Brief Id
+             * @default
+             */
+            brief_id: string;
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Draft */
+            draft?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Grade
+             * @default
+             */
+            grade: string;
+            /**
+             * Level
+             * @default 1
+             */
+            level: number;
+            /** Opportunity Id */
+            opportunity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "story_prepared";
+        };
+        /**
+         * StoryTold
+         * @description The hero told somebody it matters to what became of it (section 5.1): once for each person a story names.
+         *     ``opened``: the quest that the fact of telling them opens, for the journal.
+         */
+        StoryTold: {
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Opened
+             * @default
+             */
+            opened: string;
+            /** Story Id */
+            story_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "story_told";
+        };
+        /**
+         * StrainCounted
+         * @description A spouse's strain (section 6): the days running their trust has been −20 or below; 0 resets it.
+         */
+        StrainCounted: {
+            /** Days */
+            days: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "strain_counted";
+        };
+        /**
+         * StrongboxRolled
+         * @description A strongbox filled for the week (section 6): its things, and its coin moved from the owner's account into
+         *     ``strongbox:<place>``.
+         */
+        StrongboxRolled: {
+            /**
+             * Coins
+             * @default 0
+             */
+            coins: number;
+            /** Items */
+            items?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Others
+             * @default false
+             */
+            others: boolean;
+            /**
+             * Owner Account
+             * @default
+             */
+            owner_account: string;
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "strongbox_rolled";
+            /**
+             * Week
+             * @default 0
+             */
+            week: number;
+        };
+        /**
+         * StrongboxTaken
+         * @description What was taken from a strongbox, by the hero or another: its things by index, and its coin; for a market
+         *     chest emptied of coin, the day it may be filled again (undertakings.md, section 6). ``others``: another person
+         *     opened it, so a turn's report leaves it out (section 14).
+         */
+        StrongboxTaken: {
+            /**
+             * Coins
+             * @default 0
+             */
+            coins: number;
+            /**
+             * Empty Until
+             * @default 0
+             */
+            empty_until: number;
+            /** Item Indexes */
+            item_indexes?: number[];
+            /**
+             * Others
+             * @default false
+             */
+            others: boolean;
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "strongbox_taken";
+        };
+        /** SubjectClosed */
+        SubjectClosed: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Subject */
+            subject: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "subject_closed";
         };
         /**
          * Suggestion
@@ -11326,10 +27017,264 @@ export interface components {
             action?: {
                 [key: string]: unknown;
             };
+            /**
+             * Catches
+             * @default
+             */
+            catches: string;
             /** Command */
             command: string;
+            /**
+             * Group
+             * @default
+             * @enum {string}
+             */
+            group: "" | "story" | "go" | "more";
             /** Label */
             label: string;
+            /** Price */
+            price?: number | null;
+            /**
+             * Quest
+             * @default
+             */
+            quest: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Refused
+             * @default
+             */
+            refused: string;
+            /**
+             * Reply To
+             * @default
+             */
+            reply_to: string;
+            /**
+             * Uses
+             * @default
+             */
+            uses: string;
+        };
+        /**
+         * SuppliesNoted
+         * @description The party was told how its food or its drink stands (party.md, 4): ``low``, ``gone``, or filled up past that
+         *     again, when the next word of it may come.
+         */
+        SuppliesNoted: {
+            /**
+             * Level
+             * @default
+             * @enum {string}
+             */
+            level: "" | "low" | "gone";
+            /**
+             * Need
+             * @enum {string}
+             */
+            need: "hunger" | "thirst";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "supplies_noted";
+        };
+        /**
+         * TabooBroken
+         * @description One act's taboos broken (section 5.1): one change an act, keyed by what it was done to (``act``), with its
+         *     ``holders``, each ``{"kind": "creed" or "culture", "id", "taboos": [...]}``; ``everyday``: the entries the day's
+         *     ``broken_today`` keeps (``"<kind>:<id>|<taboo>"``).
+         */
+        TabooBroken: {
+            /** Act */
+            act: string;
+            /**
+             * Actor
+             * @default hero
+             */
+            actor: string;
+            /** Day */
+            day: number;
+            /** Everyday */
+            everyday?: string[];
+            /** Holders */
+            holders: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /**
+             * Sacred
+             * @default false
+             */
+            sacred: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "taboo_broken";
+        };
+        /**
+         * TakenFor
+         * @description Whom someone takes the hero for from now on: this look, by this name, told in this settlement. ``gone``: they no
+         *     longer do. Never sent to the player's screen: it says who was fooled.
+         */
+        TakenFor: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * Gone
+             * @default false
+             */
+            gone: boolean;
+            /**
+             * Look
+             * @default
+             */
+            look: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Settlement
+             * @default
+             */
+            settlement: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "taken_for";
+        };
+        /**
+         * TextRead
+         * @description The hero read a text for the first time: from which thing (its lasting key) or inscription, where, and what that
+         *     was called, which heads it among the hero's papers when the thing itself is long gone.
+         */
+        TextRead: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /** Text Id */
+            text_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text_read";
+        };
+        /**
+         * ThingRecognized
+         * @description A thing of a story is known for what it is: its name and its description, wherever it lies, and nothing else.
+         */
+        ThingRecognized: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "thing_recognized";
+        };
+        /**
+         * ThreatAnswered
+         * @description A threat that went wrong, and how the person answered it (real-people.md, 4, Q-137).
+         */
+        ThreatAnswered: {
+            /** Day */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Reaction
+             * @enum {string}
+             */
+            reaction: "attack" | "guard" | "ended";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "threat_answered";
+        };
+        /**
+         * TieMoved
+         * @description How one person feels toward another, or a way they know each other, moved (social-life.md, section 3): the
+         *     two's row, written only when something moved it. ``warmth`` is ``npc_id``'s new warmth toward ``other_id``, and
+         *     ``start`` where it began (kept the first time, for fading back and for dropping the row); ``kept`` adds a kept word
+         *     and ``unkept`` lets one go; ``replaces`` names the row dropped to make room. Never sent.
+         */
+        TieMoved: {
+            /** Day */
+            day: number;
+            /**
+             * Kept
+             * @default
+             */
+            kept: string;
+            /** Npc Id */
+            npc_id: string;
+            /** Other Id */
+            other_id: string;
+            /**
+             * Replaces
+             * @default
+             */
+            replaces: string;
+            /**
+             * Start
+             * @default 0
+             */
+            start: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "tie_moved";
+            /**
+             * Unkept
+             * @default
+             */
+            unkept: string;
+            /** Warmth */
+            warmth?: number | null;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
         };
         /**
          * TimeAdvanced
@@ -11353,6 +27298,108 @@ export interface components {
             type: "time_advanced";
         };
         /**
+         * TradeChanged
+         * @description How far the hero is in one trade (professions.md, section 3): begun, practised, a lesson taken, a level reached.
+         *     ``day_points`` are the trade's points of ``day``; ``repeat_day`` is the last day a repeat gave its point.
+         *     ``master_met`` and ``masterpiece`` are named once each, on the turn that brought them. ``reached`` is a level come
+         *     to on this turn and ``teacher`` who gave its lesson: for what is told and remembered of it, never stored.
+         */
+        TradeChanged: {
+            /** Day */
+            day: number;
+            /**
+             * Day Points
+             * @default 0
+             */
+            day_points: number;
+            /** Lesson Day */
+            lesson_day?: number | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "learning" | "able" | "master";
+            /**
+             * Master Met
+             * @default
+             */
+            master_met: string;
+            /**
+             * Masterpiece
+             * @default
+             */
+            masterpiece: string;
+            /** Practice */
+            practice: number;
+            /**
+             * Reached
+             * @default
+             * @enum {string}
+             */
+            reached: "" | "able" | "master";
+            /** Repeat Day */
+            repeat_day?: number | null;
+            /**
+             * Teacher
+             * @default
+             */
+            teacher: string;
+            /**
+             * Trade
+             * @enum {string}
+             */
+            trade: "smithing" | "carpentry" | "weaving" | "fine_work" | "healing" | "cooking" | "masonry";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trade_changed";
+        };
+        /**
+         * TradeLeft
+         * @description The hero gave a trade up (section 3.2). ``definitions``: the world's things of that trade, whose pieces count
+         *     from the first again.
+         */
+        TradeLeft: {
+            /** Definitions */
+            definitions?: string[];
+            /**
+             * Trade
+             * @enum {string}
+             */
+            trade: "smithing" | "carpentry" | "weaving" | "fine_work" | "healing" | "cooking" | "masonry";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trade_left";
+        };
+        /**
+         * TradeLevelMoved
+         * @description What someone can do at a trade changed (npc-lives.md, section 4): ``level`` one of learning, able, master, or
+         *     None when the row goes (death, or a year unpractised while learning); ``why`` how (a teacher's id, the days).
+         *     Never sent.
+         */
+        TradeLevelMoved: {
+            /** Day */
+            day: number;
+            /** Level */
+            level?: string | null;
+            /** Npc Id */
+            npc_id: string;
+            /** Trade */
+            trade: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trade_level_moved";
+            /** Why */
+            why?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
          * TradeRemembered
          * @description A trade in the campaign's ledger, which the trader's later dialogue can recall.
          */
@@ -11367,6 +27414,10 @@ export interface components {
              * @enum {string}
              */
             deal: "bought" | "sold";
+            /** Look */
+            look?: {
+                [key: string]: string;
+            };
             /** Provider Id */
             provider_id: string;
             /**
@@ -11384,6 +27435,238 @@ export interface components {
              * @default
              */
             what: string;
+        };
+        /**
+         * TradesTold
+         * @description The first turn of a campaign from before the trades said what has changed (section 10.1).
+         */
+        TradesTold: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trades_told";
+        };
+        /**
+         * TrailChanged
+         * @description What an owner has on whoever used a power in their places (powers.md, 9): the uses that still count, each with its
+         *     minute, its place and the act it was, if one. ``learned_at``: they know now who it was, and the uses are cleared.
+         */
+        TrailChanged: {
+            /** Entries */
+            entries?: {
+                [key: string]: unknown;
+            }[];
+            /** Learned At */
+            learned_at?: number | null;
+            /** Owner Id */
+            owner_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trail_changed";
+            /** User Id */
+            user_id: string;
+        };
+        /**
+         * TreasuryRequested
+         * @description A polity's treasury opened by the economy at politics' request (politics.md, section 13): ``treasury:<polity>``,
+         *     marked a polity's so ``factions_spend`` never spends it, funded by ``amount`` from ``funded_by`` (an account, or
+         *     ``mint:world_start`` for an authored polity's subsidy at the campaign's start: the one mint). An authored faction's
+         *     customs treasury already open becomes the polity's, keeping its cash. Refused for a polity's treasury already open.
+         */
+        TreasuryRequested: {
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /**
+             * Funded By
+             * @default
+             */
+            funded_by: string;
+            /** Polity Id */
+            polity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "treasury_requested";
+        };
+        /**
+         * TreatmentGiven
+         * @description Someone was treated: who, by whom (``player``, or a healer asked), what for, and whether it was the first care of
+         *     that illness, given by the hero to one outside the party (``healed``, a deed told of: section 5). Writes nothing.
+         */
+        TreatmentGiven: {
+            /** By */
+            by: string;
+            /**
+             * Caught
+             * @default 0
+             */
+            caught: number;
+            /**
+             * Healed
+             * @default false
+             */
+            healed: boolean;
+            /**
+             * Illness
+             * @default
+             */
+            illness: string;
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /** Patient */
+            patient: string;
+            /**
+             * Treatment
+             * @enum {string}
+             */
+            treatment: "dress" | "set" | "nurse" | "dose" | "examine";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "treatment_given";
+        };
+        /**
+         * TripClosed
+         * @description The trip closed (reached, lapsed, given up, lost): the ticket gone.
+         */
+        TripClosed: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Trip Id */
+            trip_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trip_closed";
+        };
+        /**
+         * TripEventResolved
+         * @description The trip's event over (section 10): written by the wayside when it ends a hold-up's encounter.
+         */
+        TripEventResolved: {
+            /** Resolved At */
+            resolved_at: number;
+            /** Trip Id */
+            trip_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trip_event_resolved";
+        };
+        /**
+         * TripMoved
+         * @description The open trip's fields changed as it goes on: where it is, its status, its delay, its next departure.
+         */
+        TripMoved: {
+            /** Fields */
+            fields?: {
+                [key: string]: unknown;
+            };
+            /** Trip Id */
+            trip_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trip_moved";
+        };
+        /**
+         * TripOpened
+         * @description The hero's place on a line (section 10), kept in the ``passage`` section while it is open (at most one).
+         */
+        TripOpened: {
+            /** Trip */
+            trip?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trip_opened";
+        };
+        /**
+         * TroubleBegan
+         * @description Someone has a trouble (undertakings.md, section 4): its whole record, ``foundation/state/undertakings_book``.
+         */
+        TroubleBegan: {
+            /** Trouble */
+            trouble?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trouble_began";
+        };
+        /**
+         * TroubleEased
+         * @description Part of what someone owes or is short of was found (life-stories.md, section 4): given, or lent for it. It stays
+         *     found, whatever becomes of the loan or of the plan that was raising the rest.
+         */
+        TroubleEased: {
+            /**
+             * By
+             * @default hero
+             */
+            by: string;
+            /** Cause */
+            cause?: {
+                [key: string]: string;
+            };
+            /** Coins */
+            coins: number;
+            /** Day */
+            day: number;
+            /** Trouble Id */
+            trouble_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trouble_eased";
+        };
+        /**
+         * TroubleSettled
+         * @description A trouble is over, and how: ``paid``, ``answered``, ``forgiven`` or ``lapsed`` (section 4). ``cause`` is what
+         *     ended it, when something did: a ``kind`` (plan, loan, gift, meeting, road) and its ``id`` (life-stories.md).
+         */
+        TroubleSettled: {
+            /** Cause */
+            cause?: {
+                [key: string]: string;
+            };
+            /** Day */
+            day: number;
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "paid" | "answered" | "forgiven" | "lapsed";
+            /** Trouble Id */
+            trouble_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trouble_settled";
         };
         /** TurnCounted */
         TurnCounted: {
@@ -11436,7 +27719,7 @@ export interface components {
              * Applied Changes
              * @default []
              */
-            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["LevelChoiceMade"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"])[];
+            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["TurnPlayed"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["SuppliesNoted"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CompanionDied"] | components["schemas"]["CompanionPaid"] | components["schemas"]["CompanionWageMissed"] | components["schemas"]["CompanionFlagged"] | components["schemas"]["CompanionKindChanged"] | components["schemas"]["PartyReacted"] | components["schemas"]["PairRegardChanged"] | components["schemas"]["UltimatumOpened"] | components["schemas"]["UltimatumAnswered"] | components["schemas"]["PersonFinished"] | components["schemas"]["YieldedSettled"] | components["schemas"]["CompanionReturned"] | components["schemas"]["MemberNeedsChanged"] | components["schemas"]["EncounterSpotted"] | components["schemas"]["CompanionLevelled"] | components["schemas"]["CompanionPicked"] | components["schemas"]["MemberPowerUsed"] | components["schemas"]["DeviceUsed"] | components["schemas"]["PowerFound"] | components["schemas"]["TrailChanged"] | components["schemas"]["PowerLawTold"] | components["schemas"]["WardOpened"] | components["schemas"]["WorkingDone"] | components["schemas"]["CompanionEquipped"] | components["schemas"]["CompanionGearReturned"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["HeroNameHeard"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["AffectionChanged"] | components["schemas"]["RomanceStageChanged"] | components["schemas"]["RomanceScene"] | components["schemas"]["RomanceEnded"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["AbilityHeld"] | components["schemas"]["AbilityEnded"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["PerkUsed"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["QuestTimeHeld"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactClaimed"] | components["schemas"]["LaterFactSet"] | components["schemas"]["LaterFactSettled"] | components["schemas"]["DeedCounted"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["WordMade"] | components["schemas"]["WordTransmitted"] | components["schemas"]["WordHushed"] | components["schemas"]["WordHeard"] | components["schemas"]["LieExposed"] | components["schemas"]["BoastTried"] | components["schemas"]["WordDropped"] | components["schemas"]["WordCaravansRead"] | components["schemas"]["ChallengerMet"] | components["schemas"]["LivesSeason"] | components["schemas"]["LivesExpected"] | components["schemas"]["PersonBorn"] | components["schemas"]["LivesNamed"] | components["schemas"]["PersonDied"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["PlaceRead"] | components["schemas"]["PersonRead"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PersonProfiled"] | components["schemas"]["ProfileExtended"] | components["schemas"]["AskMade"] | components["schemas"]["AskMet"] | components["schemas"]["AskGranted"] | components["schemas"]["AskClosed"] | components["schemas"]["MannerLanded"] | components["schemas"]["ThreatAnswered"] | components["schemas"]["ConversationEnded"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"] | components["schemas"]["WaysideCardAdded"] | components["schemas"]["EncounterOpened"] | components["schemas"]["EncounterAdvanced"] | components["schemas"]["EncounterEnded"] | components["schemas"]["EcologyAdvanced"] | components["schemas"]["ArcStarted"] | components["schemas"]["ArcFormed"] | components["schemas"]["ArcActLinked"] | components["schemas"]["ArcRevealed"] | components["schemas"]["ArcRetitled"] | components["schemas"]["ArcProgressed"] | components["schemas"]["ArcGroundChanged"] | components["schemas"]["ArcRecorded"] | components["schemas"]["ArcJobWanted"] | components["schemas"]["ArcWoven"] | components["schemas"]["ArcCrossed"] | components["schemas"]["ArcMerged"] | components["schemas"]["ArcCandidateKept"] | components["schemas"]["ArcCandidateDropped"] | components["schemas"]["ArcStalled"] | components["schemas"]["ArcResumed"] | components["schemas"]["ArcDormant"] | components["schemas"]["ArcWoke"] | components["schemas"]["ArcFaded"] | components["schemas"]["ArcEnded"] | components["schemas"]["ArcSequelOffered"] | components["schemas"]["ArcSequelAnswered"] | components["schemas"]["DayBegan"] | components["schemas"]["MarketGoodsMoved"] | components["schemas"]["EconomyAdvanced"] | components["schemas"]["HolderOpened"] | components["schemas"]["TreasuryRequested"] | components["schemas"]["DuesOpened"] | components["schemas"]["DuesClosed"] | components["schemas"]["PolityFounded"] | components["schemas"]["PolityDissolved"] | components["schemas"]["LegitimacyMoved"] | components["schemas"]["SittingAnnounced"] | components["schemas"]["PolicyDecided"] | components["schemas"]["PolicyVetoed"] | components["schemas"]["OfficeFilled"] | components["schemas"]["AllegianceMoved"] | components["schemas"]["AuthorityChanged"] | components["schemas"]["ChallengeResolved"] | components["schemas"]["PoliticalActDone"] | components["schemas"]["OthersPetitioned"] | components["schemas"]["DiplomacyMoved"] | components["schemas"]["BoardMoved"] | components["schemas"]["WarMoved"] | components["schemas"]["HeroPoliticsMoved"] | components["schemas"]["CaravanSpared"] | components["schemas"]["CaravanRobbed"] | components["schemas"]["LicenceBought"] | components["schemas"]["WorkDone"] | components["schemas"]["ContractTaken"] | components["schemas"]["ContractSettled"] | components["schemas"]["EconomicEventStarted"] | components["schemas"]["LoanChanged"] | components["schemas"]["HoldingChanged"] | components["schemas"]["LawRecorded"] | components["schemas"]["ActCommitted"] | components["schemas"]["ActNoticed"] | components["schemas"]["ReportMade"] | components["schemas"]["DecisionSetAside"] | components["schemas"]["DecisionDelayed"] | components["schemas"]["IncidentKnown"] | components["schemas"]["OffenceIdentified"] | components["schemas"]["FinePaid"] | components["schemas"]["FineRemitted"] | components["schemas"]["FineRaised"] | components["schemas"]["OffenceSettled"] | components["schemas"]["BribeTaken"] | components["schemas"]["CasesCompacted"] | components["schemas"]["WatchAlerted"] | components["schemas"]["WatchArrived"] | components["schemas"]["ArrestOpened"] | components["schemas"]["AlertClosed"] | components["schemas"]["StopMade"] | components["schemas"]["VisitChanged"] | components["schemas"]["WarnedOff"] | components["schemas"]["Jailed"] | components["schemas"]["Released"] | components["schemas"]["ItemsHeld"] | components["schemas"]["HeldReturned"] | components["schemas"]["ItemsReturned"] | components["schemas"]["BountyPosted"] | components["schemas"]["BountyPaid"] | components["schemas"]["BountyWithdrawn"] | components["schemas"]["PersonDelivered"] | components["schemas"]["EscortChanged"] | components["schemas"]["LockOpened"] | components["schemas"]["PocketTried"] | components["schemas"]["HushAsked"] | components["schemas"]["HushSettled"] | components["schemas"]["HuntersBribed"] | components["schemas"]["StandingRecovered"] | components["schemas"]["StandingLost"] | components["schemas"]["StrongboxRolled"] | components["schemas"]["StrongboxTaken"] | components["schemas"]["RideAdded"] | components["schemas"]["RideMoved"] | components["schemas"]["RideFuelUsed"] | components["schemas"]["RideFuelAdded"] | components["schemas"]["RideNightsNoted"] | components["schemas"]["RideMarked"] | components["schemas"]["RideHireExtended"] | components["schemas"]["TripOpened"] | components["schemas"]["TripMoved"] | components["schemas"]["TripEventResolved"] | components["schemas"]["TripClosed"] | components["schemas"]["BrokerMembershipChanged"] | components["schemas"]["RenownChanged"] | components["schemas"]["PromotionOffered"] | components["schemas"]["PromotionWithdrawn"] | components["schemas"]["GradeChanged"] | components["schemas"]["BrokerTestRecorded"] | components["schemas"]["BoardPosted"] | components["schemas"]["BoardLapsed"] | components["schemas"]["OpportunityRegistered"] | components["schemas"]["OpportunityClaimed"] | components["schemas"]["OpportunitiesCompacted"] | components["schemas"]["JobTaken"] | components["schemas"]["JobTakenByOthers"] | components["schemas"]["BrokerReportRequested"] | components["schemas"]["JobEnded"] | components["schemas"]["JobCompleted"] | components["schemas"]["JobWithdrawn"] | components["schemas"]["OpportunityEnded"] | components["schemas"]["JobLoud"] | components["schemas"]["OwedCollected"] | components["schemas"]["JobWordsWritten"] | components["schemas"]["StoryPrepared"] | components["schemas"]["WorkersNamed"] | components["schemas"]["GroupMemberAdded"] | components["schemas"]["BrokerKeeperSet"] | components["schemas"]["BriefPending"] | components["schemas"]["BriefLapsed"] | components["schemas"]["BriefRefused"] | components["schemas"]["WordsRefused"] | components["schemas"]["WordsDue"] | components["schemas"]["PushApplied"] | components["schemas"]["SubjectClosed"] | components["schemas"]["BrokerFaded"] | components["schemas"]["KinTied"] | components["schemas"]["KinUntied"] | components["schemas"]["ConflictTold"] | components["schemas"]["ConflictResolved"] | components["schemas"]["RebandedTold"] | components["schemas"]["WordPassed"] | components["schemas"]["KinNewsSent"] | components["schemas"]["KinLearned"] | components["schemas"]["KinNewsNamed"] | components["schemas"]["NewsHeard"] | components["schemas"]["FeudSworn"] | components["schemas"]["FeudMet"] | components["schemas"]["FeudEnded"] | components["schemas"]["EstateSettled"] | components["schemas"]["Wed"] | components["schemas"]["MarriageEnded"] | components["schemas"]["MarriageAsked"] | components["schemas"]["HomeSet"] | components["schemas"]["HomeLost"] | components["schemas"]["HelpGiven"] | components["schemas"]["HouseholdOwed"] | components["schemas"]["ChildExpected"] | components["schemas"]["ChildBorn"] | components["schemas"]["HeroKinMade"] | components["schemas"]["FamilyScene"] | components["schemas"]["ChildNamed"] | components["schemas"]["CarerSet"] | components["schemas"]["CarerRemoved"] | components["schemas"]["CarerPaid"] | components["schemas"]["Apprenticed"] | components["schemas"]["ExpectingHomeChosen"] | components["schemas"]["StrainCounted"] | components["schemas"]["StallKept"] | components["schemas"]["MatchMade"] | components["schemas"]["MatchDeclined"] | components["schemas"]["RelationCaused"] | components["schemas"]["CareChanged"] | components["schemas"]["ClosenessChanged"] | components["schemas"]["MilestoneReached"] | components["schemas"]["ConversationHeard"] | components["schemas"]["ConversationJoined"] | components["schemas"]["ConversationClosed"] | components["schemas"]["WorkChanged"] | components["schemas"]["TroubleBegan"] | components["schemas"]["TroubleSettled"] | components["schemas"]["UndertakingBegan"] | components["schemas"]["StepPlanned"] | components["schemas"]["StepTaken"] | components["schemas"]["UndertakingSettled"] | components["schemas"]["UndertakingEnded"] | components["schemas"]["SettlementWoke"] | components["schemas"]["CharacterKept"] | components["schemas"]["VentureOpened"] | components["schemas"]["VentureClosed"] | components["schemas"]["PlanChanged"] | components["schemas"]["MemberChanged"] | components["schemas"]["OtherActCommitted"] | components["schemas"]["OtherActMoved"] | components["schemas"]["OtherDoerMoved"] | components["schemas"]["UndertakingLearned"] | components["schemas"]["HeroPartChanged"] | components["schemas"]["DoubtRaised"] | components["schemas"]["DoubtAnswered"] | components["schemas"]["DoubtActed"] | components["schemas"]["WindowOpened"] | components["schemas"]["TroubleEased"] | components["schemas"]["RoadWatched"] | components["schemas"]["TieMoved"] | components["schemas"]["MeetingsPlanned"] | components["schemas"]["PeaceMoved"] | components["schemas"]["PrivateHeard"] | components["schemas"]["AspirationMoved"] | components["schemas"]["TradeLevelMoved"] | components["schemas"]["LessonsAgreed"] | components["schemas"]["LessonsCounted"] | components["schemas"]["LessonsEnded"] | components["schemas"]["AspirationLearned"] | components["schemas"]["SettlementLeft"] | components["schemas"]["ChangesSeen"] | components["schemas"]["HomeMoved"] | components["schemas"]["GoodsHeld"] | components["schemas"]["LifeStoriesKept"] | components["schemas"]["LifeStoryTold"] | components["schemas"]["QuestionHeard"] | components["schemas"]["PushedBack"] | components["schemas"]["MarkSeen"] | components["schemas"]["OfferMoved"] | components["schemas"]["QuestionOpened"] | components["schemas"]["ClueFound"] | components["schemas"]["ClueLost"] | components["schemas"]["QuestionAnswered"] | components["schemas"]["QuestionLost"] | components["schemas"]["QuestionLetLie"] | components["schemas"]["LooseEndTaken"] | components["schemas"]["LooseEndCold"] | components["schemas"]["LayerAdded"] | components["schemas"]["LayerWriting"] | components["schemas"]["SpotAdded"] | components["schemas"]["LayerSettled"] | components["schemas"]["EndingShut"] | components["schemas"]["QuestBottomReached"] | components["schemas"]["QuestPaid"] | components["schemas"]["SpotSearched"] | components["schemas"]["SightSeen"] | components["schemas"]["KnowledgeForgotten"] | components["schemas"]["ConductMoved"] | components["schemas"]["CharacterChanged"] | components["schemas"]["CharacterNoted"] | components["schemas"]["CompanionSaw"] | components["schemas"]["CreedTaken"] | components["schemas"]["CreedLeft"] | components["schemas"]["RiteObserved"] | components["schemas"]["PenanceSet"] | components["schemas"]["PilgrimageBegun"] | components["schemas"]["PilgrimageEnded"] | components["schemas"]["PenanceDone"] | components["schemas"]["PenanceLapsed"] | components["schemas"]["Forgiven"] | components["schemas"]["SanctuaryTaken"] | components["schemas"]["SanctuaryLeft"] | components["schemas"]["TabooBroken"] | components["schemas"]["BeliefPruned"] | components["schemas"]["AnathemaDeclared"] | components["schemas"]["AnathemaLifted"] | components["schemas"]["CreedFounded"] | components["schemas"]["SchismRecorded"] | components["schemas"]["FuneralAttended"] | components["schemas"]["FuneralRemembered"] | components["schemas"]["PersonFellSick"] | components["schemas"]["PersonCourseChanged"] | components["schemas"]["PersonRecovered"] | components["schemas"]["HealthNoted"] | components["schemas"]["TreatmentGiven"] | components["schemas"]["OutbreakBegan"] | components["schemas"]["OutbreakSpread"] | components["schemas"]["OutbreakExposed"] | components["schemas"]["OutbreakPeopled"] | components["schemas"]["OutbreakEnded"] | components["schemas"]["HealthDayKept"] | components["schemas"]["GuiseMade"] | components["schemas"]["GuiseWorn"] | components["schemas"]["GuiseDropped"] | components["schemas"]["GuiseTied"] | components["schemas"]["GuiseLooked"] | components["schemas"]["TakenFor"] | components["schemas"]["HeroHid"] | components["schemas"]["HeroFound"] | components["schemas"]["Overheard"] | components["schemas"]["HearingSet"] | components["schemas"]["HearingMoved"] | components["schemas"]["HearingClosed"] | components["schemas"]["LieFound"] | components["schemas"]["CaptiveTaken"] | components["schemas"]["CaptiveTold"] | components["schemas"]["CaptiveFreed"] | components["schemas"]["CaptiveLed"] | components["schemas"]["CaptorsGone"] | components["schemas"]["HelpAsked"] | components["schemas"]["HelpBrought"] | components["schemas"]["HelpSpent"] | components["schemas"]["PlaceConditionChanged"] | components["schemas"]["PlaceConditionKnown"] | components["schemas"]["PlaceRaised"] | components["schemas"]["PlaceCleared"] | components["schemas"]["BuildingOpened"] | components["schemas"]["BuildingGiven"] | components["schemas"]["BuildingRevised"] | components["schemas"]["BuildingClosed"] | components["schemas"]["TradeChanged"] | components["schemas"]["HandsUsed"] | components["schemas"]["TradeLeft"] | components["schemas"]["PatternLearned"] | components["schemas"]["PieceMade"] | components["schemas"]["PieceTakenApart"] | components["schemas"]["StandWorked"] | components["schemas"]["OrderMarked"] | components["schemas"]["TradesTold"] | components["schemas"]["TextRead"] | components["schemas"]["PieceFound"] | components["schemas"]["StoryKnown"] | components["schemas"]["StoryTold"] | components["schemas"]["ThingRecognized"] | components["schemas"]["NatureSignTold"] | components["schemas"]["NatureEventBegan"] | components["schemas"]["NatureEventKnown"] | components["schemas"]["NatureEventChanged"] | components["schemas"]["NatureEventForgotten"] | components["schemas"]["GroundBurnt"] | components["schemas"]["BeastHandled"] | components["schemas"]["AnimalJoined"] | components["schemas"]["AnimalChanged"] | components["schemas"]["AnimalLeft"] | components["schemas"]["GamePlayed"] | components["schemas"]["StakeReturned"] | components["schemas"]["ContestEntered"] | components["schemas"]["ContestResolved"])[];
             /** Dialogue Plan */
             dialogue_plan?: {
                 [key: string]: unknown;
@@ -11486,6 +27769,160 @@ export interface components {
             }[];
         };
         /**
+         * TurnPlayed
+         * @description One of the hero's turns is over (action-points.md, 7): what cooldowns, the story's pace and encounters count. In a
+         *     fight a command that leaves the hero's turn open, a step on the grid or one the fight refuses, plays none.
+         */
+        TurnPlayed: {
+            /** Played Turns */
+            played_turns: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "turn_played";
+        };
+        /**
+         * UltimatumAnswered
+         * @description The ultimatum closed: who the hero kept ("" for none: refused, or it lapsed) and who leaves ("" when it closed
+         *     because one of them had already gone). The leaving itself is its own ``CompanionLeft``.
+         */
+        UltimatumAnswered: {
+            /**
+             * Kept
+             * @default
+             */
+            kept: string;
+            /**
+             * Leaving
+             * @default
+             */
+            leaving: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ultimatum_answered";
+        };
+        /**
+         * UltimatumOpened
+         * @description "Her or me" (party.md, 8): ``npc_id`` tells the hero to choose between them and ``rival_id``, until the next
+         *     rest.
+         */
+        UltimatumOpened: {
+            /**
+             * Deed
+             * @default
+             */
+            deed: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Opened At
+             * @default 0
+             */
+            opened_at: number;
+            /** Rival Id */
+            rival_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ultimatum_opened";
+        };
+        /**
+         * UndertakingBegan
+         * @description Someone begins an undertaking (section 3): its whole record. Opens its pot when it names one (section 6).
+         */
+        UndertakingBegan: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "undertaking_began";
+            /** Undertaking */
+            undertaking?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * UndertakingEnded
+         * @description It is over (section 14): refused while its pot holds coin; the pot is closed, its members rest, the place keeps
+         *     the day its kind last ended, and a trouble it did not settle has the kind in ``tried``.
+         */
+        UndertakingEnded: {
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "undertaking_ended";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
+         * UndertakingLearned
+         * @description One fact the hero learned of an undertaking (undertakings.md, section 8): who, what, where, when, why or how,
+         *     its value as code wrote it, how it was learned and from whom. Sent in the turn's report: the hero has it.
+         */
+        UndertakingLearned: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * Fact
+             * @enum {string}
+             */
+            fact: "who" | "what" | "where" | "when" | "why" | "how";
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "overheard" | "listened" | "seen" | "told" | "word";
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "undertaking_learned";
+            /** Undertaking Id */
+            undertaking_id: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * UndertakingSettled
+         * @description How it came out (section 3): ``worked``, ``partly``, ``failed``, ``stopped`` or ``dropped``, with its cause; the
+         *     stage of what follows begins.
+         */
+        UndertakingSettled: {
+            /** Cause */
+            cause?: {
+                [key: string]: unknown;
+            };
+            /** Day */
+            day: number;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "worked" | "partly" | "failed" | "stopped" | "dropped";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "undertaking_settled";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
          * UpgradeRecipe
          * @description What an ``upgrade`` takes (evolution roadmap EV-5): the gear it improves (by slot), the materials each tier
          *     takes, what each tier adds, and the last tier. The level's budgets bound the result (``rules/budgets.py``).
@@ -11523,10 +27960,87 @@ export interface components {
         };
         /** ValidationError */
         ValidationError: core["schemas"]["ValidationError"];
+        /**
+         * VentureClosed
+         * @description A person's stall closes (section 5). First its share and pitch stop, and it sells off what it has (``profile``);
+         *     once its stock is gone, ``final`` removes the provider, its offers and the account, its last coin to its owner.
+         */
+        VentureClosed: {
+            /**
+             * Final
+             * @default false
+             */
+            final: boolean;
+            /** Holder Id */
+            holder_id: string;
+            /** Profile */
+            profile?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "venture_closed";
+        };
+        /**
+         * VentureOpened
+         * @description A person's stall opens (section 5): its holder with the pot's coin as its cash, the provider and its offers at the
+         *     market. ``WorkChanged`` comes with it for the keeper's hours.
+         */
+        VentureOpened: {
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /** Holder Id */
+            holder_id: string;
+            /** Offers */
+            offers?: {
+                [key: string]: unknown;
+            }[];
+            /** Profile */
+            profile?: {
+                [key: string]: unknown;
+            };
+            /** Provider */
+            provider?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "venture_opened";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
         /** VersionDiagnostics */
         VersionDiagnostics: core["schemas"]["VersionDiagnostics"];
+        /**
+         * VisitChanged
+         * @description The hero's visit where they may not be (section 6), or ``None`` when it ends.
+         */
+        VisitChanged: {
+            /** Ended */
+            ended?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "visit_changed";
+            /** Visit */
+            visit?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** WaiveEffect */
         WaiveEffect: {
+            /** Days */
+            days?: number | null;
             /** Offer */
             offer: string;
             /** Provider */
@@ -11536,6 +28050,284 @@ export interface components {
              * @default
              */
             why: string;
+        };
+        /**
+         * WarMoved
+         * @description A day of war (politics.md, sections 14 to 16): wars, forces, sieges and captives by id, the watch rows an
+         *     occupier puts in place and relations, each row set or, as None, removed; and the obligations it requests (upkeep,
+         *     ransom, indemnity). ``polity_id`` names the polity acting, or the first at war.
+         */
+        WarMoved: {
+            /** Captives */
+            captives?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                } | null;
+            };
+            /** Day */
+            day: number;
+            /** Forces */
+            forces?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                } | null;
+            };
+            /** Obligations */
+            obligations?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Obligations Ended */
+            obligations_ended?: string[];
+            /** Polity Id */
+            polity_id: string;
+            /** Relations */
+            relations?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                } | null;
+            };
+            /** Sieges */
+            sieges?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                } | null;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "war_moved";
+            /** Wars */
+            wars?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                } | null;
+            };
+            /** Watch Overlay */
+            watch_overlay?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                } | null;
+            };
+        };
+        /**
+         * WardOpened
+         * @description A place's ward gave way to a power (powers.md, 10): it bars or sees nothing until a minute of the campaign.
+         */
+        WardOpened: {
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ward_opened";
+            /** Until */
+            until: number;
+            /** Ward Id */
+            ward_id: string;
+        };
+        /** WarnedOff */
+        WarnedOff: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "warned_off";
+        };
+        /**
+         * Watch
+         * @description Who keeps the peace at a place or settlement (real-people.md, 4, version 2): the people who answer a call for
+         *     the guard there, and the group whose standing a report costs. Its group makes it a law (crime-and-law.md, 3):
+         *     ``jail_id`` its cells (a place of its settlement), ``strictness`` how sharp its notice and fines, ``corrupt``
+         *     whether its guards take bribes, ``court_id`` where it hears a case and who judges there (stealth-and-intrigue.md, 13:
+         *     ``judge_id``, or an office of its government), ``court_name`` what the court is called. ``forbids``: the sources of power its law bars (powers.md, 9), and ``licence`` the
+         *     leave it sells for them, or "none" where nobody may.
+         */
+        Watch: {
+            /**
+             * Corrupt
+             * @default false
+             */
+            corrupt: boolean;
+            /**
+             * Court Id
+             * @default
+             */
+            court_id: string;
+            /**
+             * Court Name
+             * @default
+             */
+            court_name: string;
+            /**
+             * Forbids
+             * @default []
+             */
+            forbids: ("mundane" | "martial" | "magic" | "technology" | "psionic" | "divine" | "occult" | "mutation" | "mythic" | "social_power" | "scrap" | "custom")[];
+            /**
+             * Group Id
+             * @default
+             */
+            group_id: string;
+            /**
+             * Jail Id
+             * @default
+             */
+            jail_id: string;
+            /**
+             * Judge Id
+             * @default
+             */
+            judge_id: string;
+            /**
+             * Judge Office
+             * @default
+             */
+            judge_office: string;
+            /** Licence */
+            licence?: components["schemas"]["Licence"] | "none" | null;
+            /** Location Id */
+            location_id: string;
+            /** Npc Ids */
+            npc_ids: string[];
+            /**
+             * Strictness
+             * @default normal
+             * @enum {string}
+             */
+            strictness: "lax" | "normal" | "strict";
+        };
+        /**
+         * WatchAlerted
+         * @description A call raised an alert (section 9): who comes, and when they arrive.
+         */
+        WatchAlerted: {
+            /** Alert Id */
+            alert_id: string;
+            /**
+             * Arrives At
+             * @default 0
+             */
+            arrives_at: number;
+            /**
+             * Incident Id
+             * @default
+             */
+            incident_id: string;
+            /** Law Id */
+            law_id: string;
+            /** Npc Ids */
+            npc_ids?: string[];
+            /** Place Id */
+            place_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch_alerted";
+        };
+        /**
+         * WatchArrived
+         * @description An alert's guards came to the place with the hero there: a pending arrest, coalesced per place (section 9).
+         */
+        WatchArrived: {
+            /**
+             * Alert Id
+             * @default
+             */
+            alert_id: string;
+            /** Incident Ids */
+            incident_ids?: string[];
+            /** Law Id */
+            law_id: string;
+            /** Npc Ids */
+            npc_ids?: string[];
+            /** Place Id */
+            place_id: string;
+            /**
+             * Since
+             * @default 0
+             */
+            since: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch_arrived";
+        };
+        /**
+         * WaterskinChanged
+         * @description The water the hero carries, as it now stands: draughts, and whether it is clean (needs.md).
+         */
+        WaterskinChanged: {
+            /** Draughts */
+            draughts: number;
+            /**
+             * Quality
+             * @default clean
+             * @enum {string}
+             */
+            quality: "clean" | "foul";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "waterskin_changed";
+        };
+        /**
+         * WaysideCardAdded
+         * @description An encounter the game master cast for a region's roads (encounters.md, Q-86 to Q-90), checked by code, added to
+         *     the region's deck; arriving somewhere wild there may draw it. The deck's cards that can no longer be met (``dropped``:
+         *     a stranger a town has since given the same name) leave it.
+         */
+        WaysideCardAdded: {
+            /** Card */
+            card?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Dropped
+             * @default []
+             */
+            dropped: string[];
+            /** Region Id */
+            region_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "wayside_card_added";
+        };
+        /**
+         * Wed
+         * @description A couple wed (family.md, section 6, Q-379): their ``partner`` tie turned ``wed`` (a world's through
+         *     ``tie_changes``), the partner's kin the hero's in-laws; the reducer's partner check holds.
+         */
+        Wed: {
+            /** Day */
+            day: number;
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /** Tie Id */
+            tie_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "wed";
         };
         /**
          * WhereaboutsChanged
@@ -11557,6 +28349,8 @@ export interface components {
              * @default
              */
             activity: string;
+            /** From Hour */
+            from_hour?: number | null;
             /**
              * Location
              * @default
@@ -11564,6 +28358,322 @@ export interface components {
             location: string;
             /** Npc */
             npc: string;
+            /** To Hour */
+            to_hour?: number | null;
+        };
+        /**
+         * WindowOpened
+         * @description Its window has begun with the hero in it (section 11): taking part (``part``) or lying in wait (``in_wait``),
+         *     at the place at its start. It stays open to its end, and the hero's turns there are played while it is: the act's
+         *     minute is the turn that does it, or the end. Never sent.
+         */
+        WindowOpened: {
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "part" | "in_wait";
+            /** Minute */
+            minute: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "window_opened";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
+         * WordCaravansRead
+         * @description Word's reading of the caravans (living-world.md, section 3): the day read through, the cargoes taken at their
+         *     departures (``{caravan: {origin, destination, departed, words}}``) and the cargoes cleared (told, home, lost or
+         *     gone). The brought word it tells is ``WordTransmitted``.
+         */
+        WordCaravansRead: {
+            /** Cleared */
+            cleared?: string[];
+            /** Taken */
+            taken?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /**
+             * Through
+             * @default 0
+             */
+            through: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "word_caravans_read";
+        };
+        /**
+         * WordDropped
+         * @description The world's old word dropped (section 13, Q-425).
+         */
+        WordDropped: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "word_dropped";
+            /** Word Ids */
+            word_ids?: string[];
+        };
+        /**
+         * WordHeard
+         * @description The hero hears a better telling of a word (section 6): its band, whether it named the actor, where, when and
+         *     how; ``line`` is what they heard, for the journal. ``own_deed``: they learned what it tells by doing it again.
+         */
+        WordHeard: {
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "here" | "near" | "far" | "distant";
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * How
+             * @default asked
+             * @enum {string}
+             */
+            how: "asked" | "paid" | "there" | "overheard" | "messenger" | "traveller" | "own_deed" | "power";
+            /**
+             * Line
+             * @default
+             */
+            line: string;
+            /**
+             * Named
+             * @default false
+             */
+            named: boolean;
+            /**
+             * Settlement
+             * @default
+             */
+            settlement: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "word_heard";
+            /** Word Id */
+            word_id: string;
+        };
+        /**
+         * WordHushed
+         * @description An offence's held word struck (section 9): no report is due, so it reaches nowhere and stays a record.
+         */
+        WordHushed: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "word_hushed";
+            /** Word Id */
+            word_id: string;
+        };
+        /**
+         * WordMade
+         * @description Something that happened and is talked about (news-and-reputation.md, section 3; ``rules/word/records.py``,
+         *     the one maker): ``word`` is the whole record, never changed after (its ``transmissions`` the occasions it was
+         *     told, none for a record). ``held``: an offence's word waiting on crime's answer (section 9); ``due``: releases
+         *     scheduled for later days (section 3).
+         */
+        WordMade: {
+            /** Due */
+            due?: {
+                [key: string]: unknown;
+            }[];
+            /** Held */
+            held?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "word_made";
+            /** Word */
+            word: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * WordMeans
+         * @description A world's means of word (news-and-reputation.md, section 12): its name, its divisor on days, and its coverage:
+         *     every settlement (``all``) or the named ones, and whether it joins covered settlements no open route joins.
+         */
+        WordMeans: {
+            /**
+             * Bypass
+             * @default false
+             */
+            bypass: boolean;
+            /**
+             * Coverage
+             * @default all
+             */
+            coverage: "all" | string[];
+            /**
+             * Divisor
+             * @default 1
+             */
+            divisor: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /**
+         * WordPassed
+         * @description People whose kin's word of the hero has passed to them (family.md, section 5, Q-390), once each.
+         */
+        WordPassed: {
+            /** Npc Ids */
+            npc_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "word_passed";
+        };
+        /**
+         * WordTransmitted
+         * @description An occasion on which a word enters circulation at a settlement (section 4): found, identified, carried,
+         *     claimed, boasted, crier, denied, retold, exposed, or a release. ``released`` names the ``held`` or ``due`` entry it
+         *     carries out, then cleared.
+         */
+        WordTransmitted: {
+            /**
+             * Released
+             * @default
+             * @enum {string}
+             */
+            released: "" | "held" | "due";
+            /** Transmission */
+            transmission: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "word_transmitted";
+            /** Word Id */
+            word_id: string;
+        };
+        /**
+         * WordWords
+         * @description A world's words for word (news-and-reputation.md, section 12), in its author's words: what its people call each
+         *     fame level and each trait, what its crier is called, and its means of word (none: its era's).
+         */
+        WordWords: {
+            /**
+             * Crier
+             * @default
+             */
+            crier: string;
+            /** Levels */
+            levels?: {
+                [key: string]: string;
+            };
+            means?: components["schemas"]["WordMeans"] | null;
+            /** Traits */
+            traits?: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * WordsDue
+         * @description Listings still waiting for their words: the attempt moves to ``day`` (section 7).
+         */
+        WordsDue: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Job Ids */
+            job_ids?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "words_due";
+        };
+        /** WordsRefused */
+        WordsRefused: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "words_refused";
+        };
+        /**
+         * WorkChanged
+         * @description Someone's work changes (undertakings.md, section 3): a stall opens or closes, someone is taken on or let go.
+         *     ``row`` is their row of ``jobs`` from now on (``foundation/state/jobs_book.py``); ``None`` takes it away, when they
+         *     are back at the work the world wrote and parted badly with nobody.
+         */
+        WorkChanged: {
+            /** Cause */
+            cause?: {
+                [key: string]: string;
+            };
+            /** Npc Id */
+            npc_id: string;
+            /** Row */
+            row?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "work_changed";
+        };
+        /**
+         * WorkDone
+         * @description Hours of paid work for an employer (world-economy.md, section 13), counted for the day; the wage is the
+         *     ``PurseChanged`` beside it, paid from the employer's account.
+         */
+        WorkDone: {
+            /** Day */
+            day: number;
+            /** Employer Id */
+            employer_id: string;
+            /** Hours */
+            hours: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "work_done";
         };
         /** WorkerHealth */
         WorkerHealth: core["schemas"]["WorkerHealth"];
@@ -11573,6 +28683,112 @@ export interface components {
         WorkerHealthSummary: core["schemas"]["WorkerHealthSummary"];
         /** WorkerPayloadPolicy */
         WorkerPayloadPolicy: core["schemas"]["WorkerPayloadPolicy"];
+        /** WorkersNamed */
+        WorkersNamed: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Settlement Id
+             * @default
+             */
+            settlement_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "workers_named";
+            /** Workers */
+            workers?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        /**
+         * WorkingDone
+         * @description A power worked over hours and paid for (powers.md, 10): on what, and in which band its check fell. ``camp_until``:
+         *     the camp the hero makes at ``place_id`` is warded until that dawn. ``ward_told``: the ward it failed on, whose owner
+         *     knows of that now.
+         */
+        WorkingDone: {
+            /** Ability Id */
+            ability_id: string;
+            /** At */
+            at: number;
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "strong" | "success" | "cost" | "failure";
+            /** Camp Until */
+            camp_until?: number | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * Target Id
+             * @default
+             */
+            target_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "working_done";
+            /**
+             * Ward Told
+             * @default
+             */
+            ward_told: string;
+            /**
+             * Working
+             * @enum {string}
+             */
+            working: "ward" | "seek" | "open" | "mend";
+        };
+        /**
+         * WorldCurrency
+         * @description What the world calls its money: one to three coins, the smallest worth 1. Prices stay stored as internal units;
+         *     this only names them.
+         */
+        WorldCurrency: {
+            /** Units */
+            units: components["schemas"]["CurrencyUnitPlay"][];
+        };
+        /**
+         * WorldGame
+         * @description One game: how it is decided, what the hero brings to it, and where it is played if not everywhere.
+         */
+        WorldGame: {
+            /** Attribute */
+            attribute?: ("strength" | "dexterity" | "constitution" | "intelligence" | "wisdom" | "charisma") | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chance" | "skill" | "body";
+            /** Name */
+            name: string;
+            /**
+             * Places
+             * @default []
+             */
+            places: string[];
+            /**
+             * Weapon
+             * @default
+             */
+            weapon: string;
+        };
         /** WorldPressure */
         WorldPressure: {
             /**
@@ -11641,6 +28857,84 @@ export interface components {
              * @enum {string}
              */
             type: "world_ticked";
+        };
+        /**
+         * WrittenText
+         * @description The words of a thing or an inscription, and what the screen draws them on.
+         */
+        WrittenText: {
+            /**
+             * Form
+             * @default letter
+             * @enum {string}
+             */
+            form: "letter" | "diary" | "notice" | "ledger" | "inscription" | "recording";
+            /** Text */
+            text: string;
+        };
+        /**
+         * YieldedSettled
+         * @description What became of a person who yielded in the fight just won (Q-182): finished, or let go (the default, when a
+         *     later turn does anything else). Kept on the fight's record, so each is settled once. ``chosen``: let go by the
+         *     player's own card, not by walking on (conduct-and-character.md, 3).
+         */
+        YieldedSettled: {
+            /**
+             * Chosen
+             * @default false
+             */
+            chosen: boolean;
+            /**
+             * Finished
+             * @default false
+             */
+            finished: boolean;
+            /** Look */
+            look?: {
+                [key: string]: string;
+            };
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "yielded_settled";
+        };
+        /**
+         * FoundThing
+         * @description A thing that lies in a spot: one of the world's items by its id, or a thing of its own.
+         */
+        app__apps__rpg__genesis__worlds__play_sections_finds__FoundThing: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Reads
+             * @default
+             */
+            reads: string;
+        };
+        /** FoundThing */
+        app__apps__rpg__genesis__worlds__play_sections_professions__FoundThing: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Once
+             * @default false
+             */
+            once: boolean;
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
         };
     };
     responses: never;
@@ -13420,6 +30714,37 @@ export interface operations {
             };
         };
     };
+    rpg_music_library_api_rpg_music_library_get: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgLibrarySongs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_narrative_delivery_cancel_api_rpg_narrative_responses__response_id__cancel_post: {
         parameters: {
             query?: never;
@@ -13768,6 +31093,92 @@ export interface operations {
             };
         };
     };
+    rpg_prompt_inspector_api_rpg_prompt_inspector_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgPromptInspectorResponse"];
+                };
+            };
+        };
+    };
+    rpg_switch_prompt_inspector_api_rpg_prompt_inspector_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgPromptInspectorBody"];
+            };
+        };
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgPromptInspectorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_quick_start_api_rpg_quick_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgQuickStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgQuickStartResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_create_scenario_api_rpg_scenarios_post: {
         parameters: {
             query?: never;
@@ -14051,6 +31462,168 @@ export interface operations {
             };
         };
     };
+    rpg_campaign_songs_api_rpg_sessions__campaign_id__songs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSongs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_ask_for_a_song_api_rpg_sessions__campaign_id__songs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgSongOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSongs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_remove_a_song_api_rpg_sessions__campaign_id__songs__song_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSongs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_try_a_song_again_api_rpg_sessions__campaign_id__songs__song_id__again_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSongs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_make_a_song_now_api_rpg_sessions__campaign_id__songs__song_id__now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSongs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_read_session_api_rpg_sessions__session_id__get: {
         parameters: {
             query?: never;
@@ -14113,6 +31686,37 @@ export interface operations {
             };
         };
     };
+    rpg_bestiary_portraits_api_rpg_sessions__session_id__bestiary_portraits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgBestiaryPortraitsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_campaign_genesis_api_rpg_sessions__session_id__campaign_genesis_get: {
         parameters: {
             query?: never;
@@ -14131,6 +31735,161 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgCampaignGenesisResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_chatter_view_api_rpg_sessions__session_id__chatter_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgChatterViewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_chatter_api_rpg_sessions__session_id__chatter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgChatterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_chatter_now_api_rpg_sessions__session_id__chatter_now_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgChatterNowResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_chatter_stop_api_rpg_sessions__session_id__chatter_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgChatterStopResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_chronicle_api_rpg_sessions__session_id__chronicle_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgChronicleResponse"];
                 };
             };
             /** @description Validation Error */
@@ -14193,6 +31952,204 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgSessionMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_director_drafts_api_rpg_sessions__session_id__director_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorCampaignResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_director_new_draft_api_rpg_sessions__session_id__director_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgDirectorDraftBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_director_discard_api_rpg_sessions__session_id__director_drafts__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_director_accept_api_rpg_sessions__session_id__director_drafts__draft_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_director_regenerate_api_rpg_sessions__session_id__director_drafts__draft_id__regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgDirectorRegenerateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_director_undo_api_rpg_sessions__session_id__director_drafts__draft_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
                 };
             };
             /** @description Validation Error */
@@ -14290,6 +32247,232 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgGameMasterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_games_api_rpg_sessions__session_id__games_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgGamesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_hero_picture_api_rpg_sessions__session_id__hero_picture_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgHeroPictureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_show_hero_picture_api_rpg_sessions__session_id__hero_picture_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgHeroPictureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgHeroPictureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_draw_hero_api_rpg_sessions__session_id__hero_picture_drawing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgHeroDrawingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgHeroPictureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_paint_hero_api_rpg_sessions__session_id__hero_picture_painting_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgHeroPictureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_session_images_api_rpg_sessions__session_id__images_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSessionImagesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_item_description_api_rpg_sessions__session_id__items__item_id__description_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgItemDescriptionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -14570,6 +32753,37 @@ export interface operations {
             };
         };
     };
+    rpg_map_chain_api_rpg_sessions__session_id__map_chain_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgMapChainResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_session_map_definition_api_rpg_sessions__session_id__maps__map_id__get: {
         parameters: {
             query?: {
@@ -14591,6 +32805,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgMapDefinitionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_redesign_interior_api_rpg_sessions__session_id__maps__map_id__interior_design_redesign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgInteriorRedesignRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgInteriorDesignResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_undo_interior_redesign_api_rpg_sessions__session_id__maps__map_id__interior_design_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgInteriorDesignResponse"];
                 };
             };
             /** @description Validation Error */
@@ -14672,6 +32954,68 @@ export interface operations {
             };
         };
     };
+    rpg_model_call_turns_api_rpg_sessions__session_id__model_calls_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgModelCallTurnsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_overheard_api_rpg_sessions__session_id__overheard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgOverheardResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_rename_session_api_rpg_sessions__session_id__rename_post: {
         parameters: {
             query?: never;
@@ -14694,6 +33038,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgSessionMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_restore_session_api_rpg_sessions__session_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgRestoreResponse"];
                 };
             };
             /** @description Validation Error */
@@ -14875,6 +33250,37 @@ export interface operations {
             };
         };
     };
+    rpg_campaign_settings_api_rpg_sessions__session_id__settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSettingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_speech_audio_api_rpg_sessions__session_id__speech_audio_post: {
         parameters: {
             query?: never;
@@ -14930,6 +33336,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgSpeechPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_talk_lines_api_rpg_sessions__session_id__talk_lines_get: {
+        parameters: {
+            query?: {
+                ids?: string;
+            };
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTalkLinesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_trades_api_rpg_sessions__session_id__trades_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTradesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_travel_means_api_rpg_sessions__session_id__travel_means__location_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTravelMeansResponse"];
                 };
             };
             /** @description Validation Error */
@@ -15011,6 +33513,247 @@ export interface operations {
             };
         };
     };
+    rpg_turn_model_calls_api_rpg_sessions__session_id__turns__turn_id__model_calls_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgModelCallsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_narration_takes_api_rpg_sessions__session_id__turns__turn_id__takes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgNarrationTakesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_ask_for_narration_take_api_rpg_sessions__session_id__turns__turn_id__takes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgNarrationTakeBody"];
+            };
+        };
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgNarrationTakeAskedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_choose_narration_take_api_rpg_sessions__session_id__turns__turn_id__takes_choice_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgNarrationChoiceBody"];
+            };
+        };
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgNarrationTakesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_design_voices_api_rpg_sessions__session_id__voice_designs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgVoiceDesignBody"];
+            };
+        };
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgVoiceCastResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_voice_designs_automatic_api_rpg_sessions__session_id__voice_designs_automatic_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgVoiceAutomaticBody"];
+            };
+        };
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgVoiceCastResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_previous_voice_api_rpg_sessions__session_id__voice_designs_previous_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgVoicePreviousBody"];
+            };
+        };
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgVoiceCastResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_voice_cast_api_rpg_sessions__session_id__voices_get: {
         parameters: {
             query?: never;
@@ -15065,6 +33808,354 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgVoiceCastResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_api_rpg_title_get: {
+        parameters: {
+            query?: {
+                campaign_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTitleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_campaigns_api_rpg_title_campaigns_get: {
+        parameters: {
+            query?: {
+                deleted?: boolean;
+                search?: string;
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTitleCampaignsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_worlds_api_rpg_title_worlds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldChoicesResponse"];
+                };
+            };
+        };
+    };
+    rpg_title_openings_api_rpg_title_worlds__world_id__openings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgOpeningChoicesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_opening_ready_api_rpg_title_worlds__world_id__ready_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgOpeningReadyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgOpeningReadyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_campaign_music_api_rpg_title__campaign_id__music_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgCampaignMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_scene_picture_api_rpg_title__campaign_id__picture_get: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgScenePicture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_paint_scene_api_rpg_title__campaign_id__picture_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgScenePictureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgScenePicture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_remove_scene_picture_api_rpg_title__campaign_id__picture_delete: {
+        parameters: {
+            query: {
+                key: string;
+                waiting_only?: boolean;
+            };
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgScenePicture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_recap_api_rpg_title__campaign_id__recap_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTitleRecapResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_place_scenery_api_rpg_title__campaign_id__scenery_get: {
+        parameters: {
+            query: {
+                ground: string;
+                place_id?: string;
+            };
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgPlaceScenery"];
                 };
             };
             /** @description Validation Error */
@@ -15266,6 +34357,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgWorldGenerationMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_fixes_api_rpg_world_generation__run_id__fixes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldFixesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_fix_world_api_rpg_world_generation__run_id__fixes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldFixesResponse"];
                 };
             };
             /** @description Validation Error */
@@ -16030,6 +35183,72 @@ export interface operations {
             };
         };
     };
+    rpg_world_campaign_images_api_rpg_worlds__world_id__campaign_images_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgCampaignImagesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_campaign_images_generate_api_rpg_worlds__world_id__campaign_images_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgCampaignImagesGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgCampaignImagesGenerateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_materialize_deferred_location_api_rpg_worlds__world_id__deferred_locations__location_id__materialize_post: {
         parameters: {
             query?: never;
@@ -16230,6 +35449,68 @@ export interface operations {
             };
         };
     };
+    rpg_world_extras_api_rpg_worlds__world_id__extras_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldExtrasResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_make_world_extras_api_rpg_worlds__world_id__extras_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldExtrasResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_world_start_generation_api_rpg_worlds__world_id__generation_post: {
         parameters: {
             query?: never;
@@ -16384,6 +35665,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgWorldProfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_propose_hero_family_api_rpg_worlds__world_id__hero_family_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgHeroFamilyProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgHeroFamilyProposalResponse"];
                 };
             };
             /** @description Validation Error */
@@ -16702,6 +36018,364 @@ export interface operations {
             };
         };
     };
+    rpg_world_main_story_api_rpg_worlds__world_id__main_story_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMainStoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_save_main_story_api_rpg_worlds__world_id__main_story_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgWorldMainStoryBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMainStoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_remove_main_story_api_rpg_worlds__world_id__main_story_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMainStoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_propose_main_story_api_rpg_worlds__world_id__main_story_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMainStoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_map_atlas_api_rpg_worlds__world_id__map_atlas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMapAtlasResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_adopt_world_map_atlas_api_rpg_worlds__world_id__map_atlas_adopt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMapAtlasResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_discard_world_map_atlas_api_rpg_worlds__world_id__map_atlas_discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMapAtlasResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_map_atlas_preview_api_rpg_worlds__world_id__map_atlas_maps__map_id__get: {
+        parameters: {
+            query?: {
+                which?: "proposal" | "adopted";
+            };
+            header?: never;
+            path: {
+                world_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgMapDefinitionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_redesign_world_interior_api_rpg_worlds__world_id__map_atlas_maps__map_id__interior_design_redesign_post: {
+        parameters: {
+            query?: {
+                which?: "proposal" | "adopted";
+            };
+            header?: never;
+            path: {
+                world_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgInteriorRedesignRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldInteriorDesignResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_undo_world_interior_redesign_api_rpg_worlds__world_id__map_atlas_maps__map_id__interior_design_undo_post: {
+        parameters: {
+            query?: {
+                which?: "proposal" | "adopted";
+            };
+            header?: never;
+            path: {
+                world_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldInteriorDesignResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_propose_world_map_atlas_api_rpg_worlds__world_id__map_atlas_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMapAtlasResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_world_map_blueprints_api_rpg_worlds__world_id__map_blueprints_get: {
         parameters: {
             query?: {
@@ -16802,6 +36476,72 @@ export interface operations {
             };
         };
     };
+    rpg_world_map_paint_api_rpg_worlds__world_id__map_paint_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgMapPaintResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_map_paint_generate_api_rpg_worlds__world_id__map_paint_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgMapPaintGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgCampaignImagesGenerateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_materialization_telemetry_api_rpg_worlds__world_id__materialization_jobs_get: {
         parameters: {
             query?: {
@@ -16857,6 +36597,269 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgMaterializationScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_music_api_rpg_worlds__world_id__music_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_make_world_music_api_rpg_worlds__world_id__music_make_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgMusicOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_put_world_music_away_api_rpg_worlds__world_id__music_make__cue__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                cue: "title" | "town" | "inn" | "song" | "wilds" | "harsh" | "deep" | "night" | "fight" | "boss" | "fallen";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_make_world_music_now_api_rpg_worlds__world_id__music_make__cue__now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                cue: "title" | "town" | "inn" | "song" | "wilds" | "harsh" | "deep" | "night" | "fight" | "boss" | "fallen";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_add_world_music_api_rpg_worlds__world_id__music_pieces_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgMusicChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_remove_world_music_api_rpg_worlds__world_id__music_pieces__piece_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                piece_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_propose_world_old_story_api_rpg_worlds__world_id__old_stories_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgOldStoryProposalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_pictures_api_rpg_worlds__world_id__pictures_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgPictureModeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgPictureModeResponse"];
                 };
             };
             /** @description Validation Error */
@@ -16998,6 +37001,72 @@ export interface operations {
             };
         };
     };
+    rpg_world_population_api_rpg_worlds__world_id__population_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldPopulationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_regenerate_world_population_api_rpg_worlds__world_id__population_regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgWorldPopulationRegenerateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldPopulationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_world_prepare_openings_for_launch_api_rpg_worlds__world_id__prepare_openings_for_launch_post: {
         parameters: {
             query?: never;
@@ -17016,6 +37085,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgPrepareOpeningsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_progression_tree_api_rpg_worlds__world_id__progression_tree_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldProgressionTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_adopt_world_progression_tree_api_rpg_worlds__world_id__progression_tree_adopt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldProgressionTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_discard_world_progression_tree_api_rpg_worlds__world_id__progression_tree_discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldProgressionTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_propose_world_progression_tree_api_rpg_worlds__world_id__progression_tree_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldProgressionTreeResponse"];
                 };
             };
             /** @description Validation Error */
@@ -17166,6 +37359,68 @@ export interface operations {
             };
         };
     };
+    rpg_world_scenery_api_rpg_worlds__world_id__scenery_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldScenery"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_choose_world_scenery_api_rpg_worlds__world_id__scenery_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldScenery"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_world_share_api_rpg_worlds__world_id__share_post: {
         parameters: {
             query?: never;
@@ -17289,6 +37544,272 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgStarterBubblePromotionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_stories_api_rpg_worlds__world_id__stories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorWorldResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_new_story_api_rpg_worlds__world_id__stories_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgDirectorDraftBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_discard_story_api_rpg_worlds__world_id__stories_drafts__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_edit_story_api_rpg_worlds__world_id__stories_drafts__draft_id__edit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgDirectorEditBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_regenerate_story_api_rpg_worlds__world_id__stories_drafts__draft_id__regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgDirectorRegenerateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_save_story_api_rpg_worlds__world_id__stories_drafts__draft_id__save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_undo_story_api_rpg_worlds__world_id__stories_drafts__draft_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_remove_story_api_rpg_worlds__world_id__stories__story_key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                story_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
                 };
             };
             /** @description Validation Error */
@@ -17716,6 +38237,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgAuthoringTopicMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    image_model_status_api_image_generation_model_status_get: {
+        parameters: {
+            query?: {
+                provider?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageModelStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ensure_image_model_loaded_api_image_generation_model_ensure_loaded_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageModelActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageModelStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unload_image_model_api_image_generation_model_unload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageModelActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageModelStatusResponse"];
                 };
             };
             /** @description Validation Error */

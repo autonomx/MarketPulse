@@ -4,22 +4,16 @@ import {
   rpgWorldLibraryClient,
   type RpgMapBlueprintRevision,
 } from './api/rpgWorldLibraryClient';
-import {
-  array,
-  defaultMapBlueprint,
-  pretty,
-  record,
-  text,
-  worldLocationOptions,
-} from './rpgWorldAuthoringData';
+import { defaultMapBlueprint, pretty, worldLocationOptions } from './rpgWorldAuthoringData';
 import './RpgWorldSpatialAuthoring.css';
+import { asList, asRecord, asText } from './rpgValues';
 
 interface RpgWorldMapAuthoringPanelProps {
   worldId: string;
 }
 
 function findingLabel(value: Record<string, unknown>): string {
-  return [text(value.code, 'semantic mismatch'), text(value.target_id), text(value.scenario_id)]
+  return [asText(value.code, 'semantic mismatch'), asText(value.target_id), asText(value.scenario_id)]
     .filter(Boolean)
     .join(' · ');
 }
@@ -39,14 +33,14 @@ export function RpgWorldMapAuthoringPanel({ worldId }: RpgWorldMapAuthoringPanel
   const detail = detailQuery.data;
   const locations = useMemo(() => worldLocationOptions(detail), [detail]);
   const latestRevision = detail?.revisions[0];
-  const requirements = array(record(latestRevision?.document).blueprint_requirements);
+  const requirements = asList(asRecord(latestRevision?.document).blueprint_requirements);
   const readyCount = (detail?.map_blueprints ?? []).filter((row) => row.status === 'ready').length;
   const invalidCount = (detail?.map_blueprints ?? []).filter((row) => row.status === 'invalid').length;
 
   const resetBlueprint = (nextLocation: string) => {
     const document = defaultMapBlueprint(nextLocation);
     setLocationId(nextLocation);
-    setMapId(text(document.map_id));
+    setMapId(asText(document.map_id));
     setExpectedRevision(0);
     setBlueprintJson(pretty(document));
   };
@@ -95,7 +89,7 @@ export function RpgWorldMapAuthoringPanel({ worldId }: RpgWorldMapAuthoringPanel
 
   const loadBlueprint = (blueprint: RpgMapBlueprintRevision) => {
     setMapId(blueprint.map_id);
-    setLocationId(text(record(blueprint.document).location_id));
+    setLocationId(asText(asRecord(blueprint.document).location_id));
     setExpectedRevision(blueprint.blueprint_revision);
     setBlueprintJson(pretty(blueprint.document));
     setFeedback(`Loaded ${blueprint.map_id} r${blueprint.blueprint_revision}. Saving creates the next revision.`);

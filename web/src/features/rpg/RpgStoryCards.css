@@ -1,0 +1,36 @@
+/* The Stories cards (main-story.md, 4): each revealed story thread, above the quest log. */
+@layer features {
+  .rpg-story-cards {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .rpg-thread-card p {
+    font-size: 0.88rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  .rpg-thread-card small {
+    opacity: 0.75;
+  }
+
+  .rpg-thread-card-question,
+  .rpg-thread-card-ending,
+  .rpg-thread-card-offer {
+    font-style: italic;
+  }
+
+  .rpg-thread-card-record {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0;
+    padding-left: 1.2rem;
+  }
+
+  .rpg-story-cards-error {
+    color: var(--fg-red-890);
+    margin: 0;
+  }
+}

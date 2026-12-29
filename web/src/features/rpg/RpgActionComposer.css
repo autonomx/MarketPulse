@@ -1,6 +1,6 @@
 /* RpgActionComposer's own styles (RQ-7.5). */
 @layer features {
-  .rpg-quick-actions button {
+  .rpg-quick-actions .rpg-suggestion {
     border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
     border-radius: 999px;
     color: var(--fg-slate-970-2);
@@ -25,8 +25,19 @@
     align-items: stretch;
     display: grid;
     gap: 0.45rem;
-    grid-template-areas: "command submit undo ask";
-    grid-template-columns: minmax(0, 1fr) auto 2.75rem 2.75rem;
+    grid-template-areas: "command style submit undo ask" "dice dice dice dice dice";
+    grid-template-columns: minmax(0, 1fr) auto auto 2.75rem 2.75rem;
+  }
+
+  /* The dice settings (dice.md): a quiet row under the line, at its end. */
+  .rpg-action-composer .rpg-dice-settings {
+    grid-area: dice;
+    justify-self: end;
+  }
+
+  .rpg-action-composer .rpg-dice-settings label {
+    display: flex;
+    font-size: 0.75rem;
   }
 
   .rpg-action-composer-heading,
@@ -71,7 +82,30 @@
   }
 
   .rpg-action-composer textarea:focus,
-  .rpg-quick-actions button:focus-visible {
+  .rpg-quick-actions .rpg-suggestion:focus-visible {
+    border-color: color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
+    box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
+    outline: none;
+  }
+
+  /* How much the storyteller writes (storytelling.md, 2): a compact choice beside Submit. */
+  .rpg-narration-style {
+    grid-area: style;
+  }
+
+  .rpg-narration-style select {
+    background: color-mix(in srgb, var(--bg-slate-130) 82%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 22%, transparent);
+    border-radius: 0.72rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 700;
+    height: 2.75rem;
+    padding-inline: 0.5rem;
+  }
+
+  .rpg-narration-style select:focus-visible {
     border-color: color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
     box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
     outline: none;
@@ -112,13 +146,127 @@
     outline: none;
   }
 
-  /* One row of suggestions; a long list scrolls with the finger or the keyboard, not with a bar. */
-  .rpg-quick-actions {
+  /* The suggestions: whom the line is for, what shows at once, then a short menu each (People, Go, Story, More). */
+  .rpg-quick-actions,
+  .rpg-suggestions {
+    align-items: center;
     display: flex;
+    flex-wrap: wrap;
     gap: 0.35rem;
     min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
+  }
+
+  .rpg-talking-to {
+    align-items: center;
+    background: color-mix(in srgb, var(--accent-violet-540) 30%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
+    border-radius: 999px;
+    display: inline-flex;
+    font-size: 0.8rem;
+    gap: 0.3rem;
+    min-height: 2rem;
+    padding: 0.15rem 0.2rem 0.15rem 0.65rem;
+  }
+
+  .rpg-talking-to button {
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    color: inherit;
+    cursor: pointer;
+    font-size: 1rem;
+    height: 1.6rem;
+    line-height: 1;
+    width: 1.6rem;
+  }
+
+  .rpg-talking-to button:hover,
+  .rpg-talking-to button:focus-visible {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 14%, transparent);
+    outline: none;
+  }
+
+  .rpg-suggest {
+    position: relative;
+  }
+
+  .rpg-suggest-button[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--accent-violet-540) 24%, transparent);
+    border-color: color-mix(in srgb, var(--accent-violet-660) 60%, transparent);
+  }
+
+  .rpg-suggest-count {
+    background: color-mix(in srgb, var(--accent-violet-540) 34%, transparent);
+    border-radius: 999px;
+    font-size: 0.7rem;
+    min-width: 1.15rem;
+    padding: 0.1rem 0.3rem;
+    text-align: center;
+  }
+
+  .rpg-suggest-caret {
+    font-size: 0.7rem;
+    opacity: 0.7;
+  }
+
+  /* A menu opens upward, over the story: the composer sits at the bottom of the screen. */
+  .rpg-suggest-menu {
+    background: var(--bg-slate-130, #14141c);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 36%, transparent);
+    border-radius: 0.6rem;
+    bottom: calc(100% + 0.4rem);
+    box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 0.45);
+    display: grid;
+    gap: 0.1rem;
+    left: 0;
+    max-height: min(22rem, 60vh);
+    min-width: 14rem;
+    overflow-y: auto;
+    padding: 0.3rem;
+    position: absolute;
+    z-index: 30;
+  }
+
+  .rpg-suggest-menu button {
+    background: transparent;
+    border: 0;
+    border-radius: 0.4rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 0.45rem 0.6rem;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .rpg-suggest-menu button:hover,
+  .rpg-suggest-menu button:focus-visible {
+    background: color-mix(in srgb, var(--accent-violet-540) 22%, transparent);
+    outline: none;
+  }
+
+  .rpg-suggest-quest {
+    color: var(--fg-slate-970-2);
+    display: block;
+    font-size: 0.72rem;
+    opacity: 0.7;
+    padding-left: 1.35rem;
+  }
+
+  .rpg-suggest-menu [aria-checked="true"] {
+    font-weight: 700;
+  }
+
+  .rpg-suggest-person {
+    align-items: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .rpg-suggest-menu .rpg-suggest-about {
+    opacity: 0.75;
+    padding: 0.35rem 0.5rem;
   }
 
   .rpg-quick-action-icon {
@@ -133,7 +281,37 @@
     white-space: nowrap;
   }
 
-  .rpg-quick-actions button:hover {
+  /* Whom a power's area catches, on its own line under the card's words (powers.md, 4). */
+  .rpg-quick-action-catches {
+    display: block;
+    font-size: 0.72rem;
+    opacity: 0.75;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* In a fight: what the card takes of the hero's points, dimmed when they can't pay it (action-points.md, 8). */
+  .rpg-quick-action-price {
+    border: 1px solid color-mix(in srgb, var(--c-amber-670) 55%, transparent);
+    border-radius: 999px;
+    color: var(--c-amber-670);
+    flex: none;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0 0.4rem;
+  }
+
+  .rpg-quick-actions .rpg-suggestion[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .rpg-suggest-why {
+    align-self: center;
+    font-size: 0.8rem;
+  }
+
+  .rpg-quick-actions .rpg-suggestion:hover {
     background: color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
     border-color: color-mix(in srgb, var(--accent-violet-660) 42%, transparent);
   }
@@ -141,7 +319,7 @@
   @media (max-width: 480px) {
     .rpg-action-composer {
       gap: 0.3rem;
-      grid-template-columns: minmax(0, 1fr) auto 2.25rem 2.25rem;
+      grid-template-columns: minmax(0, 1fr) auto auto 2.25rem 2.25rem;
     }
 
     .rpg-action-composer textarea {
@@ -152,6 +330,14 @@
     .rpg-submit-button {
       min-width: 4rem;
       padding-inline: 0.4rem;
+    }
+  }
+
+  /* On a phone, and in a docked story between its neighbours: the line to type in gets a row of its own. */
+  @container rpg-story (max-width: 36rem) {
+    .rpg-action-composer {
+      grid-template-areas: "command command command command" "style submit undo ask" "dice dice dice dice";
+      grid-template-columns: auto minmax(0, 1fr) 2.75rem 2.75rem;
     }
   }
 }

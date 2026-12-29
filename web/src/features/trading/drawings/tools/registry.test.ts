@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawingToolGroups, drawingToolItemTool } from '../../TradingDrawingTools';
+import { DRAWING_CATALOG, drawingCatalogEntry } from '../../fcv/drawingCatalog';
 import type { DrawingTool } from '../drawingCommands';
 import { hitTestShapes } from './hitTest';
 import { DRAWING_TOOL_DEFINITIONS, drawingDisplayName, drawingPropertiesWithDefaults, drawingToolDefinition, isDrawingToolId } from './registry';
@@ -30,6 +30,8 @@ const DRAWING_TOOLS = [
   'cyclic-lines', 'time-cycles', 'sine-line',
   // AI range (2026-11)
   'ai-range',
+  // FCV-5: FirstChartView's tools Omnix lacked
+  'anchored-volume-profile', 'pin', 'table', 'image', 'linked-post', 'idea',
 ] as const satisfies readonly Exclude<DrawingTool, 'cursor' | 'alert' | 'eraser'>[];
 
 describe('drawing tool registry', () => {
@@ -46,12 +48,15 @@ describe('drawing tool registry', () => {
     expect(new Set(labels).size).toBe(labels.length);
   });
 
-  it('appears in its toolbar group under its label', () => {
+  it('appears in FirstChartView\'s catalogue once, except the rail\'s own buttons (FCV-5)', () => {
+    const ownButtons = new Set<string>(['dot', 'ai-range']);
     for (const definition of DRAWING_TOOL_DEFINITIONS) {
-      const group = drawingToolGroups.find((item) => item.id === definition.group);
-      const item = group?.items.find((candidate) => candidate.label === definition.label);
-      expect(item && drawingToolItemTool(item), `${definition.id} in ${definition.group}`).toBe(definition.id);
+      if (ownButtons.has(definition.id)) expect(drawingCatalogEntry(definition.id), definition.id).toBeUndefined();
+      else expect(drawingCatalogEntry(definition.id)?.tool, definition.id).toBe(definition.id);
     }
+    const tools = DRAWING_CATALOG.map((entry) => entry.tool);
+    expect(new Set(tools).size).toBe(tools.length);
+    for (const tool of tools) expect(isDrawingToolId(tool), tool).toBe(true);
   });
 
   it('declares a schema entry for every default property', () => {

@@ -26,6 +26,7 @@ class TtsEngineNotLoaded(ProviderError):
     def __init__(self, requested: str, loaded: str = "") -> None:
         self.requested = requested
         self.loaded = loaded
+        self.swap_failure = ""  # why the swap controller could not load it, once it has tried
         loaded_note = f" (the loaded engine is {loaded})" if loaded else ""
         super().__init__(
             f"TTS engine {requested} is not loaded{loaded_note}; select it in Voice Studio and try again"

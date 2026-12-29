@@ -103,12 +103,19 @@ def _spoken_style_stage(
 
     if context.assembly is None or context.rendered is None:
         raise RuntimeError("live_voice_prompt_assembly_missing")
-    apply_live_voice_spoken_style(context.rendered, context.profile)
+    apply_live_voice_spoken_style(context.rendered, context.profile, screen_shared=_shares_screen(context))
     record_spoken_style_diagnostics(context.assembly, context.rendered)
     _add_call_abilities(context)
     _add_sound_tags(context)
     _add_cut_off_reply(context)
     return context
+
+
+def _shares_screen(context: LiveVoicePromptContext) -> bool:
+    """Whether this turn carries the person's shared screen, seen or not yet (``chat.screen_glance``)."""
+    from app.platform.live_voice.llm.reply_cap import shares_screen
+
+    return shares_screen(context.context_items)
 
 
 def _add_cut_off_reply(context: LiveVoicePromptContext) -> None:

@@ -40,15 +40,17 @@ function useChartQuote(instrumentId: string, bindingId: string | null, lastPrice
 }
 
 /**
- * Sell and buy buttons with the bid and ask in the chart legend (TVP-7.3). They fill the paper ticket with a market
- * order, which is checked and placed there like any other.
+ * Sell and buy buttons with the bid and ask in the chart legend (TVP-7.3), in FirstChartView's boxes: the spread
+ * between them, or the quote currency while the feed has no book. They fill the paper ticket with a market order,
+ * which is checked and placed there like any other.
  */
 export function ChartTradeButtons({
-  instrumentId, bindingId, lastPrice, replayMode,
+  instrumentId, bindingId, lastPrice, quoteCurrency = null, replayMode,
 }: {
   instrumentId: string;
   bindingId: string | null;
   lastPrice: number | null;
+  quoteCurrency?: string | null;
   replayMode: boolean;
 }) {
   const { bid, ask } = useChartQuote(instrumentId, bindingId, lastPrice, replayMode);
@@ -61,7 +63,9 @@ export function ChartTradeButtons({
       <button type="button" className="is-sell" onClick={() => order('sell')} aria-label={`Sell at ${priceText(bid)}`} title="Sell at market (opens the paper ticket)">
         <b>{priceText(bid)}</b><span>SELL</span>
       </button>
-      <span className="chart-trade-spread" aria-label="Spread">{spread === null ? '' : priceText(spread)}</span>
+      {spread === null
+        ? <span className="chart-trade-spread">{quoteCurrency ?? ''}</span>
+        : <span className="chart-trade-spread" aria-label="Spread">{priceText(spread)}</span>}
       <button type="button" className="is-buy" onClick={() => order('buy')} aria-label={`Buy at ${priceText(ask)}`} title="Buy at market (opens the paper ticket)">
         <b>{priceText(ask)}</b><span>BUY</span>
       </button>

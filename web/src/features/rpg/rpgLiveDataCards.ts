@@ -1,5 +1,6 @@
 import type { RpgLiveDataStatusCard } from './RpgLiveDataStatus';
 import { formatQueryError } from './rpgWorkspaceSupport';
+import { plural } from './rpgGrowthModel';
 
 /** What a source's query is doing, as the live-data panel reads it. */
 interface QueryStatus {
@@ -23,10 +24,6 @@ function sourceCard(id: string, label: string, query: QueryStatus, count: number
   const state = query.isError ? 'error' : loading ? 'loading' : refreshing ? 'refreshing' : count ? 'ready' : 'empty';
   const detail = query.isError ? formatQueryError(query.error) : text[state === 'error' ? 'empty' : state];
   return { id, label, state, detail };
-}
-
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 /** The live-data panel (Developer tools): where the play screen's sessions, jobs, assets and reports come from. */

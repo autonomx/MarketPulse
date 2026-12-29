@@ -10,11 +10,31 @@
       linear-gradient(145deg, var(--bg-slate-150-2), var(--bg-blue-130) 72%);
   }
 
+  /* The play screen's stylesheet dresses this button there; the world editor opens without it. */
+  :where(.rpg-world-product-shell) .rpg-secondary-button {
+    border: 1px solid color-mix(in srgb, var(--c-yellow-770) 32%, transparent);
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--bg-indigo-190-2) 80%, transparent);
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    padding: 0.5rem 0.9rem;
+  }
+
+  :where(.rpg-world-product-shell) .rpg-secondary-button:focus-visible {
+    outline: 2px solid var(--c-yellow-870);
+    outline-offset: 2px;
+  }
+
   .rpg-world-shell-layout {
     display: grid;
     grid-template-columns: 286px minmax(0, 1fr);
     min-height: 100vh;
-    transition: grid-template-columns 180ms ease;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-world-shell-layout {
+      transition: grid-template-columns var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-world-product-shell.is-sidebar-collapsed .rpg-world-shell-layout {
@@ -107,7 +127,13 @@
     background: transparent;
     color: color-mix(in srgb, var(--fg-neutral-960) 90%, transparent);
     text-align: left;
-    transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+    transition: background-color var(--motion-quick) var(--motion-ease-snap), border-color var(--motion-quick) var(--motion-ease-snap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-world-sidebar nav button {
+      transition: background-color var(--motion-quick) var(--motion-ease-snap), border-color var(--motion-quick) var(--motion-ease-snap), transform var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-world-sidebar nav button:hover {
@@ -304,12 +330,11 @@
   .rpg-world-play-button {
     min-width: 76px;
     min-height: 38px;
-    border: 1px solid var(--c-yellow-770);
+    border: 1px solid color-mix(in srgb, var(--c-yellow-770) 40%, transparent);
     border-radius: 7px;
-    background: linear-gradient(180deg, var(--c-yellow-870), var(--c-yellow-770));
-    color: var(--c-yellow-220);
-    font-weight: 800;
-    box-shadow: 0 8px 24px color-mix(in srgb, var(--c-yellow-770) 16%, transparent);
+    background: transparent;
+    color: var(--fg-amber-830);
+    font-weight: 700;
   }
 
   .rpg-world-content-canvas {

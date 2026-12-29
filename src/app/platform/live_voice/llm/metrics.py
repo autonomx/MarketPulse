@@ -11,6 +11,7 @@ from app.platform.chat.contracts import (
     provider_turn_deadline,
     remaining_turn_seconds,
 )
+from app.platform.live_voice.llm.screen_frames import attach_screen_frames
 from app.platform.live_voice.llm.stream import LowLatencyTextChunker
 
 from app.observability.tts_stream_diagnostics import stream_log
@@ -85,6 +86,8 @@ def generate_lmstudio_reply(
         ProviderMessage(role=message.role, content=message.content)
         for message in rendered.messages
     ]
+    # The shared screen itself, when the turn carried it for a model that sees pictures (2026-11-28).
+    attach_screen_frames(user_message, messages)
     model_name = model_name_of(model_id) or None
     from app.providers.structured.errors import ProviderTimeout
 
@@ -166,6 +169,8 @@ def stream_lmstudio_reply(
         ProviderMessage(role=message.role, content=message.content)
         for message in rendered.messages
     ]
+    # The shared screen itself, when the turn carried it for a model that sees pictures (2026-11-28).
+    attach_screen_frames(user_message, messages)
     model_name = model_name_of(model_id) or None
     deadline = provider_turn_deadline(
         provider_id,
@@ -179,16 +184,23 @@ def stream_lmstudio_reply(
         raise ProviderTimeout("chat turn deadline has expired")
     from app.platform.live_voice.llm.policy import lmstudio_live_voice_options
 
+    from app.platform.live_voice.llm.reply_cap import capped_provider_stream, screen_reply_cap, screen_reply_options
+
+    cap = screen_reply_cap(user_message, context_items)
     completion_kwargs: dict[str, Any] = {"include_metrics": True}
     completion_kwargs.update(lmstudio_live_voice_options(user_message))
+    completion_kwargs.update(screen_reply_options(cap))
     if remaining_budget is not None:
         completion_kwargs["request_timeout_seconds"] = remaining_budget
-    response = _chat_completion(
-        provider,
-        messages,
-        model=model_name,
-        stream=True,
-        kwargs=completion_kwargs,
+    response = capped_provider_stream(
+        _chat_completion(
+            provider,
+            messages,
+            model=model_name,
+            stream=True,
+            kwargs=completion_kwargs,
+        ),
+        cap,
     )
     chunker = LowLatencyTextChunker()
     full_text = ""

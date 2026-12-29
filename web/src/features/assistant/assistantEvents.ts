@@ -169,6 +169,7 @@ declare module '../../events/bus' {
       priority: string;
       presentation: string;
       expiresAtMs: number;
+      quoteRecentRemarks?: boolean;
     };
     'omnix:desktop-companion-delivery': { status: string; sessionId: string; observationId: string };
     'omnix:desktop-companion-text': { sessionId: string; observationId: string; turnId: string; content: string; priority: 'normal' | 'critical'; expiresAtMs: number };

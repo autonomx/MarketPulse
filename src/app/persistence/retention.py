@@ -171,6 +171,14 @@ class RetentionReport:
     failed: list[str] = field(default_factory=list)
 
 
+def retention_days(connection: Any, record_type: str) -> int | None:
+    """How many days records of ``record_type`` are kept; None when nothing sweeps them."""
+    row = connection.execute(
+        "SELECT retention_days FROM omnix_retention_policies WHERE record_type = %s AND enabled", (record_type,)
+    ).fetchone()
+    return None if row is None else max(1, int(row[0]))
+
+
 class RetentionWorker:
     def __init__(self, database: Any, *, batch_size: int = DEFAULT_BATCH_SIZE) -> None:
         if batch_size < 1:
@@ -260,4 +268,4 @@ def latest_cleanup_run(connection: Any) -> dict[str, Any] | None:
     }
 
 
-__all__ = ["HANDLERS", "RetentionPolicy", "RetentionReport", "RetentionWorker", "latest_cleanup_run"]
+__all__ = ["HANDLERS", "RetentionPolicy", "RetentionReport", "RetentionWorker", "latest_cleanup_run", "retention_days"]

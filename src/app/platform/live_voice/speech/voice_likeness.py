@@ -33,6 +33,7 @@ def service_embedding(payload: bytes, filename: str) -> list[float] | None:
     response = shared_http_client("stt-service").post(
         endpoint.url.removesuffix("/transcribe") + "/speaker/embedding",
         files={"file": (filename, payload, "application/octet-stream")},
+        data={"may_skip": "true"},
         headers=service_headers(),
         timeout=_REQUEST_TIMEOUT_SECONDS,
         retry=False,

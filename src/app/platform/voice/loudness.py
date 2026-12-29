@@ -79,10 +79,12 @@ def _block_mean_squares(samples: np.ndarray, rate: int) -> np.ndarray:
 
 
 def integrated_loudness(samples: np.ndarray, rate: int) -> float:
-    """Gated integrated loudness of mono audio in LUFS; ``-inf`` for silence."""
+    """Gated integrated loudness in LUFS of mono audio, or of stereo of shape (samples, 2); ``-inf`` for silence."""
     if not len(samples) or rate <= 0:
         return float("-inf")
-    mean_squares = _block_mean_squares(np.asarray(samples, dtype=np.float64), rate)
+    values = np.asarray(samples, dtype=np.float64)
+    channels = values[:, None] if values.ndim == 1 else values
+    mean_squares = np.sum([_block_mean_squares(channels[:, index], rate) for index in range(channels.shape[1])], axis=0)
     with np.errstate(divide="ignore"):
         loudness = -0.691 + 10 * np.log10(mean_squares)
     gated = mean_squares[loudness > _ABSOLUTE_GATE_LUFS]

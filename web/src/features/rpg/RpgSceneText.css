@@ -1,0 +1,75 @@
+/* A narration's quotes shown as speech (docs/rpg/design/scene-prose.md, 3): the prose reads plain, and a quote takes
+   a soft tint of its speaker when pointed at (or its speaker's initial is focused), over whatever is behind it, so the
+   text keeps its own colour in light and dark; the quotation marks stay in the text. The tint is a shadow, not
+   padding, so showing it never moves a word. */
+/* A speaker's tint, for their quotes here and their initial in the "Around you" card. */
+.rpg-scene-quote,
+.rpg-tinted {
+  --rpg-scene-tint: hsl(210 70% 55%);
+}
+
+.rpg-scene-quote {
+  border-radius: 0.35rem;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-color var(--motion-quick) var(--motion-ease-snap);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.omnix-reduce-motion) .rpg-scene-quote {
+    transition: background-color var(--motion-quick) var(--motion-ease-snap), box-shadow var(--motion-quick) var(--motion-ease-snap);
+  }
+}
+
+.rpg-scene-quote:hover,
+.rpg-scene-quote:focus-within {
+  background: color-mix(in srgb, var(--rpg-scene-tint) 16%, transparent);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--rpg-scene-tint) 16%, transparent);
+}
+
+:is(.rpg-scene-quote, .rpg-tinted)[data-tint='1'] { --rpg-scene-tint: hsl(150 55% 42%); }
+:is(.rpg-scene-quote, .rpg-tinted)[data-tint='2'] { --rpg-scene-tint: hsl(32 85% 52%); }
+:is(.rpg-scene-quote, .rpg-tinted)[data-tint='3'] { --rpg-scene-tint: hsl(280 55% 60%); }
+:is(.rpg-scene-quote, .rpg-tinted)[data-tint='4'] { --rpg-scene-tint: hsl(350 70% 58%); }
+:is(.rpg-scene-quote, .rpg-tinted)[data-tint='5'] { --rpg-scene-tint: hsl(185 65% 42%); }
+
+/* The speaker's initial on the first quote of a run: it opens who they are. */
+.rpg-scene-quote-who {
+  align-items: center;
+  background: color-mix(in srgb, var(--rpg-scene-tint) 70%, transparent);
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.72em;
+  font-weight: 700;
+  height: 1.45em;
+  justify-content: center;
+  margin-inline-end: 0.3rem;
+  padding: 0;
+  user-select: none;  /* copying the scene copies its words, never the speaker's initial */
+  vertical-align: 0.1em;
+  width: 1.45em;
+}
+
+span.rpg-scene-quote-who {
+  cursor: default;
+}
+
+.rpg-scene-quote-who:focus-visible {
+  outline: 2px solid var(--color-focus, #3b82f6);
+  outline-offset: 2px;
+}
+
+/* A long speech is set apart: an indented block, its speaker beside it. */
+.rpg-scene-quote-long {
+  display: block;
+  margin: 0.4rem 0 0.4rem 0.75rem;
+  padding: 0.35rem 0.6rem;
+}
+
+.rpg-scene-quote-long:hover,
+.rpg-scene-quote-long:focus-within {
+  box-shadow: none;
+}

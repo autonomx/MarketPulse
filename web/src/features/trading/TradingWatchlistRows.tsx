@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactElement } from 'react';
 import { TradingWatchlistLogo } from './TradingWatchlistLogo';
+import { TradingWatchlistPrice } from './TradingWatchlistPrice';
 import {
   columnTone,
   nextWatchlistSort,
@@ -303,7 +304,9 @@ export function TradingWatchlistSymbolRow({
             className={column.signed ? `trading-watchlist-change${tone ? ` ${tone}` : ''}` : 'trading-watchlist-price'}
             {...cellProps(1 + index, tabStop, false)}
           >
-            {column.format(quote)}
+            {column.id === 'last'
+              ? <TradingWatchlistPrice instrumentId={instrumentId} value={column.value(quote)} display={column.format(quote)} />
+              : column.format(quote)}
           </span>
         );
       })}

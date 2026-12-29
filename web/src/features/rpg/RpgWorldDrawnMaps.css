@@ -1,0 +1,52 @@
+@layer features {
+  .rpg-world-drawn-maps {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .rpg-world-scenery {
+    align-items: start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+  }
+
+  .rpg-world-scenery > div {
+    flex: 1 1 18rem;
+  }
+
+  .rpg-world-drawn-maps-preview {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .rpg-world-drawn-maps-trail {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: space-between;
+  }
+
+  .rpg-world-drawn-maps-trail ol {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-world-drawn-maps-trail li + li::before {
+    content: '\203A';
+    margin-right: 0.35rem;
+    opacity: 0.6;
+  }
+
+  .rpg-world-drawn-maps-trail > span {
+    font-size: 0.8rem;
+    opacity: 0.75;
+  }
+}

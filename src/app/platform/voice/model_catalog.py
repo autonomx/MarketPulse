@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Literal
 
-ModelKind = Literal["tts", "stt", "audio", "portrait"]
+ModelKind = Literal["tts", "stt", "audio", "portrait", "music"]
 # How a model sits on the GPU (Phase 1 §6): resident engines and swapped-in
 # heavy models take the TTS engine's place; small helpers may load beside it.
 Residency = Literal["engine", "swap", "helper"]
@@ -61,15 +61,6 @@ class SpeechModel:
         return data
 
 
-# The size Voice Studio shows for package models, which list no files.
-_PACKAGE_SIZES_GB = {
-    "audioseal-wm-16bits": 0.1,
-    "mel-band-roformer-vocals": 0.9,
-    "gtcrn-speech-enhancement": 0.01,
-    "htdemucs-ft": 0.3,
-}
-
-
 def _speech_models() -> tuple[SpeechModel, ...]:
     from app.models.catalog import load
 
@@ -77,7 +68,6 @@ def _speech_models() -> tuple[SpeechModel, ...]:
     for entry in load().models.values():
         if not entry.voice_studio:
             continue
-        size_gb = round(entry.size / 1e9, 2) if entry.files else _PACKAGE_SIZES_GB.get(entry.id, 0.0)
         models.append(SpeechModel(
             id=entry.id,
             kind=entry.kind,  # type: ignore[arg-type]
@@ -86,7 +76,7 @@ def _speech_models() -> tuple[SpeechModel, ...]:
             revision=entry.revision,
             licence=entry.licence.id,
             licence_url=entry.licence.url,
-            size_gb=size_gb,
+            size_gb=round(entry.size / 1e9, 2),
             vram_gb=entry.vram_gb,
             residency=entry.residency,  # type: ignore[arg-type]
             service=entry.service,

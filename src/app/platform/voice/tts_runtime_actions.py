@@ -8,6 +8,7 @@ from typing import Any
 
 from app.providers.catalog import STREAMING, provider_supports
 from app.providers.service import get_tts_provider, selected_tts_provider_id
+from app.providers.speech_purpose import speech_purpose
 
 from .tts_engines import TRANSCRIPT_ENGINES
 from .tts_runtime_state import (
@@ -60,6 +61,8 @@ def warmup_speaker(provider: Any) -> str | None:
     return candidates[0] if candidates else None
 
 
+# Getting ready to speak never takes the graphics card from a song: only a call does.
+@speech_purpose("reply")
 def warm_tts_runtime(trigger: str = "manual") -> dict[str, Any]:
     with STATE_LOCK:
         if STATE["status"] == "warming":

@@ -15,7 +15,10 @@ import { readTradingTimezoneId } from './tradingTime';
 import { SelectedVisibleRange, TradingChartPanelProps, TradingContextMenuState, readTradingRightOffset } from './tradingChartPanelModel';
 
 /** The panel's refs, store selections and UI state. */
-/** The indicator legend starts minimized to its count so it doesn't cover the chart (owner 2026-11-24). */
+/**
+ * The indicator legend starts minimized to its count, so the chart stays clear (the owner's 2026-12-12 direction,
+ * which restores 2026-11-24's "starts minimized" after a morning open as FirstChartView's). The toggle opens it.
+ */
 export const INDICATOR_LEGEND_STARTS_COLLAPSED = true;
 
 export function useChartPanelState(ws: TradingChartPanelProps) {

@@ -50,6 +50,8 @@ function geometryAttributes(shape: DrawingShape): Record<string, number | string
       return { d: svgPathData(shape.commands) };
     case 'marker':
       return { cx: shape.x, cy: shape.y, r: shape.radius };
+    case 'image':
+      return { x: shape.x, y: shape.y, width: Math.max(0, shape.width), height: Math.max(0, shape.height) };
     case 'text':
       return { x: shape.x, y: shape.y };
   }
@@ -93,6 +95,8 @@ export function ShapeElement({ shape, index }: { shape: DrawingShape; index: num
       return <path {...props as SVGProps<SVGPathElement>} />;
     case 'marker':
       return <circle {...props as SVGProps<SVGCircleElement>} />;
+    case 'image':
+      return <image {...props as SVGProps<SVGImageElement>} href={shape.href} preserveAspectRatio="xMidYMid meet" />;
     case 'text':
       return (
         <text

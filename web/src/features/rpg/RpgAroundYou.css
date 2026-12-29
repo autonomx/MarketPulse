@@ -1,0 +1,235 @@
+/* RpgAroundYou's own styles: the "Around you" strip in the player rail (ambient-talk.md, 5). */
+@layer features {
+  .rpg-around-you .rpg-list-stack,
+  .rpg-overheard .rpg-list-stack {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-around-you .rpg-talk-thread {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 5%, transparent);
+    border-radius: 0.75rem;
+  }
+
+  /* Who they are, and the way in, on one line; what it is about starts under their names. */
+  .rpg-talk-row {
+    align-items: center;
+    background: none;
+    border: 0;
+    border-radius: inherit;
+    color: inherit;
+    column-gap: 0.6rem;
+    cursor: pointer;
+    display: grid;
+    font: inherit;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 0.6rem 0.65rem;
+    row-gap: 0.3rem;
+    text-align: start;
+    width: 100%;
+  }
+
+  .rpg-talk-row:hover {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 6%, transparent);
+  }
+
+  .rpg-talk-initial {
+    align-items: center;
+    background: color-mix(in srgb, var(--rpg-scene-tint) 70%, transparent);
+    border-radius: 999px;
+    color: var(--fg-neutral-1000);
+    display: inline-flex;
+    flex: 0 0 auto;
+    font-size: 0.75rem;
+    font-weight: 700;
+    height: 1.6rem;
+    justify-content: center;
+    width: 1.6rem;
+  }
+
+  .rpg-talk-faces {
+    display: flex;
+    gap: 0.15rem;
+  }
+
+  .rpg-talk-names {
+    font-size: 0.9rem;
+    line-height: 1.3;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-talk-names strong {
+    color: var(--fg-neutral-1000);
+    font-size: inherit;
+  }
+
+  .rpg-talk-chevron {
+    color: var(--fg-slate-730);
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+
+  [aria-expanded='true'] > .rpg-talk-chevron {
+    transform: rotate(90deg);
+  }
+
+  .rpg-talk-row-gist {
+    -webkit-box-orient: vertical;
+    color: var(--fg-slate-730);
+    display: -webkit-box;
+    font-size: 0.85rem;
+    grid-column: 1 / -1;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.4;
+    overflow: hidden;
+  }
+
+  .rpg-land-signs {
+    border-inline-start: 2px solid var(--accent-500, var(--accent-indigo-600));
+    color: var(--fg-slate-730);
+    font-size: 0.85rem;
+    line-height: 1.4;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 0.6rem;
+  }
+
+  .rpg-handling {
+    color: var(--fg-slate-730);
+    display: grid;
+    font-size: 0.85rem;
+    gap: 0.35rem;
+    line-height: 1.4;
+  }
+
+  .rpg-handling p {
+    margin: 0;
+  }
+
+  .rpg-talk-quiet {
+    color: var(--fg-slate-730);
+    font-size: 0.85rem;
+    margin: 0;
+  }
+
+  /* A phone has no room to say that nothing is happening. */
+  :where([data-layout="sheet"]) .rpg-around-you-quiet:not([data-chatter]) {
+    display: none;
+  }
+
+  .rpg-talk-unread {
+    background: var(--accent-500, var(--accent-indigo-600));
+    border-radius: 50%;
+    display: inline-block;
+    height: 0.5rem;
+    margin-inline-start: 0.4rem;
+    vertical-align: 0.08em;
+    width: 0.5rem;
+  }
+
+  .rpg-talk-flag {
+    color: var(--fg-amber-700, inherit);
+    margin-inline-start: 0.35rem;
+  }
+
+  .rpg-talk-open {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.45rem 0.65rem 0.7rem;
+  }
+
+  .rpg-talk-when,
+  .rpg-talk-waiting {
+    color: var(--fg-slate-730);
+    font-size: 0.8rem;
+  }
+
+  .rpg-talk-when,
+  .rpg-talk-gist {
+    margin: 0;
+  }
+
+  .rpg-talk-gist {
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  .rpg-talk-lines {
+    display: grid;
+    gap: 0.6rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* A line: the speaker's initial beside their name, the words below it. */
+  .rpg-talk-line {
+    column-gap: 0.5rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .rpg-talk-line .rpg-talk-initial {
+    grid-row: 1 / span 2;
+  }
+
+  .rpg-talk-line strong {
+    color: var(--fg-slate-730);
+    font-size: 0.78rem;
+  }
+
+  .rpg-talk-words {
+    font-size: 0.88rem;
+    grid-column: 2;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-talk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .rpg-talk-actions button {
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--wash-neutral-1000) 22%, transparent);
+    border-radius: 999px;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8rem;
+    padding: 0.3rem 0.75rem;
+  }
+
+  .rpg-talk-actions button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 10%, transparent);
+  }
+
+  .rpg-talk-actions button:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  .rpg-talk-actions .rpg-talk-join {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 14%, transparent);
+    font-weight: 700;
+  }
+}
+
+/* Listening closer to two people's plan (undertakings.md, 8): chatter's cue, and why it couldn't be done. */
+.rpg-chatter-cue {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.2rem 0;
+}
+
+.rpg-talk-refused {
+  color: var(--omnix-muted-text);
+  margin: 0.25rem 0;
+}

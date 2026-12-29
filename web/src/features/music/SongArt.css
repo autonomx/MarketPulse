@@ -1,0 +1,6 @@
+@layer features {
+  .song-art { aspect-ratio: 1; border-radius: 0.6rem; display: block; flex: 0 0 auto; height: auto; object-fit: cover; }
+  .song-art.small { width: 4.4rem; }
+  .song-art.take { width: 100%; }
+  .song-art.large { border-radius: 0.8rem; width: 100%; }
+}

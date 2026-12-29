@@ -1,13 +1,4 @@
 @layer features {
-  .rpg-launcher-dialog-world-library {
-    width: min(1600px, 100%);
-  }
-
-  .rpg-launcher-dialog-world-library > .rpg-launcher-panel-heading,
-  .rpg-launcher-dialog-world-library > .rpg-launcher-home-grid {
-    display: none;
-  }
-
   .rpg-launcher-world-library-view {
     display: grid;
     gap: 1rem;

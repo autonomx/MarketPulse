@@ -1,0 +1,8206 @@
+{
+ "session": {
+  "ok": true,
+  "session_id": "rpg_VdGJ4EGDbOLTyntj",
+  "session": {
+   "state": {
+    "party": [
+     {
+      "hp": 42,
+      "bond": "devoted",
+      "kind": "companion",
+      "name": "Thorin Ironfist",
+      "role": "warrior and sworn companion",
+      "wage": 0,
+      "class": "warrior and sworn companion",
+      "learn": 4,
+      "level": 13,
+      "offer": false,
+      "max_hp": 42,
+      "npc_id": "npc:thorin",
+      "look": {
+       "style": "village",
+       "skin": "fair",
+       "hair": "crop",
+       "hair_colour": "grey",
+       "beard": "long",
+       "build": "heavy",
+       "age": "adult",
+       "outfit": "soldier",
+       "colour": "brick",
+       "trim": "cream",
+       "headwear": "none",
+       "accessory": "none",
+       "source": "derived"
+      }
+     },
+     {
+      "hp": 34,
+      "bond": "friend",
+      "kind": "companion",
+      "name": "Elandra",
+      "role": "mage and companion",
+      "wage": 0,
+      "class": "mage and companion",
+      "learn": 4,
+      "level": 13,
+      "offer": false,
+      "max_hp": 34,
+      "npc_id": "npc:elandra",
+      "look": {
+       "style": "village",
+       "skin": "porcelain",
+       "hair": "tied",
+       "hair_colour": "white",
+       "beard": "none",
+       "build": "broad",
+       "age": "old",
+       "outfit": "mage",
+       "colour": "plum",
+       "trim": "bone",
+       "headwear": "circlet",
+       "accessory": "none",
+       "source": "derived"
+      }
+     },
+     {
+      "hp": 34,
+      "bond": "friend",
+      "kind": "companion",
+      "name": "Kael",
+      "role": "rogue and companion",
+      "wage": 0,
+      "class": "rogue and companion",
+      "learn": 4,
+      "level": 13,
+      "offer": false,
+      "max_hp": 34,
+      "npc_id": "npc:kael",
+      "look": {
+       "style": "village",
+       "skin": "tan",
+       "hair": "curls",
+       "hair_colour": "brown",
+       "beard": "short",
+       "build": "broad",
+       "age": "adult",
+       "outfit": "rogue",
+       "colour": "pine",
+       "trim": "ochre",
+       "headwear": "hood",
+       "accessory": "eyepatch",
+       "source": "derived"
+      }
+     }
+    ],
+    "scene": {
+     "environment_context": {
+      "shelter": "exposed",
+      "exposure": "outdoor",
+      "region_id": "region:market-road:pass",
+      "location_id": "location:market-road:glimmerdeep-pass",
+      "light_override": null,
+      "location_label": "Glimmerdeep Pass"
+     }
+    },
+    "title": "Alyndra — Glimmerdeep Pass",
+    "world": {
+     "time": "Day 18 • 10:02",
+     "region": "the Mountain Pass",
+     "weather": "Cold, Windy",
+     "activity": {
+      "mode": "standard",
+      "label": "Standard",
+      "living_world": true,
+      "local_activity": [
+       "Local routines continue around the opening scene."
+      ],
+      "activity_density": "standard"
+     },
+     "reputation": {
+      "label": "Unknown",
+      "score": 0
+     },
+     "environment": {
+      "skies": {
+       "region:market-road:pass": {
+        "anchor": {
+         "end": 26102,
+         "index": 0,
+         "start": 25062,
+         "memory": {
+          "dry_minutes_72h": 0,
+          "mud_minutes_72h": 0,
+          "dust_minutes_72h": 0,
+          "rain_minutes_24h": 0,
+          "snow_minutes_24h": 0,
+          "thaw_minutes_24h": 0,
+          "storm_minutes_24h": 0,
+          "drought_minutes_7d": 0,
+          "freezing_minutes_24h": 0,
+          "snowpack_minutes_72h": 0
+         },
+         "condition": "windy",
+         "intensity": "heavy"
+        },
+        "checkpoint": {
+         "end": 26102,
+         "index": 0,
+         "start": 25062,
+         "memory": {
+          "dry_minutes_72h": 0,
+          "mud_minutes_72h": 0,
+          "dust_minutes_72h": 0,
+          "rain_minutes_24h": 0,
+          "snow_minutes_24h": 0,
+          "thaw_minutes_24h": 0,
+          "storm_minutes_24h": 0,
+          "drought_minutes_7d": 0,
+          "freezing_minutes_24h": 0,
+          "snowpack_minutes_72h": 0
+         },
+         "condition": "windy",
+         "intensity": "heavy"
+        },
+        "climate_profile_id": "northern_mountains"
+       }
+      },
+      "calendar": {
+       "year": 1,
+       "day_of_year": 18,
+       "days_per_year": 360
+      },
+      "region_id": "region:market-road:pass",
+      "region_name": "the Mountain Pass",
+      "weather_since": 25062,
+      "absolute_minutes": 25082,
+      "environment_seed": 1240839483,
+      "climate_profile_id": "northern_mountains",
+      "environment_version": 2
+     },
+     "temperature": -12,
+     "current_location_id": "location:market-road:glimmerdeep-pass",
+     "current_location_name": "Glimmerdeep Pass"
+    },
+    "hotbar": {
+     "1": "aimed_shot",
+     "2": "backstab"
+    },
+    "player": {
+     "xp": {
+      "max": 1400,
+      "current": 0
+     },
+     "name": "Alyndra",
+     "look": {"age": "adult", "hair": "tied", "skin": "fair", "trim": "bone", "beard": "none", "build": "average", "style": "village", "colour": "ink", "outfit": "rogue", "source": "derived", "headwear": "hood", "accessory": "none", "hair_colour": "grey"},
+     "role": "recon",
+     "build": "ranger",
+     "class": "Rogue",
+     "level": 14,
+     "stats": {
+      "wisdom": 13,
+      "charisma": 9,
+      "strength": 10,
+      "dexterity": 14,
+      "constitution": 11,
+      "intelligence": 9
+     },
+     "growth": {
+      "free": {
+       "skills": {
+        "archery": 1
+       },
+       "abilities": [
+        "aimed_shot",
+        "backstab"
+       ]
+      },
+      "bought": {
+       "skills": {},
+       "abilities": [],
+       "attributes": {}
+      },
+      "path_id": "rogue",
+      "augments": []
+     },
+     "renown": "Unknown (0)",
+     "skills": {
+      "lore": {
+       "xp": 0,
+       "name": "Lore",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "recall_lore"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "arcana": {
+       "xp": 0,
+       "name": "Arcana",
+       "pool": "power",
+       "role": "power",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "cost"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "cooldown"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 10,
+           "effect": "pool"
+          },
+          {
+           "amount": 2,
+           "effect": "cost"
+          }
+         ]
+        }
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "archery": {
+       "xp": 0,
+       "name": "Archery",
+       "role": "weapon",
+       "level": 1,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "critical"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          },
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        }
+       ],
+       "words": [
+        "bow",
+        "longbow",
+        "shortbow",
+        "crossbow",
+        "sling",
+        "javelin",
+        "dart",
+        "throwing"
+       ],
+       "practiced": 1,
+       "xp_to_next": 100
+      },
+      "defense": {
+       "xp": 0,
+       "name": "Shieldwork",
+       "pool": "stamina",
+       "role": "defense",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          },
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        }
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "stealth": {
+       "xp": 0,
+       "name": "Stealth",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "sneak",
+        "pick_lock"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "athletics": {
+       "xp": 0,
+       "name": "Athletics",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "climb"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "deception": {
+       "xp": 0,
+       "name": "Deception",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "deceive"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "persuasion": {
+       "xp": 0,
+       "name": "Persuasion",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "persuade",
+        "haggle"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "performance": {
+       "xp": 0,
+       "name": "Performance",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "intimidate"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "investigation": {
+       "xp": 0,
+       "name": "Perception",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "search",
+        "notice"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "swordsmanship": {
+       "xp": 0,
+       "name": "Swordsmanship",
+       "role": "weapon",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "critical"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          },
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        }
+       ],
+       "words": [
+        "sword",
+        "sabre",
+        "blade",
+        "dagger",
+        "knife",
+        "axe",
+        "mace",
+        "club",
+        "spear",
+        "hammer",
+        "staff",
+        "halberd",
+        "flail",
+        "rapier",
+        "longsword",
+        "shortsword",
+        "cudgel",
+        "glaive"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      }
+     },
+     "currency": {
+      "gold": 1248,
+      "copper": 0,
+      "silver": 0
+     },
+     "pronouns": "she/her",
+     "backstory": "",
+     "equipment": [
+      {
+       "name": "Longbow of the Boreal Wind",
+       "slot": "Weapon"
+      },
+      {
+       "name": "Shadow Leather Armor +2",
+       "slot": "Armor"
+      },
+      {
+       "name": "Cloak of the Owl",
+       "slot": "Cloak"
+      },
+      {
+       "name": "Band of Keen Senses",
+       "slot": "Ring"
+      }
+     ],
+     "inventory": [
+      {
+       "id": "item:longbow-of-the-boreal-wind@1~87707eb889d0",
+       "gear": {
+        "kind": "bow",
+        "slot": "main_hand",
+        "level": 1,
+        "table": [
+         {
+          "to": 1,
+          "from": 1,
+          "stats": {
+           "range": 4,
+           "damage_max": 3,
+           "damage_min": 1,
+           "accuracy_bonus": 1
+          },
+          "bonuses": {
+           "swift": 1
+          }
+         }
+        ],
+        "tiers": 0,
+        "value": 104,
+        "offset": -0.1,
+        "rarity": "epic",
+        "handling": [
+         "two_handed",
+         "ranged"
+        ],
+        "position": 0.75,
+        "properties": [
+         "swift"
+        ],
+        "fingerprint": "87707eb889d0",
+        "definition_id": "item:longbow-of-the-boreal-wind"
+       },
+       "name": "Longbow of the Boreal Wind",
+       "type": "weapon",
+       "item_id": "item:longbow-of-the-boreal-wind@1~87707eb889d0",
+       "category": "weapon",
+       "quantity": 1,
+       "description": "a bow whose arrows fly true in any wind",
+       "definition_id": "item:longbow-of-the-boreal-wind",
+       "actions": [
+        "unequip",
+        "drop",
+        "sell"
+       ],
+       "worn": true,
+       "card": {
+        "kind": "bow",
+        "rarity": "epic",
+        "now": [
+         "damage 1-3",
+         "accuracy +1",
+         "range 4"
+        ],
+        "properties": [
+         {
+          "name": "swift",
+          "gives": "initiative +1"
+         }
+        ],
+        "handling": [
+         "two-handed",
+         "ranged"
+        ]
+       },
+       "look": {
+        "style": "village",
+        "kind": "bow",
+        "material": "wood",
+        "colour": "wine",
+        "glow": "bright",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:shadow-leather-armor@1~11d5e1c8518c",
+       "gear": {
+        "kind": "light_armour",
+        "plus": 2,
+        "slot": "body",
+        "level": 1,
+        "table": [
+         {
+          "to": 1,
+          "from": 1,
+          "stats": {
+           "armor": 1
+          },
+          "bonuses": {
+           "quiet": 2
+          }
+         }
+        ],
+        "tiers": 0,
+        "value": 116,
+        "offset": -0.5,
+        "rarity": "rare",
+        "handling": [],
+        "position": 0.875,
+        "properties": [
+         "quiet"
+        ],
+        "fingerprint": "11d5e1c8518c",
+        "definition_id": "item:shadow-leather-armor"
+       },
+       "name": "Shadow Leather Armor +2",
+       "type": "armor",
+       "item_id": "item:shadow-leather-armor@1~11d5e1c8518c",
+       "category": "armor",
+       "quantity": 1,
+       "description": "dark leather that drinks the light",
+       "definition_id": "item:shadow-leather-armor",
+       "actions": [
+        "unequip",
+        "drop",
+        "sell"
+       ],
+       "worn": true,
+       "card": {
+        "kind": "light armour",
+        "rarity": "rare",
+        "now": [
+         "armour 1"
+        ],
+        "properties": [
+         {
+          "name": "quiet",
+          "gives": "sneak checks +2"
+         }
+        ]
+       },
+       "look": {
+        "style": "village",
+        "kind": "light_armour",
+        "material": "leather",
+        "colour": "charcoal",
+        "glow": "faint",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:cloak-of-the-owl@1~7fcf295965f5",
+       "gear": {
+        "kind": "cloak",
+        "slot": "cloak",
+        "level": 1,
+        "table": [
+         {
+          "to": 1,
+          "from": 1,
+          "stats": {},
+          "bonuses": {
+           "quiet": 2
+          }
+         }
+        ],
+        "tiers": 0,
+        "value": 46,
+        "offset": 0.0,
+        "rarity": "rare",
+        "handling": [],
+        "position": 0.625,
+        "properties": [
+         "quiet"
+        ],
+        "fingerprint": "7fcf295965f5",
+        "definition_id": "item:cloak-of-the-owl"
+       },
+       "name": "Cloak of the Owl",
+       "type": "clothing",
+       "item_id": "item:cloak-of-the-owl@1~7fcf295965f5",
+       "category": "clothing",
+       "quantity": 1,
+       "description": "quiet in the snow, and warm",
+       "definition_id": "item:cloak-of-the-owl",
+       "actions": [
+        "unequip",
+        "drop",
+        "sell"
+       ],
+       "worn": true,
+       "card": {
+        "kind": "cloak",
+        "rarity": "rare",
+        "properties": [
+         {
+          "name": "quiet",
+          "gives": "sneak checks +2"
+         }
+        ]
+       },
+       "look": {
+        "style": "village",
+        "kind": "cloak",
+        "material": "cloth",
+        "colour": "brown",
+        "glow": "faint",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:band-of-keen-senses@1~b7c1e4511e48",
+       "gear": {
+        "kind": "ring",
+        "slot": "ring",
+        "level": 1,
+        "table": [
+         {
+          "to": 1,
+          "from": 1,
+          "stats": {},
+          "bonuses": {
+           "sense": 2
+          }
+         }
+        ],
+        "tiers": 0,
+        "value": 46,
+        "offset": 0.0,
+        "rarity": "rare",
+        "handling": [],
+        "position": 0.625,
+        "properties": [
+         "sense"
+        ],
+        "fingerprint": "b7c1e4511e48",
+        "definition_id": "item:band-of-keen-senses"
+       },
+       "name": "Band of Keen Senses",
+       "type": "ring",
+       "item_id": "item:band-of-keen-senses@1~b7c1e4511e48",
+       "category": "ring",
+       "quantity": 1,
+       "description": "the wearer hears what moves in the dark",
+       "definition_id": "item:band-of-keen-senses",
+       "actions": [
+        "unequip",
+        "drop",
+        "sell"
+       ],
+       "worn": true,
+       "card": {
+        "kind": "ring",
+        "rarity": "rare",
+        "properties": [
+         {
+          "name": "sense",
+          "gives": "notice and search checks +2"
+         }
+        ]
+       },
+       "look": {
+        "style": "village",
+        "kind": "ring",
+        "material": "gold",
+        "colour": "charcoal",
+        "glow": "faint",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:health-potion~13a45351c3bc",
+       "gear": {
+        "use": {
+         "share": 30,
+         "effect": "heal"
+        },
+        "kind": "potion",
+        "value": 40,
+        "rarity": "common",
+        "fingerprint": "13a45351c3bc",
+        "definition_id": "item:health-potion"
+       },
+       "name": "Health Potion",
+       "type": "potion",
+       "item_id": "item:health-potion~13a45351c3bc",
+       "category": "potion",
+       "quantity": 12,
+       "description": "restores health",
+       "definition_id": "item:health-potion",
+       "actions": [
+        "use",
+        "drop",
+        "sell"
+       ],
+       "worn": false,
+       "card": {
+        "kind": "potion",
+        "rarity": "common",
+        "use": "heals 30% of your health and closes a wound"
+       },
+       "look": {
+        "style": "village",
+        "kind": "potion",
+        "material": "glass",
+        "colour": "brick",
+        "glow": "none",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:mana-potion~6143a50516dd",
+       "gear": {
+        "use": {
+         "share": 40,
+         "effect": "restore:mana"
+        },
+        "kind": "potion",
+        "value": 40,
+        "rarity": "common",
+        "fingerprint": "6143a50516dd",
+        "definition_id": "item:mana-potion"
+       },
+       "name": "Mana Potion",
+       "type": "potion",
+       "item_id": "item:mana-potion~6143a50516dd",
+       "category": "potion",
+       "quantity": 7,
+       "description": "restores mana",
+       "definition_id": "item:mana-potion",
+       "actions": [
+        "use",
+        "drop",
+        "sell"
+       ],
+       "worn": false,
+       "card": {
+        "kind": "potion",
+        "rarity": "common",
+        "use": "restores 40% of your mana"
+       },
+       "look": {
+        "style": "village",
+        "kind": "potion",
+        "material": "glass",
+        "colour": "ochre",
+        "glow": "none",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:trail-rations~3437c3829967",
+       "gear": {
+        "use": {
+         "effect": "nourish"
+        },
+        "kind": "food",
+        "value": 40,
+        "rarity": "common",
+        "fingerprint": "3437c3829967",
+        "definition_id": "item:trail-rations"
+       },
+       "name": "Trail Rations",
+       "type": "food",
+       "item_id": "item:trail-rations~3437c3829967",
+       "quality": "plain",
+       "category": "food",
+       "quantity": 5,
+       "description": "a day's dried meat, hard cheese and berries; eases hunger",
+       "definition_id": "item:trail-rations",
+       "actions": [
+        "use",
+        "drop",
+        "sell"
+       ],
+       "worn": false,
+       "kcal": 800,
+       "card": {
+        "kind": "food",
+        "rarity": "common",
+        "use": "eases hunger"
+       },
+       "look": {
+        "style": "village",
+        "kind": "food",
+        "material": "herb",
+        "colour": "ochre",
+        "glow": "none",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:focus-crystal@1~ddea4e1a39d0",
+       "gear": {
+        "kind": "focus",
+        "slot": "tool",
+        "level": 1,
+        "table": [
+         {
+          "to": 1,
+          "from": 1,
+          "stats": {}
+         }
+        ],
+        "tiers": 0,
+        "value": 46,
+        "offset": 0.0,
+        "rarity": "uncommon",
+        "handling": [],
+        "position": 0.625,
+        "fingerprint": "ddea4e1a39d0",
+        "definition_id": "item:focus-crystal"
+       },
+       "name": "Focus Crystal",
+       "type": "tool",
+       "item_id": "item:focus-crystal@1~ddea4e1a39d0",
+       "category": "tool",
+       "quantity": 3,
+       "description": "steadies a spellcaster's focus",
+       "definition_id": "item:focus-crystal",
+       "actions": [
+        "equip",
+        "drop",
+        "sell"
+       ],
+       "worn": false,
+       "card": {
+        "kind": "focus",
+        "rarity": "uncommon",
+        "compare": {
+         "against": "nothing worn",
+         "changes": [
+          "+10% mana"
+         ],
+         "text": "+10% mana against nothing worn"
+        }
+       },
+       "look": {
+        "style": "village",
+        "kind": "focus",
+        "material": "crystal",
+        "colour": "teal",
+        "glow": "none",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:rope-coil@1~7c9528edf412",
+       "gear": {
+        "kind": "rope",
+        "slot": "tool",
+        "level": 1,
+        "table": [
+         {
+          "to": 1,
+          "from": 1,
+          "stats": {}
+         }
+        ],
+        "tiers": 0,
+        "value": 40,
+        "offset": 0.0,
+        "rarity": "common",
+        "handling": [],
+        "position": 0.5,
+        "fingerprint": "7c9528edf412",
+        "definition_id": "item:rope-coil"
+       },
+       "name": "Rope Coil",
+       "type": "tool",
+       "item_id": "item:rope-coil@1~7c9528edf412",
+       "category": "tool",
+       "quantity": 2,
+       "description": "a coil of climbing rope",
+       "definition_id": "item:rope-coil",
+       "actions": [
+        "equip",
+        "drop",
+        "sell"
+       ],
+       "worn": false,
+       "card": {
+        "kind": "rope",
+        "rarity": "common"
+       },
+       "look": {
+        "style": "village",
+        "kind": "rope",
+        "material": "cloth",
+        "colour": "wine",
+        "glow": "none",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:torch@1~9f8df1032b83",
+       "gear": {
+        "kind": "light",
+        "slot": "tool",
+        "level": 1,
+        "table": [
+         {
+          "to": 1,
+          "from": 1,
+          "stats": {}
+         }
+        ],
+        "tiers": 0,
+        "value": 40,
+        "offset": 0.0,
+        "rarity": "common",
+        "handling": [],
+        "position": 0.5,
+        "fingerprint": "9f8df1032b83",
+        "definition_id": "item:torch"
+       },
+       "name": "Torch",
+       "type": "tool",
+       "item_id": "item:torch@1~9f8df1032b83",
+       "category": "tool",
+       "quantity": 9,
+       "description": "lights dark places for an hour",
+       "definition_id": "item:torch",
+       "actions": [
+        "equip",
+        "drop",
+        "sell"
+       ],
+       "worn": false,
+       "card": {
+        "kind": "light",
+        "rarity": "common"
+       },
+       "look": {
+        "style": "village",
+        "kind": "light",
+        "material": "bronze",
+        "colour": "charcoal",
+        "glow": "none",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:keenleaf~a796d9133505",
+       "gear": {
+        "use": {
+         "amount": 2,
+         "effect": "boost:notice"
+        },
+        "kind": "herb",
+        "value": 138,
+        "rarity": "uncommon",
+        "fingerprint": "a796d9133505",
+        "definition_id": "item:keenleaf"
+       },
+       "name": "Keenleaf",
+       "type": "herb",
+       "item_id": "item:keenleaf~a796d9133505",
+       "category": "herb",
+       "quantity": 4,
+       "description": "sharpens the senses for a while",
+       "definition_id": "item:keenleaf",
+       "actions": [
+        "use",
+        "drop",
+        "sell"
+       ],
+       "worn": false,
+       "card": {
+        "kind": "herb",
+        "rarity": "uncommon",
+        "use": "notice checks +2 for an hour"
+       },
+       "look": {
+        "style": "village",
+        "kind": "herb",
+        "material": "herb",
+        "colour": "moss",
+        "glow": "none",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:ancient-scroll",
+       "gear": {
+        "kind": "quest",
+        "definition_id": "item:ancient-scroll"
+       },
+       "name": "Ancient Scroll",
+       "type": "quest",
+       "item_id": "item:ancient-scroll",
+       "category": "quest",
+       "quantity": 6,
+       "description": "runes copied from the buried archway",
+       "definition_id": "item:ancient-scroll",
+       "actions": [
+        "drop",
+        "sell"
+       ],
+       "worn": false,
+       "card": {
+        "kind": "quest"
+       },
+       "look": {
+        "style": "village",
+        "kind": "quest",
+        "material": "paper",
+        "colour": "wine",
+        "glow": "none",
+        "source": "derived"
+       }
+      },
+      {
+       "id": "item:waterskin",
+       "gear": {
+        "kind": "drink",
+        "refillable": true,
+        "definition_id": "item:waterskin"
+       },
+       "name": "Waterskin",
+       "type": "gear",
+       "item_id": "item:waterskin",
+       "category": "gear",
+       "quantity": 1,
+       "definition_id": "item:waterskin",
+       "actions": [
+        "use",
+        "drop",
+        "sell"
+       ],
+       "worn": false,
+       "card": {
+        "kind": "drink",
+        "use": "eases thirst"
+       },
+       "look": {
+        "style": "village",
+        "kind": "drink",
+        "material": "glass",
+        "colour": "teal",
+        "glow": "none",
+        "source": "derived"
+       }
+      }
+     ],
+     "resources": {
+      "hp": {
+       "max": 105,
+       "current": 105
+      },
+      "mana": {
+       "max": 30,
+       "current": 30
+      },
+      "stamina": {
+       "max": 115,
+       "current": 115
+      }
+     },
+     "background": "Wanderer of the North",
+     "location_id": "location:market-road:glimmerdeep-pass",
+     "unspent_points": 26
+    },
+    "quests": [
+     {
+      "id": "quest:market-road:frostbound-relic",
+      "hook": "Faint tracks, large, clawed and fresh, mar the snow near the archway.",
+      "tier": "main",
+      "title": "The Frostbound Relic",
+      "source": "published_world",
+      "status": "active",
+      "rewards": [
+       "the Frostbound Relic",
+       "Elandra's trust"
+      ],
+      "archived": false,
+      "quest_id": "quest:market-road:frostbound-relic",
+      "locations": [
+       "location:market-road:glimmerdeep-pass",
+       "location:market-road:the-glimmerdeep"
+      ],
+      "objective": "Find the relic in the Glimmerdeep.",
+      "visited_locations": [
+       "location:market-road:glimmerdeep-pass"
+      ],
+      "accepted_at_minute": 25062
+     },
+     {
+      "id": "quest:market-road:secrets-in-the-snow",
+      "hook": "A torn banner from the Northern Watch flutters in the wind.",
+      "tier": "side",
+      "title": "Secrets in the Snow",
+      "source": "published_world",
+      "status": "active",
+      "rewards": [
+       "Captain Bryn's trust"
+      ],
+      "archived": false,
+      "quest_id": "quest:market-road:secrets-in-the-snow",
+      "locations": [
+       "location:market-road:northern-watch"
+      ],
+      "objective": "Investigate the old watchtower.",
+      "visited_locations": []
+     },
+     {
+      "id": "quest:market-road:icefang-alpha",
+      "hook": "Something big passed through here not long ago.",
+      "tier": "side",
+      "title": "Bounty: Icefang Alpha",
+      "source": "published_world",
+      "status": "active",
+      "rewards": [
+       "50 gold"
+      ],
+      "archived": false,
+      "quest_id": "quest:market-road:icefang-alpha",
+      "locations": [
+       "location:market-road:frostpine-hollow",
+       "location:market-road:glimmerdeep-pass"
+      ],
+      "objective": "Track down the alpha beast.",
+      "visited_locations": [
+       "location:market-road:glimmerdeep-pass"
+      ]
+     }
+    ],
+    "journal": {
+     "entries": [
+      {
+       "kind": "rest",
+       "time": "Day 17 • 21:30",
+       "turn": 61,
+       "title": "Long rest at Frostpine",
+       "detail": "Recovered after the Icefang fight."
+      },
+      {
+       "kind": "travel",
+       "time": "Day 18 • 08:15",
+       "turn": 69,
+       "title": "Left Frostpine Hollow",
+       "detail": "Followed the northern trail."
+      },
+      {
+       "kind": "discovery",
+       "time": "Day 18 • 09:40",
+       "turn": 72,
+       "title": "Trail sign found",
+       "detail": "Detected tracks near the northern archway."
+      },
+      {
+       "kind": "published_opening",
+       "time": "Day 18 • 09:42",
+       "turn": 0,
+       "title": "Arrived at Glimmerdeep Pass",
+       "detail": "The mountain winds howl through the narrow pass, carrying the scent of pine and snow. Jagged cliffs rise on both sides, and an ancient stone archway stands ahead, half-buried in drifts."
+      }
+     ]
+    },
+    "summary": "The mountain winds howl through the narrow pass, carrying the scent of pine and snow. Jagged cliffs rise on both sides, and an ancient stone archway stands ahead, half-buried in drifts.",
+    "features": {
+     "stt": false,
+     "tts": false,
+     "autosave": true,
+     "validator": true,
+     "permadeath": false,
+     "llm_narration": true,
+     "image_generation": false,
+     "companions_enabled": true,
+     "background_soft_audit": true
+    },
+    "location": "Glimmerdeep Pass",
+    "metadata": {
+     "kind": "new_game",
+     "path": "rogue",
+     "seed": 7,
+     "tone": "grounded heroic adventure",
+     "genre": "classic_fantasy",
+     "difficulty": "normal",
+     "stat_source": "build_default",
+     "opening_hook": "published_opening",
+     "opening_pace": "balanced",
+     "power_source": "martial",
+     "starter_gear": [],
+     "initial_stats": {},
+     "opening_source": "published_scenario",
+     "world_activity": "standard",
+     "combat_lethality": "normal",
+     "economy_pressure": "normal",
+     "campaign_template": "classic_fantasy",
+     "primary_capability": "recon",
+     "created_from_preset": null,
+     "relationship_preset": "unknown_outsider",
+     "generated_class_name": "Rogue",
+     "starting_location_id": "location:market-road:glimmerdeep-pass",
+     "secondary_capabilities": [
+      "survival",
+      "combat"
+     ],
+     "starting_location_name": "Glimmerdeep Pass"
+    },
+    "timeline": [
+     {
+      "kind": "rest",
+      "time": "Day 17 • 21:30",
+      "turn": 61,
+      "title": "Long rest at Frostpine",
+      "detail": "Recovered after the Icefang fight."
+     },
+     {
+      "kind": "travel",
+      "time": "Day 18 • 08:15",
+      "turn": 69,
+      "title": "Left Frostpine Hollow",
+      "detail": "Followed the northern trail."
+     },
+     {
+      "kind": "discovery",
+      "time": "Day 18 • 09:40",
+      "turn": 72,
+      "title": "Trail sign found",
+      "detail": "Detected tracks near the northern archway."
+     },
+     {
+      "kind": "published_opening",
+      "time": "Day 18 • 09:42",
+      "turn": 0,
+      "title": "Arrived at Glimmerdeep Pass",
+      "detail": "The mountain winds howl through the narrow pass, carrying the scent of pine and snow. Jagged cliffs rise on both sides, and an ancient stone archway stands ahead, half-buried in drifts."
+     }
+    ],
+    "encounter": {
+     "title": "No active combat",
+     "safety": "standard",
+     "status": "inactive",
+     "summary": "All quiet for now.",
+     "pressure": "standard"
+    },
+    "map_state": {
+     "source": "canonical_world_graph",
+     "map_history": [
+      "region:generated:region:market-road:pass"
+     ],
+     "route_states": {
+      "route:market-road:mill-spur": {
+       "safe": true,
+       "known": true,
+       "status": "open",
+       "direction": "both"
+      },
+      "route:market-road:the-climb": {
+       "safe": true,
+       "known": true,
+       "status": "open",
+       "direction": "both"
+      },
+      "route:market-road:town-gate": {
+       "safe": true,
+       "known": true,
+       "status": "open",
+       "direction": "both"
+      },
+      "route:market-road:cart-track": {
+       "safe": true,
+       "known": true,
+       "status": "open",
+       "direction": "both"
+      },
+      "route:market-road:haven-road": {
+       "safe": true,
+       "known": true,
+       "status": "open",
+       "direction": "both"
+      },
+      "route:market-road:watch-road": {
+       "safe": true,
+       "known": true,
+       "status": "open",
+       "direction": "both"
+      },
+      "route:market-road:brush-trail": {
+       "safe": true,
+       "known": true,
+       "status": "open",
+       "direction": "both"
+      },
+      "route:market-road:tavern-lane": {
+       "safe": true,
+       "known": true,
+       "status": "open",
+       "direction": "both"
+      },
+      "route:market-road:quarry-track": {
+       "safe": true,
+       "known": true,
+       "status": "open",
+       "direction": "both"
+      },
+      "route:market-road:through-the-arch": {
+       "safe": true,
+       "known": true,
+       "status": "open",
+       "direction": "both"
+      },
+      "route:market-road:descent-to-the-hollow": {
+       "safe": true,
+       "known": true,
+       "status": "open",
+       "direction": "both"
+      }
+     },
+     "object_states": {},
+     "current_map_id": "region:generated:region:market-road:pass",
+     "schema_version": 1,
+     "overlay_revision": 0,
+     "visible_object_ids": [
+      "location:location:market-road:glimmerdeep-pass"
+     ],
+     "current_location_id": "location:market-road:glimmerdeep-pass",
+     "discovered_object_ids": [
+      "location:location:market-road:glimmerdeep-pass"
+     ]
+    },
+    "mechanics": {
+     "economy": {
+      "pressure": "normal",
+      "price_multiplier": 1.0,
+      "service_availability": "standard"
+     },
+     "defeat_rules": {
+      "permadeath": false,
+      "defeat_policy": "standard",
+      "defeat_consequence": "injury_loss_or_escape"
+     },
+     "living_world": {
+      "mode": "standard",
+      "label": "Standard",
+      "living_world": true,
+      "local_activity": [
+       "Local routines continue around the opening scene."
+      ],
+      "activity_density": "standard"
+     },
+     "setup_effects": {
+      "economy": {
+       "pressure": "normal",
+       "price_multiplier": 1.0,
+       "service_availability": "standard"
+      },
+      "companions": {
+       "enabled": true,
+       "recruitment_affordance": "available"
+      },
+      "difficulty": {
+       "label": "Normal",
+       "risk_label": "standard",
+       "encounter_pressure": "standard",
+       "objective_pressure": "standard"
+      },
+      "permadeath": {
+       "permadeath": false,
+       "defeat_policy": "standard",
+       "defeat_consequence": "injury_loss_or_escape"
+      },
+      "world_activity": {
+       "mode": "standard",
+       "label": "Standard",
+       "living_world": true,
+       "local_activity": [
+        "Local routines continue around the opening scene."
+       ],
+       "activity_density": "standard"
+      },
+      "combat_lethality": {
+       "label": "Normal",
+       "safety": "standard",
+       "lethality": "normal",
+       "encounter_pressure": "standard"
+      }
+     },
+     "dimension_effects": [],
+     "encounter_pressure": "standard",
+     "pending_dimension_effects": [],
+     "ability_coverage_snapshots": [
+      {
+       "ok": false,
+       "warnings": [],
+       "created_at": "2026-12-18T21:00:53.798214Z",
+       "kind_counts": {},
+       "source_counts": {},
+       "ability_counts": {},
+       "coverage_score": 0.0,
+       "purpose_counts": {},
+       "dimension_counts": {},
+       "capability_counts": {},
+       "covered_dimensions": [],
+       "missing_dimensions": [
+        "resources",
+        "information",
+        "relationships",
+        "access",
+        "environment",
+        "position",
+        "narrative",
+        "economy",
+        "world"
+       ],
+       "total_observations": 0,
+       "required_dimensions": [
+        "resources",
+        "information",
+        "relationships",
+        "access",
+        "environment",
+        "position",
+        "narrative",
+        "economy",
+        "world"
+       ]
+      }
+     ],
+     "ability_coverage_latest": {
+      "ok": false,
+      "total_observations": 0,
+      "coverage_score": 0.0,
+      "required_dimensions": [
+       "resources",
+       "information",
+       "relationships",
+       "access",
+       "environment",
+       "position",
+       "narrative",
+       "economy",
+       "world"
+      ],
+      "covered_dimensions": [],
+      "missing_dimensions": [
+       "resources",
+       "information",
+       "relationships",
+       "access",
+       "environment",
+       "position",
+       "narrative",
+       "economy",
+       "world"
+      ],
+      "dimension_counts": {},
+      "kind_counts": {},
+      "purpose_counts": {},
+      "capability_counts": {},
+      "ability_counts": {},
+      "source_counts": {},
+      "warnings": []
+     }
+    },
+    "session_id": "rpg_VdGJ4EGDbOLTyntj",
+    "turn_count": 75,
+    "updated_at": "2026-12-18T21:00:53.610509Z",
+    "ability_tree": {
+     "paths": [
+      {
+       "name": "Warrior",
+       "skills": [
+        "swordsmanship",
+        "defense",
+        "athletics"
+       ],
+       "path_id": "warrior",
+       "summary": "Steel, shield and a stubborn heart.",
+       "capability": "combat"
+      },
+      {
+       "name": "Rogue",
+       "skills": [
+        "archery",
+        "stealth",
+        "deception"
+       ],
+       "path_id": "rogue",
+       "summary": "Quick hands, quiet feet, a crossbow for the rest.",
+       "capability": "recon"
+      },
+      {
+       "name": "Mage",
+       "skills": [
+        "arcana",
+        "lore",
+        "investigation"
+       ],
+       "path_id": "mage",
+       "summary": "The arcane arts, learned the slow way.",
+       "capability": "knowledge"
+      },
+      {
+       "name": "Bard",
+       "skills": [
+        "persuasion",
+        "performance"
+       ],
+       "path_id": "bard",
+       "summary": "A song, a story and a friend in every tavern.",
+       "capability": "influence"
+      }
+     ],
+     "pools": {
+      "power": {
+       "label": "Mana"
+      },
+      "stamina": {
+       "label": "Stamina"
+      }
+     },
+     "respec": {
+      "service": [
+       "captain",
+       "warrior",
+       "mage",
+       "innkeeper"
+      ]
+     },
+     "skills": [
+      {
+       "name": "Swordsmanship",
+       "role": "weapon",
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "critical"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          },
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        }
+       ],
+       "words": [
+        "sword",
+        "sabre",
+        "blade",
+        "dagger",
+        "knife",
+        "axe",
+        "mace",
+        "club",
+        "spear",
+        "hammer",
+        "staff",
+        "halberd",
+        "flail",
+        "rapier",
+        "longsword",
+        "shortsword",
+        "cudgel",
+        "glaive"
+       ],
+       "skill_id": "swordsmanship",
+       "description": "Sword, axe, mace and spear."
+      },
+      {
+       "name": "Shieldwork",
+       "pool": "stamina",
+       "role": "defense",
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          },
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        }
+       ],
+       "skill_id": "defense",
+       "description": "Shield, armour and the wind to carry them."
+      },
+      {
+       "name": "Athletics",
+       "role": "check",
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "climb"
+       ],
+       "skill_id": "athletics",
+       "description": "Climbing, running, jumping, holding on."
+      },
+      {
+       "name": "Archery",
+       "role": "weapon",
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "critical"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          },
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        }
+       ],
+       "words": [
+        "bow",
+        "longbow",
+        "shortbow",
+        "crossbow",
+        "sling",
+        "javelin",
+        "dart",
+        "throwing"
+       ],
+       "skill_id": "archery",
+       "description": "Bow, crossbow and thrown knives."
+      },
+      {
+       "name": "Stealth",
+       "role": "check",
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "sneak",
+        "pick_lock"
+       ],
+       "skill_id": "stealth",
+       "description": "Moving unseen, and opening what is locked."
+      },
+      {
+       "name": "Deception",
+       "role": "check",
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "deceive"
+       ],
+       "skill_id": "deception",
+       "description": "A straight face over a crooked story."
+      },
+      {
+       "name": "Arcana",
+       "pool": "power",
+       "role": "power",
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "cost"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "cooldown"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 10,
+           "effect": "pool"
+          },
+          {
+           "amount": 2,
+           "effect": "cost"
+          }
+         ]
+        }
+       ],
+       "skill_id": "arcana",
+       "description": "Spellwork, and the mana to cast it."
+      },
+      {
+       "name": "Lore",
+       "role": "check",
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "recall_lore"
+       ],
+       "skill_id": "lore",
+       "description": "Old roads, old kings, old monsters."
+      },
+      {
+       "name": "Perception",
+       "role": "check",
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "search",
+        "notice"
+       ],
+       "skill_id": "investigation",
+       "description": "Searching, noticing, reading a scene."
+      },
+      {
+       "name": "Persuasion",
+       "role": "check",
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "persuade",
+        "haggle"
+       ],
+       "skill_id": "persuasion",
+       "description": "Asking well, and a fair bargain."
+      },
+      {
+       "name": "Performance",
+       "role": "check",
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "intimidate"
+       ],
+       "skill_id": "performance",
+       "description": "Song, story and a voice that carries."
+      }
+     ],
+     "source": "world",
+     "tree_id": "market_road_heroes",
+     "version": 2,
+     "augments": [],
+     "abilities": [
+      {
+       "icon": "⚔",
+       "kind": "active",
+       "name": "Power Strike",
+       "rank": 1,
+       "tier": 1,
+       "hooks": [],
+       "path_id": "warrior",
+       "purpose": "damage",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "power_strike",
+       "capability": "combat",
+       "dimensions": [
+        "resources"
+       ],
+       "effect_ops": [
+        {
+         "op": "resource_delta",
+         "amount": -12,
+         "target": "target",
+         "resource": "hp",
+         "dimension": "resources"
+        }
+       ],
+       "description": "Put your weight behind it.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 10
+       },
+       "cooldown_turns": 1,
+       "influence_tags": [],
+       "level_required": 1,
+       "requires_skill": {},
+       "requires_augment": ""
+      },
+      {
+       "icon": "✚",
+       "kind": "active",
+       "name": "Second Wind",
+       "rank": 1,
+       "tier": 1,
+       "hooks": [],
+       "path_id": "warrior",
+       "purpose": "healing",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "second_wind",
+       "capability": "combat",
+       "dimensions": [
+        "resources"
+       ],
+       "effect_ops": [
+        {
+         "op": "resource_delta",
+         "amount": 10,
+         "target": "self",
+         "resource": "hp",
+         "dimension": "resources"
+        }
+       ],
+       "description": "Catch your breath mid-fight.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 8
+       },
+       "cooldown_turns": 3,
+       "influence_tags": [],
+       "level_required": 1,
+       "requires_skill": {
+        "rank": 1,
+        "skill_id": "defense"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "⚔",
+       "kind": "active",
+       "name": "Cleave",
+       "rank": 1,
+       "tier": 2,
+       "hooks": [],
+       "path_id": "warrior",
+       "purpose": "damage",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "cleave",
+       "capability": "combat",
+       "dimensions": [
+        "resources"
+       ],
+       "effect_ops": [
+        {
+         "op": "resource_delta",
+         "amount": -18,
+         "target": "target",
+         "resource": "hp",
+         "dimension": "resources"
+        }
+       ],
+       "description": "A heavy blow that follows through.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 14
+       },
+       "cooldown_turns": 2,
+       "influence_tags": [],
+       "level_required": 3,
+       "requires_skill": {
+        "rank": 2,
+        "skill_id": "swordsmanship"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "▲",
+       "kind": "active",
+       "name": "Shield Wall",
+       "rank": 1,
+       "tier": 2,
+       "hooks": [],
+       "path_id": "warrior",
+       "purpose": "defense",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "shield_wall",
+       "capability": "combat",
+       "dimensions": [
+        "position"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_next_check",
+         "check": "enemy_attack",
+         "amount": -2,
+         "dimension": "position",
+         "duration_turns": 2
+        }
+       ],
+       "description": "Nothing gets past your shield.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [
+        "second_wind"
+       ],
+       "resource_cost": {
+        "stamina": 10
+       },
+       "cooldown_turns": 3,
+       "influence_tags": [],
+       "level_required": 3,
+       "requires_skill": {},
+       "requires_augment": ""
+      },
+      {
+       "icon": "☗",
+       "kind": "active",
+       "name": "War Cry",
+       "rank": 1,
+       "tier": 3,
+       "hooks": [],
+       "path_id": "warrior",
+       "purpose": "control",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "war_cry",
+       "capability": "combat",
+       "dimensions": [
+        "position"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_next_check",
+         "check": "enemy_attack",
+         "amount": -3,
+         "dimension": "position",
+         "duration_turns": 2
+        },
+        {
+         "op": "modify_next_check",
+         "check": "melee_attack",
+         "amount": 2,
+         "dimension": "position",
+         "duration_turns": 2
+        }
+       ],
+       "description": "A roar that shakes their nerve.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 16
+       },
+       "cooldown_turns": 4,
+       "influence_tags": [],
+       "level_required": 6,
+       "requires_skill": {
+        "rank": 3,
+        "skill_id": "swordsmanship"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "◆",
+       "kind": "active",
+       "name": "Champion",
+       "rank": 1,
+       "tier": 4,
+       "hooks": [],
+       "path_id": "warrior",
+       "purpose": "survival",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "champion",
+       "capability": "combat",
+       "dimensions": [
+        "position",
+        "resources"
+       ],
+       "effect_ops": [
+        {
+         "op": "resource_delta",
+         "amount": 30,
+         "target": "self",
+         "resource": "hp",
+         "dimension": "resources"
+        },
+        {
+         "op": "modify_next_check",
+         "check": "enemy_attack",
+         "amount": -3,
+         "dimension": "position",
+         "duration_turns": 2
+        }
+       ],
+       "description": "When you should fall, you don't.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 24
+       },
+       "cooldown_turns": 6,
+       "influence_tags": [],
+       "level_required": 9,
+       "requires_skill": {
+        "rank": 4,
+        "skill_id": "defense"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "✦",
+       "kind": "active",
+       "name": "Aimed Shot",
+       "rank": 1,
+       "tier": 1,
+       "hooks": [],
+       "path_id": "rogue",
+       "purpose": "damage",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "aimed_shot",
+       "capability": "recon",
+       "dimensions": [
+        "position",
+        "resources"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_next_check",
+         "check": "ranged_attack",
+         "amount": 2,
+         "dimension": "position",
+         "duration_turns": 1
+        },
+        {
+         "op": "resource_delta",
+         "amount": -10,
+         "target": "target",
+         "resource": "hp",
+         "dimension": "resources"
+        }
+       ],
+       "description": "Take a breath, take aim, take the shot.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 10
+       },
+       "cooldown_turns": 1,
+       "influence_tags": [],
+       "level_required": 1,
+       "requires_skill": {},
+       "requires_augment": ""
+      },
+      {
+       "icon": "🗡",
+       "kind": "active",
+       "name": "Backstab",
+       "rank": 1,
+       "tier": 1,
+       "hooks": [],
+       "path_id": "rogue",
+       "purpose": "damage",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "backstab",
+       "capability": "recon",
+       "dimensions": [
+        "resources"
+       ],
+       "effect_ops": [
+        {
+         "op": "resource_delta",
+         "amount": -14,
+         "target": "target",
+         "resource": "hp",
+         "dimension": "resources"
+        }
+       ],
+       "description": "Where they never looked.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 10
+       },
+       "cooldown_turns": 2,
+       "influence_tags": [],
+       "level_required": 1,
+       "requires_skill": {
+        "rank": 1,
+        "skill_id": "stealth"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "☁",
+       "kind": "active",
+       "name": "Smoke and Mirrors",
+       "rank": 1,
+       "tier": 2,
+       "hooks": [],
+       "path_id": "rogue",
+       "purpose": "escape",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "smoke_and_mirrors",
+       "capability": "recon",
+       "dimensions": [
+        "position"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_next_check",
+         "check": "stealth",
+         "amount": 3,
+         "dimension": "position",
+         "duration_turns": 3
+        }
+       ],
+       "description": "Gone before they turn.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [
+        "backstab"
+       ],
+       "resource_cost": {
+        "stamina": 10
+       },
+       "cooldown_turns": 3,
+       "influence_tags": [],
+       "level_required": 3,
+       "requires_skill": {},
+       "requires_augment": ""
+      },
+      {
+       "icon": "↯",
+       "kind": "active",
+       "name": "Pinning Shot",
+       "rank": 1,
+       "tier": 2,
+       "hooks": [],
+       "path_id": "rogue",
+       "purpose": "control",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "pinning_shot",
+       "capability": "recon",
+       "dimensions": [
+        "position",
+        "resources"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_next_check",
+         "check": "enemy_attack",
+         "amount": -2,
+         "dimension": "position",
+         "duration_turns": 2
+        },
+        {
+         "op": "resource_delta",
+         "amount": -8,
+         "target": "target",
+         "resource": "hp",
+         "dimension": "resources"
+        }
+       ],
+       "description": "Keep a foe where it is.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 12
+       },
+       "cooldown_turns": 2,
+       "influence_tags": [],
+       "level_required": 3,
+       "requires_skill": {
+        "rank": 2,
+        "skill_id": "archery"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "¤",
+       "kind": "active",
+       "name": "Light Fingers",
+       "rank": 1,
+       "tier": 3,
+       "hooks": [],
+       "path_id": "rogue",
+       "purpose": "economic_advantage",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "cutpurse",
+       "capability": "recon",
+       "dimensions": [
+        "information",
+        "position"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_next_check",
+         "check": "sneak",
+         "amount": 4,
+         "dimension": "position",
+         "duration_turns": 1
+        },
+        {
+         "op": "reveal_clue",
+         "clue_tag": "hidden_route",
+         "strength": 1,
+         "dimension": "information"
+        }
+       ],
+       "description": "Their purse, your pocket.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 12
+       },
+       "cooldown_turns": 4,
+       "influence_tags": [],
+       "level_required": 6,
+       "requires_skill": {
+        "rank": 3,
+        "skill_id": "stealth"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "◎",
+       "kind": "active",
+       "name": "Deadeye",
+       "rank": 1,
+       "tier": 4,
+       "hooks": [],
+       "path_id": "rogue",
+       "purpose": "damage",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "deadeye",
+       "capability": "recon",
+       "dimensions": [
+        "position",
+        "resources"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_next_check",
+         "check": "ranged_attack",
+         "amount": 5,
+         "dimension": "position",
+         "duration_turns": 1
+        },
+        {
+         "op": "resource_delta",
+         "amount": -30,
+         "target": "target",
+         "resource": "hp",
+         "dimension": "resources"
+        }
+       ],
+       "description": "The shot people tell stories about.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 22
+       },
+       "cooldown_turns": 5,
+       "influence_tags": [],
+       "level_required": 9,
+       "requires_skill": {
+        "rank": 4,
+        "skill_id": "archery"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "✦",
+       "kind": "active",
+       "name": "Arcane Bolt",
+       "rank": 1,
+       "tier": 1,
+       "hooks": [],
+       "path_id": "mage",
+       "purpose": "damage",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "magic_missile",
+       "capability": "knowledge",
+       "dimensions": [
+        "resources"
+       ],
+       "effect_ops": [
+        {
+         "op": "resource_delta",
+         "amount": -12,
+         "target": "target",
+         "resource": "hp",
+         "dimension": "resources"
+        }
+       ],
+       "description": "A dart of pure force.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "mana": 8
+       },
+       "cooldown_turns": 1,
+       "influence_tags": [],
+       "level_required": 1,
+       "requires_skill": {
+        "rank": 1,
+        "skill_id": "arcana"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "◇",
+       "kind": "active",
+       "name": "Detect Magic",
+       "rank": 1,
+       "tier": 1,
+       "hooks": [],
+       "path_id": "mage",
+       "purpose": "information_gathering",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "detect_magic",
+       "capability": "knowledge",
+       "dimensions": [
+        "information"
+       ],
+       "effect_ops": [
+        {
+         "op": "reveal_clue",
+         "clue_tag": "hidden_context",
+         "strength": 1,
+         "dimension": "information"
+        }
+       ],
+       "description": "The glow of enchantment, wherever it hides.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "mana": 5
+       },
+       "cooldown_turns": 1,
+       "influence_tags": [],
+       "level_required": 1,
+       "requires_skill": {},
+       "requires_augment": ""
+      },
+      {
+       "icon": "❄",
+       "kind": "active",
+       "name": "Frost Ward",
+       "rank": 1,
+       "tier": 2,
+       "hooks": [],
+       "path_id": "mage",
+       "purpose": "defense",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "frost_ward",
+       "capability": "knowledge",
+       "dimensions": [
+        "position"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_next_check",
+         "check": "enemy_attack",
+         "amount": -2,
+         "dimension": "position",
+         "duration_turns": 2
+        }
+       ],
+       "description": "A skin of ice that turns blows.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "mana": 12
+       },
+       "cooldown_turns": 3,
+       "influence_tags": [],
+       "level_required": 3,
+       "requires_skill": {
+        "rank": 2,
+        "skill_id": "arcana"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "☄",
+       "kind": "active",
+       "name": "Fireball",
+       "rank": 1,
+       "tier": 2,
+       "hooks": [],
+       "path_id": "mage",
+       "purpose": "damage",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "fireball",
+       "capability": "knowledge",
+       "dimensions": [
+        "resources"
+       ],
+       "effect_ops": [
+        {
+         "op": "resource_delta",
+         "amount": -20,
+         "target": "target",
+         "resource": "hp",
+         "dimension": "resources"
+        }
+       ],
+       "description": "Exactly what it sounds like.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [
+        "magic_missile"
+       ],
+       "resource_cost": {
+        "mana": 16
+       },
+       "cooldown_turns": 3,
+       "influence_tags": [],
+       "level_required": 3,
+       "requires_skill": {},
+       "requires_augment": ""
+      },
+      {
+       "icon": "⌕",
+       "kind": "active",
+       "name": "Know Their Weakness",
+       "rank": 1,
+       "tier": 3,
+       "hooks": [],
+       "path_id": "mage",
+       "purpose": "information_gathering",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "know_their_weakness",
+       "capability": "knowledge",
+       "dimensions": [
+        "information",
+        "position"
+       ],
+       "effect_ops": [
+        {
+         "op": "reveal_clue",
+         "clue_tag": "weakness",
+         "strength": 1,
+         "dimension": "information"
+        },
+        {
+         "op": "modify_next_check",
+         "check": "attack",
+         "amount": 3,
+         "dimension": "position",
+         "duration_turns": 2
+        }
+       ],
+       "description": "You have read about this kind of foe.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "mana": 12
+       },
+       "cooldown_turns": 3,
+       "influence_tags": [],
+       "level_required": 6,
+       "requires_skill": {
+        "rank": 3,
+        "skill_id": "lore"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "✺",
+       "kind": "active",
+       "name": "Arcane Mastery",
+       "rank": 1,
+       "tier": 4,
+       "hooks": [],
+       "path_id": "mage",
+       "purpose": "damage",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "archmage",
+       "capability": "knowledge",
+       "dimensions": [
+        "narrative",
+        "resources"
+       ],
+       "effect_ops": [
+        {
+         "op": "resource_delta",
+         "amount": -32,
+         "target": "target",
+         "resource": "hp",
+         "dimension": "resources"
+        },
+        {
+         "op": "modify_next_check",
+         "check": "check",
+         "amount": 4,
+         "dimension": "narrative",
+         "duration_turns": 2
+        }
+       ],
+       "description": "Spellwork the old masters would envy.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "mana": 28
+       },
+       "cooldown_turns": 6,
+       "influence_tags": [],
+       "level_required": 9,
+       "requires_skill": {
+        "rank": 4,
+        "skill_id": "arcana"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "♫",
+       "kind": "active",
+       "name": "Inspiring Song",
+       "rank": 1,
+       "tier": 1,
+       "hooks": [],
+       "path_id": "bard",
+       "purpose": "utility",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "inspiring_song",
+       "capability": "influence",
+       "dimensions": [
+        "narrative"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_next_check",
+         "check": "check",
+         "amount": 2,
+         "dimension": "narrative",
+         "duration_turns": 1
+        }
+       ],
+       "description": "A tune that steadies everyone.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 6
+       },
+       "cooldown_turns": 2,
+       "influence_tags": [],
+       "level_required": 1,
+       "requires_skill": {},
+       "requires_augment": ""
+      },
+      {
+       "icon": "☯",
+       "kind": "active",
+       "name": "Friend in Every Tavern",
+       "rank": 1,
+       "tier": 1,
+       "hooks": [],
+       "path_id": "bard",
+       "purpose": "relationship_building",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "tavern_friend",
+       "capability": "influence",
+       "dimensions": [
+        "relationships"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_relationship",
+         "amount": 2,
+         "dimension": "relationships",
+         "relationship": "local_contacts"
+        }
+       ],
+       "description": "Someone always knows your name.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 5
+       },
+       "cooldown_turns": 3,
+       "influence_tags": [],
+       "level_required": 1,
+       "requires_skill": {
+        "rank": 1,
+        "skill_id": "persuasion"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "✎",
+       "kind": "active",
+       "name": "Silver Tongue",
+       "rank": 1,
+       "tier": 2,
+       "hooks": [],
+       "path_id": "bard",
+       "purpose": "social_manipulation",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "silver_tongue",
+       "capability": "influence",
+       "dimensions": [
+        "relationships"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_next_check",
+         "check": "persuade",
+         "amount": 3,
+         "dimension": "relationships",
+         "duration_turns": 1
+        }
+       ],
+       "description": "Words that land just right.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 8
+       },
+       "cooldown_turns": 2,
+       "influence_tags": [],
+       "level_required": 3,
+       "requires_skill": {
+        "rank": 2,
+        "skill_id": "persuasion"
+       },
+       "requires_augment": ""
+      },
+      {
+       "icon": "⌘",
+       "kind": "active",
+       "name": "Ballad of Rumours",
+       "rank": 1,
+       "tier": 2,
+       "hooks": [],
+       "path_id": "bard",
+       "purpose": "information_gathering",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "ballad_of_rumours",
+       "capability": "influence",
+       "dimensions": [
+        "information"
+       ],
+       "effect_ops": [
+        {
+         "op": "reveal_clue",
+         "clue_tag": "local_rumor",
+         "strength": 1,
+         "dimension": "information"
+        }
+       ],
+       "description": "Sing, and listen to what they sing back.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [
+        "tavern_friend"
+       ],
+       "resource_cost": {
+        "stamina": 8
+       },
+       "cooldown_turns": 3,
+       "influence_tags": [],
+       "level_required": 3,
+       "requires_skill": {},
+       "requires_augment": ""
+      },
+      {
+       "icon": "♛",
+       "kind": "active",
+       "name": "Living Legend",
+       "rank": 1,
+       "tier": 4,
+       "hooks": [],
+       "path_id": "bard",
+       "purpose": "world_influence",
+       "max_rank": 1,
+       "targeting": {},
+       "ability_id": "legend",
+       "capability": "influence",
+       "dimensions": [
+        "relationships"
+       ],
+       "effect_ops": [
+        {
+         "op": "modify_next_check",
+         "check": "persuade",
+         "amount": 5,
+         "dimension": "relationships",
+         "duration_turns": 2
+        },
+        {
+         "op": "modify_relationship",
+         "amount": 4,
+         "dimension": "relationships",
+         "relationship": "local_contacts"
+        }
+       ],
+       "description": "They already sing about you.",
+       "flavor_tags": [],
+       "power_source": "magic",
+       "prerequisites": [],
+       "resource_cost": {
+        "stamina": 18
+       },
+       "cooldown_turns": 6,
+       "influence_tags": [],
+       "level_required": 9,
+       "requires_skill": {
+        "rank": 4,
+        "skill_id": "persuasion"
+       },
+       "requires_augment": ""
+      }
+     ],
+     "power_source": "magic",
+     "augment_rules": {}
+    },
+    "current_turn": 75,
+    "ability_state": {
+     "ranks": {
+      "backstab": 1,
+      "aimed_shot": 1
+     },
+     "hotbar": {
+      "1": "aimed_shot",
+      "2": "backstab"
+     },
+     "unlocked": [
+      "aimed_shot",
+      "backstab"
+     ],
+     "cooldowns": {},
+     "active_effects": []
+    },
+    "quick_actions": [
+     "Look around Glimmerdeep Pass",
+     "Travel to Frostpine Hollow",
+     "Check my quests"
+    ],
+    "relationships": [
+     {
+      "name": "Thorin Ironfist",
+      "member": true,
+      "stance": "Devoted"
+     },
+     {
+      "name": "Elandra",
+      "member": true,
+      "stance": "Friend"
+     },
+     {
+      "name": "Kael",
+      "member": true,
+      "stance": "Friend"
+     },
+     {
+      "name": "Captain Bryn",
+      "score": 10,
+      "stance": "Neutral"
+     }
+    ],
+    "world_binding": {
+     "world_id": "world:the-market-road-2343ae6ac8cc",
+     "campaign_id": "rpg_VdGJ4EGDbOLTyntj",
+     "scenario_id": "scenario:world-the-market-road-2343ae6ac8cc:scenario-market-road-frostbound-relic",
+     "world_release": 1,
+     "world_revision": 2,
+     "scenario_revision": 2,
+     "world_release_hash": "sha256:550d2c63548c9078ff49e4c347ddaa23debd15752809d90c41a8b60488656c20",
+     "map_definition_pins": {
+      "map:world-the-market-road-2343ae6ac8cc:map-market-road-old-mill": "sha256:a58f0ad4c8fb86468ac60add555af7206b2e1dfb5af3dc3656aa37e3c0e4aa68",
+      "map:world-the-market-road-2343ae6ac8cc:map-market-road-brushland": "sha256:5fec3ca4b7427c6b0583918275fcce7614fa759b578aeebfed1511c243aec217",
+      "map:world-the-market-road-2343ae6ac8cc:map-market-road-old-quarry": "sha256:ce3f70786eb85a04e00054ce791b808367e8ce1c2fdb9a5ee89eb3e20cfde75b",
+      "map:world-the-market-road-2343ae6ac8cc:map-market-road-frost-haven": "sha256:db488234924f245709f62b3dbe42045f6c90916c599f2aff4ddb3b0885df2fb7",
+      "map:world-the-market-road-2343ae6ac8cc:map-market-road-rusty-flagon": "sha256:f33a84266730edd3bad03e0e6ed1c07d43ca339960f969386a25e2509e2350d8",
+      "map:world-the-market-road-2343ae6ac8cc:map-market-road-market-square": "sha256:83d97c57ee4b0c92ed4cbbeaee2e624697f1aa526db0728c0021aa145e461db1",
+      "map:world-the-market-road-2343ae6ac8cc:map-market-road-northern-road": "sha256:8e2c1c1d70ea0372d8e547f23f2941fb51bf2519a751e5f6f7812ab58caf81ca",
+      "map:world-the-market-road-2343ae6ac8cc:map-market-road-northern-watch": "sha256:3eed77cc11da51409cfd0fac0cbf156cf4d0fa97a477393b800203f421363ec7",
+      "map:world-the-market-road-2343ae6ac8cc:map-market-road-the-glimmerdeep": "sha256:c1a1c74f74312cb7a7d6ef4e947c6a5d8859f418dbcb2e418d8f8d6d59910f58",
+      "map:world-the-market-road-2343ae6ac8cc:map-market-road-frostpine-hollow": "sha256:6aaf8765471cb33feb947f2d8ebcc12aeb5b31996f0f0ba35f88107c7eea9677",
+      "map:world-the-market-road-2343ae6ac8cc:map-market-road-glimmerdeep-pass": "sha256:9805a7abf4163311b9597122eb439b58f0cb0add17c304ee4e0fce2f9c79279b"
+     },
+     "world_revision_hash": "sha256:22dd178ebd90d7a060ee183a3788b2bf4f17f9ddbc918d7d6046f97a2c5f87ff",
+     "scenario_revision_hash": "sha256:fdd99a72bc45d049a27ced631810e79db7011652273ae12373f3130b9429efcb"
+    },
+    "published_world": {
+     "title": "The Market Road",
+     "world_id": "world:the-market-road-2343ae6ac8cc",
+     "world_release": 1,
+     "starting_epoch": "Day 18 • 09:42",
+     "world_revision": 2,
+     "initial_npc_ids": [
+      "npc:thorin",
+      "npc:elandra",
+      "npc:kael"
+     ],
+     "opening_seed_ids": [
+      "seed:market-road:frostbound-relic",
+      "seed:market-road:secrets-in-the-snow",
+      "seed:market-road:icefang-alpha"
+     ],
+     "starting_resources": {
+      "turn": 73,
+      "level": 14,
+      "party": [
+       "npc:thorin",
+       "npc:elandra",
+       "npc:kael"
+      ],
+      "journal": [
+       {
+        "kind": "rest",
+        "time": "Day 17 • 21:30",
+        "turn": 61,
+        "title": "Long rest at Frostpine",
+        "detail": "Recovered after the Icefang fight."
+       },
+       {
+        "kind": "travel",
+        "time": "Day 18 • 08:15",
+        "turn": 69,
+        "title": "Left Frostpine Hollow",
+        "detail": "Followed the northern trail."
+       },
+       {
+        "kind": "discovery",
+        "time": "Day 18 • 09:40",
+        "turn": 72,
+        "title": "Trail sign found",
+        "detail": "Detected tracks near the northern archway."
+       }
+      ],
+      "currency": {
+       "gold": 1248
+      },
+      "standing": {
+       "npc:bryn": 10,
+       "npc:kael": 52,
+       "npc:thorin": 78,
+       "npc:elandra": 64
+      },
+      "equipment": [
+       {
+        "id": "item:longbow-of-the-boreal-wind",
+        "slot": "Weapon"
+       },
+       {
+        "id": "item:shadow-leather-armor",
+        "slot": "Armor"
+       },
+       {
+        "id": "item:cloak-of-the-owl",
+        "slot": "Cloak"
+       },
+       {
+        "id": "item:band-of-keen-senses",
+        "slot": "Ring"
+       }
+      ],
+      "inventory": [
+       {
+        "id": "item:health-potion",
+        "quantity": 12
+       },
+       {
+        "id": "item:mana-potion",
+        "quantity": 7
+       },
+       {
+        "id": "item:trail-rations",
+        "quantity": 5
+       },
+       {
+        "id": "item:focus-crystal",
+        "quantity": 3
+       },
+       {
+        "id": "item:rope-coil",
+        "quantity": 2
+       },
+       {
+        "id": "item:torch",
+        "quantity": 9
+       },
+       {
+        "id": "item:keenleaf",
+        "quantity": 4
+       },
+       {
+        "id": "item:ancient-scroll",
+        "quantity": 6
+       }
+      ],
+      "active_quest_ids": [
+       "quest:market-road:frostbound-relic",
+       "quest:market-road:secrets-in-the-snow",
+       "quest:market-road:icefang-alpha"
+      ]
+     },
+     "starting_location_id": "location:market-road:glimmerdeep-pass",
+     "activated_conflict_ids": [],
+     "starting_map_instance_id": "rpg_VdGJ4EGDbOLTyntj:map:map:world-the-market-road-2343ae6ac8cc:map-market-road-glimmerdeep-pass:1"
+    },
+    "contract_version": "rpg_new_game_v1",
+    "current_location": "Glimmerdeep Pass",
+    "skill_progression": {},
+    "character_identity": {
+     "tone": "grounded heroic adventure",
+     "genre": "classic_fantasy",
+     "background": "Wanderer of the North",
+     "power_source": "martial",
+     "primary_capability": "recon",
+     "generated_class_name": "Rogue",
+     "secondary_capabilities": [
+      "survival",
+      "combat"
+     ],
+     "generated_class_summary": ""
+    },
+    "current_location_id": "location:market-road:glimmerdeep-pass",
+    "current_location_name": "Glimmerdeep Pass",
+    "narrative_affordances": {
+     "stat_profile": {
+      "source": "build_default",
+      "core_stats": {
+       "wisdom": 13,
+       "charisma": 9,
+       "strength": 10,
+       "dexterity": 14,
+       "constitution": 11,
+       "intelligence": 9
+      }
+     },
+     "opening_story": {
+      "title": "Arrival at Glimmerdeep Pass",
+      "source": "published_scenario",
+      "summary": "The mountain winds howl through the narrow pass, carrying the scent of pine and snow. Jagged cliffs rise on both sides, and an ancient stone archway stands ahead, half-buried in drifts."
+     },
+     "setup_effects": {
+      "economy": {
+       "pressure": "normal",
+       "price_multiplier": 1.0,
+       "service_availability": "standard"
+      },
+      "companions": {
+       "enabled": true,
+       "recruitment_affordance": "available"
+      },
+      "difficulty": {
+       "label": "Normal",
+       "risk_label": "standard",
+       "encounter_pressure": "standard",
+       "objective_pressure": "standard"
+      },
+      "permadeath": {
+       "permadeath": false,
+       "defeat_policy": "standard",
+       "defeat_consequence": "injury_loss_or_escape"
+      },
+      "world_activity": {
+       "mode": "standard",
+       "label": "Standard",
+       "living_world": true,
+       "local_activity": [
+        "Local routines continue around the opening scene."
+       ],
+       "activity_density": "standard"
+      },
+      "combat_lethality": {
+       "label": "Normal",
+       "safety": "standard",
+       "lethality": "normal",
+       "encounter_pressure": "standard"
+      }
+     },
+     "starter_loadout": {
+      "currency": {
+       "gold": 0,
+       "copper": 0,
+       "silver": 10
+      },
+      "equipment": [
+       {
+        "name": "Iron Dagger",
+        "slot": "Weapon"
+       },
+       {
+        "name": "Travel Cloak",
+        "slot": "Cloak"
+       }
+      ],
+      "inventory": [
+       {
+        "id": "travel_cloak",
+        "name": "Travel Cloak",
+        "type": "clothing",
+        "quantity": 1
+       },
+       {
+        "id": "iron_dagger",
+        "name": "Iron Dagger",
+        "type": "weapon",
+        "quantity": 1
+       },
+       {
+        "id": "trail_rations",
+        "kcal": 2500,
+        "name": "Trail Rations",
+        "type": "food",
+        "quantity": 3
+       },
+       {
+        "id": "torch",
+        "name": "Torch",
+        "type": "tool",
+        "quantity": 2
+       },
+       {
+        "id": "item:waterskin",
+        "name": "Waterskin",
+        "type": "gear",
+        "quantity": 1
+       }
+      ],
+      "starter_gear": []
+     },
+     "suggested_actions": [
+      "Look around Glimmerdeep Pass",
+      "Travel to Frostpine Hollow",
+      "Check my quests"
+     ]
+    },
+    "current_map_instance_id": "rpg_VdGJ4EGDbOLTyntj:map:map:world-the-market-road-2343ae6ac8cc:map-market-road-glimmerdeep-pass:1",
+    "environment_snapshot": {
+     "environment_version": 2,
+     "region_id": "region:market-road:pass",
+     "climate_profile_id": "northern_mountains",
+     "climate_profile_metadata": {
+      "requested_profile_id": "northern_mountains",
+      "fallback_used": false
+     },
+     "calendar": {
+      "absolute_minutes": 25082,
+      "day": 18,
+      "year": 1,
+      "day_of_year": 18,
+      "days_per_year": 360,
+      "minute_of_day": 602,
+      "season_id": "early_spring",
+      "season_label": "Early Spring",
+      "day_label": "Day 18",
+      "date_label": "Day 18 of the year",
+      "time_label": "Day 18 • 10:02"
+     },
+     "weather": {
+      "condition": "windy",
+      "intensity": "heavy",
+      "event_id": "front_0",
+      "remaining_minutes": 1020,
+      "label": "Heavy Windy"
+     },
+     "temperature_c": -11,
+     "temperature_label": "-11°C",
+     "wind": "strong",
+     "visibility": "clear",
+     "light_level": "daylight",
+     "terrain_condition": "dry",
+     "context": {
+      "exposure": "outdoor",
+      "shelter": "exposed",
+      "location_id": "location:market-road:glimmerdeep-pass",
+      "location_label": "Glimmerdeep Pass",
+      "label": "Outdoor • Exposed"
+     },
+     "resources": {
+      "water_availability": 55,
+      "vegetation": 39,
+      "soil_moisture": 42,
+      "forage_availability": 33,
+      "snowpack": 6,
+      "drought_pressure": 4,
+      "flood_pressure": 0,
+      "frost_pressure": 8
+     },
+     "display": {
+      "region": "the Mountain Pass",
+      "day_time": "Day 18 • 10:02",
+      "season": "Early Spring",
+      "weather": "Heavy Windy",
+      "temperature": "-11°C",
+      "wind": "Strong",
+      "visibility": "Clear",
+      "light": "Daylight",
+      "terrain": "Dry",
+      "context": "Outdoor • Exposed"
+     },
+     "weather_doing": [
+      "You tire faster (×1.25): you are freezing.",
+      "A night camped out rests you less (−10): freezing without warm clothes.",
+      "Foraging for food is harder (+2): the land is thin."
+     ]
+    },
+    "environment_narration_contract": {
+     "authority": "read_only_environment_snapshot",
+     "environment_snapshot": {
+      "environment_version": 2,
+      "region_id": "region:market-road:pass",
+      "climate_profile_id": "northern_mountains",
+      "climate_profile_metadata": {
+       "requested_profile_id": "northern_mountains",
+       "fallback_used": false
+      },
+      "calendar": {
+       "absolute_minutes": 25082,
+       "day": 18,
+       "year": 1,
+       "day_of_year": 18,
+       "days_per_year": 360,
+       "minute_of_day": 602,
+       "season_id": "early_spring",
+       "season_label": "Early Spring",
+       "day_label": "Day 18",
+       "date_label": "Day 18 of the year",
+       "time_label": "Day 18 • 10:02"
+      },
+      "weather": {
+       "condition": "windy",
+       "intensity": "heavy",
+       "event_id": "front_0",
+       "remaining_minutes": 1020,
+       "label": "Heavy Windy"
+      },
+      "temperature_c": -11,
+      "temperature_label": "-11°C",
+      "wind": "strong",
+      "visibility": "clear",
+      "light_level": "daylight",
+      "terrain_condition": "dry",
+      "context": {
+       "exposure": "outdoor",
+       "shelter": "exposed",
+       "location_id": "location:market-road:glimmerdeep-pass",
+       "location_label": "Glimmerdeep Pass",
+       "label": "Outdoor • Exposed"
+      },
+      "resources": {
+       "water_availability": 55,
+       "vegetation": 39,
+       "soil_moisture": 42,
+       "forage_availability": 33,
+       "snowpack": 6,
+       "drought_pressure": 4,
+       "flood_pressure": 0,
+       "frost_pressure": 8
+      },
+      "display": {
+       "region": "the Mountain Pass",
+       "day_time": "Day 18 • 10:02",
+       "season": "Early Spring",
+       "weather": "Heavy Windy",
+       "temperature": "-11°C",
+       "wind": "Strong",
+       "visibility": "Clear",
+       "light": "Daylight",
+       "terrain": "Dry",
+       "context": "Outdoor • Exposed"
+      },
+      "weather_doing": [
+       "You tire faster (×1.25): you are freezing.",
+       "A night camped out rests you less (−10): freezing without warm clothes.",
+       "Foraging for food is harder (+2): the land is thin."
+      ]
+     },
+     "allowed": [
+      "describe_current_snapshot",
+      "emphasize_sensory_details",
+      "interpret_from_actor_perspective",
+      "mention_encoded_practical_implications"
+     ],
+     "forbidden": [
+      "create_new_weather",
+      "clear_weather",
+      "advance_time",
+      "change_season",
+      "invent_temperature",
+      "invent_visibility",
+      "invent_hazards",
+      "contradict_current_environment"
+     ],
+     "instruction": "Describe the current environment snapshot; do not create, clear, advance, or contradict environment state."
+    }
+   },
+   "manifest": {
+    "id": "rpg_VdGJ4EGDbOLTyntj",
+    "kind": "new_game",
+    "title": "Alyndra — Glimmerdeep Pass",
+    "status": "active",
+    "archived": false,
+    "world_id": "world:the-market-road-2343ae6ac8cc",
+    "created_at": "2026-12-18T21:00:53.610509Z",
+    "session_id": "rpg_VdGJ4EGDbOLTyntj",
+    "turn_count": 75,
+    "updated_at": "2026-12-18T21:00:53.610509Z",
+    "scenario_id": "scenario:world-the-market-road-2343ae6ac8cc:scenario-market-road-frostbound-relic",
+    "created_from": "published_scenario",
+    "current_turn": 75,
+    "world_release": 1,
+    "schema_version": 56,
+    "source_pack_id": "rpg-core",
+    "world_revision": 2,
+    "creation_job_id": "rpg-create:rpg_VdGJ4EGDbOLTyntj",
+    "creation_status": "completed",
+    "scenario_revision": 2,
+    "source_template_id": "classic_fantasy",
+    "campaign_bible_revision": 1,
+    "campaign_bible_content_hash": "44faad1dba445a0e54c5955e7536ae85c38fe98281a3badd816a0a6ec1bfb6f5"
+   },
+   "installed_packs": [],
+   "simulation_state": {
+    "tick": 2,
+    "survival": {
+     "enabled": true,
+     "hunger": 1,
+     "thirst": 1,
+     "fatigue": 1,
+     "last_food_turn": null,
+     "last_water_turn": null,
+     "last_rest_turn": null,
+     "events": [],
+     "deprived": {
+      "hunger": 0,
+      "thirst": 0
+     },
+     "recovering": {
+      "hunger": 20,
+      "thirst": 20
+     },
+     "awake_minutes": 20,
+     "worn": {},
+     "effects": [],
+     "foraged": {},
+     "waterskin": {
+      "draughts": 5,
+      "quality": "clean"
+     }
+    },
+    "turn_index": 0,
+    "environment": {
+     "skies": {
+      "region:market-road:pass": {
+       "anchor": {
+        "end": 26102,
+        "index": 0,
+        "start": 25062,
+        "memory": {
+         "dry_minutes_72h": 0,
+         "mud_minutes_72h": 0,
+         "dust_minutes_72h": 0,
+         "rain_minutes_24h": 0,
+         "snow_minutes_24h": 0,
+         "thaw_minutes_24h": 0,
+         "storm_minutes_24h": 0,
+         "drought_minutes_7d": 0,
+         "freezing_minutes_24h": 0,
+         "snowpack_minutes_72h": 0
+        },
+        "condition": "windy",
+        "intensity": "heavy"
+       },
+       "checkpoint": {
+        "end": 26102,
+        "index": 0,
+        "start": 25062,
+        "memory": {
+         "dry_minutes_72h": 0,
+         "mud_minutes_72h": 0,
+         "dust_minutes_72h": 0,
+         "rain_minutes_24h": 0,
+         "snow_minutes_24h": 0,
+         "thaw_minutes_24h": 0,
+         "storm_minutes_24h": 0,
+         "drought_minutes_7d": 0,
+         "freezing_minutes_24h": 0,
+         "snowpack_minutes_72h": 0
+        },
+        "condition": "windy",
+        "intensity": "heavy"
+       },
+       "climate_profile_id": "northern_mountains"
+      }
+     },
+     "calendar": {
+      "year": 1,
+      "day_of_year": 18,
+      "days_per_year": 360
+     },
+     "region_id": "region:market-road:pass",
+     "region_name": "the Mountain Pass",
+     "weather_since": 25062,
+     "absolute_minutes": 25082,
+     "environment_seed": 1240839483,
+     "climate_profile_id": "northern_mountains",
+     "environment_version": 2
+    },
+    "location_id": "location:market-road:glimmerdeep-pass",
+    "quest_state": {
+     "quests": [
+      {
+       "id": "quest:market-road:frostbound-relic",
+       "hook": "Faint tracks, large, clawed and fresh, mar the snow near the archway.",
+       "tier": "main",
+       "title": "The Frostbound Relic",
+       "source": "published_world",
+       "status": "active",
+       "rewards": [
+        "the Frostbound Relic",
+        "Elandra's trust"
+       ],
+       "archived": false,
+       "quest_id": "quest:market-road:frostbound-relic",
+       "locations": [
+        "location:market-road:glimmerdeep-pass",
+        "location:market-road:the-glimmerdeep"
+       ],
+       "objective": "Find the relic in the Glimmerdeep.",
+       "visited_locations": [
+        "location:market-road:glimmerdeep-pass"
+       ],
+       "accepted_at_minute": 25062
+      },
+      {
+       "id": "quest:market-road:secrets-in-the-snow",
+       "hook": "A torn banner from the Northern Watch flutters in the wind.",
+       "tier": "side",
+       "title": "Secrets in the Snow",
+       "source": "published_world",
+       "status": "active",
+       "rewards": [
+        "Captain Bryn's trust"
+       ],
+       "archived": false,
+       "quest_id": "quest:market-road:secrets-in-the-snow",
+       "locations": [
+        "location:market-road:northern-watch"
+       ],
+       "objective": "Investigate the old watchtower.",
+       "visited_locations": []
+      },
+      {
+       "id": "quest:market-road:icefang-alpha",
+       "hook": "Something big passed through here not long ago.",
+       "tier": "side",
+       "title": "Bounty: Icefang Alpha",
+       "source": "published_world",
+       "status": "active",
+       "rewards": [
+        "50 gold"
+       ],
+       "archived": false,
+       "quest_id": "quest:market-road:icefang-alpha",
+       "locations": [
+        "location:market-road:frostpine-hollow",
+        "location:market-road:glimmerdeep-pass"
+       ],
+       "objective": "Track down the alpha beast.",
+       "visited_locations": [
+        "location:market-road:glimmerdeep-pass"
+       ]
+      }
+     ]
+    },
+    "player_state": {
+     "xp": 0,
+     "name": "Alyndra",
+     "level": 14,
+     "stats": {
+      "wisdom": 13,
+      "charisma": 9,
+      "strength": 10,
+      "dexterity": 14,
+      "constitution": 11,
+      "intelligence": 9
+     },
+     "growth": {
+      "free": {
+       "skills": {
+        "archery": 1
+       },
+       "abilities": [
+        "aimed_shot",
+        "backstab"
+       ]
+      },
+      "bought": {
+       "skills": {},
+       "abilities": [],
+       "attributes": {}
+      },
+      "path_id": "rogue",
+      "augments": []
+     },
+     "skills": {
+      "lore": {
+       "xp": 0,
+       "name": "Lore",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "recall_lore"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "arcana": {
+       "xp": 0,
+       "name": "Arcana",
+       "pool": "power",
+       "role": "power",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "cost"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "cooldown"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 10,
+           "effect": "pool"
+          },
+          {
+           "amount": 2,
+           "effect": "cost"
+          }
+         ]
+        }
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "archery": {
+       "xp": 0,
+       "name": "Archery",
+       "role": "weapon",
+       "level": 1,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "critical"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          },
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        }
+       ],
+       "words": [
+        "bow",
+        "longbow",
+        "shortbow",
+        "crossbow",
+        "sling",
+        "javelin",
+        "dart",
+        "throwing"
+       ],
+       "practiced": 1,
+       "xp_to_next": 100
+      },
+      "defense": {
+       "xp": 0,
+       "name": "Shieldwork",
+       "pool": "stamina",
+       "role": "defense",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "defense"
+          },
+          {
+           "amount": 5,
+           "effect": "pool"
+          }
+         ]
+        }
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "stealth": {
+       "xp": 0,
+       "name": "Stealth",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "sneak",
+        "pick_lock"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "athletics": {
+       "xp": 0,
+       "name": "Athletics",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "climb"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "deception": {
+       "xp": 0,
+       "name": "Deception",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "deceive"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "persuasion": {
+       "xp": 0,
+       "name": "Persuasion",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "persuade",
+        "haggle"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "performance": {
+       "xp": 0,
+       "name": "Performance",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "intimidate"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "investigation": {
+       "xp": 0,
+       "name": "Perception",
+       "role": "check",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "check"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 2,
+           "effect": "check"
+          }
+         ]
+        }
+       ],
+       "checks": [
+        "search",
+        "notice"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      },
+      "swordsmanship": {
+       "xp": 0,
+       "name": "Swordsmanship",
+       "role": "weapon",
+       "level": 0,
+       "ranks": [
+        {
+         "rank": 1,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "critical"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "effects": [
+          {
+           "amount": 1,
+           "effect": "hit"
+          },
+          {
+           "amount": 1,
+           "effect": "damage"
+          }
+         ]
+        }
+       ],
+       "words": [
+        "sword",
+        "sabre",
+        "blade",
+        "dagger",
+        "knife",
+        "axe",
+        "mace",
+        "club",
+        "spear",
+        "hammer",
+        "staff",
+        "halberd",
+        "flail",
+        "rapier",
+        "longsword",
+        "shortsword",
+        "cudgel",
+        "glaive"
+       ],
+       "practiced": 0,
+       "xp_to_next": 50
+      }
+     },
+     "class_id": "",
+     "currency": {
+      "gold": 1248,
+      "copper": 0,
+      "silver": 0
+     },
+     "resources": {
+      "hp": {
+       "max": 105,
+       "factor": 100,
+       "current": 105,
+       "base_max": 105
+      },
+      "mana": {
+       "max": 30,
+       "factor": 100,
+       "current": 30,
+       "base_max": 30
+      },
+      "stamina": {
+       "max": 115,
+       "factor": 100,
+       "current": 115,
+       "base_max": 115
+      }
+     },
+     "perk_flags": [],
+     "species_id": "",
+     "xp_to_next": 1400,
+     "location_id": "location:market-road:glimmerdeep-pass",
+     "party_state": {
+      "companions": [
+       {
+        "hp": 42,
+        "kind": "companion",
+        "name": "Thorin Ironfist",
+        "role": "warrior and sworn companion",
+        "wage": 0,
+        "level": 13,
+        "needs": {
+         "hunger": 1,
+         "thirst": 0,
+         "fatigue": 1
+        },
+        "max_hp": 42,
+        "npc_id": "npc:thorin",
+        "status": "active",
+        "joined_at": 0,
+        "warned_at": 0,
+        "joined_for": "",
+        "offer_made": false,
+        "follow_mode": "following_player",
+        "location_id": "location:market-road:glimmerdeep-pass"
+       },
+       {
+        "hp": 34,
+        "kind": "companion",
+        "name": "Elandra",
+        "role": "mage and companion",
+        "wage": 0,
+        "level": 13,
+        "needs": {
+         "hunger": 1,
+         "thirst": 1,
+         "fatigue": 2
+        },
+        "max_hp": 34,
+        "npc_id": "npc:elandra",
+        "status": "active",
+        "joined_at": 0,
+        "warned_at": 0,
+        "joined_for": "",
+        "offer_made": false,
+        "follow_mode": "following_player",
+        "location_id": "location:market-road:glimmerdeep-pass"
+       },
+       {
+        "hp": 34,
+        "kind": "companion",
+        "name": "Kael",
+        "role": "rogue and companion",
+        "wage": 0,
+        "level": 13,
+        "needs": {
+         "hunger": 1,
+         "thirst": 2,
+         "fatigue": 1
+        },
+        "max_hp": 34,
+        "npc_id": "npc:kael",
+        "status": "active",
+        "joined_at": 0,
+        "warned_at": 0,
+        "joined_for": "",
+        "offer_made": false,
+        "follow_mode": "following_player",
+        "location_id": "location:market-road:glimmerdeep-pass"
+       }
+      ],
+      "pair_regard": {
+       "npc:kael|npc:thorin": 0,
+       "npc:elandra|npc:kael": 0,
+       "npc:elandra|npc:thorin": 0
+      }
+     },
+     "background_id": "",
+     "combat_rating": 0,
+     "unspent_points": 26,
+     "inventory_state": {
+      "items": [
+       {
+        "id": "item:longbow-of-the-boreal-wind@1~87707eb889d0",
+        "qty": 1,
+        "gear": {
+         "kind": "bow",
+         "slot": "main_hand",
+         "level": 1,
+         "table": [
+          {
+           "to": 1,
+           "from": 1,
+           "stats": {
+            "range": 4,
+            "damage_max": 3,
+            "damage_min": 1,
+            "accuracy_bonus": 1
+           },
+           "bonuses": {
+            "swift": 1
+           }
+          }
+         ],
+         "tiers": 0,
+         "value": 104,
+         "offset": -0.1,
+         "rarity": "epic",
+         "handling": [
+          "two_handed",
+          "ranged"
+         ],
+         "position": 0.75,
+         "properties": [
+          "swift"
+         ],
+         "fingerprint": "87707eb889d0",
+         "definition_id": "item:longbow-of-the-boreal-wind"
+        },
+        "name": "Longbow of the Boreal Wind",
+        "type": "weapon",
+        "item_id": "item:longbow-of-the-boreal-wind@1~87707eb889d0",
+        "category": "weapon",
+        "quantity": 1,
+        "description": "a bow whose arrows fly true in any wind",
+        "definition_id": "item:longbow-of-the-boreal-wind"
+       },
+       {
+        "id": "item:shadow-leather-armor@1~11d5e1c8518c",
+        "qty": 1,
+        "gear": {
+         "kind": "light_armour",
+         "plus": 2,
+         "slot": "body",
+         "level": 1,
+         "table": [
+          {
+           "to": 1,
+           "from": 1,
+           "stats": {
+            "armor": 1
+           },
+           "bonuses": {
+            "quiet": 2
+           }
+          }
+         ],
+         "tiers": 0,
+         "value": 116,
+         "offset": -0.5,
+         "rarity": "rare",
+         "handling": [],
+         "position": 0.875,
+         "properties": [
+          "quiet"
+         ],
+         "fingerprint": "11d5e1c8518c",
+         "definition_id": "item:shadow-leather-armor"
+        },
+        "name": "Shadow Leather Armor +2",
+        "type": "armor",
+        "item_id": "item:shadow-leather-armor@1~11d5e1c8518c",
+        "category": "armor",
+        "quantity": 1,
+        "description": "dark leather that drinks the light",
+        "definition_id": "item:shadow-leather-armor"
+       },
+       {
+        "id": "item:cloak-of-the-owl@1~7fcf295965f5",
+        "qty": 1,
+        "gear": {
+         "kind": "cloak",
+         "slot": "cloak",
+         "level": 1,
+         "table": [
+          {
+           "to": 1,
+           "from": 1,
+           "stats": {},
+           "bonuses": {
+            "quiet": 2
+           }
+          }
+         ],
+         "tiers": 0,
+         "value": 46,
+         "offset": 0.0,
+         "rarity": "rare",
+         "handling": [],
+         "position": 0.625,
+         "properties": [
+          "quiet"
+         ],
+         "fingerprint": "7fcf295965f5",
+         "definition_id": "item:cloak-of-the-owl"
+        },
+        "name": "Cloak of the Owl",
+        "type": "clothing",
+        "item_id": "item:cloak-of-the-owl@1~7fcf295965f5",
+        "category": "clothing",
+        "quantity": 1,
+        "description": "quiet in the snow, and warm",
+        "definition_id": "item:cloak-of-the-owl"
+       },
+       {
+        "id": "item:band-of-keen-senses@1~b7c1e4511e48",
+        "qty": 1,
+        "gear": {
+         "kind": "ring",
+         "slot": "ring",
+         "level": 1,
+         "table": [
+          {
+           "to": 1,
+           "from": 1,
+           "stats": {},
+           "bonuses": {
+            "sense": 2
+           }
+          }
+         ],
+         "tiers": 0,
+         "value": 46,
+         "offset": 0.0,
+         "rarity": "rare",
+         "handling": [],
+         "position": 0.625,
+         "properties": [
+          "sense"
+         ],
+         "fingerprint": "b7c1e4511e48",
+         "definition_id": "item:band-of-keen-senses"
+        },
+        "name": "Band of Keen Senses",
+        "type": "ring",
+        "item_id": "item:band-of-keen-senses@1~b7c1e4511e48",
+        "category": "ring",
+        "quantity": 1,
+        "description": "the wearer hears what moves in the dark",
+        "definition_id": "item:band-of-keen-senses"
+       },
+       {
+        "id": "item:health-potion~13a45351c3bc",
+        "qty": 12,
+        "gear": {
+         "use": {
+          "share": 30,
+          "effect": "heal"
+         },
+         "kind": "potion",
+         "value": 40,
+         "rarity": "common",
+         "fingerprint": "13a45351c3bc",
+         "definition_id": "item:health-potion"
+        },
+        "name": "Health Potion",
+        "type": "potion",
+        "item_id": "item:health-potion~13a45351c3bc",
+        "category": "potion",
+        "quantity": 12,
+        "description": "restores health",
+        "definition_id": "item:health-potion"
+       },
+       {
+        "id": "item:mana-potion~6143a50516dd",
+        "qty": 7,
+        "gear": {
+         "use": {
+          "share": 40,
+          "effect": "restore:mana"
+         },
+         "kind": "potion",
+         "value": 40,
+         "rarity": "common",
+         "fingerprint": "6143a50516dd",
+         "definition_id": "item:mana-potion"
+        },
+        "name": "Mana Potion",
+        "type": "potion",
+        "item_id": "item:mana-potion~6143a50516dd",
+        "category": "potion",
+        "quantity": 7,
+        "description": "restores mana",
+        "definition_id": "item:mana-potion"
+       },
+       {
+        "id": "item:trail-rations~3437c3829967",
+        "qty": 5,
+        "gear": {
+         "use": {
+          "effect": "nourish"
+         },
+         "kind": "food",
+         "value": 40,
+         "rarity": "common",
+         "fingerprint": "3437c3829967",
+         "definition_id": "item:trail-rations"
+        },
+        "name": "Trail Rations",
+        "type": "food",
+        "item_id": "item:trail-rations~3437c3829967",
+        "quality": "plain",
+        "category": "food",
+        "quantity": 5,
+        "description": "a day's dried meat, hard cheese and berries; eases hunger",
+        "definition_id": "item:trail-rations"
+       },
+       {
+        "id": "item:focus-crystal@1~ddea4e1a39d0",
+        "qty": 3,
+        "gear": {
+         "kind": "focus",
+         "slot": "tool",
+         "level": 1,
+         "table": [
+          {
+           "to": 1,
+           "from": 1,
+           "stats": {}
+          }
+         ],
+         "tiers": 0,
+         "value": 46,
+         "offset": 0.0,
+         "rarity": "uncommon",
+         "handling": [],
+         "position": 0.625,
+         "fingerprint": "ddea4e1a39d0",
+         "definition_id": "item:focus-crystal"
+        },
+        "name": "Focus Crystal",
+        "type": "tool",
+        "item_id": "item:focus-crystal@1~ddea4e1a39d0",
+        "category": "tool",
+        "quantity": 3,
+        "description": "steadies a spellcaster's focus",
+        "definition_id": "item:focus-crystal"
+       },
+       {
+        "id": "item:rope-coil@1~7c9528edf412",
+        "qty": 2,
+        "gear": {
+         "kind": "rope",
+         "slot": "tool",
+         "level": 1,
+         "table": [
+          {
+           "to": 1,
+           "from": 1,
+           "stats": {}
+          }
+         ],
+         "tiers": 0,
+         "value": 40,
+         "offset": 0.0,
+         "rarity": "common",
+         "handling": [],
+         "position": 0.5,
+         "fingerprint": "7c9528edf412",
+         "definition_id": "item:rope-coil"
+        },
+        "name": "Rope Coil",
+        "type": "tool",
+        "item_id": "item:rope-coil@1~7c9528edf412",
+        "category": "tool",
+        "quantity": 2,
+        "description": "a coil of climbing rope",
+        "definition_id": "item:rope-coil"
+       },
+       {
+        "id": "item:torch@1~9f8df1032b83",
+        "qty": 9,
+        "gear": {
+         "kind": "light",
+         "slot": "tool",
+         "level": 1,
+         "table": [
+          {
+           "to": 1,
+           "from": 1,
+           "stats": {}
+          }
+         ],
+         "tiers": 0,
+         "value": 40,
+         "offset": 0.0,
+         "rarity": "common",
+         "handling": [],
+         "position": 0.5,
+         "fingerprint": "9f8df1032b83",
+         "definition_id": "item:torch"
+        },
+        "name": "Torch",
+        "type": "tool",
+        "item_id": "item:torch@1~9f8df1032b83",
+        "category": "tool",
+        "quantity": 9,
+        "description": "lights dark places for an hour",
+        "definition_id": "item:torch"
+       },
+       {
+        "id": "item:keenleaf~a796d9133505",
+        "qty": 4,
+        "gear": {
+         "use": {
+          "amount": 2,
+          "effect": "boost:notice"
+         },
+         "kind": "herb",
+         "value": 138,
+         "rarity": "uncommon",
+         "fingerprint": "a796d9133505",
+         "definition_id": "item:keenleaf"
+        },
+        "name": "Keenleaf",
+        "type": "herb",
+        "item_id": "item:keenleaf~a796d9133505",
+        "category": "herb",
+        "quantity": 4,
+        "description": "sharpens the senses for a while",
+        "definition_id": "item:keenleaf"
+       },
+       {
+        "id": "item:ancient-scroll",
+        "qty": 6,
+        "gear": {
+         "kind": "quest",
+         "definition_id": "item:ancient-scroll"
+        },
+        "name": "Ancient Scroll",
+        "type": "quest",
+        "item_id": "item:ancient-scroll",
+        "category": "quest",
+        "quantity": 6,
+        "description": "runes copied from the buried archway",
+        "definition_id": "item:ancient-scroll"
+       },
+       {
+        "qty": 1,
+        "gear": {
+         "kind": "drink",
+         "refillable": true,
+         "definition_id": "item:waterskin"
+        },
+        "name": "Waterskin",
+        "item_id": "item:waterskin",
+        "category": "gear",
+        "definition_id": "item:waterskin"
+       }
+      ],
+      "currency": {
+       "gold": 1248,
+       "copper": 0,
+       "silver": 0
+      },
+      "equipment": {
+       "body": "item:shadow-leather-armor@1~11d5e1c8518c",
+       "ring": "item:band-of-keen-senses@1~b7c1e4511e48",
+       "cloak": "item:cloak-of-the-owl@1~7fcf295965f5",
+       "main_hand": "item:longbow-of-the-boreal-wind@1~87707eb889d0"
+      }
+     },
+     "unspent_skill_points": 0
+    },
+    "present_npc_state": {
+     "location_id": "location:market-road:glimmerdeep-pass",
+     "present_npc_ids": [
+      "npc:thorin",
+      "npc:elandra",
+      "npc:kael"
+     ]
+    },
+    "current_location_id": "location:market-road:glimmerdeep-pass"
+   },
+   "runtime_state": {
+    "current_scene": {
+     "summary": "The mountain winds howl through the narrow pass, carrying the scent of pine and snow. Jagged cliffs rise on both sides, and an ancient stone archway stands ahead, half-buried in drifts.",
+     "scene_id": "scene:location:market-road:glimmerdeep-pass:opening",
+     "location_id": "location:market-road:glimmerdeep-pass",
+     "location_name": "Glimmerdeep Pass",
+     "present_npc_ids": [
+      "npc:thorin",
+      "npc:elandra",
+      "npc:kael"
+     ]
+    },
+    "dialogue_focus": {
+     "tick": 1,
+     "target_id": "npc:thorin",
+     "target_name": "Thorin Ironfist"
+    },
+    "player_journal": {
+     "entries": [
+      {
+       "day": 18,
+       "text": "Thorin Ironfist answers (friendly). They share: Those tracks are Icefang, and too big for a common wolf: the alpha came down from the heights. I look around Glimmerdeep Pass. Here: Thorin Ironfist, Elandra, Kael. Paths lead to Northern Road, The Glimmerdeep, Frostpine Hollow.\n\nBefore the next watch, I must remember this: I ask Thorin about the tracks.",
+       "time": {
+        "day": 18,
+        "hour": 10,
+        "year": 1,
+        "month": 1,
+        "minute": 2,
+        "season": "spring",
+        "day_phase": "morning",
+        "time_label": "10:02",
+        "turn_index": 75,
+        "day_of_year": 18,
+        "absolute_day": 18,
+        "format_version": "campaign_calendar_v1",
+        "calendar_source": "environment_runtime",
+        "minutes_per_turn": 30
+       },
+       "title": "Wanderer Of The North's Journal",
+       "voice": {
+        "tone": "neutral",
+        "genre": "classic_fantasy",
+        "label": "Wanderer Of The North",
+        "traits": [],
+        "playstyle": "recon",
+        "background": "wanderer of the north",
+        "temperament": ""
+       },
+       "source": "deterministic_daily_player_journal",
+       "actions": [
+        "I ask Thorin about the tracks.",
+        "I look around the pass."
+       ],
+       "results": [
+        "Thorin Ironfist answers (friendly). They share: Those tracks are Icefang, and too big for a common wolf: the alpha came down from the heights.",
+        "You look around Glimmerdeep Pass. Here: Thorin Ironfist, Elandra, Kael. Paths lead to Northern Road, The Glimmerdeep, Frostpine Hollow."
+       ],
+       "end_turn": 75,
+       "entry_id": "journal:day:18",
+       "happened": [
+        {
+         "text": "Thorin Ironfist answers (friendly). They share: Those tracks are Icefang, and too big for a common wolf: the alpha came down from the heights.",
+         "place": "location:market-road:glimmerdeep-pass"
+        },
+        {
+         "text": "You look around Glimmerdeep Pass. Here: Thorin Ironfist, Elandra, Kael. Paths lead to Northern Road, The Glimmerdeep, Frostpine Hollow.",
+         "place": "location:market-road:glimmerdeep-pass"
+        }
+       ],
+       "day_label": "Day 18",
+       "start_turn": 74,
+       "perspective": "player",
+       "source_turns": [
+        74,
+        75
+       ],
+       "format_version": "player_journal_v2",
+       "updated_through_turn": 75
+      }
+     ],
+     "max_entries": 100,
+     "format_version": "player_journal_v2",
+     "pending_actions": [],
+     "pending_results": []
+    },
+    "state_revision": 2,
+    "campaign_calendar": {
+     "current": {
+      "day": 18,
+      "hour": 10,
+      "year": 1,
+      "month": 1,
+      "minute": 2,
+      "season": "spring",
+      "day_phase": "morning",
+      "time_label": "10:02",
+      "turn_index": 75,
+      "day_of_year": 18,
+      "absolute_day": 18,
+      "format_version": "campaign_calendar_v1",
+      "calendar_source": "environment_runtime",
+      "minutes_per_turn": 30
+     },
+     "history": [
+      {
+       "day": 18,
+       "hour": 9,
+       "year": 1,
+       "month": 1,
+       "minute": 52,
+       "season": "spring",
+       "day_phase": "morning",
+       "time_label": "09:52",
+       "turn_index": 74,
+       "day_of_year": 18,
+       "absolute_day": 18,
+       "format_version": "campaign_calendar_v1",
+       "calendar_source": "environment_runtime",
+       "minutes_per_turn": 30
+      },
+      {
+       "day": 18,
+       "hour": 10,
+       "year": 1,
+       "month": 1,
+       "minute": 2,
+       "season": "spring",
+       "day_phase": "morning",
+       "time_label": "10:02",
+       "turn_index": 75,
+       "day_of_year": 18,
+       "absolute_day": 18,
+       "format_version": "campaign_calendar_v1",
+       "calendar_source": "environment_runtime",
+       "minutes_per_turn": 30
+      }
+     ],
+     "format_version": "campaign_calendar_v1",
+     "minutes_per_turn": 30
+    },
+    "recent_interactions": [
+     {
+      "kind": "npc_dialogue",
+      "speaker": "Thorin Ironfist",
+      "turn_id": "turn:1",
+      "npc_line": "Icefang. Big one. Stay close to the rocks.",
+      "sequence": 1,
+      "trace_id": "turn-31478cf275634649a8db4cef4bcb17f7",
+      "lifecycle": {
+       "status": "runtime_resolved",
+       "turn_id": "turn:1",
+       "stateful": null,
+       "updated_at": "2026-12-18T21:00:56.038219+00:00",
+       "accepted_at": "2026-12-18T21:00:56.038219+00:00",
+       "submission_id": "",
+       "format_version": "rpg_interaction_lifecycle_v1",
+       "interaction_id": "interaction:1",
+       "narration_status": "not_requested",
+       "runtime_resolved_at": "2026-12-18T21:00:56.038219+00:00",
+       "authoritative_response": {
+        "tick": 1,
+        "outcome": "success",
+        "turn_id": "turn:1",
+        "narration": "\"Icefang. Big one. Stay close to the rocks.\"",
+        "action_type": "npc_interpretive_dialogue"
+       }
+      },
+      "narration": "\"Icefang. Big one. Stay close to the rocks.\"",
+      "created_at": "2026-12-18T21:00:55.962616+00:00",
+      "speaker_id": "npc:thorin",
+      "action_type": "npc_interpretive_dialogue",
+      "player_input": "I ask Thorin about the tracks.",
+      "submission_id": "submit:707797a2acc34a9880b12079ca71b448",
+      "format_version": "rpg_interaction_timeline_v1",
+      "interaction_id": "interaction:1",
+      "state_revision": 1,
+      "semantic_family": "social",
+      "simulation_tick": 1,
+      "visible_response": {
+       "format_version": "rpg_visible_response_v2",
+       "response_id": "narrative:rpg_VdGJ4EGDbOLTyntj:interaction:1:1",
+       "content_hash": "sha256:a51b9db3cd8cb3633c25b40aa05bfe7e4e7f0fdc3704507f0d5d891b4e0f08ec",
+       "narration": "\"Icefang. Big one. Stay close to the rocks.\"",
+       "messages": [
+        {
+         "kind": "npc_dialogue",
+         "speaker": "npc:thorin",
+         "speaker_id": "npc:thorin",
+         "text": "Icefang. Big one. Stay close to the rocks.",
+         "block_id": "dialogue:rpg_VdGJ4EGDbOLTyntj:interaction:1:provider-line",
+         "sequence": 0,
+         "in_scene": true
+        }
+       ],
+       "plain_text": "\"Icefang. Big one. Stay close to the rocks.\"",
+       "voices": {
+        "narration": [
+         {
+          "speaker_id": "npc:thorin",
+          "start": 0,
+          "end": 44
+         }
+        ]
+       }
+      },
+      "narrative_response_id": "narrative:rpg_VdGJ4EGDbOLTyntj:interaction:1:1"
+     },
+     {
+      "kind": "observation",
+      "turn_id": "turn:2",
+      "sequence": 2,
+      "trace_id": "turn-0041e6b3ad9446b49f1f3b8be0d7d898",
+      "lifecycle": {
+       "status": "runtime_resolved",
+       "turn_id": "turn:2",
+       "stateful": null,
+       "updated_at": "2026-12-18T21:00:56.577895+00:00",
+       "accepted_at": "2026-12-18T21:00:56.577395+00:00",
+       "submission_id": "",
+       "format_version": "rpg_interaction_lifecycle_v1",
+       "interaction_id": "interaction:2",
+       "narration_status": "not_requested",
+       "runtime_resolved_at": "2026-12-18T21:00:56.577395+00:00",
+       "authoritative_response": {
+        "tick": 2,
+        "outcome": "success",
+        "turn_id": "turn:2",
+        "narration": "You look around Glimmerdeep Pass. Here: Thorin Ironfist, Elandra, Kael. Paths lead to Northern Road, The Glimmerdeep, Frostpine Hollow.",
+        "action_type": "observe"
+       }
+      },
+      "narration": "You look around Glimmerdeep Pass. Here: Thorin Ironfist, Elandra, Kael. Paths lead to Northern Road, The Glimmerdeep, Frostpine Hollow.",
+      "created_at": "2026-12-18T21:00:56.415588+00:00",
+      "action_type": "observe",
+      "player_input": "I look around the pass.",
+      "submission_id": "submit:d2dbd117025c45c5a4e265b08b1cafbb",
+      "format_version": "rpg_interaction_timeline_v1",
+      "interaction_id": "interaction:2",
+      "state_revision": 2,
+      "semantic_family": "observation",
+      "simulation_tick": 2,
+      "visible_response": {
+       "format_version": "rpg_visible_response_v2",
+       "response_id": "narrative:rpg_VdGJ4EGDbOLTyntj:interaction:2:1",
+       "content_hash": "sha256:bef8405ea6e71b8c4ec135f1a19fb94b4192486d16754e6a445be9f3937c2974",
+       "narration": "You look around Glimmerdeep Pass. Here: Thorin Ironfist, Elandra, Kael. Paths lead to Northern Road, The Glimmerdeep, Frostpine Hollow.",
+       "messages": [],
+       "plain_text": "You look around Glimmerdeep Pass. Here: Thorin Ironfist, Elandra, Kael. Paths lead to Northern Road, The Glimmerdeep, Frostpine Hollow."
+      },
+      "narrative_response_id": "narrative:rpg_VdGJ4EGDbOLTyntj:interaction:2:1"
+     }
+    ]
+   },
+   "stories": [],
+   "brokers": [],
+   "here": {
+    "people": [
+     "Thorin Ironfist",
+     "Elandra",
+     "Kael"
+    ],
+    "talk_to": [
+     {
+      "id": "npc:thorin",
+      "name": "Thorin Ironfist",
+      "look": {
+       "style": "village",
+       "skin": "fair",
+       "hair": "crop",
+       "hair_colour": "grey",
+       "beard": "long",
+       "build": "heavy",
+       "age": "adult",
+       "outfit": "soldier",
+       "colour": "brick",
+       "trim": "cream",
+       "headwear": "none",
+       "accessory": "none",
+       "source": "derived"
+      }
+     },
+     {
+      "id": "npc:elandra",
+      "name": "Elandra",
+      "look": {
+       "style": "village",
+       "skin": "porcelain",
+       "hair": "tied",
+       "hair_colour": "white",
+       "beard": "none",
+       "build": "broad",
+       "age": "old",
+       "outfit": "mage",
+       "colour": "plum",
+       "trim": "bone",
+       "headwear": "circlet",
+       "accessory": "none",
+       "source": "derived"
+      }
+     },
+     {
+      "id": "npc:kael",
+      "name": "Kael",
+      "look": {
+       "style": "village",
+       "skin": "tan",
+       "hair": "curls",
+       "hair_colour": "brown",
+       "beard": "short",
+       "build": "broad",
+       "age": "adult",
+       "outfit": "rogue",
+       "colour": "pine",
+       "trim": "ochre",
+       "headwear": "hood",
+       "accessory": "eyepatch",
+       "source": "derived"
+      }
+     }
+    ],
+    "exits": [
+     "Northern Road",
+     "The Glimmerdeep",
+     "Frostpine Hollow"
+    ]
+   },
+   "needs": {
+    "hunger": {
+     "value": 1,
+     "level": "stable"
+    },
+    "thirst": {
+     "value": 1,
+     "level": "stable"
+    },
+    "fatigue": {
+     "value": 1,
+     "level": "stable"
+    },
+    "level": "stable",
+    "waterskin": {
+     "draughts": 5,
+     "holds": 5,
+     "quality": "clean",
+     "carried": 1
+    },
+    "effects": [],
+    "worn": {},
+    "fatigue_penalty": 0,
+    "going_without": {
+     "hunger": "",
+     "thirst": ""
+    }
+   },
+   "bestiary": [],
+   "gear_sheet": {
+    "fights": [
+     {
+      "label": "damage",
+      "total": "1-3",
+      "from": [
+       {
+        "name": "Longbow of the Boreal Wind",
+        "amount": "1-3"
+       }
+      ]
+     },
+     {
+      "label": "accuracy",
+      "total": "8",
+      "from": [
+       {
+        "name": "Longbow of the Boreal Wind",
+        "amount": "+1"
+       },
+       {
+        "name": "your level",
+        "amount": "+4"
+       },
+       {
+        "name": "dexterity",
+        "amount": "+2"
+       },
+       {
+        "name": "weapon skill",
+        "amount": "+1"
+       }
+      ]
+     },
+     {
+      "label": "defence",
+      "total": "15",
+      "from": [
+       {
+        "name": "base",
+        "amount": "+10"
+       },
+       {
+        "name": "dexterity",
+        "amount": "+2"
+       },
+       {
+        "name": "your level",
+        "amount": "+3"
+       }
+      ]
+     },
+     {
+      "label": "initiative",
+      "total": "4",
+      "from": [
+       {
+        "name": "base",
+        "amount": "+1"
+       },
+       {
+        "name": "dexterity",
+        "amount": "+2"
+       },
+       {
+        "name": "Longbow of the Boreal Wind",
+        "amount": "+1"
+       }
+      ]
+     },
+     {
+      "label": "armour",
+      "total": "1",
+      "from": [
+       {
+        "name": "Shadow Leather Armor +2",
+        "amount": "+1"
+       }
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "label": "climb checks",
+      "total": "+2",
+      "from": [
+       {
+        "name": "Rope Coil",
+        "amount": "+2"
+       }
+      ]
+     },
+     {
+      "label": "notice checks",
+      "total": "+2",
+      "from": [
+       {
+        "name": "Band of Keen Senses",
+        "amount": "+2"
+       }
+      ]
+     },
+     {
+      "label": "search checks",
+      "total": "+2",
+      "from": [
+       {
+        "name": "Band of Keen Senses",
+        "amount": "+2"
+       }
+      ]
+     },
+     {
+      "label": "sneak checks",
+      "total": "+4",
+      "from": [
+       {
+        "name": "Shadow Leather Armor +2",
+        "amount": "+2"
+       },
+       {
+        "name": "Cloak of the Owl",
+        "amount": "+2"
+       }
+      ]
+     }
+    ]
+   },
+   "purse": {
+    "total": 124800,
+    "said": "1248 gold",
+    "load": {
+     "bulk": 0,
+     "capacity": 10
+    }
+   }
+  },
+  "around_you": {
+   "shown": true,
+   "threads": [
+    {
+     "id": "talk:0:location:market-road:glimmerdeep-pass",
+     "place": "location:market-road:glimmerdeep-pass",
+     "place_name": "Glimmerdeep Pass",
+     "minute": 25072,
+     "kind": "quest",
+     "speakers": [
+      {
+       "id": "npc:elandra",
+       "name": "Elandra"
+      },
+      {
+       "id": "npc:kael",
+       "name": "Kael"
+      }
+     ],
+     "lead_speaker": "npc:elandra",
+     "gist": "Elandra talks of Runes in the Snow: Read the carving on the archway under the snow",
+     "learns": false,
+     "work": true,
+     "lead": "",
+     "state": "pending",
+     "lines": []
+    }
+   ]
+  },
+  "table": {
+   "genre": "classic_fantasy",
+   "art_style": ""
+  },
+  "environment_snapshot": {
+   "environment_version": 2,
+   "region_id": "region:market-road:pass",
+   "climate_profile_id": "northern_mountains",
+   "climate_profile_metadata": {
+    "requested_profile_id": "northern_mountains",
+    "fallback_used": false
+   },
+   "calendar": {
+    "absolute_minutes": 25082,
+    "day": 18,
+    "year": 1,
+    "day_of_year": 18,
+    "days_per_year": 360,
+    "minute_of_day": 602,
+    "season_id": "early_spring",
+    "season_label": "Early Spring",
+    "day_label": "Day 18",
+    "date_label": "Day 18 of the year",
+    "time_label": "Day 18 • 10:02"
+   },
+   "weather": {
+    "condition": "windy",
+    "intensity": "heavy",
+    "event_id": "front_0",
+    "remaining_minutes": 1020,
+    "label": "Heavy Windy"
+   },
+   "temperature_c": -11,
+   "temperature_label": "-11°C",
+   "wind": "strong",
+   "visibility": "clear",
+   "light_level": "daylight",
+   "terrain_condition": "dry",
+   "context": {
+    "exposure": "outdoor",
+    "shelter": "exposed",
+    "location_id": "location:market-road:glimmerdeep-pass",
+    "location_label": "Glimmerdeep Pass",
+    "label": "Outdoor • Exposed"
+   },
+   "resources": {
+    "water_availability": 55,
+    "vegetation": 39,
+    "soil_moisture": 42,
+    "forage_availability": 33,
+    "snowpack": 6,
+    "drought_pressure": 4,
+    "flood_pressure": 0,
+    "frost_pressure": 8
+   },
+   "display": {
+    "region": "the Mountain Pass",
+    "day_time": "Day 18 • 10:02",
+    "season": "Early Spring",
+    "weather": "Heavy Windy",
+    "temperature": "-11°C",
+    "wind": "Strong",
+    "visibility": "Clear",
+    "light": "Daylight",
+    "terrain": "Dry",
+    "context": "Outdoor • Exposed"
+   },
+   "weather_doing": [
+    "You tire faster (×1.25): you are freezing.",
+    "A night camped out rests you less (−10): freezing without warm clothes.",
+    "Foraging for food is harder (+2): the land is thin."
+   ]
+  },
+  "environment_narration_contract": {
+   "authority": "read_only_environment_snapshot",
+   "environment_snapshot": {
+    "environment_version": 2,
+    "region_id": "region:market-road:pass",
+    "climate_profile_id": "northern_mountains",
+    "climate_profile_metadata": {
+     "requested_profile_id": "northern_mountains",
+     "fallback_used": false
+    },
+    "calendar": {
+     "absolute_minutes": 25082,
+     "day": 18,
+     "year": 1,
+     "day_of_year": 18,
+     "days_per_year": 360,
+     "minute_of_day": 602,
+     "season_id": "early_spring",
+     "season_label": "Early Spring",
+     "day_label": "Day 18",
+     "date_label": "Day 18 of the year",
+     "time_label": "Day 18 • 10:02"
+    },
+    "weather": {
+     "condition": "windy",
+     "intensity": "heavy",
+     "event_id": "front_0",
+     "remaining_minutes": 1020,
+     "label": "Heavy Windy"
+    },
+    "temperature_c": -11,
+    "temperature_label": "-11°C",
+    "wind": "strong",
+    "visibility": "clear",
+    "light_level": "daylight",
+    "terrain_condition": "dry",
+    "context": {
+     "exposure": "outdoor",
+     "shelter": "exposed",
+     "location_id": "location:market-road:glimmerdeep-pass",
+     "location_label": "Glimmerdeep Pass",
+     "label": "Outdoor • Exposed"
+    },
+    "resources": {
+     "water_availability": 55,
+     "vegetation": 39,
+     "soil_moisture": 42,
+     "forage_availability": 33,
+     "snowpack": 6,
+     "drought_pressure": 4,
+     "flood_pressure": 0,
+     "frost_pressure": 8
+    },
+    "display": {
+     "region": "the Mountain Pass",
+     "day_time": "Day 18 • 10:02",
+     "season": "Early Spring",
+     "weather": "Heavy Windy",
+     "temperature": "-11°C",
+     "wind": "Strong",
+     "visibility": "Clear",
+     "light": "Daylight",
+     "terrain": "Dry",
+     "context": "Outdoor • Exposed"
+    },
+    "weather_doing": [
+     "You tire faster (×1.25): you are freezing.",
+     "A night camped out rests you less (−10): freezing without warm clothes.",
+     "Foraging for food is harder (+2): the land is thin."
+    ]
+   },
+   "allowed": [
+    "describe_current_snapshot",
+    "emphasize_sensory_details",
+    "interpret_from_actor_perspective",
+    "mention_encoded_practical_implications"
+   ],
+   "forbidden": [
+    "create_new_weather",
+    "clear_weather",
+    "advance_time",
+    "change_season",
+    "invent_temperature",
+    "invent_visibility",
+    "invent_hazards",
+    "contradict_current_environment"
+   ],
+   "instruction": "Describe the current environment snapshot; do not create, clear, advance, or contradict environment state."
+  },
+  "ability_coverage": {
+   "ok": false,
+   "total_observations": 0,
+   "coverage_score": 0.0,
+   "required_dimensions": [
+    "resources",
+    "information",
+    "relationships",
+    "access",
+    "environment",
+    "position",
+    "narrative",
+    "economy",
+    "world"
+   ],
+   "covered_dimensions": [],
+   "missing_dimensions": [
+    "resources",
+    "information",
+    "relationships",
+    "access",
+    "environment",
+    "position",
+    "narrative",
+    "economy",
+    "world"
+   ],
+   "dimension_counts": {},
+   "kind_counts": {},
+   "purpose_counts": {},
+   "capability_counts": {},
+   "ability_counts": {},
+   "source_counts": {},
+   "warnings": []
+  },
+  "growth": {
+   "tree_id": "market_road_heroes",
+   "source": "world",
+   "level": 14,
+   "points": 26,
+   "path_id": "rogue",
+   "pools": {
+    "stamina": "Stamina",
+    "power": "Mana"
+   },
+   "point_costs": {
+    "skill": 1,
+    "ability": 2,
+    "capstone": 3,
+    "attribute": 1
+   },
+   "paths": [
+    {
+     "path_id": "rogue",
+     "name": "Rogue",
+     "summary": "Quick hands, quiet feet, a crossbow for the rest.",
+     "capability": "recon",
+     "chosen": true,
+     "skills": [
+      {
+       "skill_id": "archery",
+       "name": "Archery",
+       "role": "weapon",
+       "description": "Bow, crossbow and thrown knives.",
+       "rank": 1,
+       "practice": {
+        "earned": 0,
+        "needed": 100,
+        "full": false,
+        "maxed": false
+       },
+       "ranks": [
+        {
+         "rank": 1,
+         "state": "owned",
+         "effects": "+1 to hit",
+         "needs": []
+        },
+        {
+         "rank": 2,
+         "state": "locked",
+         "effects": "+1 damage",
+         "needs": [
+          {
+           "need": "practice",
+           "words": "practice (0/100)"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "state": "locked",
+         "effects": "+1 to hit",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 2 first"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "state": "locked",
+         "effects": "a natural 19 is a critical",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 3 first"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "state": "locked",
+         "effects": "+1 to hit, +1 damage",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 4 first"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "skill_id": "stealth",
+       "name": "Stealth",
+       "role": "check",
+       "description": "Moving unseen, and opening what is locked.",
+       "rank": 0,
+       "practice": {
+        "earned": 0,
+        "needed": 50,
+        "full": false,
+        "maxed": false
+       },
+       "ranks": [
+        {
+         "rank": 1,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "practice",
+           "words": "practice (0/50)"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 1 first"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 2 first"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 3 first"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "state": "locked",
+         "effects": "+2 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 4 first"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "skill_id": "deception",
+       "name": "Deception",
+       "role": "check",
+       "description": "A straight face over a crooked story.",
+       "rank": 0,
+       "practice": {
+        "earned": 0,
+        "needed": 50,
+        "full": false,
+        "maxed": false
+       },
+       "ranks": [
+        {
+         "rank": 1,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "practice",
+           "words": "practice (0/50)"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 1 first"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 2 first"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 3 first"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "state": "locked",
+         "effects": "+2 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 4 first"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "abilities": [
+      {
+       "ability_id": "aimed_shot",
+       "name": "Aimed Shot",
+       "icon": "✦",
+       "description": "Take a breath, take aim, take the shot.",
+       "kind": "active",
+       "tier": 1,
+       "capstone": false,
+       "level_required": 1,
+       "points": 2,
+       "skill": null,
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 10
+       },
+       "cooldown": 1,
+       "state": "owned",
+       "needs": [],
+       "hotbar_slot": "1"
+      },
+      {
+       "ability_id": "backstab",
+       "name": "Backstab",
+       "icon": "🗡",
+       "description": "Where they never looked.",
+       "kind": "active",
+       "tier": 1,
+       "capstone": false,
+       "level_required": 1,
+       "points": 2,
+       "skill": {
+        "skill_id": "stealth",
+        "rank": 1
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 10
+       },
+       "cooldown": 2,
+       "state": "owned",
+       "needs": [],
+       "hotbar_slot": "2"
+      },
+      {
+       "ability_id": "smoke_and_mirrors",
+       "name": "Smoke and Mirrors",
+       "icon": "☁",
+       "description": "Gone before they turn.",
+       "kind": "active",
+       "tier": 2,
+       "capstone": false,
+       "level_required": 3,
+       "points": 2,
+       "skill": null,
+       "parents": [
+        "backstab"
+       ],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 10
+       },
+       "cooldown": 3,
+       "state": "buy",
+       "needs": [],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "pinning_shot",
+       "name": "Pinning Shot",
+       "icon": "↯",
+       "description": "Keep a foe where it is.",
+       "kind": "active",
+       "tier": 2,
+       "capstone": false,
+       "level_required": 3,
+       "points": 2,
+       "skill": {
+        "skill_id": "archery",
+        "rank": 2
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 12
+       },
+       "cooldown": 2,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Archery 2"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "cutpurse",
+       "name": "Light Fingers",
+       "icon": "¤",
+       "description": "Their purse, your pocket.",
+       "kind": "active",
+       "tier": 3,
+       "capstone": false,
+       "level_required": 6,
+       "points": 2,
+       "skill": {
+        "skill_id": "stealth",
+        "rank": 3
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 12
+       },
+       "cooldown": 4,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Stealth 3"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "deadeye",
+       "name": "Deadeye",
+       "icon": "◎",
+       "description": "The shot people tell stories about.",
+       "kind": "active",
+       "tier": 4,
+       "capstone": true,
+       "level_required": 9,
+       "points": 3,
+       "skill": {
+        "skill_id": "archery",
+        "rank": 4
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 22
+       },
+       "cooldown": 5,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Archery 4"
+        }
+       ],
+       "hotbar_slot": null
+      }
+     ]
+    },
+    {
+     "path_id": "warrior",
+     "name": "Warrior",
+     "summary": "Steel, shield and a stubborn heart.",
+     "capability": "combat",
+     "chosen": false,
+     "skills": [
+      {
+       "skill_id": "swordsmanship",
+       "name": "Swordsmanship",
+       "role": "weapon",
+       "description": "Sword, axe, mace and spear.",
+       "rank": 0,
+       "practice": {
+        "earned": 0,
+        "needed": 50,
+        "full": false,
+        "maxed": false
+       },
+       "ranks": [
+        {
+         "rank": 1,
+         "state": "locked",
+         "effects": "+1 to hit",
+         "needs": [
+          {
+           "need": "practice",
+           "words": "practice (0/50)"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "state": "locked",
+         "effects": "+1 damage",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 1 first"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "state": "locked",
+         "effects": "+1 to hit",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 2 first"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "state": "locked",
+         "effects": "a natural 19 is a critical",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 3 first"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "state": "locked",
+         "effects": "+1 to hit, +1 damage",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 4 first"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "skill_id": "defense",
+       "name": "Shieldwork",
+       "role": "defense",
+       "description": "Shield, armour and the wind to carry them.",
+       "rank": 0,
+       "practice": {
+        "earned": 0,
+        "needed": 50,
+        "full": false,
+        "maxed": false
+       },
+       "ranks": [
+        {
+         "rank": 1,
+         "state": "locked",
+         "effects": "+1 defense",
+         "needs": [
+          {
+           "need": "practice",
+           "words": "practice (0/50)"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "state": "locked",
+         "effects": "+5 Stamina maximum",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 1 first"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "state": "locked",
+         "effects": "+1 defense",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 2 first"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "state": "locked",
+         "effects": "+1 defense",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 3 first"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "state": "locked",
+         "effects": "+1 defense, +5 Stamina maximum",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 4 first"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "skill_id": "athletics",
+       "name": "Athletics",
+       "role": "check",
+       "description": "Climbing, running, jumping, holding on.",
+       "rank": 0,
+       "practice": {
+        "earned": 0,
+        "needed": 50,
+        "full": false,
+        "maxed": false
+       },
+       "ranks": [
+        {
+         "rank": 1,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "practice",
+           "words": "practice (0/50)"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 1 first"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 2 first"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 3 first"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "state": "locked",
+         "effects": "+2 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 4 first"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "abilities": [
+      {
+       "ability_id": "power_strike",
+       "name": "Power Strike",
+       "icon": "⚔",
+       "description": "Put your weight behind it.",
+       "kind": "active",
+       "tier": 1,
+       "capstone": false,
+       "level_required": 1,
+       "points": 2,
+       "skill": null,
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 10
+       },
+       "cooldown": 1,
+       "state": "buy",
+       "needs": [],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "second_wind",
+       "name": "Second Wind",
+       "icon": "✚",
+       "description": "Catch your breath mid-fight.",
+       "kind": "active",
+       "tier": 1,
+       "capstone": false,
+       "level_required": 1,
+       "points": 2,
+       "skill": {
+        "skill_id": "defense",
+        "rank": 1
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 8
+       },
+       "cooldown": 3,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Shieldwork 1"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "cleave",
+       "name": "Cleave",
+       "icon": "⚔",
+       "description": "A heavy blow that follows through.",
+       "kind": "active",
+       "tier": 2,
+       "capstone": false,
+       "level_required": 3,
+       "points": 2,
+       "skill": {
+        "skill_id": "swordsmanship",
+        "rank": 2
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 14
+       },
+       "cooldown": 2,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Swordsmanship 2"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "shield_wall",
+       "name": "Shield Wall",
+       "icon": "▲",
+       "description": "Nothing gets past your shield.",
+       "kind": "active",
+       "tier": 2,
+       "capstone": false,
+       "level_required": 3,
+       "points": 2,
+       "skill": null,
+       "parents": [
+        "second_wind"
+       ],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 10
+       },
+       "cooldown": 3,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "parent",
+         "words": "Second Wind"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "war_cry",
+       "name": "War Cry",
+       "icon": "☗",
+       "description": "A roar that shakes their nerve.",
+       "kind": "active",
+       "tier": 3,
+       "capstone": false,
+       "level_required": 6,
+       "points": 2,
+       "skill": {
+        "skill_id": "swordsmanship",
+        "rank": 3
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 16
+       },
+       "cooldown": 4,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Swordsmanship 3"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "champion",
+       "name": "Champion",
+       "icon": "◆",
+       "description": "When you should fall, you don't.",
+       "kind": "active",
+       "tier": 4,
+       "capstone": true,
+       "level_required": 9,
+       "points": 3,
+       "skill": {
+        "skill_id": "defense",
+        "rank": 4
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 24
+       },
+       "cooldown": 6,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Shieldwork 4"
+        }
+       ],
+       "hotbar_slot": null
+      }
+     ]
+    },
+    {
+     "path_id": "mage",
+     "name": "Mage",
+     "summary": "The arcane arts, learned the slow way.",
+     "capability": "knowledge",
+     "chosen": false,
+     "skills": [
+      {
+       "skill_id": "arcana",
+       "name": "Arcana",
+       "role": "power",
+       "description": "Spellwork, and the mana to cast it.",
+       "rank": 0,
+       "practice": {
+        "earned": 0,
+        "needed": 50,
+        "full": false,
+        "maxed": false
+       },
+       "ranks": [
+        {
+         "rank": 1,
+         "state": "locked",
+         "effects": "+5 Mana maximum",
+         "needs": [
+          {
+           "need": "practice",
+           "words": "practice (0/50)"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "state": "locked",
+         "effects": "+2 off its abilities' cost",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 1 first"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "state": "locked",
+         "effects": "+5 Mana maximum",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 2 first"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "state": "locked",
+         "effects": "-1 turn off its abilities' cooldown",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 3 first"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "state": "locked",
+         "effects": "+10 Mana maximum, +2 off its abilities' cost",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 4 first"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "skill_id": "lore",
+       "name": "Lore",
+       "role": "check",
+       "description": "Old roads, old kings, old monsters.",
+       "rank": 0,
+       "practice": {
+        "earned": 0,
+        "needed": 50,
+        "full": false,
+        "maxed": false
+       },
+       "ranks": [
+        {
+         "rank": 1,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "practice",
+           "words": "practice (0/50)"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 1 first"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 2 first"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 3 first"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "state": "locked",
+         "effects": "+2 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 4 first"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "skill_id": "investigation",
+       "name": "Perception",
+       "role": "check",
+       "description": "Searching, noticing, reading a scene.",
+       "rank": 0,
+       "practice": {
+        "earned": 0,
+        "needed": 50,
+        "full": false,
+        "maxed": false
+       },
+       "ranks": [
+        {
+         "rank": 1,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "practice",
+           "words": "practice (0/50)"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 1 first"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 2 first"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 3 first"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "state": "locked",
+         "effects": "+2 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 4 first"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "abilities": [
+      {
+       "ability_id": "magic_missile",
+       "name": "Arcane Bolt",
+       "icon": "✦",
+       "description": "A dart of pure force.",
+       "kind": "active",
+       "tier": 1,
+       "capstone": false,
+       "level_required": 1,
+       "points": 2,
+       "skill": {
+        "skill_id": "arcana",
+        "rank": 1
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Mana": 8
+       },
+       "cooldown": 1,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Arcana 1"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "detect_magic",
+       "name": "Detect Magic",
+       "icon": "◇",
+       "description": "The glow of enchantment, wherever it hides.",
+       "kind": "active",
+       "tier": 1,
+       "capstone": false,
+       "level_required": 1,
+       "points": 2,
+       "skill": null,
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Mana": 5
+       },
+       "cooldown": 1,
+       "state": "buy",
+       "needs": [],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "frost_ward",
+       "name": "Frost Ward",
+       "icon": "❄",
+       "description": "A skin of ice that turns blows.",
+       "kind": "active",
+       "tier": 2,
+       "capstone": false,
+       "level_required": 3,
+       "points": 2,
+       "skill": {
+        "skill_id": "arcana",
+        "rank": 2
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Mana": 12
+       },
+       "cooldown": 3,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Arcana 2"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "fireball",
+       "name": "Fireball",
+       "icon": "☄",
+       "description": "Exactly what it sounds like.",
+       "kind": "active",
+       "tier": 2,
+       "capstone": false,
+       "level_required": 3,
+       "points": 2,
+       "skill": null,
+       "parents": [
+        "magic_missile"
+       ],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Mana": 16
+       },
+       "cooldown": 3,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "parent",
+         "words": "Arcane Bolt"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "know_their_weakness",
+       "name": "Know Their Weakness",
+       "icon": "⌕",
+       "description": "You have read about this kind of foe.",
+       "kind": "active",
+       "tier": 3,
+       "capstone": false,
+       "level_required": 6,
+       "points": 2,
+       "skill": {
+        "skill_id": "lore",
+        "rank": 3
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Mana": 12
+       },
+       "cooldown": 3,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Lore 3"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "archmage",
+       "name": "Arcane Mastery",
+       "icon": "✺",
+       "description": "Spellwork the old masters would envy.",
+       "kind": "active",
+       "tier": 4,
+       "capstone": true,
+       "level_required": 9,
+       "points": 3,
+       "skill": {
+        "skill_id": "arcana",
+        "rank": 4
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Mana": 28
+       },
+       "cooldown": 6,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Arcana 4"
+        }
+       ],
+       "hotbar_slot": null
+      }
+     ]
+    },
+    {
+     "path_id": "bard",
+     "name": "Bard",
+     "summary": "A song, a story and a friend in every tavern.",
+     "capability": "influence",
+     "chosen": false,
+     "skills": [
+      {
+       "skill_id": "persuasion",
+       "name": "Persuasion",
+       "role": "check",
+       "description": "Asking well, and a fair bargain.",
+       "rank": 0,
+       "practice": {
+        "earned": 0,
+        "needed": 50,
+        "full": false,
+        "maxed": false
+       },
+       "ranks": [
+        {
+         "rank": 1,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "practice",
+           "words": "practice (0/50)"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 1 first"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 2 first"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 3 first"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "state": "locked",
+         "effects": "+2 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 4 first"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "skill_id": "performance",
+       "name": "Performance",
+       "role": "check",
+       "description": "Song, story and a voice that carries.",
+       "rank": 0,
+       "practice": {
+        "earned": 0,
+        "needed": 50,
+        "full": false,
+        "maxed": false
+       },
+       "ranks": [
+        {
+         "rank": 1,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "practice",
+           "words": "practice (0/50)"
+          }
+         ]
+        },
+        {
+         "rank": 2,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 1 first"
+          }
+         ]
+        },
+        {
+         "rank": 3,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 2 first"
+          }
+         ]
+        },
+        {
+         "rank": 4,
+         "state": "locked",
+         "effects": "+1 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 3 first"
+          }
+         ]
+        },
+        {
+         "rank": 5,
+         "state": "locked",
+         "effects": "+2 to its checks",
+         "needs": [
+          {
+           "need": "rank",
+           "words": "rank 4 first"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "abilities": [
+      {
+       "ability_id": "inspiring_song",
+       "name": "Inspiring Song",
+       "icon": "♫",
+       "description": "A tune that steadies everyone.",
+       "kind": "active",
+       "tier": 1,
+       "capstone": false,
+       "level_required": 1,
+       "points": 2,
+       "skill": null,
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 6
+       },
+       "cooldown": 2,
+       "state": "buy",
+       "needs": [],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "tavern_friend",
+       "name": "Friend in Every Tavern",
+       "icon": "☯",
+       "description": "Someone always knows your name.",
+       "kind": "active",
+       "tier": 1,
+       "capstone": false,
+       "level_required": 1,
+       "points": 2,
+       "skill": {
+        "skill_id": "persuasion",
+        "rank": 1
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 5
+       },
+       "cooldown": 3,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Persuasion 1"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "silver_tongue",
+       "name": "Silver Tongue",
+       "icon": "✎",
+       "description": "Words that land just right.",
+       "kind": "active",
+       "tier": 2,
+       "capstone": false,
+       "level_required": 3,
+       "points": 2,
+       "skill": {
+        "skill_id": "persuasion",
+        "rank": 2
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 8
+       },
+       "cooldown": 2,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Persuasion 2"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "ballad_of_rumours",
+       "name": "Ballad of Rumours",
+       "icon": "⌘",
+       "description": "Sing, and listen to what they sing back.",
+       "kind": "active",
+       "tier": 2,
+       "capstone": false,
+       "level_required": 3,
+       "points": 2,
+       "skill": null,
+       "parents": [
+        "tavern_friend"
+       ],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 8
+       },
+       "cooldown": 3,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "parent",
+         "words": "Friend in Every Tavern"
+        }
+       ],
+       "hotbar_slot": null
+      },
+      {
+       "ability_id": "legend",
+       "name": "Living Legend",
+       "icon": "♛",
+       "description": "They already sing about you.",
+       "kind": "active",
+       "tier": 4,
+       "capstone": true,
+       "level_required": 9,
+       "points": 3,
+       "skill": {
+        "skill_id": "persuasion",
+        "rank": 4
+       },
+       "parents": [],
+       "augment": null,
+       "augment_name": null,
+       "cost": {
+        "Stamina": 18
+       },
+       "cooldown": 6,
+       "state": "locked",
+       "needs": [
+        {
+         "need": "rank",
+         "words": "Persuasion 4"
+        }
+       ],
+       "hotbar_slot": null
+      }
+     ]
+    }
+   ],
+   "attributes": [
+    {
+     "attribute": "strength",
+     "score": 10,
+     "raised": 0,
+     "state": "buy",
+     "needs": []
+    },
+    {
+     "attribute": "dexterity",
+     "score": 14,
+     "raised": 0,
+     "state": "buy",
+     "needs": []
+    },
+    {
+     "attribute": "constitution",
+     "score": 11,
+     "raised": 0,
+     "state": "buy",
+     "needs": []
+    },
+    {
+     "attribute": "intelligence",
+     "score": 9,
+     "raised": 0,
+     "state": "buy",
+     "needs": []
+    },
+    {
+     "attribute": "wisdom",
+     "score": 13,
+     "raised": 0,
+     "state": "buy",
+     "needs": []
+    },
+    {
+     "attribute": "charisma",
+     "score": 9,
+     "raised": 0,
+     "state": "buy",
+     "needs": []
+    }
+   ],
+   "services": {
+    "installer": null,
+    "installer_words": [],
+    "trainer": "Elandra",
+    "trainer_words": [
+     "captain",
+     "warrior",
+     "mage",
+     "innkeeper"
+    ],
+    "capacity": 3,
+    "augments": [],
+    "respec": {
+     "points": 0,
+     "price": "",
+     "offered": false
+    }
+   }
+  }
+ },
+ "sessions": {
+  "ok": true,
+  "sessions": [
+   {
+    "manifest": {
+     "id": "rpg_VdGJ4EGDbOLTyntj",
+     "session_id": "rpg_VdGJ4EGDbOLTyntj",
+     "schema_version": 56,
+     "title": "Alyndra — Glimmerdeep Pass",
+     "status": "active",
+     "created_at": "2026-12-18T21:00:53.610509Z",
+     "updated_at": "2026-12-18T21:00:56.580588+00:00",
+     "source_pack_id": "rpg-core",
+     "source_template_id": "classic_fantasy",
+     "archived": false,
+     "turn_count": 75,
+     "player_level": 14,
+     "location_name": "Glimmerdeep Pass"
+    },
+    "state": {
+     "world": {
+      "environment": {
+       "absolute_minutes": 25082,
+       "calendar": {
+        "year": 1,
+        "day_of_year": 18,
+        "days_per_year": 360
+       },
+       "climate_profile_id": "northern_mountains",
+       "environment_seed": 1240839483,
+       "environment_version": 2,
+       "region_id": "region:market-road:pass",
+       "region_name": "the Mountain Pass",
+       "skies": {
+        "region:market-road:pass": {
+         "anchor": {
+          "end": 26102,
+          "index": 0,
+          "start": 25062,
+          "memory": {
+           "dry_minutes_72h": 0,
+           "mud_minutes_72h": 0,
+           "dust_minutes_72h": 0,
+           "rain_minutes_24h": 0,
+           "snow_minutes_24h": 0,
+           "thaw_minutes_24h": 0,
+           "storm_minutes_24h": 0,
+           "drought_minutes_7d": 0,
+           "freezing_minutes_24h": 0,
+           "snowpack_minutes_72h": 0
+          },
+          "condition": "windy",
+          "intensity": "heavy"
+         },
+         "checkpoint": {
+          "end": 26102,
+          "index": 0,
+          "start": 25062,
+          "memory": {
+           "dry_minutes_72h": 0,
+           "mud_minutes_72h": 0,
+           "dust_minutes_72h": 0,
+           "rain_minutes_24h": 0,
+           "snow_minutes_24h": 0,
+           "thaw_minutes_24h": 0,
+           "storm_minutes_24h": 0,
+           "drought_minutes_7d": 0,
+           "freezing_minutes_24h": 0,
+           "snowpack_minutes_72h": 0
+          },
+          "condition": "windy",
+          "intensity": "heavy"
+         },
+         "climate_profile_id": "northern_mountains"
+        }
+       },
+       "weather_since": 25062
+      }
+     },
+     "scene": {
+      "environment_context": {
+       "exposure": "outdoor",
+       "light_override": null,
+       "location_id": "location:market-road:glimmerdeep-pass",
+       "location_label": "Glimmerdeep Pass",
+       "region_id": "region:market-road:pass",
+       "shelter": "exposed"
+      }
+     },
+     "location": "Glimmerdeep Pass",
+     "current_location": "Glimmerdeep Pass",
+     "current_location_id": "location:market-road:glimmerdeep-pass",
+     "current_location_name": "Glimmerdeep Pass",
+     "published_world": {
+      "title": "The Market Road",
+      "world_id": "world:the-market-road-2343ae6ac8cc",
+      "world_release": 1,
+      "starting_epoch": "Day 18 • 09:42",
+      "world_revision": 2,
+      "initial_npc_ids": [
+       "npc:thorin",
+       "npc:elandra",
+       "npc:kael"
+      ],
+      "opening_seed_ids": [
+       "seed:market-road:frostbound-relic",
+       "seed:market-road:secrets-in-the-snow",
+       "seed:market-road:icefang-alpha"
+      ],
+      "starting_resources": {
+       "turn": 73,
+       "level": 14,
+       "party": [
+        "npc:thorin",
+        "npc:elandra",
+        "npc:kael"
+       ],
+       "journal": [
+        {
+         "kind": "rest",
+         "time": "Day 17 • 21:30",
+         "turn": 61,
+         "title": "Long rest at Frostpine",
+         "detail": "Recovered after the Icefang fight."
+        },
+        {
+         "kind": "travel",
+         "time": "Day 18 • 08:15",
+         "turn": 69,
+         "title": "Left Frostpine Hollow",
+         "detail": "Followed the northern trail."
+        },
+        {
+         "kind": "discovery",
+         "time": "Day 18 • 09:40",
+         "turn": 72,
+         "title": "Trail sign found",
+         "detail": "Detected tracks near the northern archway."
+        }
+       ],
+       "currency": {
+        "gold": 1248
+       },
+       "standing": {
+        "npc:bryn": 10,
+        "npc:kael": 52,
+        "npc:thorin": 78,
+        "npc:elandra": 64
+       },
+       "equipment": [
+        {
+         "id": "item:longbow-of-the-boreal-wind",
+         "slot": "Weapon"
+        },
+        {
+         "id": "item:shadow-leather-armor",
+         "slot": "Armor"
+        },
+        {
+         "id": "item:cloak-of-the-owl",
+         "slot": "Cloak"
+        },
+        {
+         "id": "item:band-of-keen-senses",
+         "slot": "Ring"
+        }
+       ],
+       "inventory": [
+        {
+         "id": "item:health-potion",
+         "quantity": 12
+        },
+        {
+         "id": "item:mana-potion",
+         "quantity": 7
+        },
+        {
+         "id": "item:trail-rations",
+         "quantity": 5
+        },
+        {
+         "id": "item:focus-crystal",
+         "quantity": 3
+        },
+        {
+         "id": "item:rope-coil",
+         "quantity": 2
+        },
+        {
+         "id": "item:torch",
+         "quantity": 9
+        },
+        {
+         "id": "item:keenleaf",
+         "quantity": 4
+        },
+        {
+         "id": "item:ancient-scroll",
+         "quantity": 6
+        }
+       ],
+       "active_quest_ids": [
+        "quest:market-road:frostbound-relic",
+        "quest:market-road:secrets-in-the-snow",
+        "quest:market-road:icefang-alpha"
+       ]
+      },
+      "starting_location_id": "location:market-road:glimmerdeep-pass",
+      "activated_conflict_ids": [],
+      "starting_map_instance_id": "rpg_VdGJ4EGDbOLTyntj:map:map:world-the-market-road-2343ae6ac8cc:map-market-road-glimmerdeep-pass:1"
+     },
+     "environment_snapshot": {
+      "environment_version": 2,
+      "region_id": "region:market-road:pass",
+      "climate_profile_id": "northern_mountains",
+      "climate_profile_metadata": {
+       "requested_profile_id": "northern_mountains",
+       "fallback_used": false
+      },
+      "calendar": {
+       "absolute_minutes": 25082,
+       "day": 18,
+       "year": 1,
+       "day_of_year": 18,
+       "days_per_year": 360,
+       "minute_of_day": 602,
+       "season_id": "early_spring",
+       "season_label": "Early Spring",
+       "day_label": "Day 18",
+       "date_label": "Day 18 of the year",
+       "time_label": "Day 18 • 10:02"
+      },
+      "weather": {
+       "condition": "windy",
+       "intensity": "heavy",
+       "event_id": "front_0",
+       "remaining_minutes": 1020,
+       "label": "Heavy Windy"
+      },
+      "temperature_c": -11,
+      "temperature_label": "-11°C",
+      "wind": "strong",
+      "visibility": "clear",
+      "light_level": "daylight",
+      "terrain_condition": "dry",
+      "context": {
+       "exposure": "outdoor",
+       "shelter": "exposed",
+       "location_id": "location:market-road:glimmerdeep-pass",
+       "location_label": "Glimmerdeep Pass",
+       "label": "Outdoor • Exposed"
+      },
+      "resources": {
+       "water_availability": 55,
+       "vegetation": 39,
+       "soil_moisture": 42,
+       "forage_availability": 33,
+       "snowpack": 6,
+       "drought_pressure": 4,
+       "flood_pressure": 0,
+       "frost_pressure": 8
+      },
+      "display": {
+       "region": "the Mountain Pass",
+       "day_time": "Day 18 • 10:02",
+       "season": "Early Spring",
+       "weather": "Heavy Windy",
+       "temperature": "-11°C",
+       "wind": "Strong",
+       "visibility": "Clear",
+       "light": "Daylight",
+       "terrain": "Dry",
+       "context": "Outdoor • Exposed"
+      },
+      "weather_doing": [
+       "Settings → Weather is Off: the sky slows and tires you not at all."
+      ]
+     },
+     "environment_narration_contract": {
+      "authority": "read_only_environment_snapshot",
+      "environment_snapshot": {
+       "environment_version": 2,
+       "region_id": "region:market-road:pass",
+       "climate_profile_id": "northern_mountains",
+       "climate_profile_metadata": {
+        "requested_profile_id": "northern_mountains",
+        "fallback_used": false
+       },
+       "calendar": {
+        "absolute_minutes": 25082,
+        "day": 18,
+        "year": 1,
+        "day_of_year": 18,
+        "days_per_year": 360,
+        "minute_of_day": 602,
+        "season_id": "early_spring",
+        "season_label": "Early Spring",
+        "day_label": "Day 18",
+        "date_label": "Day 18 of the year",
+        "time_label": "Day 18 • 10:02"
+       },
+       "weather": {
+        "condition": "windy",
+        "intensity": "heavy",
+        "event_id": "front_0",
+        "remaining_minutes": 1020,
+        "label": "Heavy Windy"
+       },
+       "temperature_c": -11,
+       "temperature_label": "-11°C",
+       "wind": "strong",
+       "visibility": "clear",
+       "light_level": "daylight",
+       "terrain_condition": "dry",
+       "context": {
+        "exposure": "outdoor",
+        "shelter": "exposed",
+        "location_id": "location:market-road:glimmerdeep-pass",
+        "location_label": "Glimmerdeep Pass",
+        "label": "Outdoor • Exposed"
+       },
+       "resources": {
+        "water_availability": 55,
+        "vegetation": 39,
+        "soil_moisture": 42,
+        "forage_availability": 33,
+        "snowpack": 6,
+        "drought_pressure": 4,
+        "flood_pressure": 0,
+        "frost_pressure": 8
+       },
+       "display": {
+        "region": "the Mountain Pass",
+        "day_time": "Day 18 • 10:02",
+        "season": "Early Spring",
+        "weather": "Heavy Windy",
+        "temperature": "-11°C",
+        "wind": "Strong",
+        "visibility": "Clear",
+        "light": "Daylight",
+        "terrain": "Dry",
+        "context": "Outdoor • Exposed"
+       },
+       "weather_doing": [
+        "Settings → Weather is Off: the sky slows and tires you not at all."
+       ]
+      },
+      "allowed": [
+       "describe_current_snapshot",
+       "emphasize_sensory_details",
+       "interpret_from_actor_perspective",
+       "mention_encoded_practical_implications"
+      ],
+      "forbidden": [
+       "create_new_weather",
+       "clear_weather",
+       "advance_time",
+       "change_season",
+       "invent_temperature",
+       "invent_visibility",
+       "invent_hazards",
+       "contradict_current_environment"
+      ],
+      "instruction": "Describe the current environment snapshot; do not create, clear, advance, or contradict environment state."
+     }
+    },
+    "setup_payload": {},
+    "simulation_state": {},
+    "runtime_state": {},
+    "_integrity": {
+     "ok": true,
+     "errors": [],
+     "warnings": [],
+     "counts": {
+      "visual_requests": 0,
+      "visual_assets": 0,
+      "memory_actors": 0,
+      "memory_rumors": 0,
+      "survival_events": 0
+     }
+    }
+   }
+  ]
+ }
+}

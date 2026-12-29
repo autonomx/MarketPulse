@@ -1,0 +1,1394 @@
+{
+ "background": {
+  "asset_id": "asset:rpg-map:frost-haven-base",
+  "destination_bounds": {
+   "height": 6400,
+   "width": 10000,
+   "x": 0,
+   "y": 0
+  },
+  "source_crop": null
+ },
+ "bounds": {
+  "height": 6400,
+  "width": 10000,
+  "x": 0,
+  "y": 0
+ },
+ "definition_revision": "sha256:47a3fd37ce027a003fefa521bbeeeb02a3e13fd72ab08efdf32ac90b434aa277",
+ "labels": [
+  {
+   "id": "label:location:trial:millbrook",
+   "priority": 100,
+   "text": "MILLBROOK",
+   "x": 5000,
+   "y": 650
+  }
+ ],
+ "level": "settlement",
+ "map_id": "settlement:generated:location:trial:millbrook",
+ "objects": [
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "The central district of Millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -260,
+      80
+     ],
+     [
+      260,
+      80
+     ],
+     [
+      260,
+      -180
+     ],
+     [
+      -260,
+      -180
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -260,
+      80
+     ],
+     [
+      260,
+      80
+     ],
+     [
+      260,
+      -180
+     ],
+     [
+      -260,
+      -180
+     ]
+    ]
+   },
+   "id": "landmark:location:trial:millbrook:center",
+   "kind": "landmark",
+   "label": "Millbrook",
+   "location_id": "location:trial:millbrook",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 3200
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:landmark-01",
+    "height": 430,
+    "width": 520
+   },
+   "tags": [
+    "canonical_world",
+    "settlement_center"
+   ],
+   "x": 5000,
+   "y": 3200
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled house parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -280,
+      0
+     ],
+     [
+      280,
+      0
+     ],
+     [
+      280,
+      -291
+     ],
+     [
+      -280,
+      -291
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -330,
+      0
+     ],
+     [
+      330,
+      0
+     ],
+     [
+      330,
+      -391
+     ],
+     [
+      -330,
+      -391
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:00:house",
+   "kind": "building",
+   "label": "House",
+   "location_id": "location:trial:millbrook:house:00",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 1553
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 546,
+    "width": 660
+   },
+   "tags": [
+    "generated",
+    "house",
+    "zone:northeast"
+   ],
+   "x": 6521,
+   "y": 1553
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled inn parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -252,
+      0
+     ],
+     [
+      252,
+      0
+     ],
+     [
+      252,
+      -296
+     ],
+     [
+      -252,
+      -296
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -302,
+      0
+     ],
+     [
+      302,
+      0
+     ],
+     [
+      302,
+      -396
+     ],
+     [
+      -302,
+      -396
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:01:inn",
+   "kind": "building",
+   "label": "Inn 2",
+   "location_id": "location:trial:millbrook:inn:01",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 1533
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 463,
+    "width": 605
+   },
+   "tags": [
+    "generated",
+    "inn",
+    "zone:northeast"
+   ],
+   "x": 8342,
+   "y": 1533
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled market parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -289,
+      0
+     ],
+     [
+      289,
+      0
+     ],
+     [
+      289,
+      -256
+     ],
+     [
+      -289,
+      -256
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -339,
+      0
+     ],
+     [
+      339,
+      0
+     ],
+     [
+      339,
+      -356
+     ],
+     [
+      -339,
+      -356
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:02:market",
+   "kind": "building",
+   "label": "Market 3",
+   "location_id": "location:trial:millbrook:market:02",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 2670
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 442,
+    "width": 678
+   },
+   "tags": [
+    "generated",
+    "market",
+    "zone:northeast"
+   ],
+   "x": 6623,
+   "y": 2670
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled inn parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -283,
+      0
+     ],
+     [
+      283,
+      0
+     ],
+     [
+      283,
+      -246
+     ],
+     [
+      -283,
+      -246
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -333,
+      0
+     ],
+     [
+      333,
+      0
+     ],
+     [
+      333,
+      -346
+     ],
+     [
+      -333,
+      -346
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:03:inn",
+   "kind": "building",
+   "label": "Inn 4",
+   "location_id": "location:trial:millbrook:inn:03",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 2672
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 478,
+    "width": 667
+   },
+   "tags": [
+    "generated",
+    "inn",
+    "zone:northeast"
+   ],
+   "x": 8374,
+   "y": 2672
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled stable parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -219,
+      0
+     ],
+     [
+      219,
+      0
+     ],
+     [
+      219,
+      -269
+     ],
+     [
+      -219,
+      -269
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -269,
+      0
+     ],
+     [
+      269,
+      0
+     ],
+     [
+      269,
+      -369
+     ],
+     [
+      -269,
+      -369
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:04:stable",
+   "kind": "building",
+   "label": "Stable 5",
+   "location_id": "location:trial:millbrook:stable:04",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 1630
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 570,
+    "width": 538
+   },
+   "tags": [
+    "generated",
+    "stable",
+    "zone:northwest"
+   ],
+   "x": 1722,
+   "y": 1630
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled smithy parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -234,
+      0
+     ],
+     [
+      234,
+      0
+     ],
+     [
+      234,
+      -266
+     ],
+     [
+      -234,
+      -266
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -284,
+      0
+     ],
+     [
+      284,
+      0
+     ],
+     [
+      284,
+      -366
+     ],
+     [
+      -284,
+      -366
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:05:smithy",
+   "kind": "building",
+   "label": "Smithy 6",
+   "location_id": "location:trial:millbrook:smithy:05",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 1589
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:stone-building-01",
+    "height": 558,
+    "width": 569
+   },
+   "tags": [
+    "generated",
+    "smithy",
+    "zone:northwest"
+   ],
+   "x": 3374,
+   "y": 1589
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled smithy parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -313,
+      0
+     ],
+     [
+      313,
+      0
+     ],
+     [
+      313,
+      -288
+     ],
+     [
+      -313,
+      -288
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -363,
+      0
+     ],
+     [
+      363,
+      0
+     ],
+     [
+      363,
+      -388
+     ],
+     [
+      -363,
+      -388
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:06:smithy",
+   "kind": "building",
+   "label": "Smithy 7",
+   "location_id": "location:trial:millbrook:smithy:06",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 2581
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:stone-building-01",
+    "height": 496,
+    "width": 727
+   },
+   "tags": [
+    "generated",
+    "smithy",
+    "zone:northwest"
+   ],
+   "x": 1661,
+   "y": 2581
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled shrine parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -295,
+      0
+     ],
+     [
+      295,
+      0
+     ],
+     [
+      295,
+      -290
+     ],
+     [
+      -295,
+      -290
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -345,
+      0
+     ],
+     [
+      345,
+      0
+     ],
+     [
+      345,
+      -390
+     ],
+     [
+      -345,
+      -390
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:07:shrine",
+   "kind": "building",
+   "label": "Shrine 8",
+   "location_id": "location:trial:millbrook:shrine:07",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 2641
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:stone-building-01",
+    "height": 547,
+    "width": 691
+   },
+   "tags": [
+    "generated",
+    "shrine",
+    "zone:northwest"
+   ],
+   "x": 3368,
+   "y": 2641
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled healer parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -329,
+      0
+     ],
+     [
+      329,
+      0
+     ],
+     [
+      329,
+      -256
+     ],
+     [
+      -329,
+      -256
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -379,
+      0
+     ],
+     [
+      379,
+      0
+     ],
+     [
+      379,
+      -356
+     ],
+     [
+      -379,
+      -356
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:08:healer",
+   "kind": "building",
+   "label": "Healer 9",
+   "location_id": "location:trial:millbrook:healer:08",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 4322
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 440,
+    "width": 758
+   },
+   "tags": [
+    "generated",
+    "healer",
+    "zone:southeast"
+   ],
+   "x": 6631,
+   "y": 4322
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled storehouse parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -282,
+      0
+     ],
+     [
+      282,
+      0
+     ],
+     [
+      282,
+      -232
+     ],
+     [
+      -282,
+      -232
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -332,
+      0
+     ],
+     [
+      332,
+      0
+     ],
+     [
+      332,
+      -332
+     ],
+     [
+      -332,
+      -332
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:09:storehouse",
+   "kind": "building",
+   "label": "Storehouse 10",
+   "location_id": "location:trial:millbrook:storehouse:09",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 4370
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 544,
+    "width": 665
+   },
+   "tags": [
+    "generated",
+    "storehouse",
+    "zone:southeast"
+   ],
+   "x": 8315,
+   "y": 4370
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled market parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -268,
+      0
+     ],
+     [
+      268,
+      0
+     ],
+     [
+      268,
+      -298
+     ],
+     [
+      -268,
+      -298
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -318,
+      0
+     ],
+     [
+      318,
+      0
+     ],
+     [
+      318,
+      -398
+     ],
+     [
+      -318,
+      -398
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:10:market",
+   "kind": "building",
+   "label": "Market 11",
+   "location_id": "location:trial:millbrook:market:10",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 5405
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 451,
+    "width": 636
+   },
+   "tags": [
+    "generated",
+    "market",
+    "zone:southeast"
+   ],
+   "x": 6522,
+   "y": 5405
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled healer parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -259,
+      0
+     ],
+     [
+      259,
+      0
+     ],
+     [
+      259,
+      -264
+     ],
+     [
+      -259,
+      -264
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -309,
+      0
+     ],
+     [
+      309,
+      0
+     ],
+     [
+      309,
+      -364
+     ],
+     [
+      -309,
+      -364
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:11:healer",
+   "kind": "building",
+   "label": "Healer 12",
+   "location_id": "location:trial:millbrook:healer:11",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 5356
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 456,
+    "width": 618
+   },
+   "tags": [
+    "generated",
+    "healer",
+    "zone:southeast"
+   ],
+   "x": 8268,
+   "y": 5356
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled house parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -304,
+      0
+     ],
+     [
+      304,
+      0
+     ],
+     [
+      304,
+      -243
+     ],
+     [
+      -304,
+      -243
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -354,
+      0
+     ],
+     [
+      354,
+      0
+     ],
+     [
+      354,
+      -343
+     ],
+     [
+      -354,
+      -343
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:12:house",
+   "kind": "building",
+   "label": "House 13",
+   "location_id": "location:trial:millbrook:house:12",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 4383
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 488,
+    "width": 709
+   },
+   "tags": [
+    "generated",
+    "house",
+    "zone:southwest"
+   ],
+   "x": 1623,
+   "y": 4383
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled inn parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -237,
+      0
+     ],
+     [
+      237,
+      0
+     ],
+     [
+      237,
+      -265
+     ],
+     [
+      -237,
+      -265
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -287,
+      0
+     ],
+     [
+      287,
+      0
+     ],
+     [
+      287,
+      -365
+     ],
+     [
+      -287,
+      -365
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:13:inn",
+   "kind": "building",
+   "label": "Inn 14",
+   "location_id": "location:trial:millbrook:inn:13",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 4342
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 431,
+    "width": 575
+   },
+   "tags": [
+    "generated",
+    "inn",
+    "zone:southwest"
+   ],
+   "x": 3413,
+   "y": 4342
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled market parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -310,
+      0
+     ],
+     [
+      310,
+      0
+     ],
+     [
+      310,
+      -254
+     ],
+     [
+      -310,
+      -254
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -360,
+      0
+     ],
+     [
+      360,
+      0
+     ],
+     [
+      360,
+      -354
+     ],
+     [
+      -360,
+      -354
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:14:market",
+   "kind": "building",
+   "label": "Market 15",
+   "location_id": "location:trial:millbrook:market:14",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 5374
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 457,
+    "width": 721
+   },
+   "tags": [
+    "generated",
+    "market",
+    "zone:southwest"
+   ],
+   "x": 1703,
+   "y": 5374
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "A procedurally assembled inn parcel in location:trial:millbrook.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -275,
+      0
+     ],
+     [
+      275,
+      0
+     ],
+     [
+      275,
+      -293
+     ],
+     [
+      -275,
+      -293
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -325,
+      0
+     ],
+     [
+      325,
+      0
+     ],
+     [
+      325,
+      -393
+     ],
+     [
+      -325,
+      -393
+     ]
+    ]
+   },
+   "id": "building:location:trial:millbrook:15:inn",
+   "kind": "building",
+   "label": "Inn 16",
+   "location_id": "location:trial:millbrook:inn:15",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 5354
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:timber-inn-01",
+    "height": 500,
+    "width": 650
+   },
+   "tags": [
+    "generated",
+    "inn",
+    "zone:southwest"
+   ],
+   "x": 3455,
+   "y": 5354
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "The road from location:trial:millbrook toward location:trial:north-road.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -250,
+      0
+     ],
+     [
+      250,
+      0
+     ],
+     [
+      250,
+      -200
+     ],
+     [
+      -250,
+      -200
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -325,
+      0
+     ],
+     [
+      325,
+      0
+     ],
+     [
+      325,
+      -420
+     ],
+     [
+      -325,
+      -420
+     ]
+    ]
+   },
+   "id": "gate:location:trial:millbrook:location:trial:north-road",
+   "kind": "gate",
+   "label": "Location:Trial:North-Road Gate",
+   "location_id": "location:trial:north-road",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 5900
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:gate-stone-01",
+    "height": 680,
+    "width": 620
+   },
+   "tags": [
+    "generated",
+    "gate",
+    "travel",
+    "route_id:route:trial:0"
+   ],
+   "x": 5000,
+   "y": 5900
+  },
+  {
+   "anchor": "bottom_center",
+   "child_map_id": null,
+   "description": "The road from location:trial:millbrook toward location:trial:old-mill.",
+   "footprint": {
+    "kind": "polygon",
+    "points": [
+     [
+      -250,
+      0
+     ],
+     [
+      250,
+      0
+     ],
+     [
+      250,
+      -200
+     ],
+     [
+      -250,
+      -200
+     ]
+    ]
+   },
+   "hitbox": {
+    "kind": "polygon",
+    "points": [
+     [
+      -325,
+      0
+     ],
+     [
+      325,
+      0
+     ],
+     [
+      325,
+      -420
+     ],
+     [
+      -325,
+      -420
+     ]
+    ]
+   },
+   "id": "gate:location:trial:millbrook:location:trial:old-mill",
+   "kind": "gate",
+   "label": "Location:Trial:Old-Mill Gate",
+   "location_id": "location:trial:old-mill",
+   "render_order": {
+    "layer": "structures",
+    "offset": 0,
+    "sort_y": 3200
+   },
+   "sprite": {
+    "asset_id": "asset:rpg-map:gate-stone-01",
+    "height": 680,
+    "width": 620
+   },
+   "tags": [
+    "generated",
+    "gate",
+    "travel",
+    "route_id:route:trial:1"
+   ],
+   "x": 9500,
+   "y": 3200
+  }
+ ],
+ "parent_map_id": "region:generated:region:trial:vale",
+ "route_geometry": [
+  {
+   "points": [
+    [
+     5000,
+     500
+    ],
+    [
+     5000,
+     3200
+    ],
+    [
+     5000,
+     5900
+    ]
+   ],
+   "route_id": "route:location:trial:millbrook:main-north-south",
+   "style": "road"
+  },
+  {
+   "points": [
+    [
+     500,
+     3200
+    ],
+    [
+     5000,
+     3200
+    ],
+    [
+     9500,
+     3200
+    ]
+   ],
+   "route_id": "route:location:trial:millbrook:main-east-west",
+   "style": "street"
+  },
+  {
+   "points": [
+    [
+     5000,
+     3200
+    ],
+    [
+     5000,
+     5900
+    ]
+   ],
+   "route_id": "route:trial:0",
+   "style": "road"
+  },
+  {
+   "points": [
+    [
+     5000,
+     3200
+    ],
+    [
+     9500,
+     3200
+    ]
+   ],
+   "route_id": "route:trial:1",
+   "style": "trail"
+  }
+ ],
+ "schema_version": 1,
+ "seed": 4242
+}

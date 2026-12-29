@@ -1,0 +1,29 @@
+/* RpgHeldAbilities' own styles. */
+@layer features {
+  .rpg-held-abilities {
+    display: grid;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+  }
+
+  .rpg-held-abilities li {
+    align-items: center;
+    display: grid;
+    font-size: 0.76rem;
+    gap: 0.1rem 0.5rem;
+    grid-template-columns: 1fr auto;
+    line-height: 1.4;
+  }
+
+  .rpg-held-abilities small {
+    color: var(--fg-slate-730);
+    grid-column: 1;
+  }
+
+  .rpg-held-abilities button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

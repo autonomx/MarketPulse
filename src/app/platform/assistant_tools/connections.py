@@ -261,7 +261,15 @@ def complete_google_connection(code: str, state: str, request_base_url: str | No
     access_token = str(token_payload.get("access_token") or "")
     if not access_token:
         return AssistantToolConnectionCompletePayload(tool_id=tool_id, provider=provider, message="Google did not return an access token.")
-    profile = _get_bearer_json("https://www.googleapis.com/oauth2/v2/userinfo", access_token)
+    # Google's consent screen lets the user untick a scope; without the tool's own one every call would fail.
+    required_scope = _google_scopes_for_tool(tool_id)[-1]
+    if required_scope not in str(token_payload.get("scope") or "").split():
+        return AssistantToolConnectionCompletePayload(
+            tool_id=tool_id,
+            provider=provider,
+            message=f"Google did not grant {tool_id} access. Connect again and tick the {tool_id} permission on Google's consent screen.",
+        )
+    profile =_get_bearer_json("https://www.googleapis.com/oauth2/v2/userinfo", access_token)
     email = _safe_str(profile.get("email"))
     label = _safe_str(profile.get("name")) or email
     _save_connected_account(tool_id, label, email)

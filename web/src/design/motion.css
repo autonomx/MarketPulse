@@ -1,0 +1,137 @@
+/* Entrance and leave classes (play-screen-look.md, 2.2). They animate transform and opacity only; the height reveal
+   is for one block, never list rows. Every rule that moves sits inside the motion gate: both reduced-motion signals
+   must allow it, the system's preference and Omnix's own setting. Outside the gate these classes do nothing, and the
+   content is simply there. */
+@layer components {
+  @keyframes motion-fade-up {
+    from { opacity: 0; transform: translateY(0.4rem); }
+  }
+
+  @keyframes motion-pop-in {
+    from { opacity: 0; transform: scale(0.92); }
+  }
+
+  @keyframes motion-fade-out {
+    to { opacity: 0; transform: translateY(-0.2rem); }
+  }
+
+  @keyframes motion-height-open {
+    from { grid-template-rows: 0fr; }
+    to { grid-template-rows: 1fr; }
+  }
+
+  @keyframes motion-breathe {
+    50% { opacity: 0.55; }
+  }
+
+  @keyframes motion-count {
+    40% { transform: scale(1.18); }
+  }
+
+  @keyframes motion-flash {
+    30% { background-color: color-mix(in srgb, currentColor 14%, transparent); }
+  }
+
+  @keyframes motion-crossfade-out {
+    to { opacity: 0; }
+  }
+
+  @keyframes motion-crossfade-in {
+    from { opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .motion-reveal {
+      animation: motion-fade-up var(--motion-move) var(--motion-ease-settle) backwards;
+    }
+
+    :root:not(.omnix-reduce-motion) .motion-live-in {
+      animation: motion-fade-up var(--motion-quick) var(--motion-ease-settle) backwards;
+    }
+
+    :root:not(.omnix-reduce-motion) .motion-pop {
+      animation: motion-pop-in var(--motion-quick) var(--motion-ease-spring) backwards;
+      animation-delay: calc(var(--motion-stagger, 0) * 30ms);
+    }
+
+    :root:not(.omnix-reduce-motion) .motion-leave {
+      animation: motion-fade-out var(--motion-quick) var(--motion-ease-snap) forwards;
+    }
+
+    :root:not(.omnix-reduce-motion) .motion-reveal-height {
+      animation: motion-height-open var(--motion-move) var(--motion-ease-settle);
+      display: grid;
+    }
+
+    :root:not(.omnix-reduce-motion) .motion-breathe {
+      animation: motion-breathe calc(var(--motion-scene) * 2) var(--motion-ease-drift) infinite;
+    }
+
+    :root:not(.omnix-reduce-motion) .motion-count {
+      animation: motion-count var(--motion-beat) var(--motion-ease-spring);
+    }
+
+    :root:not(.omnix-reduce-motion) .motion-flash {
+      animation: motion-flash var(--motion-beat) var(--motion-ease-snap);
+    }
+
+    /* The crossfade into and out of the RPG (2.5), and a table-theme change (6.7): typed, so nothing else uses it.
+       Short, because the page takes no press while a view transition runs. */
+    :root:not(.omnix-reduce-motion):active-view-transition-type(rpg)::view-transition-old(root) {
+      animation: motion-crossfade-out var(--motion-quick) var(--motion-ease-snap) both;
+    }
+
+    :root:not(.omnix-reduce-motion):active-view-transition-type(rpg)::view-transition-new(root) {
+      animation: motion-crossfade-in var(--motion-quick) var(--motion-ease-settle) both;
+    }
+  }
+
+  /* Mantine's own loaders, stripes and transitions stand still in a motion scope under either signal (2.6).
+     `!important`, because Mantine writes some of its transitions inline (a working button's loader). */
+  :root.omnix-reduce-motion [data-motion-scope] [class*="mantine-"],
+  :root.omnix-reduce-motion [data-motion-scope] [class*="mantine-"]::before,
+  :root.omnix-reduce-motion [data-motion-scope] [class*="mantine-"]::after {
+    animation: none;
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion-scope] [class*="mantine-"],
+    [data-motion-scope] [class*="mantine-"]::before,
+    [data-motion-scope] [class*="mantine-"]::after {
+      animation: none;
+      transition: none !important;
+    }
+  }
+
+  /* The single revealed block lets go of its clip when it has opened, so a focus ring is never cut. */
+  .motion-reveal-height > * {
+    min-height: 0;
+  }
+
+  /* A number that pops must be a box for its scale to apply; still, it reads as the text it was. */
+  .motion-count {
+    display: inline-block;
+  }
+}
+
+/* The travelling pill (2.4): only rows the script has measured are touched, so without it nothing changes. */
+@layer overrides {
+  [data-pill-ready] {
+    isolation: isolate;
+    position: relative;
+  }
+
+  .motion-pill {
+    left: 0;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    z-index: -1;
+  }
+
+  [data-pill-ready] [aria-selected="true"],
+  [data-pill-ready] [data-on="true"] {
+    background: transparent;
+  }
+}

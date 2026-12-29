@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { dispatchDrawingActionRequest, hasDrawingActionHandler } from './drawings/drawingActions';
+import { contextualOrderType } from './paperTicketRequests';
 import type { ChartAlertPlacement } from './drawings/TradingDrawingOverlay';
 import { WATCHLIST_FLAG_COLORS, WATCHLIST_FLAG_LABELS } from './tradingWatchlistModel';
 import { useTradingWatchlistFlags } from './useTradingWatchlistFlags';
@@ -26,6 +27,7 @@ export function TradingChartContextMenu({
   onCopyPrice,
   onPastePrice,
   onAddAlert,
+  order = null,
   onToggleCursor,
   onToggleTable,
   onObjectTree,
@@ -50,6 +52,12 @@ export function TradingChartContextMenu({
   onCopyPrice: () => void;
   onPastePrice: () => void;
   onAddAlert: (() => void) | null;
+  /**
+   * FirstChartView's order items (FCV-3): sell or buy at the price under the menu, as a limit or a stop against the
+   * last price, or open the ticket at it. Each fills the paper ticket for the user to place; none when the menu
+   * isn't on the chart's own prices.
+   */
+  order?: { lastPrice: number | null; onOrder: (side: 'buy' | 'sell') => void; onAddOrder: () => void } | null;
   onToggleCursor: () => void;
   onToggleTable: () => void;
   onObjectTree: () => void;
@@ -115,6 +123,13 @@ export function TradingChartContextMenu({
       ) : null}
       <div className="trading-context-menu-separator" />
       <button type="button" role="menuitem" disabled={!onAddAlert} onClick={onAddAlert ? action(onAddAlert) : undefined}>◷ <span>{onAddAlert ? `Add alert on ${symbol} at ${displayPrice(point.price)}` : `Alerts unavailable for ${symbol}`}</span>{onAddAlert ? <kbd>Alt + A</kbd> : null}</button>
+      {order && Number.isFinite(point.price) && point.price > 0 ? (
+        <>
+          <button type="button" role="menuitem" onClick={action(() => order.onOrder('sell'))}>⌄ <span>Sell {symbol} @ {displayPrice(point.price)} {contextualOrderType('sell', point.price, order.lastPrice)}</span><kbd>Alt + Shift + S</kbd></button>
+          <button type="button" role="menuitem" onClick={action(() => order.onOrder('buy'))}>⌃ <span>Buy {symbol} @ {displayPrice(point.price)} {contextualOrderType('buy', point.price, order.lastPrice)}</span><kbd>Alt + Shift + B</kbd></button>
+          <button type="button" role="menuitem" onClick={action(order.onAddOrder)}>⊕ <span>Add order on {symbol} at {displayPrice(point.price)}…</span></button>
+        </>
+      ) : null}
       <button type="button" role="menuitemcheckbox" aria-checked={cursorLocked} onClick={action(onToggleCursor)}>⌖ <span>Lock vertical cursor line by time</span></button>
       {instrumentId ? (
         <div className="trading-context-menu-submenu-wrap">

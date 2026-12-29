@@ -326,7 +326,8 @@ def service_embedding(audio: bytes) -> list[float] | None:
     try:
         response = shared_http_client("stt-service").post(
             endpoint.url.removesuffix("/transcribe") + "/speaker/embedding",
-            files={"file": ("take.wav", audio, "audio/wav")}, headers=service_headers(), timeout=30, retry=False,
+            files={"file": ("take.wav", audio, "audio/wav")}, data={"may_skip": "true"}, headers=service_headers(),
+            timeout=30, retry=False,
         )
     except Exception:  # noqa: BLE001 - likeness is a tie-breaker; silent takes still decide
         logger.info("Clone section choice: no speaker embedding", exc_info=True)

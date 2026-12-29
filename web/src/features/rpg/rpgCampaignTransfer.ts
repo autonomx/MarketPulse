@@ -1,6 +1,6 @@
 import { rpgSessionClient } from './api/rpgSessionClient';
 
-/** A campaign carried between Omnix installs as a file (RQ-8.6): saved from Load Game, imported from it. */
+/** A campaign carried between Omnix installs as a file (RQ-8.6): saved from All campaigns, imported there. */
 
 function fileName(title: string): string {
   const safe = title.replace(/[^A-Za-z0-9 _-]+/g, '_').trim();

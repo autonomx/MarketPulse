@@ -1,4 +1,5 @@
 import type { RpgCapability, RpgNewGameRequest } from './rpgSessionClient';
+import { asRecord, asText } from '../rpgValues';
 
 const GENESIS_VERSION = 'rpg_genesis_v2';
 
@@ -43,14 +44,6 @@ interface LooseRequest extends RpgNewGameRequest {
   world_forge?: Record<string, unknown>;
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
-
-function asString(value: unknown, fallback: string): string {
-  return typeof value === 'string' && value.trim() ? value.trim() : fallback;
-}
-
 function asBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
@@ -69,8 +62,6 @@ function normalizeStats(value: unknown): Record<string, number> {
     intellect: Number(source.intellect ?? 10),
     charisma: Number(source.charisma ?? 10),
     perception: Number(source.perception ?? 10),
-    archery: Number(source.archery ?? 8),
-    survival: Number(source.survival ?? 8),
   };
 }
 
@@ -87,7 +78,7 @@ function normalizeProvidedTalents(value: unknown): Array<{ id: string; rank: num
   const seen = new Set<string>();
   for (const entry of value) {
     const record = asRecord(entry);
-    const id = asString(record.id, '').replace('-', '_');
+    const id = asText(record.id, '').replace('-', '_');
     if (!id || seen.has(id)) {
       continue;
     }
@@ -105,7 +96,7 @@ function buildTalents(request: LooseRequest): Array<{ id: string; rank: number }
   const talents: Array<{ id: string; rank: number }> = [];
   const seen = new Set<string>();
   const addTalent = (capability: unknown, rank: number): void => {
-    const key = asString(capability, '').replace('-', '_');
+    const key = asText(capability, '').replace('-', '_');
     const id = CAPABILITY_TALENT_IDS[key as RpgCapability] ?? key;
     if (!id || seen.has(id)) {
       return;
@@ -142,7 +133,7 @@ function fallbackGearTags(request: LooseRequest): string[] {
     return starterGear;
   }
   const player = asRecord(request.player);
-  const buildKey = asString(player.build, '').replace('-', '_');
+  const buildKey = asText(player.build, '').replace('-', '_');
   const tags = new Set<string>(BUILD_STARTER_TAGS[buildKey] ?? ['travel_supplies']);
   const capabilities = [request.primary_capability, ...(request.secondary_capabilities ?? [])];
   if (capabilities.includes('combat')) addTag(tags, 'close_weapon');
@@ -154,11 +145,11 @@ function fallbackGearTags(request: LooseRequest): string[] {
 
 function normalizeMotivation(request: LooseRequest, storyOptions: Record<string, unknown>): Record<string, unknown> {
   const provided = asRecord(request.motivation);
-  const primary = asString(
+  const primary = asText(
     provided.primary ?? request.motivation_primary ?? storyOptions.opening_hook ?? request.opening_hook,
     'survival',
   );
-  const target = asString(
+  const target = asText(
     provided.target ?? request.motivation_target ?? storyOptions.relationship_preset ?? request.relationship_preset,
     '',
   );
@@ -172,7 +163,7 @@ function normalizeMotivation(request: LooseRequest, storyOptions: Record<string,
 
 function normalizeWorldForge(request: LooseRequest): Record<string, unknown> {
   const provided = asRecord(request.world_forge);
-  const depth = asString(provided.depth, 'standard');
+  const depth = asText(provided.depth, 'standard');
   return {
     enabled: asBoolean(provided.enabled, true),
     depth: ['quick', 'standard', 'epic'].includes(depth) ? depth : 'standard',
@@ -200,18 +191,19 @@ export function withRpgGenesisContract(request: RpgNewGameRequest = {}): RpgNewG
   const seed = typeof request.seed === 'number' ? request.seed : null;
   const genesis = {
     contract_version: GENESIS_VERSION,
-    campaign_template: asString(request.campaign_template, 'deterministic_rpg_campaign'),
+    campaign_template: asText(request.campaign_template, 'deterministic_rpg_campaign'),
     genre: request.genre ?? null,
-    tone: asString(request.tone, 'heroic adventure'),
+    tone: asText(request.tone, 'heroic adventure'),
     identity: {
-      name: asString(player.name, 'Alyndra'),
-      pronouns: asString(player.pronouns, 'she/her'),
-      background: asString(player.background ?? request.background, 'wanderer'),
-      origin: asString(loose.origin ?? player.origin ?? player.background ?? request.background, 'wanderer'),
+      name: asText(player.name, 'Alyndra'),
+      pronouns: asText(player.pronouns, 'she/her'),
+      background: asText(player.background ?? request.background, 'wanderer'),
+      origin: asText(loose.origin ?? player.origin ?? player.background ?? request.background, 'wanderer'),
       power_source: request.power_source ?? null,
+      backstory: typeof player.backstory === 'string' ? player.backstory : '',
     },
     drivers: {
-      archetype: asString(player.build, asString(request.generated_class_name, 'balanced_adventurer')),
+      archetype: asText(player.build, asText(request.generated_class_name, 'balanced_adventurer')),
       motivation: normalizeMotivation(loose, storyOptions),
       flaw: typeof loose.flaw === 'string' && loose.flaw.trim() ? loose.flaw.trim() : null,
       talents: buildTalents(loose),
@@ -220,13 +212,13 @@ export function withRpgGenesisContract(request: RpgNewGameRequest = {}): RpgNewG
     initial_stats: normalizeStats(loose.initial_stats),
     starter_gear_tags: fallbackGearTags(loose),
     story_options: {
-      opening_hook: asString(storyOptions.opening_hook ?? loose.opening_hook, 'tavern_rumor'),
-      opening_pace: asString(storyOptions.opening_pace ?? loose.opening_pace, 'balanced'),
-      relationship_preset: asString(storyOptions.relationship_preset ?? loose.relationship_preset, 'unknown_outsider'),
+      opening_hook: asText(storyOptions.opening_hook ?? loose.opening_hook, 'tavern_rumor'),
+      opening_pace: asText(storyOptions.opening_pace ?? loose.opening_pace, 'balanced'),
+      relationship_preset: asText(storyOptions.relationship_preset ?? loose.relationship_preset, 'unknown_outsider'),
     },
     world_options: {
       world_profile: null,
-      starting_location: asString(request.starting_location, 'rusty_flagon_tavern'),
+      starting_location: asText(request.starting_location, 'rusty_flagon_tavern'),
       difficulty: request.difficulty ?? 'normal',
       world_activity: request.world_activity ?? 'standard',
       economy_pressure: request.economy_pressure ?? 'normal',

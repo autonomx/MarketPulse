@@ -1,5 +1,65 @@
 import type { RpgLaunchResponse } from './api/rpgSessionClient';
-import { creationStages, type CreationStageState } from './rpgCreateCampaignState';
+import { BASE_STAT, MAX_STAT, creationStages, statDefinitions, type CreationStageState } from './rpgCreateCampaignState';
+import './RpgCreateCampaignWizard.css';
+
+/** The point-buy editor: one stepper per attribute and the points left to spend. */
+export function StatPointBuy({ stats, remainingPoints, onAdjust }: {
+  stats: Record<string, number>;
+  remainingPoints: number;
+  onAdjust: (key: string, delta: number) => void;
+}) {
+  return (
+    <>
+      <p>{remainingPoints} point{remainingPoints === 1 ? '' : 's'} left</p>
+      <div className="rpg-stat-editor-grid">
+        {statDefinitions.map((stat) => (
+          <div className="rpg-stat-editor-row" key={stat.key}>
+            <div>
+              <strong>{stat.label}</strong>
+              <small>{stat.detail}</small>
+            </div>
+            <div className="rpg-stat-stepper">
+              <button aria-label={`Decrease ${stat.label}`} disabled={stats[stat.key] <= BASE_STAT} type="button" onClick={() => onAdjust(stat.key, -1)}>-</button>
+              <span>{stats[stat.key]}</span>
+              <button aria-label={`Increase ${stat.label}`} disabled={remainingPoints <= 0 || stats[stat.key] >= MAX_STAT} type="button" onClick={() => onAdjust(stat.key, 1)}>+</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export const SYSTEM_TOGGLES = [
+  ['autosave', 'Autosave'],
+  ['companions', 'Companions enabled'],
+  ['permadeath', 'Permadeath'],
+  ['grounding', 'Grounding validator'],
+  ['softAudit', 'Background soft audit'],
+  ['narration', 'LLM narration'],
+  ['images', 'Image generation'],
+  ['tts', 'TTS'],
+  ['stt', 'STT'],
+] as const;
+
+export type SystemKey = typeof SYSTEM_TOGGLES[number][0];
+
+/** The campaign's supported systems, a checkbox each. */
+export function SystemToggles({ systems, onToggle }: {
+  systems: Record<SystemKey, boolean>;
+  onToggle: (key: SystemKey) => void;
+}) {
+  return (
+    <div className="rpg-system-toggle-grid">
+      {SYSTEM_TOGGLES.map(([key, label]) => (
+        <label key={key} className="rpg-create-check-row rpg-create-system-row">
+          <input type="checkbox" checked={systems[key]} onChange={() => onToggle(key)} />
+          <span>{label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
 
 interface BackendCreationStage {
   detail?: string;

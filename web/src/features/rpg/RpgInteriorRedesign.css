@@ -1,0 +1,38 @@
+/* A designed building's Redesign and Undo, beside its map's trail above the map (RpgInteriorRedesign.tsx). */
+@layer features {
+  .rpg-interior-redesign {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .rpg-interior-redesign-form {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .rpg-interior-redesign-form textarea {
+    font: inherit;
+    resize: vertical;
+  }
+
+  .rpg-interior-redesign-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .rpg-interior-redesign-actions span,
+  .rpg-interior-redesign-hint,
+  .rpg-interior-redesign-status {
+    color: var(--mantine-color-dimmed, var(--fg-neutral-730));
+    font-size: 0.8rem;
+    margin: 0;
+  }
+
+  .rpg-interior-redesign-error {
+    color: var(--fg-red-810);
+    font-size: 0.8rem;
+    margin: 0;
+  }
+}

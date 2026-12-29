@@ -27,4 +27,13 @@ describe('ChartTradeButtons', () => {
     expect(screen.getByRole('button', { name: 'Buy at 42' })).toBeInTheDocument();
     expect(api.quote).not.toHaveBeenCalled();
   });
+
+  it('shows the spread between the boxes, or the quote currency while there is no book', async () => {
+    render(<ChartTradeButtons instrumentId="crypto:BTC" bindingId="feed" lastPrice={42} quoteCurrency="USDT" replayMode />);
+    expect(screen.getByText('USDT')).toBeInTheDocument();
+    cleanup();
+    api.quote.mockResolvedValue({ price: '100', bid: '99.5', ask: '100.5' });
+    render(<ChartTradeButtons instrumentId="crypto:BTC" bindingId="feed" lastPrice={100} quoteCurrency="USDT" replayMode={false} />);
+    expect(await screen.findByLabelText('Spread')).toHaveTextContent('1');
+  });
 });

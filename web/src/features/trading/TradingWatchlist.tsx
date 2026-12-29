@@ -7,11 +7,8 @@ import { watchlistDisplaySymbol } from './tradingWatchlistPresentation';
 import { watchlistComparator, type WatchlistColumnDefinition } from './tradingWatchlistColumns';
 import { useTradingWatchlistView } from './useTradingWatchlistView';
 import {
-  WATCHLIST_FLAG_COLORS,
-  WATCHLIST_FLAG_LABELS,
   addWatchlistSection,
   addWatchlistSymbols,
-  flagListId,
   flaggedInstrumentIds,
   isSymbolItem,
   moveWatchlistEntry,
@@ -41,6 +38,9 @@ import { useTradingWatchlistImport } from './useTradingWatchlistImport';
 import { TradingWatchlistOptionsMenu } from './TradingWatchlistOptionsMenu';
 import { TradingWatchlistHeader, TradingWatchlistSectionRow, TradingWatchlistSymbolRow } from './TradingWatchlistRows';
 import { TradingWatchlistSymbolPicker } from './TradingWatchlistSymbolPicker';
+import { flagListName, TradingWatchlistSwitcher, useWatchlistSwitcherLists } from './TradingWatchlistSwitcher';
+import { TradingWatchlistDetails } from './TradingWatchlistDetails';
+import { TradingIcon } from './icons/tradingIcons';
 import { useTradingCommand } from './commands/useTradingCommands';
 import './TradingWatchlist.css';
 import { PRODUCT_NAME } from '../../shared/productIdentity';
@@ -50,10 +50,6 @@ function mergeInstruments(
   next: CanonicalInstrument,
 ): CanonicalInstrument[] {
   return [...new Map([...current, next].map((instrument) => [instrument.instrument_id, instrument])).values()];
-}
-
-function flagListName(color: WatchlistFlagColor): string {
-  return `${WATCHLIST_FLAG_LABELS[color]} flags`;
 }
 
 /** Symbol column plus one track per chosen column (see `.trading-watchlist` in the CSS). */
@@ -92,12 +88,12 @@ export function TradingWatchlist({
   );
   const instrumentIds = useMemo(() => listItems.filter(isSymbolItem).map((item) => item.instrumentId), [listItems]);
   const { columns } = view;
-  const prices = useTradingWatchlistQuotes(instrumentIds, interval, providerBindings, view.columnIds.includes('relativeVolume'));
-  const quotes = useWatchlistSnapshotsWithIndicators(prices, instrumentIds, interval, view.columnIds);
-  const flagListColors = WATCHLIST_FLAG_COLORS.filter((color) => (
-    color === flagColor || flagsPayload.flags.some((flag) => flag.color === color)
-  ));
   const normalizedActiveInstrumentId = activeInstrumentId ? binanceInstrumentIdFor(activeInstrumentId) : '';
+  // The details card quotes the chart's symbol even when the open list doesn't hold it.
+  const quoteIds = useMemo(() => [...new Set([...instrumentIds, normalizedActiveInstrumentId].filter(Boolean))], [instrumentIds, normalizedActiveInstrumentId]);
+  const prices = useTradingWatchlistQuotes(quoteIds, interval, providerBindings, view.columnIds.includes('relativeVolume'));
+  const quotes = useWatchlistSnapshotsWithIndicators(prices, instrumentIds, interval, view.columnIds);
+  const switcherLists = useWatchlistSwitcherLists(records, flagsPayload, flagColor);
   const catalogInstruments = useMemo(
     () => [...new Map([...instruments, ...discoveredInstruments].map((instrument) => [instrument.instrument_id, instrument])).values()],
     [discoveredInstruments, instruments],
@@ -184,21 +180,16 @@ export function TradingWatchlist({
   return (
     <section className="trading-watchlist" aria-label="Trading watchlists" style={gridStyle(columns)}>
       <div className="trading-watchlist-controls">
-        <select
-          value={flagColor ? selectedListId : selected?.record_id ?? ''}
-          onChange={(event) => {
-            setSelectedListId(event.target.value);
-            setFlagMenuFor(null);
-          }}
-          aria-label="Watchlist"
-        >
-          {records.map((record) => <option key={record.record_id} value={record.record_id}>{upgradeWatchlistPayload(record.payload).name}</option>)}
-          {flagListColors.length ? (
-            <optgroup label="Flagged lists">
-              {flagListColors.map((color) => <option key={color} value={flagListId(color)}>{flagListName(color)}</option>)}
-            </optgroup>
-          ) : null}
-        </select>
+        <TradingWatchlistSwitcher
+          {...switcherLists}
+          activeId={flagColor ? selectedListId : selected?.record_id ?? ''}
+          activeName={flagColor ? flagListName(flagColor) : current.name}
+          canEdit={selected != null && !flagColor && !readOnly}
+          canDelete={selected != null && !flagColor && records.length > 1}
+          onSelect={(id) => { setSelectedListId(id); setFlagMenuFor(null); }}
+          onCreate={() => void create()} onDelete={() => void archive()}
+          onRename={() => promptName('Rename watchlist', current.name, (name) => commit((payload) => ({ ...payload, name })))}
+        />
         <button
           type="button"
           onClick={() => setSymbolPickerOpen(true)}
@@ -206,7 +197,7 @@ export function TradingWatchlist({
           aria-label={`Add symbol to ${listName}`}
           title={`Add symbol to ${listName}`}
         >
-          +
+          <TradingIcon name="plus" size={18} />
         </button>
         <div className="trading-watchlist-options">
           <button
@@ -216,7 +207,7 @@ export function TradingWatchlist({
             aria-expanded={optionsOpen}
             title="Watchlist options"
           >
-            ⋯
+            <TradingIcon name="more" size={18} />
           </button>
           {optionsOpen ? (
             <TradingWatchlistOptionsMenu
@@ -311,6 +302,10 @@ export function TradingWatchlist({
       </div>
       {readOnly ? <p className="trading-watchlist-notice" role="status">This watchlist was saved by a newer version of {PRODUCT_NAME} and is read-only here.</p> : null}
       {importer.notice ? <p className="trading-watchlist-notice" role="status">{importer.notice}</p> : null}
+      {normalizedActiveInstrumentId ? (
+        <TradingWatchlistDetails instrumentId={normalizedActiveInstrumentId} symbol={symbolFor(normalizedActiveInstrumentId)}
+          instrument={instrumentById.get(normalizedActiveInstrumentId)} quote={prices[normalizedActiveInstrumentId]} interval={interval} />
+      ) : null}
       <span className="trading-watchlist-status" aria-live="polite">{status}</span>
       <input ref={importer.inputRef} type="file" accept=".txt,text/plain" hidden aria-label="Import watchlist file" onChange={importer.onInputChange} />
       <TradingWatchlistSymbolPicker

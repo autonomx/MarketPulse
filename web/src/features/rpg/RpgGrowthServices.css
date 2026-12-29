@@ -1,0 +1,132 @@
+/* RpgGrowthServices's own styles: attributes, augments and retraining below the tree (ability-trees.md). */
+@layer features {
+  .rpg-growth-services {
+    display: grid;
+    gap: 0.8rem;
+  }
+
+  .rpg-growth-services section {
+    background: color-mix(in srgb, var(--bg-slate-130) 36%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
+    border-radius: 0.85rem;
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.7rem 0.8rem;
+  }
+
+  .rpg-growth-services .eyebrow {
+    margin: 0;
+  }
+
+  .rpg-growth-attributes {
+    display: grid;
+    gap: 0.4rem;
+    /* Whole names ("Constitution"), at most three tiles a row: two rows of three on a wide panel, three of two on a
+       narrow one. */
+    grid-template-columns: repeat(auto-fit, minmax(max(10.5rem, calc((100% - 0.8rem) / 3)), 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-growth-attribute {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
+    border-radius: 0.65rem;
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding: 0.3rem 0.35rem 0.3rem 0.6rem;
+  }
+
+  .rpg-growth-attribute span {
+    color: var(--fg-slate-870);
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rpg-growth-attribute strong {
+    color: var(--fg-slate-970-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rpg-growth-attribute .rpg-mini-button {
+    min-height: 1.8rem;
+    padding: 0.2rem 0.5rem;
+  }
+
+  .rpg-growth-attribute-buy {
+    border-color: color-mix(in srgb, var(--accent-violet-660) 55%, transparent);
+  }
+
+  .rpg-growth-service-who {
+    color: var(--fg-slate-730);
+    font-size: 0.82rem;
+    margin: 0;
+  }
+
+  .rpg-growth-augments {
+    display: grid;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-growth-augments li {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 55%, transparent);
+    border: 1px dashed color-mix(in srgb, var(--fg-slate-730) 35%, transparent);
+    border-radius: 0.65rem;
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.45rem 0.5rem 0.45rem 0.7rem;
+  }
+
+  .rpg-growth-augments li.rpg-growth-augment-installed {
+    border-color: color-mix(in srgb, var(--c-yellow-770) 60%, transparent);
+    border-style: solid;
+  }
+
+  .rpg-growth-augment-copy {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .rpg-growth-augment-copy strong {
+    color: var(--fg-slate-970-2);
+    font-size: 0.88rem;
+  }
+
+  .rpg-growth-augment-copy small {
+    color: var(--fg-slate-730);
+    font-size: 0.76rem;
+  }
+
+  .rpg-growth-augment-installed .rpg-growth-augment-copy small {
+    color: var(--fg-yellow-770);
+  }
+
+  .rpg-growth-respec {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.8rem;
+    justify-content: space-between;
+  }
+
+  .rpg-growth-respec .rpg-growth-service-who {
+    flex: 1 1 16rem;
+  }
+
+  /* The shared buttons have no disabled look; here a button that cannot act says so. */
+  .rpg-growth-services .rpg-secondary-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
+  }
+}

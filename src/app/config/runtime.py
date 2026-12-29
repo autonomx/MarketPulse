@@ -10,9 +10,24 @@ from socket import gethostname
 from typing import Literal
 from urllib.parse import urlsplit
 
-from .env import env_int, environment
+from .env import env_int, env_str, environment
 
 DeviceModelClass = Literal["tts", "stt", "image", "llm-local", "audio"]
+# Where Omnix runs (docs/roadmap/CLOUD_HOSTING_PLAN_2026-12-17.md). ``local`` is the owner's own installation;
+# ``cloud`` is a shared server where every account is a stranger to every other: each workspace pays for its
+# own models with its own key, and nothing of one account reaches another.
+DeploymentProfile = Literal["local", "cloud"]
+_DEPLOYMENT_PROFILES: tuple[DeploymentProfile, ...] = ("local", "cloud")
+
+
+def deployment_profile(env: Mapping[str, str] | None = None) -> DeploymentProfile:
+    """``OMNIX_PROFILE``, checked; an unknown value is refused rather than read as local."""
+    profile = str(env_str("OMNIX_PROFILE", "local", env=env) or "local").strip().casefold()
+    if profile not in _DEPLOYMENT_PROFILES:
+        raise ValueError("OMNIX_PROFILE must be local or cloud")
+    return profile  # type: ignore[return-value]
+
+
 _DEVICE_MODEL_CLASSES: tuple[DeviceModelClass, ...] = ("tts", "stt", "image", "llm-local", "audio")
 
 
@@ -140,6 +155,8 @@ class RuntimeConfig:
     image: ServiceEndpoint | None = None
     # Voice Studio's audio service: isolation, enhancement, watermarking (Phase 4).
     audio: ServiceEndpoint | None = None
+    # The Music Studio's service, which holds the GPU only while songs are made.
+    music: ServiceEndpoint | None = None
     use_remote_tts: bool = False
     tts_model_owner: str | None = None
     api_replica_origins: tuple[str, ...] = ()
@@ -152,8 +169,13 @@ class RuntimeConfig:
     scheduler_thread_workers: int = 4
     scheduler_process_workers: int = 2
     live_max_calls: int = 1
+    profile: DeploymentProfile = "local"
 
     def __post_init__(self) -> None:
+        profile = str(self.profile).strip().casefold()
+        if profile not in _DEPLOYMENT_PROFILES:
+            raise ValueError("OMNIX_PROFILE must be local or cloud")
+        object.__setattr__(self, "profile", profile)
         object.__setattr__(self, "gateway_role", GatewayRole(self.gateway_role))
         owner = None if self.tts_model_owner is None else str(self.tts_model_owner).strip().casefold()
         if owner not in {None, "gateway", "tts-server"}:
@@ -191,6 +213,11 @@ class RuntimeConfig:
             raise ValueError("OMNIX_TTS_MODEL_OWNER=tts-server requires OMNIX_TTS_URL")
         if self.use_remote_tts and self.tts is None:
             raise ValueError("Gateway HTTP TTS requires OMNIX_TTS_URL")
+
+    @property
+    def is_cloud(self) -> bool:
+        """A shared server: secrets are each workspace's own, and no account may reach the owner's."""
+        return self.profile == "cloud"
 
     @property
     def owns_background_runtime(self) -> bool:
@@ -270,6 +297,7 @@ class RuntimeConfig:
             raise ValueError("Explicit local TTS policy contradicts gateway topology")
         return cls(
             gateway_role=role, tts=tts, stt=endpoint("stt"), image=endpoint("image"), audio=endpoint("audio"),
+            music=endpoint("music"),
             use_remote_tts=remote,
             tts_model_owner=permit_settings.tts_model_owner,
             api_replica_origins=tuple(value.strip() for value in env.get("OMNIX_GATEWAY_API_ORIGINS", "").split(",") if value.strip()),
@@ -293,11 +321,12 @@ class RuntimeConfig:
             scheduler_thread_workers=scheduler_thread_workers,
             scheduler_process_workers=scheduler_process_workers,
             live_max_calls=permit_settings.live_max_calls,
+            profile=deployment_profile(env),
         )
 
     def worker_discovery_environment(self) -> dict[str, str]:
         env = dict(self.worker_environment)
-        for name in ('tts', 'stt', 'image', 'audio'):
+        for name in ('tts', 'stt', 'image', 'audio', 'music'):
             endpoint = getattr(self, name)
             if endpoint is not None:
                 env[f'OMNIX_{name.upper()}_URL'] = endpoint.url

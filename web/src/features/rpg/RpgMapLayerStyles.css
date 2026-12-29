@@ -71,6 +71,116 @@
     filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c-orange-490) 75%, transparent));
   }
 
+  /* The world's lines (travel-modes.md, section 11): water and air dashed, rail as rail. */
+  .rpg-map-line {
+    opacity: 0.85;
+    pointer-events: none;
+    stroke: var(--c-blue-560);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 6;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rpg-map-line-way-water,
+  .rpg-map-line-way-air {
+    stroke-dasharray: 14 10;
+  }
+
+  .rpg-map-line-way-rail {
+    stroke: var(--c-slate-630);
+    stroke-dasharray: 2 6;
+    stroke-linecap: butt;
+    stroke-width: 10;
+  }
+
+  /* Floods and wildfires the hero knows of (living-nature.md, section 8). */
+  .rpg-map-nature {
+    --rpg-nature: var(--c-blue-560);
+    fill: color-mix(in srgb, var(--rpg-nature) 26%, transparent);
+    stroke: var(--rpg-nature);
+    stroke-dasharray: 26 18;
+    stroke-width: 10;
+  }
+
+  .rpg-map-nature.is-wildfire,
+  .rpg-map-nature-road.is-wildfire { --rpg-nature: var(--c-orange-490); }
+
+  .rpg-map-nature.is-sign,
+  .rpg-map-nature.is-after { opacity: 0.55; }
+
+  .rpg-map-nature.is-burnt {
+    --rpg-nature: var(--c-slate-630);
+    stroke-dasharray: 4 16;
+  }
+
+  .rpg-map-nature-road {
+    --rpg-nature: var(--c-blue-560);
+  }
+
+  .rpg-map-nature-road line {
+    stroke: var(--rpg-nature);
+    stroke-dasharray: 10 8;
+    stroke-linecap: round;
+    stroke-width: 8;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rpg-map-nature-road.is-after line { opacity: 0.5; }
+
+  .rpg-map-nature-road text {
+    dominant-baseline: central;
+    fill: var(--rpg-nature);
+    font-size: 110px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+
+  /* Who governs (politics.md, section 21): a ring in the sovereign's colour, an occupier's hatched over it. */
+  .rpg-map-polity {
+    fill: none;
+    opacity: 0.8;
+    stroke: var(--rpg-polity, var(--c-blue-560));
+    stroke-width: 10;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rpg-map-polity.is-occupied {
+    stroke-dasharray: 6 6;
+    stroke-width: 14;
+  }
+
+  .rpg-map-polity-0 { --rpg-polity: var(--c-blue-560); }
+  .rpg-map-polity-1 { --rpg-polity: var(--c-red-560); }
+  .rpg-map-polity-2 { --rpg-polity: var(--c-green-720); }
+  .rpg-map-polity-3 { --rpg-polity: var(--c-amber-770); }
+  .rpg-map-polity-4 { --rpg-polity: var(--c-teal-700); }
+  .rpg-map-polity-5 { --rpg-polity: var(--c-indigo-460); }
+  .rpg-map-polity-6 { --rpg-polity: var(--c-orange-490); }
+  .rpg-map-polity-7 { --rpg-polity: var(--c-cyan-660); }
+
+  .rpg-map-front,
+  .rpg-map-force {
+    fill: var(--rpg-polity, var(--c-yellow-270));
+    font-size: 90px;
+    font-weight: 800;
+    paint-order: stroke;
+    pointer-events: none;
+    stroke: var(--c-slate-630);
+    stroke-width: 8;
+    text-anchor: middle;
+  }
+
+  .rpg-map-embargo {
+    fill: var(--c-yellow-270);
+    font-size: 80px;
+    font-weight: 700;
+    paint-order: stroke;
+    pointer-events: none;
+    stroke: var(--c-slate-630);
+    stroke-width: 8;
+  }
+
   .rpg-map-label {
     fill: var(--c-yellow-270);
     font-family: Georgia, 'Times New Roman', serif;
@@ -119,6 +229,25 @@
     fill: var(--accent-violet-570);
   }
 
+  .rpg-map-marker-shut rect {
+    fill: var(--c-red-560);
+  }
+
+  .rpg-map-marker-shut-shackle {
+    stroke: var(--c-red-560);
+    stroke-width: 18;
+  }
+
+  .rpg-map-marker-damaged path {
+    fill: var(--c-yellow-840);
+  }
+
+  .rpg-map-marker-damaged .rpg-map-marker-damaged-crack {
+    fill: none;
+    stroke: var(--c-red-560);
+    stroke-width: 14;
+  }
+
   .rpg-map-marker-npc circle {
     fill: var(--c-green-650);
   }
@@ -138,9 +267,27 @@
     text-anchor: middle;
   }
 
+  /* A named marker answers a hover or focus with its tooltip; its hit circle is larger than the mark, and unseen. */
+  .rpg-map-marker .rpg-map-marker-hit {
+    cursor: help;
+    fill: transparent;
+    pointer-events: all;
+    stroke: none;
+  }
+
+  .rpg-map-marker-hoverable:focus-visible {
+    outline: none;
+  }
+
+  .rpg-map-marker-active circle:not(.rpg-map-marker-hit),
+  .rpg-map-marker-hoverable:focus-visible circle:not(.rpg-map-marker-hit) {
+    stroke: var(--c-yellow-840);
+    stroke-width: 28;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    .rpg-map-marker-event {
-      animation: rpg-map-event-pulse 2.2s ease-in-out infinite;
+    :root:not(.omnix-reduce-motion) .rpg-map-marker-event {
+      animation: rpg-map-event-pulse 2.2s var(--motion-ease-drift) infinite;
     }
   }
 

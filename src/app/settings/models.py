@@ -26,6 +26,20 @@ class SettingsSaveResponse(BaseModel):
     success: bool = True
 
 
+class OpenRouterKeyCheck(BaseModel):
+    """The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1)."""
+
+    configured: bool
+    masked: str = ""
+    valid: bool | None = None
+    message: str = ""
+    is_free_tier: bool | None = None
+    limit: float | None = None
+    limit_remaining: float | None = None
+    usage: float | None = None
+    usage_daily: float | None = None
+
+
 class SettingsProfileSaveRequest(BaseModel):
     """A Settings Control Center save: a profile patch plus the provider sections it changed.
 

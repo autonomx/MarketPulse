@@ -56,6 +56,11 @@ def validate_completed_research_reply(
         )
     if assistant is None:
         return session
+    routed = assistant.metadata.get("request_mode")
+    if isinstance(routed, dict) and routed.get("mode") not in {None, "quick_research"}:
+        # The turn was routed away from research (an agent read the owner's Gmail): the web sources fetched for
+        # the chat's research setting are not what the reply answers from, so its citations are not checked.
+        return session
     rendered = render(assistant.content, context_items)
     if rendered is None:
         return session

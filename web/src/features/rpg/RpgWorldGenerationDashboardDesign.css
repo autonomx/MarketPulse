@@ -41,36 +41,9 @@
   }
 
   .rpg-generation-dashboard-live-status {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 0.55rem;
-    margin-top: 0.35rem;
-    color: color-mix(in srgb, var(--fg-slate-870) 68%, transparent);
-    font-size: 0.72rem;
-  }
-
-  .rpg-generation-dashboard-live-status strong {
-    color: var(--fg-amber-830);
-  }
-
-  .rpg-generation-dashboard-live-status > div {
-    width: min(260px, 26vw);
-    height: 6px;
-    overflow: hidden;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--wash-neutral-1000) 7%, transparent);
-  }
-
-  .rpg-generation-dashboard-live-status i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: linear-gradient(90deg, var(--c-yellow-770), var(--c-yellow-870));
-  }
-
-  .rpg-generation-dashboard-live-status b {
-    color: var(--fg-neutral-1000);
+    margin: 0.35rem 0 0;
+    color: color-mix(in srgb, var(--fg-slate-870) 80%, transparent);
+    font-size: 0.8rem;
   }
 
   .rpg-generation-provider-card {
@@ -125,7 +98,13 @@
     color: color-mix(in srgb, var(--fg-neutral-960) 90%, transparent);
     cursor: pointer;
     font-size: 0.72rem;
-    transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease, color 140ms ease, transform 100ms ease;
+    transition: border-color var(--motion-quick) var(--motion-ease-snap), background-color var(--motion-quick) var(--motion-ease-snap), color var(--motion-quick) var(--motion-ease-snap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-generation-primary-actions button {
+      transition: border-color var(--motion-quick) var(--motion-ease-snap), background-color var(--motion-quick) var(--motion-ease-snap), box-shadow var(--motion-quick) var(--motion-ease-snap), color var(--motion-quick) var(--motion-ease-snap), transform var(--motion-instant) var(--motion-ease-snap);
+    }
   }
 
   .rpg-generation-primary-actions button:not(:disabled):hover {
@@ -147,39 +126,13 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-yellow-870) 30%, transparent);
   }
 
-  .rpg-generation-primary-actions button:first-child {
-    border-color: var(--c-yellow-770);
-    background: linear-gradient(180deg, var(--c-yellow-870), var(--c-yellow-770));
-    color: var(--c-yellow-220);
-    font-weight: 800;
-  }
-
-  .rpg-generation-primary-actions button:first-child:not(:disabled):hover {
-    border-color: var(--c-yellow-960);
-    background: linear-gradient(180deg, var(--c-yellow-910-2), var(--c-yellow-770));
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--c-yellow-770) 24%, transparent), 0 0 0 1px color-mix(in srgb, var(--c-yellow-960) 28%, transparent);
-    color: var(--c-slate-190-4);
-  }
-
-  .rpg-generation-primary-actions button.is-active,
-  .rpg-generation-primary-actions button:first-child.is-active {
-    border-color: var(--c-yellow-870);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-yellow-770) 22%, transparent), 0 0 20px color-mix(in srgb, var(--c-yellow-770) 16%, transparent);
-  }
-
-  .rpg-generation-primary-actions button.is-active:not(:first-child) {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--c-yellow-870) 24%, transparent), color-mix(in srgb, var(--c-yellow-770) 16%, transparent));
-    color: var(--fg-yellow-960);
-    font-weight: 700;
-  }
-
   .rpg-generation-primary-actions button:disabled {
     cursor: not-allowed;
     opacity: 0.42;
   }
 
   .rpg-generation-primary-actions label {
-    transition: color 140ms ease;
+    transition: color var(--motion-quick) var(--motion-ease-snap);
   }
 
   .rpg-generation-primary-actions label:focus-within {
@@ -187,7 +140,13 @@
   }
 
   .rpg-generation-primary-actions label input {
-    transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    transition: border-color var(--motion-quick) var(--motion-ease-snap), background-color var(--motion-quick) var(--motion-ease-snap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-generation-primary-actions label input {
+      transition: border-color var(--motion-quick) var(--motion-ease-snap), box-shadow var(--motion-quick) var(--motion-ease-snap), background-color var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-generation-primary-actions label input:hover {
@@ -232,7 +191,12 @@
     height: 100%;
     border-radius: inherit;
     background: linear-gradient(90deg, var(--c-yellow-770), var(--c-yellow-870));
-    transition: width 180ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-dossier-repair-progress-meter i {
+      transition: width var(--motion-quick) var(--motion-ease-settle);
+    }
   }
 
   .rpg-dossier-repair-progress small {
@@ -243,18 +207,17 @@
     white-space: nowrap;
   }
 
-  .is-operational-dashboard .rpg-generation-dashboard-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.38fr);
-    gap: 0.75rem;
-  }
-
   .rpg-generation-topic-board,
   .rpg-generation-dashboard-side > section {
     min-width: 0;
     border: 1px solid color-mix(in srgb, var(--c-yellow-770) 18%, transparent);
     border-radius: 5px;
     background: linear-gradient(180deg, color-mix(in srgb, var(--bg-indigo-170) 90%, transparent), color-mix(in srgb, var(--bg-slate-150-2) 90%, transparent));
+  }
+
+  /* Reached from the next-step strip: its heading stays clear of the bars above it. */
+  .rpg-generation-topic-board {
+    scroll-margin-top: calc(var(--omnix-topbar-height) + 5.5rem);
   }
 
   .rpg-generation-topic-board > header {
@@ -444,7 +407,12 @@
 
   .rpg-generation-row-progress.is-indeterminate i {
     background: linear-gradient(90deg, var(--c-yellow-770), var(--c-yellow-870));
-    animation: rpg-generation-pulse 1.4s ease-in-out infinite alternate;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-generation-row-progress.is-indeterminate i {
+      animation: rpg-generation-pulse calc(var(--motion-scene) * 1.5) var(--motion-ease-drift) infinite alternate;
+    }
   }
 
   .rpg-generation-row-progress small {
@@ -523,9 +491,16 @@
     font-size: 0.63rem;
   }
 
+  .rpg-generation-dashboard-advanced {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0 0.9rem 0.9rem;
+  }
+
   .rpg-generation-dashboard-side {
     display: grid;
-    align-content: start;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    align-items: start;
     gap: 0.75rem;
   }
 
@@ -721,16 +696,6 @@
     to { opacity: 1; }
   }
 
-  @media (max-width: 1250px) {
-    .is-operational-dashboard .rpg-generation-dashboard-layout {
-      grid-template-columns: 1fr;
-    }
-
-    .rpg-generation-dashboard-side {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
   @media (max-width: 900px) {
     .rpg-generation-dashboard-header,
     .rpg-generation-topic-board > header {
@@ -754,18 +719,6 @@
   @media (max-width: 680px) {
     .rpg-generation-dashboard-title {
       align-items: flex-start;
-    }
-
-    .rpg-generation-dashboard-live-status {
-      flex-wrap: wrap;
-    }
-
-    .rpg-generation-dashboard-live-status > div {
-      width: 100%;
-    }
-
-    .rpg-generation-dashboard-side {
-      grid-template-columns: 1fr;
     }
   }
 }

@@ -145,23 +145,34 @@ def _provider_config(
     secrets: dict[str, Any],
 ) -> tuple[str, ProviderConfig]:
     name = provider_name or str(settings.get("provider") or "lmstudio")
+    cloud = _is_cloud()
+    if cloud:
+        from app.settings.cloud import cloud_chat_provider
+
+        name = cloud_chat_provider(name)
     if name == "openrouter":
+        from app.settings.cloud import data_collection_of
+
         cfg = dict(settings.get("openrouter") or {})
+        # On a shared server a key is only ever the workspace's sealed one, never a settings value.
+        setting_key = "" if cloud else cfg.get("api_key")
         config = ProviderConfig(
             provider_type=name,
-            api_key=str((secrets.get("api_keys") or {}).get("openrouter") or cfg.get("api_key") or ""),
+            api_key=str((secrets.get("api_keys") or {}).get("openrouter") or setting_key or ""),
             base_url="https://openrouter.ai/api/v1",
             model=str(cfg.get("model") or "openai/gpt-4o-mini"),
             extra_params={
                 "thinking_budget": cfg.get("thinking_budget", 0),
                 "context_size": cfg.get("context_size", 128000),
+                # Sent on a shared server always (deny unless allowed, CH-3); locally only once chosen.
+                **({"data_collection": data_collection_of(cfg)} if cloud or "data_collection" in cfg else {}),
             },
         )
     elif name == "cerebras":
         cfg = dict(settings.get("cerebras") or {})
         config = ProviderConfig(
             provider_type=name,
-            api_key=str((secrets.get("api_keys") or {}).get("cerebras") or cfg.get("api_key") or ""),
+            api_key=str((secrets.get("api_keys") or {}).get("cerebras") or ("" if cloud else cfg.get("api_key")) or ""),
             base_url="https://api.cerebras.ai",
             model=str(cfg.get("model") or "llama-3.3-70b-versatile"),
         )
@@ -210,6 +221,12 @@ def _provider_config(
     return name, config
 
 
+def _is_cloud() -> bool:
+    from app.runtime.config import is_cloud_profile
+
+    return is_cloud_profile()
+
+
 def _cached_provider(
     provider_name: Optional[str],
     *,
@@ -218,6 +235,10 @@ def _cached_provider(
 ) -> _CachedProvider:
     _subscribe_provider_cache_invalidation()
     name, config = _provider_config(provider_name, load_settings(), load_secrets())
+    if model and provider_name and _is_cloud() and name != str(provider_name).strip().casefold().removeprefix("llm:"):
+        # A route to a closed provider runs on the workspace's hosted model; that provider's model name means
+        # nothing there.
+        model = None
     if model:
         config.model = model
     key = _cache_key(name, config)
@@ -385,10 +406,21 @@ def selected_tts_provider_id(settings: dict[str, Any] | None = None) -> str:
     return selected
 
 
+def _refuse_local_speech_on_cloud(name: str, kind: str) -> None:
+    """A shared server speaks and listens through OpenRouter only (cloud hosting plan 5.3): no engine on its GPU."""
+    if not _is_cloud():
+        return
+    from app.settings.cloud import CLOUD_SPEECH_PROVIDERS
+
+    if name not in CLOUD_SPEECH_PROVIDERS:
+        raise RuntimeError(f"{kind}_engine_not_offered:{name}")
+
+
 def get_tts_provider(provider_name: str | None = None) -> Any:
     global _tts_provider_instance, _tts_provider_name, _tts_model_owner_guard
     settings = load_settings()
     name = provider_name or selected_tts_provider_id(settings)
+    _refuse_local_speech_on_cloud(name, "tts")
     runtime = get_runtime_config()
     endpoint = runtime.tts.url if runtime.tts else ""
     api_replica = runtime.gateway_role is GatewayRole.API
@@ -409,7 +441,9 @@ def get_tts_provider(provider_name: str | None = None) -> Any:
             _tts_provider_name = key
         return _tts_provider_instance
 
-    RuntimeCapabilities.from_config(runtime).require(RuntimeCapability.RUN_LOCAL_TTS)
+    if local_gpu:
+        # A hosted engine (no LOCAL_DEVICE) runs in any process, an API replica included (ADR-0012).
+        RuntimeCapabilities.from_config(runtime).require(RuntimeCapability.RUN_LOCAL_TTS)
     if _tts_provider_instance is not None and _tts_provider_name == name:
         return _tts_provider_instance
     if _tts_provider_instance is not None:
@@ -500,6 +534,7 @@ def pinned_tts_provider(provider_name: str | None = None) -> Any:
     settings = load_settings()
     selected = selected_tts_provider_id(settings)
     name = str(provider_name or "").strip() or selected
+    _refuse_local_speech_on_cloud(name, "tts")
     runtime = get_runtime_config()
     local_gpu = provider_supports(name, LOCAL_DEVICE, "tts")
     if not local_gpu:
@@ -519,10 +554,34 @@ def pinned_tts_provider(provider_name: str | None = None) -> Any:
     raise TtsEngineNotLoaded(name, loaded=str(_tts_provider_name or ""))
 
 
+def _new_stt_provider(name: str, settings: dict[str, Any]) -> Any:
+    cfg = dict(settings.get(name) or {})
+    return get_audio_registry().create_stt_provider(
+        name,
+        config={
+            "base_url": cfg.get("base_url"),
+            "timeout": cfg.get("timeout", 300),
+            "max_retries": cfg.get("max_retries", 3),
+            "extra_params": cfg.get("extra_params", {}),
+        },
+    )
+
+
+def running_stt_provider() -> Any:
+    """The chosen speech-to-text provider if it answers now, or ``None``. Unlike ``get_stt_provider`` it starts nothing."""
+    settings = load_settings()
+    name = str(settings.get("audio_provider_stt") or "parakeet")
+    _refuse_local_speech_on_cloud(name, "stt")
+    shared = _stt_provider_instance if _stt_provider_name == name else None
+    provider = shared or _new_stt_provider(name, settings)
+    return provider if provider is not None and provider.health_check() else None
+
+
 def get_stt_provider(provider_name: str | None = None) -> Any:
     global _stt_provider_instance, _stt_provider_name
     settings = load_settings()
     name = provider_name or str(settings.get("audio_provider_stt") or "parakeet")
+    _refuse_local_speech_on_cloud(name, "stt")
     if _stt_provider_instance is not None and _stt_provider_name == name:
         return _stt_provider_instance
     if _stt_provider_instance is not None:
@@ -532,16 +591,7 @@ def get_stt_provider(provider_name: str | None = None) -> Any:
                 stop()
             except Exception:
                 _LOG.warning("STT provider stop failed during replacement")
-    cfg = dict(settings.get(name) or {})
-    instance = get_audio_registry().create_stt_provider(
-        name,
-        config={
-            "base_url": cfg.get("base_url"),
-            "timeout": cfg.get("timeout", 300),
-            "max_retries": cfg.get("max_retries", 3),
-            "extra_params": cfg.get("extra_params", {}),
-        },
-    )
+    instance = _new_stt_provider(name, settings)
     if instance is not None and hasattr(instance, "start"):
         state = instance.start()
         if isinstance(state, dict) and not state.get("running", False):

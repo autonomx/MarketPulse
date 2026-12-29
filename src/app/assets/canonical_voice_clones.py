@@ -35,6 +35,37 @@ def canonical_voice_clone_root() -> Path:
     return resources_root() / "voice_clones"
 
 
+def cloud_shared_voice_ids(root: Path | None = None) -> frozenset[str] | None:
+    """On the cloud profile, the library voices every account may use, case-folded: those ``casting.json`` marks
+    castable and designed (CH-11). The folder is the server's, shared by every workspace, so nothing else in it (the
+    owner's own clones, clones of real people) is listed, chosen or spoken. None on a local installation, where the
+    whole library is the install's own."""
+    from app.runtime.config import is_cloud_profile
+
+    if not is_cloud_profile():
+        return None
+    try:
+        payload = json.loads(((root or canonical_voice_clone_root()) / "casting.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return frozenset()
+    voices = payload.get("voices") if isinstance(payload, dict) else None
+    if not isinstance(voices, dict):
+        return frozenset()
+    return frozenset(
+        str(voice_id).casefold()
+        for voice_id, row in voices.items()
+        if isinstance(row, dict) and row.get("castable") is True and row.get("source") == "designed"
+    )
+
+
+def refuse_library_write_on_cloud(action: str) -> None:
+    """The server's voice folder is read-only on the cloud profile: a voice written there would be every account's."""
+    from app.runtime.config import is_cloud_profile
+
+    if is_cloud_profile():
+        raise PermissionError(f"voice_library_read_only_on_cloud: {action}")
+
+
 def discover_canonical_voice_clone_assets() -> list[AssetRecord]:
     """Scan the repository's canonical clone folder regardless of env overrides.
 
@@ -50,6 +81,9 @@ def discover_canonical_voice_clone_assets() -> list[AssetRecord]:
 
     clone_root = canonical_voice_clone_root()
     files = _audio_files(clone_root)
+    shared = cloud_shared_voice_ids(clone_root)
+    if shared is not None:
+        files = [path for path in files if path.parent == clone_root and path.stem.casefold() in shared]
     manifest_entries = _manifest_entries(clone_root / "voice_clones.json")
     records: dict[str, AssetRecord] = {}
 

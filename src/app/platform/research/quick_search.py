@@ -1,6 +1,8 @@
 """Bounded single-query execution for Quick Search."""
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -308,7 +310,7 @@ class QuickSearchService:
 
         results: list[tuple[int, ExtractedPage | None, Exception | None]] = []
         with ThreadPoolExecutor(max_workers=min(self.max_extract_workers, len(targets))) as pool:
-            futures = [pool.submit(extract, index, url) for index, url in targets]
+            futures = [pool.submit(copy_context().run, extract, index, url) for index, url in targets]
             for future in as_completed(futures):
                 results.append(future.result())
         return sorted(results, key=lambda item: item[0])

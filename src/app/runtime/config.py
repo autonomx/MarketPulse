@@ -24,6 +24,20 @@ def get_runtime_config() -> RuntimeConfig:
     return RuntimeConfig.from_environment(environment())
 
 
+def is_cloud_profile() -> bool:
+    """Whether this process serves a shared server (``OMNIX_PROFILE=cloud``).
+
+    The bound configuration when there is one, else the environment, read
+    cheaply: credential reads ask this on every call.
+    """
+    if _process_config is not None:
+        return _process_config.is_cloud
+    from app.config.env import environment
+    from app.config.runtime import deployment_profile
+
+    return deployment_profile(environment()) == "cloud"
+
+
 __all__ = [
     "GatewayRole",
     "DevicePermitSettings",
@@ -31,4 +45,5 @@ __all__ = [
     "ServiceEndpoint",
     "get_runtime_config",
     "install_runtime_config",
+    "is_cloud_profile",
 ]

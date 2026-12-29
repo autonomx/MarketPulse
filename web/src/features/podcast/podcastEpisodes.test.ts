@@ -21,7 +21,7 @@ describe('podcast library', () => {
   it('reads an episode from a finished final render', () => {
     expect(episodeFrom(job({ id: 'a' }))).toEqual({
       jobId: 'a', assetId: 'audio:a', title: 'Episode a', createdAt: '2026-11-24T00:00:00Z', durationSeconds: 61,
-      format: 'interview', speakers: ['Host'], audioUrl: '/api/assets/audio:a/file',
+      format: 'interview', speakers: ['Host'], audioUrl: '/api/assets/audio:a/file', renderJobId: 'a', withMusic: false,
     });
   });
 
@@ -34,14 +34,33 @@ describe('podcast library', () => {
 
   it('follows the jobs list page by page', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      const cursor = new URL(String(input), 'http://localhost').searchParams.get('cursor');
+      const query = new URL(String(input), 'http://localhost').searchParams;
+      const cursor = query.get('cursor');
+      if (query.get('type') === 'podcast.music') return Response.json({ jobs: [], has_more: false, next_cursor: null });
       return Response.json(cursor
         ? { jobs: [job({ id: 'old' })], has_more: false, next_cursor: null }
         : { jobs: [job({ id: 'new' }), job({ id: 'preview', type: 'tts.synthesize' })], has_more: true, next_cursor: 'page-2' });
     });
     vi.stubGlobal('fetch', fetchMock);
     expect((await listPodcastEpisodes()).map((episode) => episode.jobId)).toEqual(['new', 'old']);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('lists an episode with music beside the voices alone, and reads its script from the render', async () => {
+    const withMusic = job({
+      id: 'music', type: 'podcast.music', created_at: '2026-11-25T00:00:00Z',
+      input_payload: { render_job_id: 'a', title: 'Episode a', script_speakers: [{ name: 'Host' }] },
+      output_refs: [{ type: 'audio', asset_id: 'audio:music', audio_url: '/api/assets/audio:music/audio', duration: 79, timeline: [{ segment: 0, start: 6, end: 9 }] }],
+    });
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), 'http://localhost');
+      if (url.pathname === '/api/jobs/music') return Response.json(withMusic);
+      if (url.pathname === '/api/jobs/a') return Response.json(job({ id: 'a', input_payload: { script_segments: [{ speaker: 'Host', text: 'Hello.' }] } }));
+      return Response.json({ jobs: [url.searchParams.get('type') === 'podcast.music' ? withMusic : job({ id: 'a' })], has_more: false, next_cursor: null });
+    }));
+    const [first, second] = await listPodcastEpisodes();
+    expect([first.jobId, first.renderJobId, first.withMusic, second.jobId]).toEqual(['music', 'a', true, 'a']);
+    expect(await episodeTranscript(first)).toEqual({ rows: [{ timestamp: '00:06', speaker: 'Host', text: 'Hello.' }], timeline: [{ line: 0, start: 6 }] });
   });
 
   it('reads the transcript from the whole job, spread over the episode', async () => {

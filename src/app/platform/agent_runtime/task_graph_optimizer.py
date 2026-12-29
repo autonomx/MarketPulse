@@ -157,6 +157,7 @@ def task_node_cache_key(graph: TaskGraph, node: TaskNode) -> str | None:
             "email_send",
             "email_draft",
             "calendar_create",
+            "music_create",
         }
         for token in node.semantic_action_intents
     ):

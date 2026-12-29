@@ -80,6 +80,11 @@ def discover_voice_clone_assets() -> list[AssetRecord]:
     fail or hide otherwise valid local clone files.
     """
 
+    from app.runtime.config import is_cloud_profile
+
+    if is_cloud_profile():
+        # The server's folders are no workspace's library; the canonical scan offers their shared voices.
+        return []
     records: dict[str, AssetRecord] = {}
     referenced_audio_paths: set[str] = set()
     sources = voice_clone_sources()

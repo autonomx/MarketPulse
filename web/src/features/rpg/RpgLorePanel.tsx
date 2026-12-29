@@ -18,6 +18,8 @@ interface RpgLorePanelProps {
   labelledById?: string;
   panelId?: string;
   role?: 'region' | 'tabpanel';
+  /** The campaign being played. */
+  sessionId: string;
 }
 
 interface LoreEntry {
@@ -52,15 +54,6 @@ const LORE_CATEGORY_ORDER = [
   'Discoveries',
 ] as const;
 
-function selectedSessionId(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    return window.localStorage.getItem('omnix:rpg:selected-session-id')?.trim() ?? '';
-  } catch {
-    return '';
-  }
-}
-
 function statusLabel(value: string): string {
   return value.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
@@ -69,7 +62,6 @@ function dossierSummary(dossier: LoreDossier): string {
   const text = dossier.description
     || dossier.sensory_profile
     || dossier.appearance
-    || dossier.personality
     || dossier.public_goal
     || dossier.goals?.[0]
     || dossier.values?.join(', ')
@@ -80,7 +72,6 @@ function dossierSummary(dossier: LoreDossier): string {
 function dossierFacts(dossier: LoreDossier): Array<{ label: string; value: string }> {
   const fields: Array<[string, unknown]> = [
     ['Appearance', dossier.appearance],
-    ['Personality', dossier.personality],
     ['Speech style', dossier.speech_style],
     ['Role', dossier.role],
     ['Location', dossier.location_id],
@@ -123,12 +114,41 @@ async function generateLore<T>(call: GatewayCall): Promise<T> {
   return data as T;
 }
 
+/** A dossier beyond its summary: what they are like, folded, and the facts known. */
+function DossierDetails({ dossier }: { dossier: LoreDossier }) {
+  const facts = dossierFacts(dossier);
+  return (
+    <>
+      {String(dossier.personality ?? '').trim() ? (
+        // Who they are is the player's to open, not the hero's to know at a glance (real-people.md, 5, Q-134).
+        <details style={{ marginTop: 18 }}>
+          <summary>What they're like</summary>
+          <p style={{ margin: '6px 0 0', opacity: 0.82 }}>
+            {Array.isArray(dossier.personality) ? dossier.personality.join(', ') : String(dossier.personality)}
+          </p>
+        </details>
+      ) : null}
+
+      {facts.length > 0 ? (
+        <dl style={{ display: 'grid', gap: 10, marginTop: 18 }}>
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt style={{ fontWeight: 800 }}>{fact.label}</dt>
+              <dd style={{ margin: '3px 0 0', opacity: 0.82 }}>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </>
+  );
+}
+
 export function RpgLorePanel({
   labelledById = 'rpg-lore-tab',
   panelId = 'rpg-lore-panel',
   role = 'tabpanel',
-}: RpgLorePanelProps = {}) {
-  const sessionId = selectedSessionId();
+  sessionId,
+}: RpgLorePanelProps) {
   const [lore, setLore] = useState<LoreResponse | null>(null);
   const [selectedId, setSelectedId] = useState('overview');
   const [detail, setDetail] = useState<LoreDocumentDetail | null>(null);
@@ -284,14 +304,16 @@ export function RpgLorePanel({
     return jobs.length ? `${completed}/${jobs.length} topics compiled` : 'No generation jobs recorded';
   }, [jobs]);
 
+  // The tab names this panel whatever it shows.
+  const panel = { 'aria-labelledby': labelledById, id: panelId, role };
   if (!sessionId) {
-    return <div className="rpg-journal-detail"><h3>Lore</h3><p>Select or create a campaign to browse its Campaign Bible.</p></div>;
+    return <div {...panel} className="rpg-journal-detail"><h3>Lore</h3><p>Select or create a campaign to browse its Campaign Bible.</p></div>;
   }
   if (error && !lore) {
-    return <div className="rpg-journal-detail"><h3>Lore unavailable</h3><p>{error}</p></div>;
+    return <div {...panel} className="rpg-journal-detail"><h3>Lore unavailable</h3><p>{error}</p></div>;
   }
   if (!lore) {
-    return <div className="rpg-journal-detail"><h3>Loading Campaign Bible…</h3><p>Reading PostgreSQL canon and discovery state.</p></div>;
+    return <div {...panel} className="rpg-journal-detail"><h3>Loading Campaign Bible…</h3><p>Reading PostgreSQL canon and discovery state.</p></div>;
   }
 
   const selectedDossier = selectedEntry?.dossier;
@@ -306,7 +328,7 @@ export function RpgLorePanel({
   const storageLabel = lore.storage?.persisted ? 'PostgreSQL authority' : 'Portable fallback';
 
   return (
-    <div aria-labelledby={labelledById} className="rpg-journal-grid" id={panelId} role={role}>
+    <div {...panel} className="rpg-journal-grid">
       <div role="group" className="rpg-journal-list" aria-label="Campaign Bible navigation">
         <article
           aria-pressed={selectedId === 'overview'}
@@ -328,16 +350,17 @@ export function RpgLorePanel({
           </div>
         </article>
 
+        {entries.length === 0 ? <div style={{ padding: '2px 18px 8px', opacity: 0.5, fontSize: 12 }}>No known entries yet</div> : null}
         {LORE_CATEGORY_ORDER.map((category) => {
           const rows = entries.filter((entry) => entry.category === category);
+          // A world has only some of these kinds of lore: a heading shows once something under it is known.
+          if (rows.length === 0) return null;
           return (
             <section aria-label={category} key={category} style={{ display: 'contents' }}>
               <div style={{ padding: '10px 12px 4px', opacity: 0.72, fontSize: 12, fontWeight: 800 }}>
                 {category} <span style={{ opacity: 0.7 }}>({rows.length})</span>
               </div>
-              {rows.length === 0 ? (
-                <div style={{ padding: '2px 18px 8px', opacity: 0.5, fontSize: 12 }}>No known entries yet</div>
-              ) : rows.map((entry) => (
+              {rows.map((entry) => (
                 <article
                   aria-pressed={selectedId === entry.id}
                   className={selectedId === entry.id ? 'active' : undefined}
@@ -439,40 +462,48 @@ export function RpgLorePanel({
             </div>
             <section aria-label="Materialize runtime lore" className="rpg-lore-materialization">
               <h4>Create a campaign discovery</h4>
-              <p>Generate structured gameplay rules and matching lore together. The published world remains unchanged.</p>
-              <div>
-                <label htmlFor="rpg-runtime-lore-kind">Type</label>
-                <select
+              <p>Add a creature or a location to this campaign. Its rules and lore are written together, and the published world stays as it is.</p>
+              <div className="rpg-lore-materialization-row">
+                <div className="rpg-lore-materialization-field">
+                  <label htmlFor="rpg-runtime-lore-kind">Type</label>
+                  <select
+                    disabled={isMaterializing}
+                    id="rpg-runtime-lore-kind"
+                    onChange={(event) => setNewLoreKind(event.currentTarget.value as RuntimeLoreKind)}
+                    value={newLoreKind}
+                  >
+                    <option value="creature">Creature</option>
+                    <option value="location">Location</option>
+                  </select>
+                </div>
+                <div className="rpg-lore-materialization-field rpg-lore-materialization-name">
+                  <label htmlFor="rpg-runtime-lore-name">Name</label>
+                  <input
+                    disabled={isMaterializing}
+                    id="rpg-runtime-lore-name"
+                    maxLength={120}
+                    onChange={(event) => setNewLoreName(event.currentTarget.value)}
+                    placeholder={newLoreKind === 'creature' ? 'Example: Mireglass Stag' : 'Example: The Bell-Sunk Cloister'}
+                    value={newLoreName}
+                  />
+                </div>
+              </div>
+              <div className="rpg-lore-materialization-field">
+                <label htmlFor="rpg-runtime-lore-direction">Optional direction</label>
+                <textarea
                   disabled={isMaterializing}
-                  id="rpg-runtime-lore-kind"
-                  onChange={(event) => setNewLoreKind(event.currentTarget.value as RuntimeLoreKind)}
-                  value={newLoreKind}
-                >
-                  <option value="creature">Creature</option>
-                  <option value="location">Location</option>
-                </select>
-                <label htmlFor="rpg-runtime-lore-name">Name</label>
-                <input
-                  disabled={isMaterializing}
-                  id="rpg-runtime-lore-name"
-                  maxLength={120}
-                  onChange={(event) => setNewLoreName(event.currentTarget.value)}
-                  placeholder={newLoreKind === 'creature' ? 'Example: Mireglass Stag' : 'Example: The Bell-Sunk Cloister'}
-                  value={newLoreName}
+                  id="rpg-runtime-lore-direction"
+                  maxLength={1000}
+                  onChange={(event) => setNewLoreDirection(event.currentTarget.value)}
+                  placeholder={newLoreKind === 'creature'
+                    ? 'Its role, mood, abilities, dangers or limits.'
+                    : 'Its purpose, mood, hazards or limits.'}
+                  rows={3}
+                  value={newLoreDirection}
                 />
               </div>
-              <label htmlFor="rpg-runtime-lore-direction">Optional direction</label>
-              <textarea
-                disabled={isMaterializing}
-                id="rpg-runtime-lore-direction"
-                maxLength={1000}
-                onChange={(event) => setNewLoreDirection(event.currentTarget.value)}
-                placeholder="Describe the intended role, atmosphere, known abilities, hazards, or constraints."
-                rows={3}
-                value={newLoreDirection}
-              />
               <button
-                className="rpg-secondary-button"
+                className="rpg-primary-button"
                 disabled={isMaterializing || !newLoreName.trim()}
                 onClick={() => { void materializeLore(newLoreKind, newLoreName, newLoreDirection); }}
                 type="button"
@@ -483,16 +514,7 @@ export function RpgLorePanel({
           </section>
         ) : null}
 
-        {selectedDossier && dossierFacts(selectedDossier).length > 0 ? (
-          <dl style={{ display: 'grid', gap: 10, marginTop: 18 }}>
-            {dossierFacts(selectedDossier).map((fact) => (
-              <div key={fact.label}>
-                <dt style={{ fontWeight: 800 }}>{fact.label}</dt>
-                <dd style={{ margin: '3px 0 0', opacity: 0.82 }}>{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
+        {selectedDossier ? <DossierDetails dossier={selectedDossier} /> : null}
 
         <details style={{ marginTop: 18 }}>
           <summary>World Forge generation evidence</summary>

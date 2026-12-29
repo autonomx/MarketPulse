@@ -235,6 +235,40 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
     ("POST", "/api/rpg/world-sharing/github/device"): "rpg:author",
     ("POST", "/api/rpg/world-sharing/github/device/{flow_id}/poll"): "rpg:author",
     ("DELETE", "/api/rpg/world-sharing/github"): "rpg:author",
+    # A world's map atlas from its lore (docs/rpg/design/maps.md) is authoring the world.
+    ("POST", "/api/rpg/worlds/{world_id}/map-atlas/proposal"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/map-atlas/adopt"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/map-atlas/discard"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/scenery"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/extras"): "rpg:author",
+    ("POST", "/api/rpg/world-generation/{run_id}/fixes"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/population/regenerate"): "rpg:author",
+    # A world's ability tree (ability-trees.md): every new campaign of the world grows on it.
+    ("POST", "/api/rpg/worlds/{world_id}/progression-tree/proposal"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/progression-tree/adopt"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/progression-tree/discard"): "rpg:author",
+    # The prompt inspector shows what the game master is sent, secrets of the story included: the operator's alone.
+    ("PUT", "/api/rpg/prompt-inspector"): "rpg:admin",
+    ("GET", "/api/rpg/sessions/{session_id}/model-calls"): "rpg:admin",
+    ("GET", "/api/rpg/sessions/{session_id}/turns/{turn_id}/model-calls"): "rpg:admin",
+    # A world's place redesigned (or the redesign undone) for its campaigns (Q-16) is authoring the world.
+    ("POST", "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/redesign"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/undo"): "rpg:author",
+    # The author's preview of a world's maps shows every place, and designs an interior the first time it is drawn.
+    ("GET", "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}"): "rpg:author",
+    # A world's stories reach every new campaign and travel with the world (Q-35, Q-36): writing them is authoring.
+    ("GET", "/api/rpg/worlds/{world_id}/stories"): "rpg:author",  # every person's secret, for writing stories
+    ("POST", "/api/rpg/worlds/{world_id}/stories/drafts"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/edit"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/save"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/regenerate"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/undo"): "rpg:author",
+    ("DELETE", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}"): "rpg:author",
+    ("DELETE", "/api/rpg/worlds/{world_id}/stories/{story_key}"): "rpg:author",
+    # A world's main story begins every new campaign and names its hidden force (main-story.md): authoring.
+    ("GET", "/api/rpg/worlds/{world_id}/main-story"): "rpg:author",
+    ("PUT", "/api/rpg/worlds/{world_id}/main-story"): "rpg:author",
+    ("DELETE", "/api/rpg/worlds/{world_id}/main-story"): "rpg:author",
     # Credentials and connections.
     ("POST", "/api/assistant/tools/connect/{tool_id}/oauth-client"): "tools:connections:admin",
     # Enabling tools and loosening their approval policy is the workspace
@@ -276,7 +310,6 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
 # and every other socket needs its feature's write permission.
 WEBSOCKET_PERMISSIONS: dict[str, str] = {
     "/api/trading/stream": "trading:read",
-    "/ws/audiobook": "audiobook:read",
 }
 
 _READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -303,8 +336,29 @@ def role_permissions() -> dict[str, frozenset[str]]:
     return mapping
 
 
+# What acts on the installation rather than one workspace: its processes, models, users and services. On a shared
+# server (``OMNIX_PROFILE=cloud``) a workspace's owner owns that workspace only, so these go to the operator alone
+# (cloud hosting plan 5.4, CH-1); ``internal:service`` stays with the service principal.
+INSTALLATION_PERMISSIONS = frozenset({
+    "internal:service", "admin:diagnostics", "admin:metrics", "admin:docs", "admin:features", "admin:users",
+    "models:admin", "models:runtimes:admin", "image:models:admin", "agent:workflows:admin", "rpg:admin",
+    "trading:control", "trading:strategies:admin", "secrets:export",
+})
+OPERATOR_ROLE = "operator"
+
+
+def _cloud() -> bool:
+    from app.runtime.config import is_cloud_profile
+
+    return is_cloud_profile()
+
+
 def has_permission(roles: Iterable[str], permission: str) -> bool:
     granted = set(roles)
+    if permission in INSTALLATION_PERMISSIONS and _cloud():
+        if permission == "internal:service":
+            return "service" in granted
+        return OPERATOR_ROLE in granted
     if "owner" in granted:
         return True
     mapping = role_permissions()
@@ -471,6 +525,8 @@ __all__ = [
     "ALL",
     "CATALOG",
     "DEFAULT_ROLE_PERMISSIONS",
+    "INSTALLATION_PERMISSIONS",
+    "OPERATOR_ROLE",
     "FEATURE_DEFAULTS",
     "KERNEL_DEFAULTS",
     "PERMISSION_EXTRA_KEY",

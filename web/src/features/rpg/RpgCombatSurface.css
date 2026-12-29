@@ -37,6 +37,26 @@
     justify-content: space-between;
   }
 
+  /* A creature's card (docs/rpg/design/looks.md), the card's width at 4:3. */
+  .rpg-combatant-figure {
+    display: block;
+  }
+
+  .rpg-combatant-figure svg,
+  .rpg-combatant-figure img {
+    object-fit: cover;
+    aspect-ratio: 4 / 3;
+    display: block;
+    max-width: 7.5rem;
+    width: 100%;
+  }
+
+  .rpg-combatant-card strong:has(.rpg-person-badge) {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.4rem;
+  }
+
   .rpg-combatant-card small {
     color: var(--fg-slate-730);
   }

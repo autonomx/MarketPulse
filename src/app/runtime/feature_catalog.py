@@ -29,7 +29,10 @@ FEATURE_CATALOG: Mapping[str, str] = MappingProxyType({
     "rpg": "app.apps.rpg.feature:FEATURE",
     "trading": "app.apps.trading.feature:FEATURE",
     "dubbing": "app.apps.dubbing.feature:FEATURE",
+    "music": "app.platform.music.feature:FEATURE",
 })
+# Still being built: these run only where OMNIX_FEATURES names them, not under "all".
+UNRELEASED_FEATURES: frozenset[str] = frozenset()
 
 
 _TOMBSTONE_ID = re.compile(r'^MODULE_ID\s*=\s*"([^"]+)"', re.M)
@@ -63,10 +66,18 @@ def enabled_feature_ids(config: RuntimeConfig) -> tuple[str, ...]:
     if unknown:
         raise ValueError(f"Unknown feature ids: {sorted(unknown)}")
     if "all" in requested:
-        selected = set(FEATURE_CATALOG)
+        selected = (set(FEATURE_CATALOG) - UNRELEASED_FEATURES) | (requested - {"all"})
     else:
         selected = set(requested)
     selected -= disabled
+    if config.is_cloud:
+        from app.config.cloud import CLOSED_FEATURES
+
+        closed = sorted(selected & CLOSED_FEATURES)
+        if closed:
+            raise ValueError(
+                "OMNIX_PROFILE=cloud does not run these features; add them to OMNIX_FEATURES_DISABLED: " + ", ".join(closed)
+            )
     for feature_id in tuple(selected):
         feature = load_feature(feature_id)
         unknown_uses = set(feature.uses) - set(FEATURE_CATALOG)

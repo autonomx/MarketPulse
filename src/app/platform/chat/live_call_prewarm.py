@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field
 
 from app.providers.model_route import model_name_of
@@ -56,6 +56,8 @@ class OverlapJudgementRequest(BaseModel):
     assistant_text: str = Field(default="", max_length=1000)
     # Asked of a remark the call would otherwise drop, while a proposal's question plays: only whether it answers.
     proposal_answer_only: bool = False
+    # The person shares their screen, often a game: what they exclaim may be about it, not about the reply.
+    screen_shared: bool = False
 
 
 class OverlapJudgementResponse(BaseModel):
@@ -160,9 +162,11 @@ def register_live_call_prewarm_routes(router: APIRouter,
         "/api/live-call/sessions/{session_id}/overlap-judgement",
         response_model=OverlapJudgementResponse,
     )
-    async def judge_live_overlap(session_id: str, request: OverlapJudgementRequest) -> dict[str, Any]:
+    async def judge_live_overlap(
+        session_id: str, request: OverlapJudgementRequest, background_tasks: BackgroundTasks,
+    ) -> dict[str, Any]:
         # Loaded on first use: only a call with speech over its assistant needs it.
-        from .live_overlap_judge import judge_overlap
+        from .live_overlap_judge import judge_overlap, record_talked_over, talked_over_target
 
         session = await asyncio.to_thread(chat_store_factory().get_session, session_id)
         if session is None:
@@ -176,13 +180,23 @@ def register_live_call_prewarm_routes(router: APIRouter,
         if request.proposal_answer_only:
             return {"decision": "continue", "source": "fallback", "reason": "not_proposal_answer", "elapsed_ms": 0.0}
         provider_id, model_id, _execution_lane = _configured_live_route()
-        return await judge_overlap(
+        # Chosen before judging: a remark that stops the reply becomes the next message itself.
+        target = talked_over_target(session)
+        judged = await judge_overlap(
             session_id=session_id,
             provider_id=provider_id,
             model_id=model_id,
             transcript=request.transcript,
             assistant_text=request.assistant_text,
+            screen_shared=request.screen_shared,
         )
+        if target is not None:
+            # After the answer is sent: keeping the words must not slow the decision.
+            background_tasks.add_task(
+                record_talked_over, chat_store_factory(), session_id, target,
+                transcript=request.transcript, assistant_text=request.assistant_text, judged=judged,
+            )
+        return judged
 
     @router.post(
         "/api/live-call/sessions/{session_id}/prewarm",

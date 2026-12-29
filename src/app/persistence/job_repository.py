@@ -51,7 +51,6 @@ NOT EXISTS (
     SELECT 1 FROM omnix_runtime_nodes AS owner
      WHERE owner.id = jobs.metadata #>> '{compat_contract,compat,execution_owner}'
        AND owner.node_type = 'gateway'
-       AND owner.metadata ->> 'workspace_id' = jobs.workspace_id
        AND owner.status IN ('active', 'draining')
        AND owner.lease_expires_at > clock_timestamp()
 )
@@ -229,6 +228,31 @@ class PostgresJobRepository(_BaseJobRepository):
         ).fetchall()
         return [row[0] for row in rows]
 
+    def missing_job_ids(self, job_ids: list[str]) -> list[str]:
+        """Those of these jobs that no workspace has any more: they were deleted."""
+        rows = self.connection.execute(
+            """SELECT asked.id FROM unnest(%s::text[]) AS asked(id)
+                WHERE NOT EXISTS (SELECT 1 FROM omnix_jobs WHERE omnix_jobs.id = asked.id) LIMIT %s""",
+            (job_ids, len(job_ids)),
+        ).fetchall()
+        return [row[0] for row in rows]
+
+    def live_job_ids(self, context: TenantContext, job_ids: list[str]) -> list[str]:
+        """Those of these jobs, in this workspace, that may still run on their own: queued, leased, running,
+        waiting, retrying or asked to cancel. A paused job is not (it waits on someone), nor one that ended or was never
+        made."""
+        ids = [job_id for job_id in dict.fromkeys(job_ids) if job_id]
+        if not ids:
+            return []
+        rows = self.connection.execute(
+            """SELECT id FROM omnix_jobs
+                WHERE workspace_id = %s AND id = ANY(%s)
+                  AND status IN ('queued', 'leased', 'running', 'waiting', 'retrying', 'cancel_requested')
+                LIMIT %s""",
+            (context.workspace_id, ids, len(ids)),
+        ).fetchall()
+        return [row[0] for row in rows]
+
     def tts_job_running(self) -> bool:
         """Whether a TTS job of any workspace is running under a live lease."""
         return self.connection.execute(
@@ -237,6 +261,54 @@ class PostgresJobRepository(_BaseJobRepository):
                   AND (resource_class = 'gpu:tts' OR resource_class LIKE 'gpu:tts:%')
                   AND lease_expires_at > clock_timestamp()
                 LIMIT 1"""
+        ).fetchone() is not None
+
+    def resource_class_running(self, resource_class: str) -> bool:
+        """Whether a job of this class, in any workspace, is running under a live lease."""
+        return self.connection.execute(
+            """SELECT 1 FROM omnix_jobs
+                WHERE status IN ('leased', 'running', 'cancel_requested') AND resource_class = %s
+                  AND lease_expires_at > clock_timestamp()
+                LIMIT 1""",
+            (resource_class,),
+        ).fetchone() is not None
+
+    def ready_beside(self, job_id: str) -> list[str]:
+        """The jobs of any workspace that could start now and are of this job's class, but of another type."""
+        return [row[0] for row in self.connection.execute(
+            """SELECT other.id FROM omnix_jobs AS mine JOIN omnix_jobs AS other
+                      ON other.resource_class = mine.resource_class AND other.job_type <> mine.job_type
+                WHERE mine.id = %s AND other.status IN ('queued', 'waiting', 'retrying')
+                  AND other.available_at <= clock_timestamp() AND other.attempt_count < other.max_attempts
+                LIMIT 100""",
+            (job_id,),
+        ).fetchall()]
+
+    def tts_job_ready(self, *, within_seconds: float = 0.0, chapters: bool = False,
+                      older_than_seconds: float | None = None) -> bool:
+        """Whether a TTS job of any workspace waits that could start within this time: any, or those made at least so
+        long ago. Audiobook chapters (the offline class) count only when asked for."""
+        return self.connection.execute(
+            """SELECT 1 FROM omnix_jobs
+                WHERE status IN ('queued', 'waiting', 'retrying')
+                  AND (resource_class = 'gpu:tts' OR resource_class LIKE 'gpu:tts:%%')
+                  AND (%s OR resource_class <> 'gpu:tts:offline')
+                  AND available_at <= clock_timestamp() + (%s * INTERVAL '1 second')
+                  AND attempt_count < max_attempts
+                  AND (%s::float8 IS NULL OR created_at <= clock_timestamp() - (%s::float8 * INTERVAL '1 second'))
+                LIMIT 1""",
+            (chapters, within_seconds, older_than_seconds, older_than_seconds),
+        ).fetchone() is not None
+
+    def tts_job_started_since(self, seconds: float) -> bool:
+        """Whether a TTS job of any workspace was begun within this time, and not only claimed and put back."""
+        return self.connection.execute(
+            """SELECT 1 FROM omnix_job_attempts AS attempt JOIN omnix_jobs AS job ON job.id = attempt.job_id
+                WHERE attempt.started_at > clock_timestamp() - (%s * INTERVAL '1 second')
+                  AND attempt.status <> 'deferred'
+                  AND (job.resource_class = 'gpu:tts' OR job.resource_class LIKE 'gpu:tts:%%')
+                LIMIT 1""",
+            (seconds,),
         ).fetchone() is not None
 
     def job_exists(self, job_id: str) -> bool:
@@ -781,14 +853,16 @@ class PostgresJobRepository(_BaseJobRepository):
 
     def has_pending_higher_priority_tts(
         self,
-        context: TenantContext,
+        context: TenantContext | None,
         *,
         resource_classes: tuple[str, ...],
     ) -> bool:
+        """Whether a TTS job of a higher class waits or runs: in this workspace, or with no
+        context in any workspace (the caller holds a system scope)."""
         row = self.connection.execute(
             """SELECT EXISTS (
                    SELECT 1 FROM omnix_jobs
-                    WHERE workspace_id = %s AND resource_class = ANY(%s)
+                    WHERE (%s::text IS NULL OR workspace_id = %s) AND resource_class = ANY(%s)
                       AND (
                           (status IN ('queued', 'waiting', 'retrying')
                            AND available_at <= CURRENT_TIMESTAMP
@@ -797,7 +871,7 @@ class PostgresJobRepository(_BaseJobRepository):
                               AND lease_expires_at > CURRENT_TIMESTAMP)
                       )
                )""",
-            (context.workspace_id, list(resource_classes)),
+            (*(2 * [context.workspace_id if context is not None else None]), list(resource_classes)),
         ).fetchone()
         return bool(row[0])
 
@@ -1199,7 +1273,7 @@ class PostgresJobRepository(_BaseJobRepository):
             (
                 payload["id"],
                 context.workspace_id,
-                payload.get("owner_user_id") or context.user_id,
+                payload.get("owner_user_id") or context.owner_user_id,
                 payload["module"],
                 payload["job_type"],
                 payload["resource_class"],

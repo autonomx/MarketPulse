@@ -268,6 +268,25 @@ export function marketStatusLabel(status: MarketStatusValue, alwaysOpen: boolean
   return null;
 }
 
+/** The market chip's short text in the chart legend ("Open", as FirstChartView's); the full label is its tooltip. */
+export function marketStatusChipLabel(status: MarketStatusValue): string | null {
+  if (status === 'open') return 'Open';
+  if (status === 'pre_market') return 'Pre-market';
+  if (status === 'post_market') return 'Post-market';
+  if (status === 'closed') return 'Closed';
+  return null;
+}
+
+/** The feed chip beside the market chip, as FirstChartView's "Real-time". */
+export function feedStatusLabel(status: string): string {
+  if (status === 'live') return 'Real-time';
+  if (status === 'polling') return 'Polling';
+  if (status === 'connecting') return 'Connecting';
+  if (status === 'replay') return 'Replay';
+  if (status === 'error') return 'Feed error';
+  return 'Offline';
+}
+
 /** A delayed-data badge when the feed binding or the dataset reports delayed data. */
 export function dataDelayLabel(
   binding: { delay_seconds?: number | null } | null | undefined,

@@ -43,6 +43,7 @@ export function propertyValueReadable(field: DrawingPropertyField, value: unknow
       return typeof value === 'string' && field.options.some((option) => option.value === value);
     case 'color':
     case 'text':
+    case 'image':
       return typeof value === 'string';
     case 'records':
       return Array.isArray(value) && value.every((item) => typeof item === 'object' && item !== null && !Array.isArray(item));

@@ -93,15 +93,15 @@ def _score(offer: Mapping[str, Any], words: set[str]) -> int:
 
 def read_buy(simulation: Mapping[str, Any], text: str) -> tuple[str, str, int | None]:
     """(offer id, seller id, count) the words ask to buy; "" for an offer the words do not name."""
-    from app.apps.rpg.rules.economy.trade import _offers, _providers_here
+    from app.apps.rpg.rules.economy.wares import offers_of, providers_here
 
     words = _words(text)
-    sellers = [provider for provider in _providers_here(simulation) if _offers(simulation, provider)]
+    sellers = [provider for provider in providers_here(simulation) if offers_of(simulation, provider)]
     named = _named(sellers, words, text)
     candidates = named or sellers
     seller = _s(named[0].get("provider_id")) if len(named) == 1 else ""
     ranked = sorted(((_score(offer, words), index, provider, offer) for provider in candidates
-                     for index, offer in enumerate(_offers(simulation, provider))), key=lambda row: (-row[0], row[1]))
+                     for index, offer in enumerate(offers_of(simulation, provider))), key=lambda row: (-row[0], row[1]))
     if not ranked or ranked[0][0] == 0 or words <= _GENERIC:
         return "", seller, None
     _, _, provider, offer = ranked[0]
@@ -111,7 +111,7 @@ def read_buy(simulation: Mapping[str, Any], text: str) -> tuple[str, str, int | 
 
 def read_sell(simulation: Mapping[str, Any], text: str) -> tuple[str, str]:
     """(item id, buyer id) the words ask to sell; "" for what they do not name."""
-    from app.apps.rpg.rules.economy.trade import _providers_here
+    from app.apps.rpg.rules.economy.wares import providers_here
 
     world = _d(_sections.world_model_of(simulation))
     lowered = text.casefold()
@@ -122,7 +122,7 @@ def read_sell(simulation: Mapping[str, Any], text: str) -> tuple[str, str]:
         return "", ""
     item = carried[0]
     name = _s(item.get("name"))
-    shops = [provider for provider in _providers_here(simulation) if "shop_goods" in _l(provider.get("service_kinds"))]
+    shops = [provider for provider in providers_here(simulation) if "shop_goods" in _l(provider.get("service_kinds"))]
     rest = lowered.replace(name.casefold(), " ")
     people = _d(world.get("npcs"))
     present = {npc_id: _s(_d(people.get(npc_id)).get("name"))
@@ -191,7 +191,8 @@ _STATUS_TOPICS = {
     "health": re.compile(r"\b(health|hurt|wounds?|hp)\b"),
 }
 _ORDERS = (("keep watch", "watch"), ("stand watch", "watch"), ("stand guard", "guard"), ("keep guard", "guard"),
-           ("guard", "guard"), ("wait here", "stay"), ("stay", "stay"), ("hold", "stay"), ("follow", "follow"),
+           ("guard", "guard"), ("wait here", "stay"), ("hang back", "back"), ("get back", "back"), ("stay back", "back"),
+           ("hold back", "back"), ("stay out of it", "back"), ("stay", "stay"), ("hold", "stay"), ("follow", "follow"),
            ("scout", "scout"), ("protect", "guard"), ("cover", "guard"), ("take point", "scout"))
 _ITEM_NUMBERS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "both": 2, "all": 0}
 _ATTRIBUTE_WORDS = {"str": "strength", "agility": "dexterity", "dex": "dexterity", "endurance": "constitution",
@@ -225,25 +226,36 @@ def read_count(text: str) -> dict[str, Any]:
 
 
 def read_choice(document: Mapping[str, Any], text: str) -> str:
-    """A level's choice the words make: an attribute raised, an ability learned, or two skills improved."""
-    from app.apps.rpg.rules.player.progression import ATTRIBUTES, _learnable, _player
+    """What the hero's growth the words choose (ability-trees.md): an attribute raised, an ability learned, a skill's
+    next rank, an augment installed or removed, or a retraining, among those on offer now."""
+    from app.apps.rpg.rules.player import services
+    from app.apps.rpg.rules.player import tree as growth_tree
+    from app.apps.rpg.rules.player.progression import ATTRIBUTES, growth_choices
 
     words = re.findall(r"[a-z]+", text.casefold())
+    offered = [*growth_choices(document), *services.service_choices(document)]
+    if "respec" in offered and any(word in words for word in ("respec", "retrain", "retraining")):
+        return "respec"
+    tree = _d(_d(document.get("state")).get("ability_tree"))
+    rows = {**{f"skill:{key}": row for key, row in growth_tree.skills(tree).items()},
+            **{f"ability:{key}": row for key, row in growth_tree.abilities(tree).items()},
+            **{f"install:{key}": row for key, row in growth_tree.augments(tree).items()},
+            **{f"remove:{key}": row for key, row in growth_tree.augments(tree).items()}}
+    verb = "remove:" if any(word in words for word in ("remove", "take", "out")) else "install:"
+    named = [(len(_s(rows[choice].get("name"))), choice) for choice in offered if choice in rows
+             and (not choice.startswith(("install:", "remove:")) or choice.startswith(verb))
+             and all(word in words for word in re.findall(r"[a-z]+", _s(rows[choice].get("name")).casefold()))]
+    if named:  # a skill's own name first: a world's Perception is a skill, not wisdom
+        return max(named)[1]
     attribute = next((word if word in ATTRIBUTES else _ATTRIBUTE_WORDS[word]
                       for word in words if word in ATTRIBUTES or word in _ATTRIBUTE_WORDS), "")
-    if attribute and words[:1] != ["learn"]:
-        return f"attribute:{attribute}"
-    named = [row for row in _learnable(document)
-             if all(word in words for word in re.findall(r"[a-z]+", _s(row.get("name")).casefold()))]
-    if named:
-        return f"ability:{_s(max(named, key=lambda row: len(_s(row.get('name')))).get('ability_id'))}"
-    skills = _d(_player(_d(_sections.simulation_state_of(document))).get("skills"))
-    chosen = [skill for skill in skills if skill.replace("_", " ") in " ".join(words)][:2]
-    return f"skills:{','.join(chosen)}" if len(chosen) == 2 else ""
+    return f"attribute:{attribute}" if attribute and words[:1] != ["learn"] else ""
 
 
 # -- what a line asks a person about, and the step it answers (rules/dialogue/plan.py's words, before EV-9) ------
 _NEWS = re.compile(r"\b(news|rumou?rs?|gossip|word going about|what is going on)\b")
+_TOLD = re.compile(r"\b(tell|told|became of|found out)\b")
+_WEATHER = re.compile(r"\b(weather|rain|snow|storm|the sky|sky)\b")
 _WORK = re.compile(r"\b(work|jobs?|tasks?|help|quests?|errands?|hire|bount(y|ies)|contracts?|need (of|from) me|"
                    r"anything i can do)\b")
 _WARES = re.compile(r"\b(sell|selling|sale|wares|buy|price|prices|cost|costs|goods|offer|stock|shop|merchandise|room|"
@@ -258,15 +270,7 @@ def read_topics(simulation: Mapping[str, Any], speaker_id: str, text: str) -> tu
     """The topic ids (``rules/dialogue/plan.speaker_topics``, and the world's places, groups and people) the words of
     a line to ``speaker_id`` touch."""
     from app.apps.rpg.rules.dialogue.plan import (
-        WARES,
-        WORK,
-        _facts,
-        _goal_id,
-        _goal_words,
-        _goals,
-        _offerable,
-        _stemmed,
-        offer_key,
+        WARES, WORK, facts_held, _goal_id, _goal_words, _goals, offerable, _stemmed, offer_key,
     )
     from app.apps.rpg.rules.secrets import meaning_words
 
@@ -278,29 +282,29 @@ def read_topics(simulation: Mapping[str, Any], speaker_id: str, text: str) -> tu
     asked = meaning_words(text) | {_stem(word) for word in meaning_words(text)}
     named = meaning_words(name) | {_stem(word) for word in meaning_words(name)}
     topics: list[str] = []
-    for fact in _facts(world, speaker_id):
+    for fact in facts_held(world, speaker_id):
         about = ({topic.casefold() for topic in _l(fact.get("topics"))} | meaning_words(_s(fact.get("text")))) - named
         if asked & about and _s(fact.get("fact_id")):
             topics.append(_s(fact.get("fact_id")))
-    goals = _goals(world, speaker_id, frozenset())
+    goals = _goals(simulation, speaker_id, frozenset())
     touched = [goal for goal in goals if asked & _goal_words(goal)]
     topics += [_goal_id(goal) for goal in touched if _goal_id(goal)]
     work = bool(_WORK.search(text.casefold()))
     pressing = _goal_words(touched[0] if touched else goals[0]) if goals else set()
-    offerable = []
-    for quest in _offerable(simulation, world, npc, speaker_id):
+    fits = []
+    for quest in offerable(simulation, world, npc, speaker_id):
         steps = " ".join(_s(_d(step).get("summary")) for step in _l(quest.get("steps")))
         told = (_s(quest.get("title")) if _s(quest.get("tier")) == "finale"
                 else f"{_s(quest.get('title'))} {_s(quest.get('objective'))} {steps}")
         about = _stemmed(meaning_words(told)) - _stemmed(named)
         fitting = 0 if _s(quest.get("tier")) == "finale" else 1
-        offerable.append((len(about & asked), fitting, len(about & pressing), quest))
-    on_a_goal = bool(touched) and any(row[0] for row in offerable)
+        fits.append((len(about & asked), fitting, len(about & pressing), quest))
+    on_a_goal = bool(touched) and any(row[0] for row in fits)
     on_their_quest = any(row[0] >= 2 and _s(row[3].get("giver_id") or row[3].get("offered_by")) == speaker_id
-                         for row in offerable)
-    offerable = [row for row in offerable if row[1] or row[0] >= 2]
-    if offerable and (work or on_a_goal or on_their_quest):
-        quest = max(offerable, key=lambda row: row[:3])[3]
+                         for row in fits)
+    fits = [row for row in fits if row[1] or row[0] >= 2]
+    if fits and (work or on_a_goal or on_their_quest):
+        quest = max(fits, key=lambda row: row[:3])[3]
         topics.append(_s(quest.get("quest_id") or quest.get("id")))
     elif work:
         topics.append(WORK)
@@ -314,6 +318,15 @@ def read_topics(simulation: Mapping[str, Any], speaker_id: str, text: str) -> tu
         from app.apps.rpg.rules.routines import hero_location
 
         topics += [NEWS] if news_here(simulation, hero_location(simulation)) else []
+    if _WEATHER.search(text.casefold()):  # a local's word on the weather (weather-and-seasons.md, 2.8)
+        from app.apps.rpg.rules.dialogue.plan import WEATHER, speaker_topics
+
+        topics += [WEATHER] if WEATHER in dict(speaker_topics(simulation, speaker_id)) else []
+    if _TOLD.search(text.casefold()):  # what became of it, told to somebody it matters to (finds-and-old-stories.md, 5.1)
+        from app.apps.rpg.rules.finds import tell_topics
+
+        topics += [topic for topic, said in tell_topics(simulation, speaker_id)
+                   if asked & meaning_words(said.partition(": ")[2])]
     topics += _named_in(world, text, speaker_id)
     return tuple(dict.fromkeys(topic for topic in topics if topic))
 
@@ -385,7 +398,7 @@ def with_slots(reading: IntentCandidate, text: str, document: Mapping[str, Any],
     if family == "buy":
         offer, seller, count = read_buy(simulation, text)
         target, second = offer or None, seller or None
-        slots = {"quantity": count} if count else {}
+        slots = {"quantity": count, "bundles": "bundle" in text.casefold()} if count else {}
     elif family == "sell":
         item, buyer = read_sell(simulation, text)
         target, second = item or None, buyer or None
@@ -402,7 +415,14 @@ def with_slots(reading: IntentCandidate, text: str, document: Mapping[str, Any],
     elif family in {"drop", "give", "take"}:
         slots = read_count(text)
     elif family == "attack":
-        slots = {"weakness": read_weakness(simulation, _s(reading.target_id), text)}
+        said = text.casefold()
+        move = ("fall_back" if any(words in said for words in ("fall back", "pull back", "step back"))
+                else "step_clear" if "step clear" in said
+                else "keep_striking" if any(words in said for words in ("keep striking", "keep shooting", "keep hitting"))
+                else "close_in" if any(words in said for words in ("close in", "close on", "step up to"))
+                else "reload" if re.search(r"\breload\b", said)
+                else "charge" if re.search(r"\bcharge\b", said) else "")
+        slots = {"weakness": read_weakness(simulation, _s(reading.target_id), text), "fight_move": move}
     elif family in {"talk", "ask", "decline"} and speaker_id:
         slots = {"topics": read_topics(simulation, speaker_id, text), "step": read_step(simulation, speaker_id, text)}
     slots = {key: value for key, value in slots.items() if value not in (None, "", ())}

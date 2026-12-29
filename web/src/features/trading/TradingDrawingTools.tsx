@@ -1,288 +1,74 @@
-/* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+// The drawing rail in FirstChartView's arrangement (FCV-5): cursors, seven tool families, ranges, then the magnet
+// and the drawing toggles. Each row is a button that acts at once (a family places its last-used tool) and a
+// chevron that opens the row's flyout; a family's flyout lists its tools under section headings, with a search and
+// favourite stars. The tools themselves are Omnix's (`drawings/tools/registry.ts`), ordered and named by
+// `fcv/drawingCatalog.ts`. Omnix's AI range keeps its own button.
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { DrawingTool } from './drawings/drawingCommands';
-import { DRAWING_TOOL_DEFINITIONS } from './drawings/tools/registry';
+import type { DrawingMagnet } from './drawings/drawingToolSettings';
+import { drawingToolDefinition, DRAWING_TOOL_DEFINITIONS } from './drawings/tools/registry';
+import {
+  DRAWING_FAMILIES, drawingCatalogEntry, drawingToolHint, drawingToolLabel, FAMILY_ICONS, FAMILY_NAMES, FAMILY_PRIMARY, familyEntries,
+  RANGE_TOOLS, type DrawingCatalogEntry, type DrawingFamily,
+} from './fcv/drawingCatalog';
 import { TradingDrawingFavoritesBar, TradingDrawingToolToggles, type FavoriteTool } from './TradingDrawingToolToggles';
+import { TradingIcon, type TradingIconName } from './icons/tradingIcons';
+import { useTradingStore } from './tradingStore';
 import './TradingDrawingTools.css';
 
-type DrawingToolItem = {
-  label: string;
-  glyph: string;
-  tool?: DrawingTool;
-  shortcut?: string;
-  /** Marks a catalogue placeholder; a registered tool with the same label makes it available. */
-  available?: boolean;
-};
+type Menu = DrawingFamily | 'cursors' | 'ranges' | 'magnet';
 
-type DrawingToolGroup = {
-  id: string;
-  label: string;
-  glyph: string;
-  items: DrawingToolItem[];
-};
-
-/** The toolbar catalogue. Items without a `tool` light up once a registered tool has their label. */
-export const drawingToolGroups: DrawingToolGroup[] = [
-  {
-    id: 'cursor',
-    label: 'Cursor',
-    glyph: '↖',
-    items: [
-      { label: 'Cross', glyph: '+', tool: 'cursor' },
-      { label: 'Dot', glyph: '•', tool: 'dot' },
-      { label: 'Arrow', glyph: '↗', tool: 'arrow' },
-      { label: 'Demonstration', glyph: '◉', available: false },
-      { label: 'Magic', glyph: '*', available: false },
-      { label: 'Eraser', glyph: '⌫', tool: 'eraser' },
-    ],
-  },
-  {
-    id: 'lines',
-    label: 'Lines',
-    glyph: '/',
-    items: [
-      { label: 'Trend line', glyph: '/', tool: 'trend-line', shortcut: 'Alt + T' },
-      { label: 'Ray', glyph: '↗', tool: 'ray' },
-      { label: 'Info line', glyph: '↗', available: false },
-      { label: 'Extended line', glyph: '↗', available: false },
-      { label: 'Trend angle', glyph: '∠', available: false },
-      { label: 'Horizontal line', glyph: '—', tool: 'horizontal-line', shortcut: 'Alt + H' },
-      { label: 'Horizontal ray', glyph: '→', tool: 'horizontal-ray', shortcut: 'Alt + J' },
-      { label: 'Vertical line', glyph: '|', tool: 'vertical-line', shortcut: 'Alt + V' },
-      { label: 'Crossline', glyph: '+', tool: 'crossline', shortcut: 'Alt + C' },
-      { label: 'Price range', glyph: '↕', tool: 'measurement' },
-      { label: 'Date range', glyph: '↔', available: false },
-      { label: 'Date and price range', glyph: '□', available: false },
-    ],
-  },
-  {
-    id: 'channels',
-    label: 'Channels',
-    glyph: '∥',
-    items: [
-      { label: 'Parallel channel', glyph: '∥', available: false },
-      { label: 'Regression trend', glyph: '▱', available: false },
-      { label: 'Flat top/bottom', glyph: '=', available: false },
-      { label: 'Disjoint channel', glyph: '⋈', available: false },
-    ],
-  },
-  {
-    id: 'pitchforks',
-    label: 'Pitchforks',
-    glyph: 'Y',
-    items: [
-      { label: 'Pitchfork', glyph: 'Y', available: false },
-      { label: 'Schiff pitchfork', glyph: 'Y', available: false },
-      { label: 'Modified Schiff pitchfork', glyph: 'Y', available: false },
-      { label: 'Inside pitchfork', glyph: 'Y', available: false },
-    ],
-  },
-  {
-    id: 'fibonacci',
-    label: 'Fibonacci',
-    glyph: '≋',
-    items: [
-      { label: 'Fib retracement', glyph: '≋', tool: 'fibonacci', shortcut: 'Alt + F' },
-      { label: 'Trend-based fib extension', glyph: '≋', available: false },
-      { label: 'Fib channel', glyph: '≋', available: false },
-      { label: 'Fib time zone', glyph: '║', available: false },
-      { label: 'Fib speed resistance fan', glyph: '⌁', available: false },
-      { label: 'Trend-based fib time', glyph: '⌁', available: false },
-      { label: 'Fib circles', glyph: '◎', available: false },
-      { label: 'Fib spiral', glyph: '@', available: false },
-      { label: 'Fib speed resistance arcs', glyph: '◔', available: false },
-      { label: 'Fib wedge', glyph: '◢', available: false },
-      { label: 'Pitchfan', glyph: 'Y', available: false },
-    ],
-  },
-  {
-    id: 'gann',
-    label: 'Gann',
-    glyph: '#',
-    items: [
-      { label: 'Gann box', glyph: '#', available: false },
-      { label: 'Gann square fixed', glyph: '#', available: false },
-      { label: 'Gann square', glyph: '#', available: false },
-      { label: 'Gann fan', glyph: '⌁', available: false },
-    ],
-  },
-  {
-    id: 'chart-patterns',
-    label: 'Chart patterns',
-    glyph: '⌁',
-    items: [
-      { label: 'XABCD pattern', glyph: '⌁', available: false },
-      { label: 'Cypher pattern', glyph: '⌁', available: false },
-      { label: 'Head and shoulders', glyph: '⌁', available: false },
-      { label: 'ABCD pattern', glyph: '⌁', available: false },
-      { label: 'Triangle pattern', glyph: '△', available: false },
-      { label: 'Three drives pattern', glyph: '⌁', available: false },
-    ],
-  },
-  {
-    id: 'elliott-waves',
-    label: 'Elliott waves',
-    glyph: '123',
-    items: [
-      { label: 'Elliott impulse wave (1·2·3·4·5)', glyph: '123', available: false },
-      { label: 'Elliott correction wave (A·B·C)', glyph: 'ABC', available: false },
-      { label: 'Elliott triangle wave (A·B·C·D·E)', glyph: 'ABCDE', available: false },
-      { label: 'Elliott double combo wave (W·X·Y)', glyph: 'WXY', available: false },
-      { label: 'Elliott triple combo wave (W·X·Y·X·Z)', glyph: 'WXYZ', available: false },
-    ],
-  },
-  {
-    id: 'cycles',
-    label: 'Cycles',
-    glyph: '∿',
-    items: [
-      { label: 'Cyclic lines', glyph: '║', available: false },
-      { label: 'Time cycles', glyph: '∩', available: false },
-      { label: 'Sine line', glyph: '∿', available: false },
-    ],
-  },
-  {
-    id: 'forecasting',
-    label: 'Forecasting',
-    glyph: '⌁',
-    items: [
-      { label: 'Long position', glyph: '↗', available: false },
-      { label: 'Short position', glyph: '↘', available: false },
-      { label: 'Position forecast', glyph: '▥', available: false },
-      { label: 'Bars pattern', glyph: '▥', available: false },
-      { label: 'Ghost feed', glyph: '◌', available: false },
-      { label: 'Sector', glyph: '⌒', available: false },
-    ],
-  },
-  {
-    id: 'volume-based',
-    label: 'Volume-based',
-    glyph: '▥',
-    items: [
-      { label: 'Anchored VWAP', glyph: '▥', available: false },
-      { label: 'Fixed range volume profile', glyph: '▥', available: false },
-      { label: 'Anchored volume profile', glyph: '▥', available: false },
-    ],
-  },
-  {
-    id: 'measurers',
-    label: 'Measurers',
-    glyph: '⌗',
-    items: [
-      { label: 'Price range', glyph: '↕', tool: 'measurement' },
-      { label: 'Date range', glyph: '↔', available: false },
-      { label: 'Date and price range', glyph: '□', available: false },
-      { label: 'AI range', glyph: '✧' },
-    ],
-  },
-  {
-    id: 'brushes',
-    label: 'Brushes',
-    glyph: '⌁',
-    items: [
-      { label: 'Brush', glyph: '⌁', available: false },
-      { label: 'Highlighter', glyph: '╱', available: false },
-    ],
-  },
-  {
-    id: 'arrows',
-    label: 'Arrows',
-    glyph: '➚',
-    items: [
-      { label: 'Arrow marker', glyph: '➚', available: false },
-      { label: 'Arrow', glyph: '➚', tool: 'arrow' },
-      { label: 'Arrow mark up', glyph: '△', available: false },
-      { label: 'Arrow mark down', glyph: '▽', available: false },
-      { label: 'Arrow mark left', glyph: '◁', available: false },
-      { label: 'Arrow mark right', glyph: '▷', available: false },
-    ],
-  },
-  {
-    id: 'shapes',
-    label: 'Shapes',
-    glyph: '□',
-    items: [
-      { label: 'Rectangle', glyph: '□', tool: 'rectangle', shortcut: 'Alt + Shift + R' },
-      { label: 'Rotated rectangle', glyph: '◇', available: false },
-      { label: 'Path', glyph: '⌁', available: false },
-      { label: 'Circle', glyph: '○', tool: 'circle' },
-      { label: 'Ellipse', glyph: '⬭', tool: 'ellipse' },
-      { label: 'Polyline', glyph: '⌁', available: false },
-      { label: 'Triangle', glyph: '△', available: false },
-      { label: 'Arc', glyph: '⌒', available: false },
-      { label: 'Curve', glyph: '⌁', available: false },
-      { label: 'Double curve', glyph: '⌁', available: false },
-    ],
-  },
-  {
-    id: 'text-and-notes',
-    label: 'Text and notes',
-    glyph: 'T',
-    items: [
-      { label: 'Text', glyph: 'T', tool: 'text' },
-      { label: 'Note', glyph: '▣', available: false },
-      { label: 'Anchored note', glyph: '▤', available: false },
-      { label: 'Price note', glyph: '$', available: false },
-      { label: 'Pin', glyph: '⌖', available: false },
-      { label: 'Table', glyph: '▦', available: false },
-      { label: 'Callout', glyph: '▱', available: false },
-      { label: 'Comment', glyph: '▭', available: false },
-      { label: 'Price label', glyph: '▱', available: false },
-      { label: 'Signpost', glyph: '☆', available: false },
-      { label: 'Flag mark', glyph: '⚑', available: false },
-    ],
-  },
-  {
-    id: 'content',
-    label: 'Content',
-    glyph: '▧',
-    items: [
-      { label: 'Image', glyph: '▧', available: false },
-      { label: 'Post', glyph: 'X', available: false },
-      { label: 'Idea', glyph: '♧', available: false },
-    ],
-  },
-  {
-    id: 'emojis',
-    label: 'Emojis',
-    glyph: '☺',
-    items: [
-      { label: 'Emoji picker', glyph: '☺', available: false },
-      { label: 'Stickers', glyph: '★', available: false },
-      { label: 'Icons', glyph: '◆', available: false },
-    ],
-  },
-  {
-    id: 'eraser',
-    label: 'Erase',
-    glyph: '⌫',
-    items: [
-      { label: 'Eraser', glyph: '⌫', tool: 'eraser' },
-      { label: 'Remove all drawings', glyph: '⌧', available: false },
-    ],
-  },
+/** The cursor row's choices: the crosshair, Omnix's dot and the eraser. */
+const CURSORS: readonly { tool: DrawingTool; label: string; icon: TradingIconName }[] = [
+  { tool: 'cursor', label: 'Cross', icon: 'cross' },
+  { tool: 'dot', label: 'Dot', icon: 'dot' },
+  { tool: 'eraser', label: 'Eraser', icon: 'eraser' },
 ];
 
-const registeredToolsByLabel = new Map<string, DrawingTool>(DRAWING_TOOL_DEFINITIONS.map((definition) => [definition.label, definition.id]));
+const MAGNETS: readonly { mode: DrawingMagnet; label: string }[] = [
+  { mode: 'weak', label: 'Weak magnet' },
+  { mode: 'strong', label: 'Strong magnet' },
+  { mode: 'off', label: 'Off' },
+];
 
-/** The tool an item selects: its own, or the registered drawing tool with its label. */
-export function drawingToolItemTool(item: DrawingToolItem): DrawingTool | undefined {
-  return item.tool ?? registeredToolsByLabel.get(item.label);
-}
-
-function itemIsAvailable(item: DrawingToolItem): boolean {
-  return drawingToolItemTool(item) !== undefined;
-}
+/** FirstChartView's family button names: the tool and how it is placed. */
+const PRIMARY_LABELS: Partial<Record<DrawingTool, string>> = {
+  'trend-line': 'Trend line · two clicks',
+  fibonacci: 'Fib retracement · two clicks',
+  'xabcd-pattern': 'XABCD pattern · five clicks',
+  'long-position': 'Long position · one click',
+  brush: 'Brush · drag to draw',
+  text: 'Text annotation · one click',
+  icon: 'Icon annotation · one click',
+};
 
 const favoritesStorageKey = 'omnix.trading.drawing-tool-favorites';
+const MAX_FAVORITES = 24;
 
-/** The starred tools that can be selected, in toolbar order, for the favourites toolbar (TVP-3.8). */
-function favoriteTools(favorites: ReadonlySet<string>): FavoriteTool[] {
-  return drawingToolGroups.flatMap((group) => group.items.flatMap((item) => {
-    const tool = drawingToolItemTool(item);
-    const id = `${group.id}:${item.label}`;
-    return tool && favorites.has(id) ? [{ id, label: item.label, glyph: item.glyph, tool }] : [];
-  }));
+const toolsByLabel = new Map<string, DrawingTool>(DRAWING_TOOL_DEFINITIONS.map((definition) => [definition.label, definition.id]));
+
+/** Stored favourites: tool ids, or the old `group:label` form (converted). */
+export function loadFavoriteTools(): DrawingTool[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(favoritesStorageKey) ?? '[]') as unknown;
+    if (!Array.isArray(stored)) return [];
+    const tools = stored.flatMap((value): DrawingTool[] => {
+      if (typeof value !== 'string') return [];
+      const tool = value.includes(':') ? toolsByLabel.get(value.slice(value.indexOf(':') + 1)) : drawingCatalogEntry(value as DrawingTool)?.tool;
+      return tool ? [tool] : [];
+    });
+    return [...new Set(tools)];
+  } catch {
+    return [];
+  }
+}
+
+function favoriteBarTools(favorites: readonly DrawingTool[]): FavoriteTool[] {
+  return favorites.flatMap((tool) => {
+    const entry = drawingCatalogEntry(tool);
+    return entry ? [{ id: tool, label: drawingToolLabel(tool), icon: entry.icon, tool }] : [];
+  });
 }
 
 /** TradingView's AI Range has its own button: drag a span, then ask about it (`TradingAiRangePanel`). */
@@ -298,10 +84,137 @@ function AiRangeToolButton({ selectedTool, onSelect }: { selectedTool: DrawingTo
         title="AI range: drag across the chart, then ask about that span"
         onClick={() => onSelect(active ? 'cursor' : 'ai-range')}
       >
-        <span aria-hidden="true">✧</span>
+        <span aria-hidden="true"><TradingIcon name="ai-range" /></span>
       </button>
     </div>
   );
+}
+
+/** A family's flyout: search, then its tools under section headings, each with a favourite star. */
+function FamilyFlyout({ family, choices, selectedTool, favorites, query, searchOpen, onQuery, onToggleSearch, onSelect, onToggleFavorite }: {
+  family: DrawingFamily;
+  choices: readonly DrawingCatalogEntry[];
+  selectedTool: DrawingTool;
+  favorites: readonly DrawingTool[];
+  query: string;
+  searchOpen: boolean;
+  onQuery: (query: string) => void;
+  onToggleSearch: () => void;
+  onSelect: (tool: DrawingTool) => void;
+  onToggleFavorite: (tool: DrawingTool) => void;
+}) {
+  return (
+    <>
+      <button type="button" className="trading-drawing-tool-search-toggle" aria-label={`Search ${FAMILY_NAMES[family]}`} aria-pressed={searchOpen} onClick={onToggleSearch}>
+        <TradingIcon name="search" size={16} />
+      </button>
+      {searchOpen ? (
+        <label className="trading-drawing-tool-search">
+          <input autoFocus aria-label={`Search ${FAMILY_NAMES[family]} by name`} placeholder="Search tools…" value={query} onChange={(event) => onQuery(event.target.value)} />
+        </label>
+      ) : null}
+      {choices.map((entry, index) => {
+        const label = drawingToolLabel(entry.tool);
+        const favorite = favorites.includes(entry.tool);
+        return (
+          <div key={entry.tool} className="trading-drawing-tool-entry">
+            {index > 0 && entry.section !== choices[index - 1].section ? <strong className="trading-drawing-tool-section">{entry.section}</strong> : null}
+            <div className={`trading-drawing-tool-row${entry.tool === selectedTool ? ' selected' : ''}`}>
+              <button
+                type="button"
+                role="menuitem"
+                aria-label={label}
+                aria-current={entry.tool === selectedTool ? 'true' : undefined}
+                data-tool-id={entry.tool}
+                className="trading-drawing-tool-item"
+                title={drawingToolHint(drawingToolDefinition(entry.tool))}
+                onClick={() => onSelect(entry.tool)}
+              >
+                <span className="trading-drawing-tool-glyph" aria-hidden="true"><TradingIcon name={entry.icon} size={24} /></span>
+                <span className="trading-drawing-tool-label">{entry.menuName ?? label}</span>
+              </button>
+              <button
+                type="button"
+                className="trading-drawing-tool-favorite"
+                aria-label={`${favorite ? 'Remove' : 'Add'} ${label} ${favorite ? 'from' : 'to'} favorites`}
+                aria-pressed={favorite}
+                disabled={!favorite && favorites.length >= MAX_FAVORITES}
+                title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onToggleFavorite(entry.tool);
+                }}
+              >
+                <TradingIcon name="star" size={18} filled={favorite} />
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      {choices.length === 0 ? <p className="trading-drawing-tool-no-results">No tools match this search.</p> : null}
+    </>
+  );
+}
+
+/** One menu item: an icon and a name. */
+function MenuChoice({ label, text, icon, current, separated = false, onClick }: {
+  label: string;
+  text: string;
+  icon: TradingIconName;
+  current: boolean;
+  separated?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      aria-label={label}
+      aria-current={current ? 'true' : undefined}
+      className={`trading-drawing-tool-item${separated ? ' trading-drawing-tool-separated' : ''}`}
+      onClick={onClick}
+    >
+      <span className="trading-drawing-tool-glyph" aria-hidden="true"><TradingIcon name={icon} size={24} /></span>
+      <span className="trading-drawing-tool-label">{text}</span>
+    </button>
+  );
+}
+
+/**
+ * An open flyout closes on a press outside the rail or on Escape (focus returns to its chevron), and its items take
+ * the arrow keys, Home and End, as FirstChartView's do.
+ */
+function useFlyoutDismissal(open: boolean, rootRef: RefObject<HTMLElement | null>, menuRef: RefObject<HTMLDivElement | null>, onEscape: () => void, onOutside: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) onOutside();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onEscape();
+        return;
+      }
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role=menuitem]') ?? []).filter((item) => !item.disabled);
+      if (items.length === 0) return;
+      const index = items.indexOf(document.activeElement as HTMLButtonElement);
+      const next = event.key === 'Home' ? 0
+        : event.key === 'End' ? items.length - 1
+          : index < 0 ? (event.key === 'ArrowDown' ? 0 : items.length - 1)
+            : (index + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+      items[next]?.focus();
+      event.preventDefault();
+    };
+    window.addEventListener('pointerdown', closeOnOutsidePointer);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', closeOnOutsidePointer);
+      window.removeEventListener('keydown', onKey);
+    };
+    // The callbacks only close the flyout; re-subscribing when it opens or closes is enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 }
 
 export function TradingDrawingTools({
@@ -313,192 +226,189 @@ export function TradingDrawingTools({
 }) {
   const rootRef = useRef<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState<Menu | null>(null);
+  const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ top: 8, left: 52 });
-  const [favorites, setFavorites] = useState<Set<string>>(() => {
-    if (typeof window === 'undefined') return new Set<string>();
-    try {
-      const stored = JSON.parse(window.localStorage.getItem(favoritesStorageKey) ?? '[]') as unknown;
-      return new Set(Array.isArray(stored) ? stored.filter((value): value is string => typeof value === 'string') : []);
-    } catch {
-      return new Set<string>();
-    }
-  });
+  const [lastTools, setLastTools] = useState<Record<DrawingFamily, DrawingTool>>(FAMILY_PRIMARY);
+  const [favorites, setFavorites] = useState<DrawingTool[]>(loadFavoriteTools);
+  const magnet = useTradingStore((state) => state.drawingToolSettings.magnet);
+  const setSetting = useTradingStore((state) => state.setDrawingToolSetting);
 
+  // A family's button places the tool last used from it.
+  const selectedEntry = drawingCatalogEntry(selectedTool);
   useEffect(() => {
-    if (!openGroup) return;
-    const closeOnOutsidePointer = (event: PointerEvent) => {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) setOpenGroup(null);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpenGroup(null);
-    };
-    window.addEventListener('pointerdown', closeOnOutsidePointer);
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('pointerdown', closeOnOutsidePointer);
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [openGroup]);
+    if (selectedEntry) setLastTools((current) => (current[selectedEntry.family] === selectedEntry.tool ? current : { ...current, [selectedEntry.family]: selectedEntry.tool }));
+  }, [selectedEntry]);
+
+  useFlyoutDismissal(open !== null, rootRef, menuRef, () => {
+    setOpen(null);
+    triggerRef.current?.focus();
+  }, () => setOpen(null));
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(favoritesStorageKey, JSON.stringify([...favorites]));
+      window.localStorage.setItem(favoritesStorageKey, JSON.stringify(favorites));
     } catch {
       // Favorites remain usable for the current session when storage is unavailable.
     }
   }, [favorites]);
 
   useLayoutEffect(() => {
-    if (!openGroup || !menuRef.current) return;
+    if (!open || !menuRef.current) return;
     const bounds = menuRef.current.getBoundingClientRect();
     const margin = 8;
     const top = Math.max(margin, Math.min(menuPosition.top, window.innerHeight - bounds.height - margin));
     const left = Math.max(margin, Math.min(menuPosition.left, window.innerWidth - bounds.width - margin));
     if (top !== menuPosition.top || left !== menuPosition.left) setMenuPosition({ top, left });
-  }, [openGroup]);
+  }, [open, menuPosition]);
 
-  const toggleFavorite = (favoriteId: string) => {
-    setFavorites((current) => {
-      const next = new Set(current);
-      if (next.has(favoriteId)) next.delete(favoriteId);
-      else next.add(favoriteId);
-      return next;
+  const select = (tool: DrawingTool) => {
+    onSelect(tool);
+    setOpen(null);
+  };
+
+  const toggleFavorite = (tool: DrawingTool) => {
+    setFavorites((current) => (current.includes(tool) ? current.filter((item) => item !== tool) : current.length >= MAX_FAVORITES ? current : [...current, tool]));
+  };
+
+  const row = ({ id, label, icon, primaryLabel, active, onPrimary, heading, children }: {
+    id: Menu;
+    label: string;
+    icon: TradingIconName;
+    primaryLabel: string;
+    active: boolean;
+    onPrimary: () => void;
+    heading?: string;
+    children: ReactNode;
+  }) => (
+    <div key={id} className="trading-drawing-tool-group" data-row={id}>
+      <button type="button" className={active ? 'active' : undefined} aria-label={primaryLabel} aria-pressed={active} title={primaryLabel} onClick={onPrimary}>
+        <span aria-hidden="true"><TradingIcon name={icon} /></span>
+      </button>
+      <button
+        type="button"
+        className="trading-drawing-tool-chevron"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open === id}
+        title={label}
+        onClick={(event) => {
+          triggerRef.current = event.currentTarget;
+          setQuery('');
+          setSearchOpen(false);
+          if (open === id) {
+            setOpen(null);
+            return;
+          }
+          const rail = rootRef.current?.getBoundingClientRect();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          setMenuPosition({ top: bounds.top, left: (rail?.right ?? bounds.right) + 1 });
+          setOpen(id);
+        }}
+      >
+        <TradingIcon name="chevron-right" size={10} />
+      </button>
+      {open === id ? (
+        <div ref={menuRef} className={`trading-drawing-tool-menu trading-drawing-tool-menu-${id}`} role="menu" aria-label={label} style={{ top: menuPosition.top, left: menuPosition.left }}>
+          {heading ? <header>{heading}</header> : null}
+          {children}
+        </div>
+      ) : null}
+    </div>
+  );
+
+  const familyRow = (family: DrawingFamily) => {
+    const primary = lastTools[family];
+    const primaryEntry = drawingCatalogEntry(primary);
+    const icon = primary === FAMILY_PRIMARY[family] ? FAMILY_ICONS[family] : primaryEntry?.icon ?? FAMILY_ICONS[family];
+    const needle = query.trim().toLowerCase();
+    const choices = familyEntries(family).filter((entry) => !needle || drawingToolLabel(entry.tool).toLowerCase().includes(needle) || (entry.menuName ?? '').toLowerCase().includes(needle));
+    return row({
+      id: family,
+      label: FAMILY_NAMES[family],
+      icon,
+      primaryLabel: PRIMARY_LABELS[primary] ?? drawingToolLabel(primary),
+      active: selectedEntry?.family === family,
+      onPrimary: () => select(primary),
+      heading: choices[0]?.section ?? FAMILY_NAMES[family],
+      children: (
+        <FamilyFlyout
+          family={family}
+          choices={choices}
+          selectedTool={selectedTool}
+          favorites={favorites}
+          query={query}
+          searchOpen={searchOpen}
+          onQuery={setQuery}
+          onToggleSearch={() => setSearchOpen((value) => !value)}
+          onSelect={select}
+          onToggleFavorite={toggleFavorite}
+        />
+      ),
     });
   };
 
+  const cursor = CURSORS.find((item) => item.tool === selectedTool);
   return (
     <aside ref={rootRef} className="trading-tools trading-drawing-tools" aria-label="Chart drawing tools">
-      {drawingToolGroups.filter((group) => group.id !== 'measurers').map((group) => {
-        const isCursorGroup = group.id === 'cursor';
-        const selectedItem = group.items.find((item) => drawingToolItemTool(item) === selectedTool);
-        const active = selectedTool === 'cursor' && isCursorGroup ? true : selectedItem !== undefined;
-        const expanded = openGroup === group.id;
-        const activeLabel = selectedItem?.label ?? group.label;
-        const activeGlyph = selectedItem?.glyph ?? group.glyph;
-        return (
-          <div key={group.id} className="trading-drawing-tool-group">
-            {isCursorGroup ? (
-              <div className="trading-drawing-tool-cursor-control">
-                <button
-                  type="button"
-                  className={active ? 'active' : undefined}
-                  aria-label={activeLabel}
-                  aria-expanded={expanded}
-                  aria-haspopup="menu"
-                  title={`${group.label}: ${activeLabel}`}
-                  onClick={(event) => {
-                    if (openGroup === group.id) {
-                      setOpenGroup(null);
-                      return;
-                    }
-                    const bounds = event.currentTarget.getBoundingClientRect();
-                    setMenuPosition({ top: bounds.top, left: bounds.right + 7 });
-                    setOpenGroup(group.id);
-                  }}
-                >
-                  <span aria-hidden="true">{activeGlyph}</span>
-                </button>
-                <button
-                  type="button"
-                  className="trading-drawing-tool-cursor-menu-toggle"
-                  aria-label="More cursor tools"
-                  aria-expanded={expanded}
-                  aria-haspopup="menu"
-                  title="More cursor tools"
-                  onClick={(event) => {
-                    if (openGroup === group.id) {
-                      setOpenGroup(null);
-                      return;
-                    }
-                    const bounds = event.currentTarget.getBoundingClientRect();
-                    setMenuPosition({ top: bounds.top, left: bounds.right + 7 });
-                    setOpenGroup(group.id);
-                  }}
-                >
-                  <span aria-hidden="true">⌄</span>
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className={active ? 'active' : undefined}
-                aria-label={activeLabel}
-                aria-expanded={expanded}
-                aria-haspopup="menu"
-                title={`${group.label}: ${activeLabel}`}
-                onClick={(event) => {
-                  if (openGroup === group.id) {
-                    setOpenGroup(null);
-                    return;
-                  }
-                  const bounds = event.currentTarget.getBoundingClientRect();
-                  setMenuPosition({ top: bounds.top, left: bounds.right + 7 });
-                  setOpenGroup(group.id);
-                }}
-              >
-                <span aria-hidden="true">{activeGlyph}</span>
-              </button>
-            )}
-            {expanded ? (
-              <div
-                ref={menuRef}
-                className="trading-drawing-tool-menu"
-                role="menu"
-                aria-label={group.label}
-                style={{ top: menuPosition.top, left: menuPosition.left }}
-              >
-                <header>{group.label}</header>
-                {group.items.map((item) => {
-                  const available = itemIsAvailable(item);
-                  const favoriteId = `${group.id}:${item.label}`;
-                  const favorite = favorites.has(favoriteId);
-                  return (
-                    <div key={item.label} className={`trading-drawing-tool-row${drawingToolItemTool(item) === selectedTool ? ' selected' : ''}`}>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        aria-label={item.label}
-                        className="trading-drawing-tool-item"
-                        disabled={!available}
-                        title={available ? item.label : `${item.label} is not available yet`}
-                        onClick={() => {
-                          const tool = drawingToolItemTool(item);
-                          if (!tool) return;
-                          onSelect(tool);
-                          setOpenGroup(null);
-                        }}
-                      >
-                        <span className="trading-drawing-tool-glyph" aria-hidden="true">{item.glyph}</span>
-                        <span className="trading-drawing-tool-label">{item.label}</span>
-                        {item.shortcut ? <span className="trading-drawing-tool-shortcut">{item.shortcut}</span> : null}
-                        {!available ? <span className="trading-drawing-tool-soon">Soon</span> : null}
-                      </button>
-                      <button
-                        type="button"
-                        className="trading-drawing-tool-favorite"
-                        aria-label={`${favorite ? 'Remove' : 'Add'} ${item.label} ${favorite ? 'from' : 'to'} favorites`}
-                        aria-pressed={favorite}
-                        title={favorite ? 'Remove from favorites' : 'Add to favorites'}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          toggleFavorite(favoriteId);
-                        }}
-                      >
-                        {favorite ? '★' : '☆'}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : null}
-          </div>
-        );
+      {row({
+        id: 'cursors',
+        label: 'Cursor options',
+        icon: cursor?.icon ?? 'cross',
+        primaryLabel: 'Crosshair / select',
+        active: cursor !== undefined,
+        onPrimary: () => select('cursor'),
+        children: CURSORS.map((item) => (
+          <MenuChoice key={item.tool} label={item.label} text={item.label} icon={item.icon} current={item.tool === selectedTool} separated={item.tool === 'eraser'} onClick={() => select(item.tool)} />
+        )),
+      })}
+      {DRAWING_FAMILIES.map(familyRow)}
+      <span className="trading-drawing-rail-divider" aria-hidden="true" />
+      {row({
+        id: 'ranges',
+        label: 'Range tools',
+        icon: 'date-price-range',
+        primaryLabel: 'Price and time measurement',
+        active: RANGE_TOOLS.includes(selectedTool),
+        onPrimary: () => select('date-price-range'),
+        children: RANGE_TOOLS.map((tool) => (
+          <MenuChoice
+            key={tool}
+            label={drawingToolLabel(tool)}
+            text={drawingCatalogEntry(tool)?.menuName ?? drawingToolLabel(tool)}
+            icon={drawingCatalogEntry(tool)?.icon ?? 'price-range'}
+            current={tool === selectedTool}
+            onClick={() => select(tool)}
+          />
+        )),
       })}
       <AiRangeToolButton selectedTool={selectedTool} onSelect={onSelect} />
+      <span className="trading-drawing-rail-divider" aria-hidden="true" />
+      {row({
+        id: 'magnet',
+        label: 'Snap drawings to candle prices options',
+        icon: magnet === 'strong' ? 'magnet-strong' : 'magnet',
+        primaryLabel: 'Snap drawings to candle prices',
+        active: magnet !== 'off',
+        onPrimary: () => setSetting('magnet', magnet === 'off' ? 'strong' : 'off'),
+        children: MAGNETS.map((item) => (
+          <MenuChoice
+            key={item.mode}
+            label={item.mode === 'weak' ? 'Weak magnet (near prices)' : item.label}
+            text={item.label}
+            icon={item.mode === 'strong' ? 'magnet-strong' : 'magnet'}
+            current={magnet === item.mode}
+            onClick={() => {
+              setSetting('magnet', item.mode);
+              setOpen(null);
+            }}
+          />
+        )),
+      })}
       <TradingDrawingToolToggles />
-      <TradingDrawingFavoritesBar tools={favoriteTools(favorites)} selectedTool={selectedTool} onSelect={onSelect} />
+      <TradingDrawingFavoritesBar tools={favoriteBarTools(favorites)} selectedTool={selectedTool} onSelect={onSelect} />
     </aside>
   );
 }

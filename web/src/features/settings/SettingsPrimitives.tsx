@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import type { SettingScope } from './settingsTypes';
+import { SettingsTab } from './SettingsSectionTabs';
 
 export function SettingScopeBadge({ scope }: { scope: SettingScope }) {
   return <span className={`settings-scope-badge scope-${scope}`}>{scope.replace('-', ' ')}</span>;
 }
 
-export function SettingsSection({ title, description, scope, actions, children, className = '' }: {
+/** A section of a settings page; a category's top-level sections are its tabs (`SettingsSectionTabs`), named by `tabLabel` or the title. */
+export function SettingsSection({ title, tabLabel, description, scope, actions, children, className = '' }: {
   title: string;
+  tabLabel?: string;
   description?: string;
   scope?: SettingScope;
   actions?: ReactNode;
@@ -14,6 +17,7 @@ export function SettingsSection({ title, description, scope, actions, children, 
   className?: string;
 }) {
   return (
+    <SettingsTab label={tabLabel ?? title}>
     <section className={`settings-section ${className}`}>
       <header className="settings-section-header">
         <div>
@@ -27,6 +31,7 @@ export function SettingsSection({ title, description, scope, actions, children, 
       </header>
       <div className="settings-section-body">{children}</div>
     </section>
+    </SettingsTab>
   );
 }
 

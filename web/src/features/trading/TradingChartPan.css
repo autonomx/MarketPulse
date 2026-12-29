@@ -1,6 +1,6 @@
 @layer features {
+  /* The chart shows its own crosshair cursor, as FirstChartView's does (FCV-2); a drag shows the grabbing hand. */
   .trading-chart-canvas {
-    cursor: grab;
     touch-action: none;
     user-select: none;
   }

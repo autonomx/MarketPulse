@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TradingSidePanel } from './TradingSidePanel';
 import type { ComponentProps } from 'react';
@@ -27,17 +27,18 @@ const props: ComponentProps<typeof TradingSidePanel> = {
 };
 
 describe('TradingSidePanel deferred panels', () => {
-  it('loads optional panels on selection and keeps navigation usable', async () => {
+  it('loads optional panels on selection, each in a named region switched from the rail (FCV-7)', async () => {
     const { rerender } = render(<TradingSidePanel {...props} />);
-    expect(screen.getByText('Watchlist ready')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Watchlist panel' })).toHaveTextContent('Watchlist ready');
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(imports).toEqual({ paper: 0, pine: 0 });
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Trade' }));
-    expect(screen.getByRole('tab', { name: 'Watchlist' })).toBeEnabled();
+    rerender(<TradingSidePanel {...props} selectedTab="paper" />);
     expect(await screen.findByText('Paper panel: BINANCE:BTCUSDT')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Trade panel' })).toBeInTheDocument();
     expect(imports.paper).toBe(1);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Watchlist' }));
+    rerender(<TradingSidePanel {...props} selectedTab="watchlist" />);
     expect(screen.getByText('Watchlist ready')).toBeInTheDocument();
     rerender(<TradingSidePanel {...props} selectedTab="pine" />);
     expect(await screen.findByText('Pine editor ready')).toBeInTheDocument();

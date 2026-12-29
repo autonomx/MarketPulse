@@ -3,6 +3,179 @@
   gap: 0.75rem;
 }
 
+/* The tabs (Direct, Your quests, Ask): the shared .rpg-tabs look, with a count of what is under way in each. */
+.rpg-gm-tabs button {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.rpg-gm-tab-count {
+  background: color-mix(in srgb, var(--accent-violet-540) 38%, transparent);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  min-width: 1.2rem;
+  padding: 0.18rem 0.38rem;
+  text-align: center;
+}
+
+.rpg-gm-tabpanel {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.rpg-gm-tabpanel[hidden] {
+  display: none;
+}
+
+.rpg-gm-hint,
+.rpg-gm-empty {
+  color: var(--fg-slate-730);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.rpg-gm-visually-hidden {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+/* One block of the panel: the wishes, the directions, a question and its answer. */
+.rpg-gm-card {
+  background: color-mix(in srgb, var(--bg-slate-130) 42%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+  border-radius: 0.6rem;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+}
+
+.rpg-gm-noted {
+  background: color-mix(in srgb, var(--accent-violet-540) 14%, transparent);
+  border-radius: 0.5rem;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+}
+
+.rpg-gm-error {
+  color: var(--color-danger, #b3261e);
+  margin: 0;
+}
+
+/* Direct the story: the player's own wishes, one row a kind, each a segmented choice. */
+.rpg-gm-direct-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+}
+
+.rpg-gm-direct-row > span {
+  flex: 0 0 4.5rem;
+  font-weight: 700;
+}
+
+.rpg-gm-segmented {
+  border: 1px solid color-mix(in srgb, var(--accent-violet-660) 28%, transparent);
+  border-radius: 0.5rem;
+  display: inline-flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+}
+
+.rpg-gm-segmented button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0.32rem 0.75rem;
+}
+
+.rpg-gm-segmented button + button {
+  border-left: 1px solid color-mix(in srgb, var(--accent-violet-660) 28%, transparent);
+}
+
+.rpg-gm-segmented button:hover:not([aria-pressed='true']):not(:disabled) {
+  background: color-mix(in srgb, var(--accent-violet-540) 14%, transparent);
+}
+
+.rpg-gm-segmented button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent-violet-540) 36%, transparent);
+  color: var(--fg-neutral-1000);
+  cursor: default;
+  font-weight: 700;
+}
+
+.rpg-gm-segmented button:focus-visible {
+  box-shadow: inset 0 0 0 0.15rem color-mix(in srgb, var(--accent-violet-540) 60%, transparent);
+  outline: none;
+}
+
+.rpg-gm-segmented button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* The player's directions: a box to give one, and the ones given with where each stands. */
+.rpg-gm-directions form {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.rpg-gm-directions label {
+  font-weight: 700;
+}
+
+.rpg-gm-form-foot {
+  display: flex;
+}
+
+.rpg-gm-direction-list {
+  border-top: 1px solid color-mix(in srgb, var(--accent-violet-660) 14%, transparent);
+  display: grid;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0 0;
+}
+
+.rpg-gm-direction-list li {
+  align-items: center;
+  display: grid;
+  gap: 0.1rem 0.5rem;
+  grid-template-columns: 1fr auto;
+}
+
+.rpg-gm-direction-list li p {
+  grid-column: 1;
+  margin: 0;
+}
+
+.rpg-gm-direction-list li small {
+  grid-column: 1;
+  opacity: 0.75;
+}
+
+.rpg-gm-direction-list li button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.rpg-gm-direction-list li[data-status='done'],
+.rpg-gm-direction-list li[data-status='withdrawn'] {
+  opacity: 0.6;
+}
+
+/* Ask: one line to ask, and the questions asked, newest first. */
 .rpg-gm-ask {
   display: grid;
   gap: 0.35rem;
@@ -21,23 +194,32 @@
 
 .rpg-gm-log {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.6rem;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .rpg-gm-log p {
-  margin: 0.15rem 0;
+  margin: 0;
+}
+
+.rpg-gm-log strong {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+
+.rpg-gm-answer {
+  border-left: 2px solid color-mix(in srgb, var(--accent-violet-660) 55%, transparent);
+  padding-left: 0.6rem;
 }
 
 .rpg-gm-withheld {
   font-style: italic;
   opacity: 0.8;
-}
-
-.rpg-gm-error {
-  color: var(--color-danger, #b3261e);
 }
 
 .rpg-gm-wish {

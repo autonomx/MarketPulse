@@ -1,0 +1,56 @@
+/* The Horror table theme (play-screen-look.md, 6.4): its tokens and nothing else (6.6). Its art is set
+   on the workspace from its kit manifest in rpgTableThemes.ts; it has one brightness and never reads the app's. */
+@layer themes {
+  [data-rpg-theme="horror"] {
+    --rpg-surface: #1a1414;
+    --rpg-surface-raised: #221a19;
+    --rpg-surface-sunken: #120e0e;
+    --rpg-ink: #e8dcd6;
+    --rpg-ink-muted: #b5a49d;
+    --rpg-rule: #3a2c2a;
+    --rpg-edge: #8a645d;
+    --rpg-accent: #8f1d17;
+    --rpg-accent-text: #e2857a;
+    --rpg-accent-ink: #fff1ee;
+    --rpg-highlight: #d9a979;
+    --rpg-focus: #e86a5c;
+    --rpg-hover-surface: #2a201f;
+    --rpg-pressed-surface: #332625;
+    --rpg-disabled-ink: #6e5f5b;
+    --rpg-disabled-surface: #1e1817;
+    --rpg-danger: #ff7a6e;
+    --rpg-success: #97bb92;
+    --rpg-warning: #d9a35b;
+    --rpg-meter-health: #d8443a;
+    --rpg-meter-stamina: #7fa878;
+    --rpg-meter-mana: #8296ba;
+    --rpg-meter-needs: #c2904d;
+    --rpg-meter-xp: #9a7fb3;
+    --rpg-meter-track: #2e2423;
+    --rpg-icon-colour: #c9a59a;
+    --rpg-shadow: #000000;
+    --rpg-glare: #f3e6e0;
+    --rpg-frame-fill: #0d0a0a;
+    --rpg-frame-ink: #e8dcd6;
+    --rpg-frame-focus: #e86a5c;
+    --rpg-frame-danger: #ff7a6e;
+    --rpg-frame-success: #97bb92;
+    --rpg-frame-warning: #d9a35b;
+    --rpg-speech: #4a1512;
+    --rpg-speech-ink: #ffe9e4;
+
+    --rpg-accent-fill: linear-gradient(180deg, var(--rpg-accent), color-mix(in srgb, var(--rpg-accent) 70%, var(--rpg-shadow)));
+    --rpg-glow: 0 0 0.9rem color-mix(in srgb, var(--rpg-danger) 35%, transparent);
+    --rpg-surface-fill: linear-gradient(180deg, var(--rpg-surface-raised), var(--rpg-surface-sunken));
+    --rpg-surface-shadow: inset 0 0 3rem color-mix(in srgb, var(--rpg-shadow) 65%, transparent), inset 0 0 1rem color-mix(in srgb, var(--rpg-accent) 35%, transparent), 0 0 1rem color-mix(in srgb, var(--rpg-accent) 22%, transparent);
+    --rpg-frame-slice: 76;
+    --rpg-frame-width: 10px;
+    --rpg-frame-reach: 34px;
+    --rpg-radius: 0;
+    --rpg-backdrop-scrim: color-mix(in srgb, var(--rpg-frame-fill) 85%, transparent);
+
+    --rpg-story-font: Georgia, 'Times New Roman', serif;
+    --rpg-heading-font: 'Omnix Cormorant SC', Georgia, serif;
+    --rpg-story-size: 1.02rem;
+  }
+}

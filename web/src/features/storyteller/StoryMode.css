@@ -12,7 +12,13 @@
   }
 
   .storyteller-mode-switch button,
-  .story-mode-suggestions button {
+  .story-mode-suggestions button,
+  .story-mode-run-actions button,
+  .story-mode-jump button,
+  .story-mode-branches button,
+  .story-mode-read-aloud > button,
+  .story-mode-read-page,
+  .story-mode-continue-from {
     background: color-mix(in srgb, var(--wash-neutral-1000) 3.5%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
     border-radius: 0.55rem;
@@ -59,8 +65,11 @@
       radial-gradient(circle at 12% 20%, color-mix(in srgb, var(--c-sky-800) 8%, transparent), transparent 15rem),
       radial-gradient(circle at 80% 8%, color-mix(in srgb, var(--accent-violet-540) 12%, transparent), transparent 12rem),
       linear-gradient(180deg, color-mix(in srgb, var(--bg-slate-170-2) 94%, transparent), color-mix(in srgb, var(--bg-slate-130) 92%, transparent));
+    max-height: 78vh;
     min-height: 34rem;
+    overflow-y: auto;
     padding: clamp(1.25rem, 3vw, 3rem);
+    position: relative;
   }
 
   .story-mode-reader h2 {
@@ -83,6 +92,148 @@
 
   .story-mode-page p {
     margin: 0 0 1.35rem;
+  }
+
+  /* The reader scrolls on its own: its chapter tabs and the selection toolbar stay at its top, one over the other. */
+  .story-mode-reader-top {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  .story-mode-reader-top .storyteller-chapter-nav,
+  .story-mode-reader-top .storyteller-selection-toolbar {
+    position: static;
+  }
+
+  /* Where a chapter of a run of several starts. */
+  .story-mode-chapter {
+    color: var(--fg-slate-980);
+    font-size: clamp(1.3rem, 2vw, 1.6rem);
+    font-weight: 500;
+    margin: 0.5rem 0 1.2rem;
+    text-align: center;
+  }
+
+  .story-mode-page + .story-mode-page {
+    border-top: 1px solid color-mix(in srgb, var(--accent-violet-660) 16%, transparent);
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+  }
+
+  .story-mode-move {
+    color: var(--fg-violet-830);
+    font-family: inherit;
+    font-style: italic;
+  }
+
+  .story-mode-move span {
+    font-size: 0.78rem;
+    font-style: normal;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* A long move folds to its first words; opened, it shows whole. */
+  details.story-mode-move summary {
+    cursor: pointer;
+  }
+
+  details.story-mode-move[open] .story-mode-move-clip {
+    display: none;
+  }
+
+  details.story-mode-move p {
+    margin: 0.35rem 0 0;
+  }
+
+  /* What a page changed for the cast and the world (ST-8): small, under the page, never part of its text. */
+  .story-page-changes {
+    border-top: 1px dashed color-mix(in srgb, var(--accent-violet-660) 28%, transparent);
+    color: var(--fg-slate-730);
+    display: grid;
+    font-size: 0.8rem;
+    gap: 0.2rem;
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0.45rem 0 0;
+  }
+
+  .story-page-changes strong {
+    color: var(--fg-violet-830);
+    font-weight: 600;
+  }
+
+  .story-mode-read-page,
+  .story-mode-continue-from {
+    font-family: system-ui, sans-serif;
+    font-size: 0.82rem;
+    padding: 0.4rem 0.7rem;
+  }
+
+  .story-mode-read-page {
+    margin-bottom: 0.6rem;
+  }
+
+  /* The line being read aloud. */
+  .story-mode-page .storyteller-line-speaking {
+    background: color-mix(in srgb, var(--c-sky-800) 9%, transparent);
+    border-radius: 0.35rem;
+    box-shadow: -0.6rem 0 0 color-mix(in srgb, var(--c-sky-800) 9%, transparent), 0.6rem 0 0 color-mix(in srgb, var(--c-sky-800) 9%, transparent);
+  }
+
+  .story-mode-read-aloud {
+    color: var(--fg-violet-830);
+    display: grid;
+    font-size: 0.86rem;
+    gap: 0.5rem;
+  }
+
+  .story-mode-controls .story-mode-autoplay {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .story-mode-run-actions {
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .story-mode-run-actions button:disabled,
+  .story-mode-suggestions button:disabled,
+  .story-mode-branches button:disabled,
+  .story-mode-read-aloud > button:disabled,
+  .story-mode-continue-from:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .story-mode-jump,
+  .story-mode-branches {
+    color: var(--fg-violet-830);
+    display: grid;
+    font-size: 0.86rem;
+    gap: 0.4rem;
+  }
+
+  .story-mode-jump button {
+    overflow: hidden;
+    padding: 0.45rem 0.65rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .story-mode-branches div {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .story-mode-branches button {
+    padding: 0.35rem 0.7rem;
   }
 
   .story-mode-controls {
@@ -118,10 +269,163 @@
 
   .story-mode-suggestions button:hover,
   .story-mode-suggestions button:focus-visible,
+  .story-mode-run-actions button:hover,
+  .story-mode-run-actions button:focus-visible,
+  .story-mode-jump button:hover,
+  .story-mode-jump button:focus-visible,
+  .story-mode-branches button:hover,
+  .story-mode-branches button:focus-visible,
+  .story-mode-continue-from:hover,
+  .story-mode-continue-from:focus-visible,
+  .story-mode-read-aloud > button:hover,
+  .story-mode-read-aloud > button:focus-visible,
+  .story-mode-read-page:hover,
+  .story-mode-read-page:focus-visible,
   .storyteller-mode-switch button:hover,
   .storyteller-mode-switch button:focus-visible {
     border-color: color-mix(in srgb, var(--c-sky-800) 48%, transparent);
     outline: none;
+  }
+
+  /* A conversation: the pages that answer moves made in character read as one exchange (ST-7.5). */
+  .story-mode-conversation {
+    border-left: 2px solid color-mix(in srgb, var(--c-sky-800) 22%, transparent);
+    margin: 0 auto;
+    max-width: 45rem;
+    padding-left: 1rem;
+  }
+
+  .story-mode-page + .story-mode-conversation,
+  .story-mode-conversation + .story-mode-page,
+  .story-mode-conversation + .story-mode-conversation {
+    border-top: 1px solid color-mix(in srgb, var(--accent-violet-660) 16%, transparent);
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+  }
+
+  .story-mode-conversation .story-mode-page + .story-mode-page {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .story-mode-conversation .story-mode-page p {
+    margin-bottom: 0.7rem;
+  }
+
+  .story-mode-conversation .story-mode-read-page,
+  .story-mode-conversation .story-mode-continue-from {
+    display: inline-grid;
+    font-size: 0.74rem;
+    margin: 0 0.4rem 0.8rem 0;
+    padding: 0.25rem 0.55rem;
+  }
+
+  .story-play-settings {
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .story-mode-controls select {
+    background: color-mix(in srgb, var(--bg-slate-130) 82%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 16%, transparent);
+    border-radius: 0.5rem;
+    color: var(--fg-slate-970-2);
+    min-width: 0;
+    padding: 0.45rem 0.55rem;
+  }
+
+  .story-mode-controls select:focus-visible {
+    border-color: color-mix(in srgb, var(--c-sky-800) 68%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--c-sky-800) 48%, transparent);
+    outline-offset: 1px;
+  }
+
+  .story-play-playing {
+    align-items: center;
+    color: var(--fg-violet-830);
+    display: flex;
+    font-size: 0.86rem;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .story-play-playing strong {
+    color: var(--fg-slate-970-2);
+  }
+
+  .story-play-kinds {
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .story-play-playing button,
+  .story-play-kinds button,
+  .story-play-narrate-on,
+  .story-play-notes button {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 3.5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.55rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    padding: 0.4rem 0.7rem;
+  }
+
+  .story-play-kinds button.active {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent-violet-540) 32%, transparent), color-mix(in srgb, var(--c-cyan-720) 16%, transparent));
+    border-color: color-mix(in srgb, var(--c-sky-800) 48%, transparent);
+  }
+
+  .story-play-playing button:hover,
+  .story-play-playing button:focus-visible,
+  .story-play-kinds button:hover,
+  .story-play-kinds button:focus-visible,
+  .story-play-narrate-on:hover,
+  .story-play-narrate-on:focus-visible,
+  .story-play-notes button:hover,
+  .story-play-notes button:focus-visible {
+    border-color: color-mix(in srgb, var(--c-sky-800) 48%, transparent);
+    outline: none;
+  }
+
+  .story-play-narrate-on:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  /* The director's notes: what the player asked of the narrator, kept beside the story, never in it. */
+  .story-play-notes {
+    color: var(--fg-violet-830);
+    display: grid;
+    font-size: 0.84rem;
+    gap: 0.4rem;
+  }
+
+  .story-play-notes ol {
+    display: grid;
+    gap: 0.45rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .story-play-notes li {
+    align-items: baseline;
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .story-play-notes li span {
+    color: var(--fg-slate-970-2);
+    font-style: italic;
+  }
+
+  .story-play-notes button {
+    font-size: 0.74rem;
+    padding: 0.15rem 0.45rem;
   }
 
   @media (max-width: 1400px) {

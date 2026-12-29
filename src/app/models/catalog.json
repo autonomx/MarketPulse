@@ -88,6 +88,51 @@
         "Apache-2.0 (transformers)"
       ]
     },
+    "audio-windows-x64": {
+      "label": "Audio runtime (separation, clean-up)",
+      "kind": "overlay",
+      "base": "torch-windows-x64",
+      "platform": "windows-x64",
+      "accelerator": "cuda",
+      "service": "audio",
+      "source_lock": "src/services/audio/audio.lock.txt",
+      "lock": "requirements/desktop/audio.windows-x64.lock.txt",
+      "files": "requirements/desktop/packs/audio-windows-x64.json",
+      "licences": [
+        "MIT (audio-separator, audioseal)",
+        "Apache-2.0 (sherpa-onnx)"
+      ]
+    },
+    "torch-cu128-windows-x64": {
+      "label": "GPU runtime for music (PyTorch 2.7, NVIDIA CUDA 12.8)",
+      "kind": "torch-layer",
+      "platform": "windows-x64",
+      "accelerator": "cuda",
+      "lock": "requirements/desktop/torch-cu128.windows-x64.lock.txt",
+      "files": "requirements/desktop/packs/torch-cu128-windows-x64.json",
+      "requires": {
+        "nvidia_driver_min": "528.33",
+        "nvidia_driver_recommended": "572.61"
+      },
+      "licences": [
+        "BSD-3-Clause (PyTorch)"
+      ]
+    },
+    "music-windows-x64": {
+      "label": "Music runtime (ACE-Step)",
+      "kind": "overlay",
+      "base": "torch-cu128-windows-x64",
+      "platform": "windows-x64",
+      "accelerator": "cuda",
+      "service": "music",
+      "source_lock": "src/services/music/music.lock.txt",
+      "lock": "requirements/desktop/music.windows-x64.lock.txt",
+      "files": "requirements/desktop/packs/music-windows-x64.json",
+      "licences": [
+        "BSD-3-Clause (torchvision)",
+        "Apache-2.0 (transformers, diffusers)"
+      ]
+    },
     "torch-macos-arm64": {
       "label": "GPU runtime (PyTorch 2.6, Apple Metal)",
       "kind": "torch-layer",
@@ -316,6 +361,65 @@
           "min_vram_mb": 7168,
           "min_commit_mb": 12288,
           "note": "Shares the GPU with live speech: one call's portrait at a time. Chosen over FLOAT in Settings, Assistant."
+        }
+      ]
+    },
+    "music-studio": {
+      "label": "Music Studio",
+      "capability": "music",
+      "description": "Songs with vocals, covers and edits, made on this computer from a description and lyrics with ACE-Step 1.5 (MIT).",
+      "recommended_rank": 7,
+      "variants": [
+        {
+          "platform": "windows-x64",
+          "accelerator": "cuda",
+          "models": [
+            "ace-step-code",
+            "ace-step-1.5"
+          ],
+          "runtimes": [
+            "music-windows-x64"
+          ],
+          "min_vram_mb": 15053,
+          "min_commit_mb": 26624,
+          "note": "Uses most of a 16 GB card while its model is loaded. Loaded and unloaded by hand in Music Studio.",
+          "options": [
+            {
+              "model": "ace-step-1.5-xl-turbo",
+              "min_vram_mb": 18125,
+              "min_commit_mb": 33792,
+              "note": "Better sound, from a larger model. Needs a 24 GB card."
+            }
+          ]
+        }
+      ]
+    },
+    "music-voices": {
+      "label": "Song voices and layers",
+      "capability": "music_voices",
+      "description": "Gives a song another singer, or the voice of a recording, and splits songs into voice, drums, bass and the rest. It also cleans up recordings in Voice Studio.",
+      "recommended_rank": 8,
+      "variants": [
+        {
+          "platform": "windows-x64",
+          "accelerator": "cuda",
+          "models": [
+            "mel-band-roformer-vocals",
+            "htdemucs-ft",
+            "gtcrn-speech-enhancement",
+            "audioseal-wm-16bits",
+            "soulx-singer-code",
+            "soulx-singer-svc",
+            "soulx-singer-pitch",
+            "soulx-singer-whisper"
+          ],
+          "runtimes": [
+            "audio-windows-x64"
+          ],
+          "min_vram_mb": 5427,
+          "min_commit_mb": 18432,
+          "note": "For songs it needs Music Studio as well.",
+          "options": []
         }
       ]
     }
@@ -627,10 +731,19 @@
       "label": "AudioSeal watermark (16 bits)",
       "kind": "audio",
       "service": "audio",
-      "repo": "facebookresearch/audioseal",
-      "revision": "audioseal_wm_16bits",
-      "source": "package",
-      "files": {},
+      "repo": "facebook/audioseal",
+      "revision": "3c19eba53390776cf2cc9ed5f6c9ac67ce72ecba",
+      "source": "huggingface",
+      "files": {
+        "detector_base.pth": {
+          "sha256": "8a78e8a83584113523e161fc599fcab10fd0e94c04d2eb9d2fa1e9ec91ab69d9",
+          "size": 34667641
+        },
+        "generator_base.pth": {
+          "sha256": "7a845b5fbe9364a63a3909d8ab3fe064d13a76ae4c2e983573e08c69b7b51748",
+          "size": 58805980
+        }
+      },
       "licence": {
         "id": "MIT",
         "url": "https://github.com/facebookresearch/audioseal",
@@ -650,9 +763,25 @@
       "kind": "audio",
       "service": "audio",
       "repo": "KimberleyJSN/melbandroformer",
-      "revision": "main",
-      "source": "package",
-      "files": {},
+      "revision": "ac9b0614ab3cd7f77219e18ba494dfd93956c348",
+      "source": "direct",
+      "files": {
+        "download_checks.json": {
+          "sha256": "d3622e1fa19c161d3cf704927711b453d593a3f1eb0f2e0838c3136907935151",
+          "size": 28267,
+          "url": "https://raw.githubusercontent.com/TRvlvr/application_data/8a65b784b5f075e46c43537cb0f3de3a802d00a9/filelists/download_checks.json"
+        },
+        "vocals_mel_band_roformer.ckpt": {
+          "sha256": "87201f4d31afb5bc79993230fc49446918425574db48c01c405e44f365c7559e",
+          "size": 913106900,
+          "url": "https://huggingface.co/KimberleyJSN/melbandroformer/resolve/ac9b0614ab3cd7f77219e18ba494dfd93956c348/MelBandRoformer.ckpt"
+        },
+        "vocals_mel_band_roformer.yaml": {
+          "sha256": "b958b29c8f7195f0d86bee6759a33980db675c4ecaf2fcaa80fa125828e6cd38",
+          "size": 944,
+          "url": "https://github.com/nomadkaraoke/python-audio-separator/releases/download/model-configs/vocals_mel_band_roformer.yaml"
+        }
+      },
       "licence": {
         "id": "MIT",
         "url": "https://huggingface.co/KimberleyJSN/melbandroformer",
@@ -673,8 +802,14 @@
       "service": "audio",
       "repo": "k2-fsa/sherpa-onnx",
       "revision": "speech-enhancement-models",
-      "source": "package",
-      "files": {},
+      "source": "direct",
+      "files": {
+        "gtcrn_simple.onnx": {
+          "sha256": "e77603ac0c23dac3227dd2d7135b3a585cbee2679048aecfa886657d3ae1b534",
+          "size": 535638,
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx"
+        }
+      },
       "licence": {
         "id": "MIT",
         "url": "https://github.com/Xiaobin-Rong/gtcrn",
@@ -695,8 +830,39 @@
       "service": "audio",
       "repo": "facebookresearch/demucs",
       "revision": "htdemucs_ft",
-      "source": "package",
-      "files": {},
+      "source": "direct",
+      "files": {
+        "04573f0d-f3cf25b2.th": {
+          "sha256": "f3cf25b222c4eed7cd49dd8b2c9597d50c18bd154090f7b919cfa5f93cf22c49",
+          "size": 84141271,
+          "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/04573f0d-f3cf25b2.th"
+        },
+        "92cfc3b6-ef3bcb9c.th": {
+          "sha256": "ef3bcb9c8b40d14ae5d51b6db2587339cc12c6b77c0be151ce6d69002e087bf2",
+          "size": 84141271,
+          "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/92cfc3b6-ef3bcb9c.th"
+        },
+        "d12395a8-e57c48e6.th": {
+          "sha256": "e57c48e6b0e38af4f7118d7bd08c49f0a0c0edf7d09143bdd902ea0d237303e6",
+          "size": 84141271,
+          "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/d12395a8-e57c48e6.th"
+        },
+        "download_checks.json": {
+          "sha256": "d3622e1fa19c161d3cf704927711b453d593a3f1eb0f2e0838c3136907935151",
+          "size": 28267,
+          "url": "https://raw.githubusercontent.com/TRvlvr/application_data/8a65b784b5f075e46c43537cb0f3de3a802d00a9/filelists/download_checks.json"
+        },
+        "f7e0c4bc-ba3fe64a.th": {
+          "sha256": "ba3fe64ae8ef66ac9a4857222ce48efbdc5eb3ad375cb79dd13debee5aaa4066",
+          "size": 84141271,
+          "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/f7e0c4bc-ba3fe64a.th"
+        },
+        "htdemucs_ft.yaml": {
+          "sha256": "69470b8c1bbd674437b51bc9fb491327a10ab0396b702c93389b9cf750016346",
+          "size": 149,
+          "url": "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/htdemucs_ft.yaml"
+        }
+      },
       "licence": {
         "id": "MIT",
         "url": "https://github.com/facebookresearch/demucs",
@@ -1597,6 +1763,1982 @@
           "size": 2393098
         }
       }
+    },
+    "ace-step-code": {
+      "label": "ACE-Step 1.5 music (engine code)",
+      "kind": "music",
+      "service": "music",
+      "repo": "ACE-Step/ACE-Step-1.5",
+      "revision": "2e59c9d00d62c86ddb3d3b779203a20663f001f7",
+      "source": "direct",
+      "files": {
+        "LICENSE": {
+          "sha256": "05a6bce42a62636d2cfb24139cc008b6b899754e244175814bb5dd2f4a485357",
+          "size": 1064,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/LICENSE"
+        },
+        "acestep/__init__.py": {
+          "sha256": "4ff1234e810a6577d9036402df388eafb0fdf92f77329a5269f65d57289f162b",
+          "size": 24,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/__init__.py"
+        },
+        "acestep/audio_utils.py": {
+          "sha256": "6d93be392e91d74b44913d8b2130da2b64224d67383326bca9ae3489990d5abf",
+          "size": 22462,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/audio_utils.py"
+        },
+        "acestep/constants.py": {
+          "sha256": "7b8d4ce49649c819d1b3be87a434be2d90768308768d4620639328f906209b22",
+          "size": 8333,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/constants.py"
+        },
+        "acestep/constrained_logits_processor.py": {
+          "sha256": "84cf84ad894130397ba53a4cbd8666961bf578c77295b79599b288a3825faa32",
+          "size": 114461,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/constrained_logits_processor.py"
+        },
+        "acestep/core/__init__.py": {
+          "sha256": "c5e27c25d766766f891bbd17d0178c03942d70bdd54de67acbdc03ade42f3bab",
+          "size": 89,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/__init__.py"
+        },
+        "acestep/core/generation/__init__.py": {
+          "sha256": "5b6e480dca8d31337d666760ff14d0d727c080db93166bc946e49d5a6dfdcd78",
+          "size": 93,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/__init__.py"
+        },
+        "acestep/core/generation/handler/__init__.py": {
+          "sha256": "20c328c2acec74ec530e7b351dae99f17661cdcc726223e228c7f5176a3b5155",
+          "size": 2858,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/__init__.py"
+        },
+        "acestep/core/generation/handler/audio_codes.py": {
+          "sha256": "7dec268778c6c6d493aafc8253ae1374bff43459bbd62fb3c16fcd47fefb747a",
+          "size": 4456,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/audio_codes.py"
+        },
+        "acestep/core/generation/handler/batch_prep.py": {
+          "sha256": "0bf0f6f40e7a74dfee5cbe1d3c9cbb6ab5359371341dd38da408f17769b735e3",
+          "size": 4266,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/batch_prep.py"
+        },
+        "acestep/core/generation/handler/conditioning_batch.py": {
+          "sha256": "5bc46879830c5e35a48e7ef4a18ca41b4c3f30f7887928b31cea3cf259e82958",
+          "size": 6868,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/conditioning_batch.py"
+        },
+        "acestep/core/generation/handler/conditioning_embed.py": {
+          "sha256": "45e80702219496edcef5712fa8403583c61f0df128833b9657d0d129d035a3f2",
+          "size": 6741,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/conditioning_embed.py"
+        },
+        "acestep/core/generation/handler/conditioning_masks.py": {
+          "sha256": "5d9c1fdb249931794af76db83166347be0e8a081f958338c9a7963131e87a365",
+          "size": 4738,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/conditioning_masks.py"
+        },
+        "acestep/core/generation/handler/conditioning_target.py": {
+          "sha256": "472b302837800f54972b5b5a3d6374b7855ee3eac9e05762757fcb41d5455068",
+          "size": 8663,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/conditioning_target.py"
+        },
+        "acestep/core/generation/handler/conditioning_text.py": {
+          "sha256": "0313ef5fc5ade1baa5a806f3748e5c853961768d057045e040fcb28a33a153b6",
+          "size": 9177,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/conditioning_text.py"
+        },
+        "acestep/core/generation/handler/diffusion.py": {
+          "sha256": "8864cfd8195c4ab0b90cfe3c6d216f7efdc3a88e174f63d1a5d1e853b3e355d9",
+          "size": 8717,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/diffusion.py"
+        },
+        "acestep/core/generation/handler/generate_music.py": {
+          "sha256": "0da6727cb5dc834697b6ff5774af79ace977b259205755e526bf1841f1ad913d",
+          "size": 23020,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/generate_music.py"
+        },
+        "acestep/core/generation/handler/generate_music_decode.py": {
+          "sha256": "5ebe4dfd65635a687a5692d37ab377ab959170e764fbedf54d6e35711cc40416",
+          "size": 10402,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/generate_music_decode.py"
+        },
+        "acestep/core/generation/handler/generate_music_execute.py": {
+          "sha256": "625d7e477c88dc795913a1cbb1ba8d3d3dfa512831460fb26f780dc8cb5b0b79",
+          "size": 7628,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/generate_music_execute.py"
+        },
+        "acestep/core/generation/handler/generate_music_payload.py": {
+          "sha256": "5d3a6b4a646547d59bbdab204684c4918ee86a767dda4af2579e7b8dd8bce910",
+          "size": 4835,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/generate_music_payload.py"
+        },
+        "acestep/core/generation/handler/generate_music_request.py": {
+          "sha256": "281e481be2a0a1ab0b5dbc3cf471aef8611096305fc46cee5bcc22eaeb297c8c",
+          "size": 13102,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/generate_music_request.py"
+        },
+        "acestep/core/generation/handler/init_service.py": {
+          "sha256": "8154b3e8398b5565e3b6e27af95e8063ffd74663d6bd235e845622206d0e559f",
+          "size": 919,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/init_service.py"
+        },
+        "acestep/core/generation/handler/init_service_catalog.py": {
+          "sha256": "48d41952ec25da854bfcb2ccdf9fa0cbf285c1f5e50cb34b9e978d6e634620d2",
+          "size": 2933,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/init_service_catalog.py"
+        },
+        "acestep/core/generation/handler/init_service_downloads.py": {
+          "sha256": "02a95f2293dc0cd82ff5046816503668f8339157ba0b18715e061f3142999f8f",
+          "size": 3184,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/init_service_downloads.py"
+        },
+        "acestep/core/generation/handler/init_service_loader.py": {
+          "sha256": "22b41692bcb73fead4c831d16eaef3dda56cc995577f2353d763445dae7362e1",
+          "size": 9463,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/init_service_loader.py"
+        },
+        "acestep/core/generation/handler/init_service_loader_components.py": {
+          "sha256": "621fc7d24ee847835de2eb66f35451120cb92310cf5e112e4edbdf955535d6de",
+          "size": 4227,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/init_service_loader_components.py"
+        },
+        "acestep/core/generation/handler/init_service_memory_basic.py": {
+          "sha256": "f717db29be3e9e86890cddaec4155dd470c52f0643f3fb56d1fcf6da6bc91f42",
+          "size": 9513,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/init_service_memory_basic.py"
+        },
+        "acestep/core/generation/handler/init_service_memory_transfer.py": {
+          "sha256": "9291b08d9ea3622e7c8be5d64b567c976221696fe2e8e4980b10b15ad86ab37a",
+          "size": 6370,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/init_service_memory_transfer.py"
+        },
+        "acestep/core/generation/handler/init_service_offload_context.py": {
+          "sha256": "9e5dac9c938e2ec8ef37b9040117182abc70740e518df4d4be5c4b1b004b8ca2",
+          "size": 3486,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/init_service_offload_context.py"
+        },
+        "acestep/core/generation/handler/init_service_orchestrator.py": {
+          "sha256": "df1e3ac43db9018793adae343760b43c56e7e81648cfcd057730162352c49d72",
+          "size": 8568,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/init_service_orchestrator.py"
+        },
+        "acestep/core/generation/handler/init_service_setup.py": {
+          "sha256": "24d98ab1407e742de095d2fe9caf55180e74714f83cdd9670a9bf8d2fa1529b3",
+          "size": 7339,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/init_service_setup.py"
+        },
+        "acestep/core/generation/handler/io_audio.py": {
+          "sha256": "98798d2678e6e46fd437508864245f032eedf736249af3183b3dcc856642e449",
+          "size": 6810,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/io_audio.py"
+        },
+        "acestep/core/generation/handler/lora/__init__.py": {
+          "sha256": "ef9097b2f3a8bb161a77fabaf12437a52a27638a87407ef3b4a1c7d4afcdef43",
+          "size": 46,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/lora/__init__.py"
+        },
+        "acestep/core/generation/handler/lora/adapter_discovery.py": {
+          "sha256": "a6d3398814091c5a9a7f7af7651e0f56233c2facef94f2f22a3dc80662eb35e6",
+          "size": 256,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/lora/adapter_discovery.py"
+        },
+        "acestep/core/generation/handler/lora/controls.py": {
+          "sha256": "328c4a50b2f9d6fd1745fad69951fe7902d777737c34b273618ff14ff8208c54",
+          "size": 9791,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/lora/controls.py"
+        },
+        "acestep/core/generation/handler/lora/lifecycle.py": {
+          "sha256": "653d77beac88006f2d2f2f74621d72872623b805cf4fd9d4f64356ca47b80462",
+          "size": 21772,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/lora/lifecycle.py"
+        },
+        "acestep/core/generation/handler/lora/registry_builder.py": {
+          "sha256": "91792c4636d5c1bb2bc04a206d8324aaa37ac8129b852320309d3d53b0ca2610",
+          "size": 971,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/lora/registry_builder.py"
+        },
+        "acestep/core/generation/handler/lora/registry_state.py": {
+          "sha256": "bd2ef6995e8c13cec710d6e05e76e36f3ba1cf08b49d628b788f6e8cb8a32061",
+          "size": 2366,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/lora/registry_state.py"
+        },
+        "acestep/core/generation/handler/lora/scale_apply.py": {
+          "sha256": "beedb94abd6d689a10367c471889787c99a3eaa5dde81bd67e203a4fdd4c1f72",
+          "size": 794,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/lora/scale_apply.py"
+        },
+        "acestep/core/generation/handler/lora_manager.py": {
+          "sha256": "c1d185409abc3e9882d52d018e0ab8ba9b9ec2fcf0f44c9831c120c0d18d0b0b",
+          "size": 1387,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/lora_manager.py"
+        },
+        "acestep/core/generation/handler/lyric_alignment_common.py": {
+          "sha256": "ec35e392a2354696e9def4f98db27c415f09763e839609dd368532971ec0eb08",
+          "size": 5371,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/lyric_alignment_common.py"
+        },
+        "acestep/core/generation/handler/lyric_score.py": {
+          "sha256": "92ccffbe079482b9e0e7a7fc6304a408fa7d996a7f9e88c7b3f819ee5d463510",
+          "size": 8002,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/lyric_score.py"
+        },
+        "acestep/core/generation/handler/lyric_timestamp.py": {
+          "sha256": "f8b54ba0d0668eae45988c4682cc2ae59aa923b1f6464d215165ac9b3b36e20c",
+          "size": 6592,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/lyric_timestamp.py"
+        },
+        "acestep/core/generation/handler/memory_utils.py": {
+          "sha256": "48e61bc8890206ab3f2ce85e7feeb3153c87f5b33d6cff2c56b5c5890367f5c1",
+          "size": 8146,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/memory_utils.py"
+        },
+        "acestep/core/generation/handler/metadata_utils.py": {
+          "sha256": "b8485fe9c3a8ffdf0ee0147df68366770abfe6b68e6cd286dd4722d9379cdc5b",
+          "size": 3062,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/metadata_utils.py"
+        },
+        "acestep/core/generation/handler/mlx_dit_init.py": {
+          "sha256": "e3051df98c80671583107f6ccc87a5e2c9f58a0425aad53df77f5f1ec3c4377d",
+          "size": 1686,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/mlx_dit_init.py"
+        },
+        "acestep/core/generation/handler/mlx_vae_decode_native.py": {
+          "sha256": "60795c3cabe0f883c468e6a864e7d2937178d7df305c7b0507971377490d3166",
+          "size": 4571,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/mlx_vae_decode_native.py"
+        },
+        "acestep/core/generation/handler/mlx_vae_encode_native.py": {
+          "sha256": "7ca77b0ee3a03468cad94651b354b279f8d1af81ab14c77c8d85f276732d2724",
+          "size": 5149,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/mlx_vae_encode_native.py"
+        },
+        "acestep/core/generation/handler/mlx_vae_init.py": {
+          "sha256": "732ae73b34832edb610f37aba8a7db9bda0b7f332c1c4c11ee16bd923589a456",
+          "size": 3922,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/mlx_vae_init.py"
+        },
+        "acestep/core/generation/handler/padding_utils.py": {
+          "sha256": "16de06cdc360c23dfbec563e36da64a8f5711e409204f800fae86b78f129e0c4",
+          "size": 8425,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/padding_utils.py"
+        },
+        "acestep/core/generation/handler/progress.py": {
+          "sha256": "f60a7b7282d5e9c65ff189f83006038adee9dd673a337d18991c0de59c2313fe",
+          "size": 8083,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/progress.py"
+        },
+        "acestep/core/generation/handler/prompt_utils.py": {
+          "sha256": "242835ae29cc1bfcc40aadf1c46d8156230349d6e2f05436b2c85b3491484fae",
+          "size": 6826,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/prompt_utils.py"
+        },
+        "acestep/core/generation/handler/repaint_waveform_splice.py": {
+          "sha256": "b6143c4ae796f77d1b43a9c9e3ceb6c49ede73c5d474be9e4b78c9122a21141a",
+          "size": 3898,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/repaint_waveform_splice.py"
+        },
+        "acestep/core/generation/handler/service_generate.py": {
+          "sha256": "b44f85dca2320ed11ed26d3395108e0fdc9be82bf9435c5b75fb88910926874c",
+          "size": 8362,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/service_generate.py"
+        },
+        "acestep/core/generation/handler/service_generate_execute.py": {
+          "sha256": "508fd70b669600ca8626c703d4213eda2c6ef46fcaee4fd9d662cb4843d83bdc",
+          "size": 14558,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/service_generate_execute.py"
+        },
+        "acestep/core/generation/handler/service_generate_flow_edit.py": {
+          "sha256": "252a0e845002e3163f5a128d9e11502ec70a619992ef2706de5fde0073260b8a",
+          "size": 9206,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/service_generate_flow_edit.py"
+        },
+        "acestep/core/generation/handler/service_generate_flow_edit_source.py": {
+          "sha256": "21815b0896245fc4a178f100a397e32f043b62b47e0a51f68823dc8c129bf140",
+          "size": 3218,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/service_generate_flow_edit_source.py"
+        },
+        "acestep/core/generation/handler/service_generate_outputs.py": {
+          "sha256": "bc165a5b95ab8fa5b9645d90a2291a57ffa2f4f93f76d9d46131e000daba424f",
+          "size": 1263,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/service_generate_outputs.py"
+        },
+        "acestep/core/generation/handler/service_generate_request.py": {
+          "sha256": "dde325040f63e3a6a2e5dfa406dd2886d82f6418e63195b61d081c367545daca",
+          "size": 5246,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/service_generate_request.py"
+        },
+        "acestep/core/generation/handler/task_utils.py": {
+          "sha256": "a5c90c6af54d1eb207cbf79db39535e115361542cb37735ed4359287bd257a66",
+          "size": 5568,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/task_utils.py"
+        },
+        "acestep/core/generation/handler/training_preset.py": {
+          "sha256": "c6f3059b69ba1d3b5092c4154df0be10ce6e14645b670c7b40c850ba858dfa4a",
+          "size": 1703,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/training_preset.py"
+        },
+        "acestep/core/generation/handler/vae_decode.py": {
+          "sha256": "199538c4762dfd0da9ff0895793c640ed715208774f14aed106514be9ce121f4",
+          "size": 5178,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/vae_decode.py"
+        },
+        "acestep/core/generation/handler/vae_decode_chunks.py": {
+          "sha256": "8b0a38acb7619a7672968756cc01562f0681f628633f9b9fc21b3fe5c5fec80d",
+          "size": 7805,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/vae_decode_chunks.py"
+        },
+        "acestep/core/generation/handler/vae_encode.py": {
+          "sha256": "c91896380556bddd0bd2f581db6d3c9e0cb7798e4ccb27508fdb01b7873300f7",
+          "size": 3140,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/vae_encode.py"
+        },
+        "acestep/core/generation/handler/vae_encode_chunks.py": {
+          "sha256": "4bb260c3585209e34e7f04b6395e04558610c3dc08f0d30bf9d3ed969346ac1d",
+          "size": 4415,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/generation/handler/vae_encode_chunks.py"
+        },
+        "acestep/core/lora/__init__.py": {
+          "sha256": "b24583cb94d90f466fc5499d1269d658e914831fc2c229ef32ab1763b112ccb8",
+          "size": 330,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/lora/__init__.py"
+        },
+        "acestep/core/lora/introspection.py": {
+          "sha256": "26e5156e02099ef2d2fac79e84d126ca62293c19d0a1f96f87c16df28d0664b8",
+          "size": 4760,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/lora/introspection.py"
+        },
+        "acestep/core/lora/registry.py": {
+          "sha256": "046f092ef8d193525da3bd9b7cf5f3cc227c7e8d321a7866fe25ced7e5b94604",
+          "size": 3876,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/lora/registry.py"
+        },
+        "acestep/core/lora/scaling.py": {
+          "sha256": "140bee27c67511434c64a50af90dc2c9144ab3a365818b2e2e55d5dcf5084f33",
+          "size": 6606,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/lora/scaling.py"
+        },
+        "acestep/core/lora/service.py": {
+          "sha256": "706e881e895026b24239df3cc04245446cca83363eafe9029f151f9274df4470",
+          "size": 5548,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/lora/service.py"
+        },
+        "acestep/core/scoring/__init__.py": {
+          "sha256": "0a07e1e91c4e4c4b3240262ceb8372c29bcc8a9513d8ae814864e0b9eacc98b5",
+          "size": 550,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/scoring/__init__.py"
+        },
+        "acestep/core/scoring/_dtw.py": {
+          "sha256": "2d2252e7108f296cd26722c7b622e1c1a1ed47c71459a8ff873164c4c1ada962",
+          "size": 2699,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/scoring/_dtw.py"
+        },
+        "acestep/core/scoring/dit_alignment.py": {
+          "sha256": "b5dcf958c9fb756c34f2f4dc29a9a2df5b782582e41d23cf98223aff3cfcfb84",
+          "size": 15091,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/scoring/dit_alignment.py"
+        },
+        "acestep/core/scoring/dit_score.py": {
+          "sha256": "73700ff976549339dad3d6c500f8cbe9a8cce08d1979bbb85e3e3ed53e0605a1",
+          "size": 12100,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/scoring/dit_score.py"
+        },
+        "acestep/core/scoring/lm_score.py": {
+          "sha256": "399b47d7269da2c8dee41d3316a67094f5b0dc2ec464b88ed52c6fce8f9d589e",
+          "size": 22018,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/core/scoring/lm_score.py"
+        },
+        "acestep/debug_utils.py": {
+          "sha256": "727a9340089dd60fd7c058330fad08fdba7964e21160e04b47d91d3e02a2a8a5",
+          "size": 7134,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/debug_utils.py"
+        },
+        "acestep/genres_vocab.txt": {
+          "sha256": "57767ff18f5361b09f0dd563763a4e23d3c6793d1aec03411367e4d9266b2868",
+          "size": 4800434,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/genres_vocab.txt"
+        },
+        "acestep/gpu_config.py": {
+          "sha256": "01987e28eef138fa27191adcfb1ee46ff2bf96540eafca8887d5243599bf549a",
+          "size": 62678,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/gpu_config.py"
+        },
+        "acestep/handler.py": {
+          "sha256": "0a215d92aff3a85ea50be8cfa88e819175a0b8a4254f8024893c157a4dec6875",
+          "size": 5589,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/handler.py"
+        },
+        "acestep/inference.py": {
+          "sha256": "f43827def02a1122e2de483961b04f16544e4da9108eed9e42fd529175c15df5",
+          "size": 71074,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/inference.py"
+        },
+        "acestep/llm_backend_compat.py": {
+          "sha256": "bb4a6caed78d97574b8dd22292f324b35ae423b730bd8129cf02d2c2416e42c5",
+          "size": 1286,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/llm_backend_compat.py"
+        },
+        "acestep/llm_inference.py": {
+          "sha256": "afe1baf01d8a594bd06148bf9c79a0f66f84072b5158ae598340b34cc215b9c6",
+          "size": 192383,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/llm_inference.py"
+        },
+        "acestep/model_downloader.py": {
+          "sha256": "34fcd1914620c11ad487070f47966803d48a290b7b05b42259cf9fd437c032d5",
+          "size": 34773,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/model_downloader.py"
+        },
+        "acestep/models/__init__.py": {
+          "sha256": "748eec9214b9351add46ded4b2a16b6fce25101611cbca5015dd902b5f21e2dc",
+          "size": 149,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/__init__.py"
+        },
+        "acestep/models/common/apg_guidance.py": {
+          "sha256": "89ecdc4686e174225d6e6d304939d75892297dc3c19fbb11e04345dc3d4685db",
+          "size": 8340,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/common/apg_guidance.py"
+        },
+        "acestep/models/common/configuration_acestep_v15.py": {
+          "sha256": "0d66f38eba6a3d1665c9449a1a52724d68354477bc88dcf02389640e3602a0c7",
+          "size": 13225,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/common/configuration_acestep_v15.py"
+        },
+        "acestep/models/common/dcw_correction.py": {
+          "sha256": "96f7a3073919f0fc5d1ce5459e359fd03f107f623f43d5f9b0720a84c1f3db9b",
+          "size": 5320,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/common/dcw_correction.py"
+        },
+        "acestep/models/common/dcw_loader.py": {
+          "sha256": "34cb5c60ed7cb46439ddeea620d6cec6947f04f0530a129f5579348aa4900308",
+          "size": 3530,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/common/dcw_loader.py"
+        },
+        "acestep/models/common/dcw_primitives.py": {
+          "sha256": "b87aeecd1f6e5d5282f60dd3de71781d3acd671e632cf7ef8253be757e043b5e",
+          "size": 4488,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/common/dcw_primitives.py"
+        },
+        "acestep/models/common/flow_edit.py": {
+          "sha256": "00cc4c1e04826b46223d52f247b0288a3c1d6bf3d9490a5a313340b1b6bb52b2",
+          "size": 9161,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/common/flow_edit.py"
+        },
+        "acestep/models/common/flow_edit_helpers.py": {
+          "sha256": "9c92c982d63fe8a0e2503521070a8b44e8843c5647cc4243642a584db02ddd54",
+          "size": 6224,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/common/flow_edit_helpers.py"
+        },
+        "acestep/models/common/flow_edit_pipeline.py": {
+          "sha256": "3b4a9a829eca67233ab9e5c7d469d2ff889b4b3837efef8e5e118f4bd2485c8c",
+          "size": 7530,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/common/flow_edit_pipeline.py"
+        },
+        "acestep/models/mlx/__init__.py": {
+          "sha256": "aea67f5a1029b0ac649a02b9ce83de560ad5f258b446b15155c28519cb4f3582",
+          "size": 839,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/mlx/__init__.py"
+        },
+        "acestep/models/mlx/dcw_correction_mlx.py": {
+          "sha256": "289be08bdc5b64a597f615913fd9616e578612f8059bc4e8aa44dd0abea037f2",
+          "size": 7848,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/mlx/dcw_correction_mlx.py"
+        },
+        "acestep/models/mlx/dit_convert.py": {
+          "sha256": "d481ab46d29e5168d2cd2b4d9ca60342e2714b118a4fc9fcdfe2c3fcd1c8c26f",
+          "size": 2875,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/mlx/dit_convert.py"
+        },
+        "acestep/models/mlx/dit_generate.py": {
+          "sha256": "6fd77dfdb42e581fef9c5842120ce41f628a9602d280be1ef1b54e7aa9aea23d",
+          "size": 22060,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/mlx/dit_generate.py"
+        },
+        "acestep/models/mlx/dit_model.py": {
+          "sha256": "289e9d22d1f214f3fe25fbe55993445dc648bfbfe3df270b486f0491661aed73",
+          "size": 24814,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/mlx/dit_model.py"
+        },
+        "acestep/models/mlx/vae_convert.py": {
+          "sha256": "e8f0dc89dbc9c68b2fecd28db6e0ff9954985bcef5575765e27fe431e82b29ea",
+          "size": 5448,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/mlx/vae_convert.py"
+        },
+        "acestep/models/mlx/vae_model.py": {
+          "sha256": "6e9142be51fb66b38b2e101a205a6ce707f1d00de9f161fb540fd259d6e073f4",
+          "size": 12496,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/models/mlx/vae_model.py"
+        },
+        "acestep/training/__init__.py": {
+          "sha256": "60b34ac2c69d423e78a7d11b08c0201242177d5d8bc202ccde0d7565ee7e5619",
+          "size": 2420,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/__init__.py"
+        },
+        "acestep/training/configs.py": {
+          "sha256": "12d6ffde1615165b2863e016c5748bd3ab9a6750acae5650b5e20967bdf7f594",
+          "size": 5693,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/configs.py"
+        },
+        "acestep/training/data_module.py": {
+          "sha256": "e2525a72a0833f305172fbe527738a4c83615a280f917e4bff33a72c023ecd97",
+          "size": 20823,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/data_module.py"
+        },
+        "acestep/training/dataset_builder.py": {
+          "sha256": "495f9d15bd802eceece7728eb8b2bc5f8d5c15f61a41c2097b396b30d4abd3a0",
+          "size": 345,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder.py"
+        },
+        "acestep/training/dataset_builder_modules/__init__.py": {
+          "sha256": "f56036a13f4efcb36a1980d4f4714f3956b9b976b0ae5bd4e72f3c2356d6d7b0",
+          "size": 220,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/__init__.py"
+        },
+        "acestep/training/dataset_builder_modules/audio_io.py": {
+          "sha256": "006b18e49307daaa6c98007a7e31820384a7d926fb20b9f4ba2ddb907052fc44",
+          "size": 3679,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/audio_io.py"
+        },
+        "acestep/training/dataset_builder_modules/builder.py": {
+          "sha256": "f2bcbc32a1577b55683231e7a2a2aaaf7bfdfc867a5b507643be2345e526ef5b",
+          "size": 623,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/builder.py"
+        },
+        "acestep/training/dataset_builder_modules/core.py": {
+          "sha256": "47b4e21c1f3891933bebd6c5d12dc6ee1916835b5e051e0c989836210dc01035",
+          "size": 559,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/core.py"
+        },
+        "acestep/training/dataset_builder_modules/csv_metadata.py": {
+          "sha256": "2981ac132cff0f2277edd5a63cc575cde47cf7da2a125bec7f01d5f6e6742ead",
+          "size": 2605,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/csv_metadata.py"
+        },
+        "acestep/training/dataset_builder_modules/dataframe.py": {
+          "sha256": "a593417017d62d5fbbf395e2c850db213ac4a93849e7d391fd69f384eca10446",
+          "size": 1827,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/dataframe.py"
+        },
+        "acestep/training/dataset_builder_modules/label_all.py": {
+          "sha256": "865d9c5e5a06544ef7920b9231061a9bc52ce2ea2e846d69be5f8f6461d8ff36",
+          "size": 2030,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/label_all.py"
+        },
+        "acestep/training/dataset_builder_modules/label_single.py": {
+          "sha256": "50928378e7a005cda29f17f02feadcdae9143e32400c9d4f90c50bac81d6c2d9",
+          "size": 4743,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/label_single.py"
+        },
+        "acestep/training/dataset_builder_modules/label_utils.py": {
+          "sha256": "ca443fdd4a685030189e840fc55f07e45d0991824e88f5c154f7915d9a568ebd",
+          "size": 1006,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/label_utils.py"
+        },
+        "acestep/training/dataset_builder_modules/metadata.py": {
+          "sha256": "343772c94ab53c3a23ffe9afef41fda9d1754e3e9fb9e91d67a0d392df2aded3",
+          "size": 1037,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/metadata.py"
+        },
+        "acestep/training/dataset_builder_modules/models.py": {
+          "sha256": "71a057b6f6d252cdd4da2b99b49530640c65c750bb4b421f3c3504c2e22e8438",
+          "size": 4006,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/models.py"
+        },
+        "acestep/training/dataset_builder_modules/preprocess.py": {
+          "sha256": "518a169ab787c7970c03b001c8b9493835e4ba3147b0415b8dc930936b3ca989",
+          "size": 14113,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/preprocess.py"
+        },
+        "acestep/training/dataset_builder_modules/preprocess_audio.py": {
+          "sha256": "5b4e752fb0f43672ca8a970749a2273722c6a39a734cb44e5ce908ee3f183cb1",
+          "size": 635,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/preprocess_audio.py"
+        },
+        "acestep/training/dataset_builder_modules/preprocess_context.py": {
+          "sha256": "bc911072f66a3239528309d58004630a1120b6b466436fe0556f0510af65bc1d",
+          "size": 1116,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/preprocess_context.py"
+        },
+        "acestep/training/dataset_builder_modules/preprocess_encoder.py": {
+          "sha256": "c8c39391a5508db31d6754220376dfca7711e16fdf4457614fcaa6e557c8d607",
+          "size": 1507,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/preprocess_encoder.py"
+        },
+        "acestep/training/dataset_builder_modules/preprocess_lyrics.py": {
+          "sha256": "03a8d3bbd7136b62a266213344dff1021be150983ad55a59d179e76f31e74acb",
+          "size": 944,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/preprocess_lyrics.py"
+        },
+        "acestep/training/dataset_builder_modules/preprocess_manifest.py": {
+          "sha256": "7b8e9c92f6683444d8606c128ca42c7f8d3ddfc94ddd58e77dd9d78154dd7eff",
+          "size": 1153,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/preprocess_manifest.py"
+        },
+        "acestep/training/dataset_builder_modules/preprocess_text.py": {
+          "sha256": "3b8cf78a5b492160f0fa02843ec0dccb8553ef4f8c1e0c2128405a9ff46404af",
+          "size": 1356,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/preprocess_text.py"
+        },
+        "acestep/training/dataset_builder_modules/preprocess_utils.py": {
+          "sha256": "caa0ee9a53321ab63f4757f6ba1c3280124ac20506e902f71b91d64512e1a138",
+          "size": 825,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/preprocess_utils.py"
+        },
+        "acestep/training/dataset_builder_modules/preprocess_vae.py": {
+          "sha256": "9b9719e1cd0a599458f932cd21941f4d545344746503166778f5f38c2930885a",
+          "size": 5135,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/preprocess_vae.py"
+        },
+        "acestep/training/dataset_builder_modules/scan.py": {
+          "sha256": "5b944791942fb1ef39ebccc86c53e576d6a1507c068be280359e8bc5c3af5c8f",
+          "size": 5009,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/scan.py"
+        },
+        "acestep/training/dataset_builder_modules/serialization.py": {
+          "sha256": "91fdd164a89f1f0f957dc2fc5b2e8d3ed9b3803ddfe186ace82f3035c62bfefd",
+          "size": 2988,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/serialization.py"
+        },
+        "acestep/training/dataset_builder_modules/update_sample.py": {
+          "sha256": "93b66235ef536ebb1bd3bb209abfe740850ffda04cc44716fcb3e66546732025",
+          "size": 640,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/dataset_builder_modules/update_sample.py"
+        },
+        "acestep/training/lokr_utils.py": {
+          "sha256": "f59b71adea8944943be3cd8f6688f33a462c50516c565a26c183889d9d6e727d",
+          "size": 8632,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/lokr_utils.py"
+        },
+        "acestep/training/lora_checkpoint.py": {
+          "sha256": "05b9c0a50e1473d02e407e517d46a05ce77e0bbabb7960c4178a78d980ade796",
+          "size": 8537,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/lora_checkpoint.py"
+        },
+        "acestep/training/lora_injection.py": {
+          "sha256": "237963085ad70db404c14d32928caae4a741cf4d088a9a22bee5effa3a8b7128",
+          "size": 7525,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/lora_injection.py"
+        },
+        "acestep/training/lora_utils.py": {
+          "sha256": "d3d872be2f4de91b168f954c5f63cd613c4b9f32a37842c8c568d6e76140f431",
+          "size": 2128,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/lora_utils.py"
+        },
+        "acestep/training/path_safety.py": {
+          "sha256": "76b361ee15642591cbe316b96a5d96c58f883aaad6af83bfe3aa0fa2370667b0",
+          "size": 3560,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/path_safety.py"
+        },
+        "acestep/training/trainer.py": {
+          "sha256": "806fa3852f5bae47496f9b3fa278bdcc966086775d5cf0ed9cc8b129784296e7",
+          "size": 78819,
+          "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/acestep/training/trainer.py"
+        }
+      },
+      "licence": {
+        "id": "MIT",
+        "url": "https://raw.githubusercontent.com/ACE-Step/ACE-Step-1.5/2e59c9d00d62c86ddb3d3b779203a20663f001f7/LICENSE",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": ""
+      },
+      "vram_gb": 0.0,
+      "residency": "helper",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "ace-step-code"
+    },
+    "ace-step-1.5": {
+      "label": "ACE-Step 1.5 music (planner, voices and small model)",
+      "kind": "music",
+      "service": "music",
+      "repo": "ACE-Step/Ace-Step1.5",
+      "revision": "19671f406d603126926c1b7e2adc169acbcade22",
+      "source": "huggingface",
+      "files": {
+        "Qwen3-Embedding-0.6B/added_tokens.json": {
+          "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680",
+          "size": 707
+        },
+        "Qwen3-Embedding-0.6B/chat_template.jinja": {
+          "sha256": "87a2728cb8dc9fe424d624542f6060ec05a1d285ebbec578bb078900e33396b5",
+          "size": 4116
+        },
+        "Qwen3-Embedding-0.6B/config.json": {
+          "sha256": "bb23c1607cfe059a58d8f0196cf1cebb52082b1056b8e358a579da80a5759420",
+          "size": 1359
+        },
+        "Qwen3-Embedding-0.6B/merges.txt": {
+          "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+          "size": 1671853
+        },
+        "Qwen3-Embedding-0.6B/model.safetensors": {
+          "sha256": "0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd",
+          "size": 1191586416
+        },
+        "Qwen3-Embedding-0.6B/special_tokens_map.json": {
+          "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+          "size": 613
+        },
+        "Qwen3-Embedding-0.6B/tokenizer.json": {
+          "sha256": "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a",
+          "size": 11423705
+        },
+        "Qwen3-Embedding-0.6B/tokenizer_config.json": {
+          "sha256": "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0",
+          "size": 5404
+        },
+        "Qwen3-Embedding-0.6B/vocab.json": {
+          "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+          "size": 2776833
+        },
+        "acestep-5Hz-lm-1.7B/added_tokens.json": {
+          "sha256": "db08b66a515fb5d6acca0b3492d25bb44e0deda6241fc1113ac0679d40558c48",
+          "size": 2217787
+        },
+        "acestep-5Hz-lm-1.7B/chat_template.jinja": {
+          "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+          "size": 4168
+        },
+        "acestep-5Hz-lm-1.7B/config.json": {
+          "sha256": "73515ca4bfd86a5b56f28bf680311d1911e159c85d7f7ceb2188e310007c9010",
+          "size": 1385
+        },
+        "acestep-5Hz-lm-1.7B/merges.txt": {
+          "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+          "size": 1671853
+        },
+        "acestep-5Hz-lm-1.7B/model.safetensors": {
+          "sha256": "f161689da73e5ecefa28ff780d51c2d92a00f056d021d7933c779ed5c6cd7db8",
+          "size": 3708521528
+        },
+        "acestep-5Hz-lm-1.7B/special_tokens_map.json": {
+          "sha256": "76e233bfc357b0b03d7b6e6ba8e799244f358552575a7cdadb78d3d19106b298",
+          "size": 1824199
+        },
+        "acestep-5Hz-lm-1.7B/tokenizer.json": {
+          "sha256": "35af56c3f5cb3ea2cc578aa28a8937770981d504f183ac5c8c38baf4bbd4af4d",
+          "size": 24321939
+        },
+        "acestep-5Hz-lm-1.7B/tokenizer_config.json": {
+          "sha256": "6cd70cdd89425971794f5235562edcc608b0629a6c4686ae51a8b8c8b8ba5e95",
+          "size": 14072925
+        },
+        "acestep-5Hz-lm-1.7B/vocab.json": {
+          "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+          "size": 2776833
+        },
+        "acestep-v15-turbo/config.json": {
+          "sha256": "74745ff704ea49164c3d2d1c99fc0670f3fc635a869f0aec2d1311e6a52d400a",
+          "size": 1968
+        },
+        "acestep-v15-turbo/configuration_acestep_v15.py": {
+          "sha256": "b89870c5c7a7ce060eb0bcdbb5ffc86b0b1a324ca325a26be552ea1b42496dc5",
+          "size": 13130
+        },
+        "acestep-v15-turbo/model.safetensors": {
+          "sha256": "3f6e0797fad420a39bd33979eb6e840e30989e34a3794e843d23b60ec6e422d7",
+          "size": 4787825604
+        },
+        "acestep-v15-turbo/modeling_acestep_v15_turbo.py": {
+          "sha256": "c1ab0dd547124fee7ada449b2b86eae8201dc7d15889932643bbb67e3c982444",
+          "size": 96036
+        },
+        "acestep-v15-turbo/silence_latent.pt": {
+          "sha256": "a778e9dd942f5e8b2c09c55370782d318834432b03dabbcdf70e6ed49ad6358b",
+          "size": 3841215
+        },
+        "config.json": {
+          "sha256": "74745ff704ea49164c3d2d1c99fc0670f3fc635a869f0aec2d1311e6a52d400a",
+          "size": 1968
+        },
+        "vae/config.json": {
+          "sha256": "14e019904df567f26df750317a70e2bd08f9f8f3c40ff4a24c97d1cd3f20ccd2",
+          "size": 425
+        },
+        "vae/diffusion_pytorch_model.safetensors": {
+          "sha256": "da17edb604c40deaf09e9b24974e590d1ca83a374070e5d0884cfa4bed9a99b0",
+          "size": 337431388
+        }
+      },
+      "licence": {
+        "id": "MIT",
+        "url": "https://huggingface.co/ACE-Step/Ace-Step1.5",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": "The authors haven't confirmed that the MIT tag covers the model files and the music you make. Check before you sell or publish it commercially."
+      },
+      "vram_gb": 13.0,
+      "residency": "swap",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "ace-step-1.5"
+    },
+    "ace-step-1.5-xl-turbo": {
+      "label": "ACE-Step 1.5 XL music (better sound)",
+      "kind": "music",
+      "service": "music",
+      "repo": "ACE-Step/acestep-v15-xl-turbo",
+      "revision": "d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee",
+      "source": "huggingface",
+      "files": {
+        "config.json": {
+          "sha256": "e3665376d46477cbd3e76203cd4e241f11a6a6bb5f88464c49f3c6aae51a918b",
+          "size": 2407
+        },
+        "configuration_acestep_v15.py": {
+          "sha256": "0d66f38eba6a3d1665c9449a1a52724d68354477bc88dcf02389640e3602a0c7",
+          "size": 13225
+        },
+        "model-00001-of-00004.safetensors": {
+          "sha256": "e54a8413c981797312f53d512dec9944023d03f42f0740cbe86f62582cc27bdc",
+          "size": 4986971456
+        },
+        "model-00002-of-00004.safetensors": {
+          "sha256": "b45f788b6dc9f15957cfa3d9b403f25f3f64c5211ecaf18dda45b67ea6470664",
+          "size": 4986942776
+        },
+        "model-00003-of-00004.safetensors": {
+          "sha256": "a4f6bd572eab79cf5f3e4678796f904c6d6c33680a3e6ed09034d6de7cabea4d",
+          "size": 4986942808
+        },
+        "model-00004-of-00004.safetensors": {
+          "sha256": "a868b05493c73808408f58b33a903371bb2846b53c8b19bd7476991bc8837259",
+          "size": 4988483464
+        },
+        "model.safetensors.index.json": {
+          "sha256": "0a0c7e153a7bb6f6061b155739e9502cf83977bb959186d4df688595302a9474",
+          "size": 71471
+        },
+        "modeling_acestep_v15_xl_turbo.py": {
+          "sha256": "6576bd225807998ac169c5a05b86fb778091d5967666cbb417841836bd553ecc",
+          "size": 103821
+        },
+        "silence_latent.pt": {
+          "sha256": "a778e9dd942f5e8b2c09c55370782d318834432b03dabbcdf70e6ed49ad6358b",
+          "size": 3841215
+        }
+      },
+      "licence": {
+        "id": "MIT",
+        "url": "https://huggingface.co/ACE-Step/acestep-v15-xl-turbo",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": "The authors haven't confirmed that the MIT tag covers the model files and the music you make. Check before you sell or publish it commercially."
+      },
+      "vram_gb": 16.0,
+      "residency": "swap",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "ace-step-1.5-xl-turbo"
+    },
+    "ace-music-v1-flash-code": {
+      "label": "ACE Music v1 Flash (engine code)",
+      "kind": "music",
+      "service": "music",
+      "repo": "ACE-Music/ACE-Music-V1-Flash",
+      "revision": "abb4b7d14f6c14cf94f0d31b0e15f298c813c085",
+      "source": "direct",
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/LICENSE",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": ""
+      },
+      "vram_gb": 0.0,
+      "residency": "helper",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "ace-music-v1-flash-code",
+      "files": {
+        "LICENSE": {
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "size": 11358,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/LICENSE"
+        },
+        "acemusic/artwork.py": {
+          "sha256": "5fcacf7068e96a69f78af75cad16a8e694e10a3093c900a76099e9d77e24b889",
+          "size": 9857,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/artwork.py"
+        },
+        "acemusic/audio_output.py": {
+          "sha256": "67c44fa2f54ba46209f9ac0c4e6f9c671e621a525776d6a0b43138367964b990",
+          "size": 10629,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/audio_output.py"
+        },
+        "acemusic/backend/README.md": {
+          "sha256": "c230a4be4e81f01eff823b26afc94088014733395dccba78341501e9c41664ea",
+          "size": 64520,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/README.md"
+        },
+        "acemusic/backend/__init__.py": {
+          "sha256": "62e797cf5ed7077f5f174d3bc0b0750a4eb976721b4f32a04d771920c7617ca7",
+          "size": 26437,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/__init__.py"
+        },
+        "acemusic/backend/acemusic_api.py": {
+          "sha256": "547f1fe4476c900e89805d75c4ea2fcbee319755bd4f99ae20c7f5a59ba6466c",
+          "size": 19523,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/acemusic_api.py"
+        },
+        "acemusic/backend/audio.py": {
+          "sha256": "7665499ba573c2bccabfca0a8c1b04cde3700f4f651beba24ad5071e8a720ca0",
+          "size": 14193,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/audio.py"
+        },
+        "acemusic/backend/audio_ipc.py": {
+          "sha256": "9a06f1d3d8a1d0d2e625fc559fd92033072467fc7729794ffd2ede961759de84",
+          "size": 7055,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/audio_ipc.py"
+        },
+        "acemusic/backend/audiocpp.py": {
+          "sha256": "50614f055274245b0a009d73bf1bf1887ea0dc55a272a946f5a3ff487620786a",
+          "size": 39288,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/audiocpp.py"
+        },
+        "acemusic/backend/cpp/__init__.py": {
+          "sha256": "c0d1be9a714a1a8a1fa298c68af1d61392c361717ee1e215ea591f77865341d9",
+          "size": 342,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/cpp/__init__.py"
+        },
+        "acemusic/backend/cpp/engine.py": {
+          "sha256": "adb8e3dad9ef99b580bc7c0ac1d0766f6229c0f635b759eca4499016d71d6b98",
+          "size": 5412,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/cpp/engine.py"
+        },
+        "acemusic/backend/cpp/lm.py": {
+          "sha256": "7553a7a083308b56c8f9c0f72bec5dcb66368ff30c60197330b7177f51a12f6e",
+          "size": 7958,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/cpp/lm.py"
+        },
+        "acemusic/backend/cpp/lora.py": {
+          "sha256": "1961bba157e9fe5d98ff220ac30a4518ed4875563b02ca6ad68ec8d761c5cf22",
+          "size": 3889,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/cpp/lora.py"
+        },
+        "acemusic/backend/cpp/worker.py": {
+          "sha256": "69dd447eacf5673cc7ee110d6d11ed951802f83b3002a9f5f2b1c7ee40e086a9",
+          "size": 6102,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/cpp/worker.py"
+        },
+        "acemusic/backend/mlx/__init__.py": {
+          "sha256": "e631f744ae042bf0eace3a4f427472d88cc754400ffe13884ba9c7ff08596de7",
+          "size": 40,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/__init__.py"
+        },
+        "acemusic/backend/mlx/audio_decoder.py": {
+          "sha256": "7d521e85378e5f0be3b5faa95df5f37d6a3a54c53035820ddfd48a9d9bb4788c",
+          "size": 20167,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/audio_decoder.py"
+        },
+        "acemusic/backend/mlx/audio_tokenizer.py": {
+          "sha256": "eadaf14c44d120cdb2c69be08c2effd7f161bf3b475fe18ae8aa29b2aeb73592",
+          "size": 4473,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/audio_tokenizer.py"
+        },
+        "acemusic/backend/mlx/batch_round.py": {
+          "sha256": "7288137979f582468f3caefe9b2fe8f1a1400cd5a9a4dc105da67580e5976233",
+          "size": 13238,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/batch_round.py"
+        },
+        "acemusic/backend/mlx/dit.py": {
+          "sha256": "38f4bccb73c30ea297cf4930898eb3b755eb7029a976de7b884624a94401da01",
+          "size": 25875,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/dit.py"
+        },
+        "acemusic/backend/mlx/hissyfilter.py": {
+          "sha256": "501c2881db2f245d1872d7e5b856a0286a2b26dfbc1835343490e48fafcb2c5c",
+          "size": 3779,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/hissyfilter.py"
+        },
+        "acemusic/backend/mlx/istft.py": {
+          "sha256": "5bef235a8b95d8e8d1459d0f10a23b1269961969291b7701b9a98e53d3e95a6a",
+          "size": 2254,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/istft.py"
+        },
+        "acemusic/backend/mlx/latent_encoder.py": {
+          "sha256": "671d06ea01c7468871c8d2301bd7eae6e3af003b311020521d6fa770a574dbc6",
+          "size": 8891,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/latent_encoder.py"
+        },
+        "acemusic/backend/mlx/lm.py": {
+          "sha256": "53831e5c6b4713a9dca4f7bee1177144167a22fcd72de12dfca75f0476921c04",
+          "size": 9720,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/lm.py"
+        },
+        "acemusic/backend/mlx/lm_runtime.py": {
+          "sha256": "f586abf825bf59e8b54d13487600500bb59ff839d44f534757fa0c33960b9f9a",
+          "size": 7006,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/lm_runtime.py"
+        },
+        "acemusic/backend/mlx/lora.py": {
+          "sha256": "433e18dff6329e2a69f20302eb04a2ecc43f26ce952dd60539d28d85a0a9ab27",
+          "size": 1637,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/lora.py"
+        },
+        "acemusic/backend/mlx/oobleck.py": {
+          "sha256": "171b9328579dd5bad0610064329cce27e26382a20a87c25b0b58d0560f9df752",
+          "size": 3346,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/oobleck.py"
+        },
+        "acemusic/backend/mlx/sampled_round.py": {
+          "sha256": "b5277be25cde4eca3767359da2dcc9846629a15cdeab37e38849af207a69f58d",
+          "size": 15241,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/sampled_round.py"
+        },
+        "acemusic/backend/mlx/spectral.py": {
+          "sha256": "8aa0cba9a0f20a129cac0aa12fb91c66df8211e5b3a9d55999fd306278e739f0",
+          "size": 2039,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/spectral.py"
+        },
+        "acemusic/backend/mlx/tensor_conv.py": {
+          "sha256": "c8f06592e08938fccbab7c8eab0f97c1655479f51208c8894b209f60df7a9b66",
+          "size": 20004,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/tensor_conv.py"
+        },
+        "acemusic/backend/mlx/weights.py": {
+          "sha256": "3e8e948c2948a87634ba72326e1e079a74ff7a075cf8094d56581df82bdc0ccd",
+          "size": 8534,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/weights.py"
+        },
+        "acemusic/backend/mlx/worker.py": {
+          "sha256": "ae8ec3458d8c9279aa4d5128da186e99e45567e6cc0cbfc26cdfc4d00cc369e9",
+          "size": 2847,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/mlx/worker.py"
+        },
+        "acemusic/backend/post_filter.py": {
+          "sha256": "6de033dc8993ff02597e77a8b374c7071f580c67c64c52f0714c20fec1352f84",
+          "size": 2735,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/post_filter.py"
+        },
+        "acemusic/backend/pytorch/__init__.py": {
+          "sha256": "8c53f7fc8f2bb4562b25eb2980375061b719629c811020d66bfeca5263d57ac2",
+          "size": 823,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/__init__.py"
+        },
+        "acemusic/backend/pytorch/audio_decoder.py": {
+          "sha256": "cf884a69d2a2cb7de0e5963664ef87f634c75ddd1ce9d0116c055598df54b77e",
+          "size": 8477,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/audio_decoder.py"
+        },
+        "acemusic/backend/pytorch/audio_decoder_model.LICENSE.txt": {
+          "sha256": "1f0392902b1c1500ccaf1698b52e19d67c6cc42e2789f17cfb201ca8f72da24c",
+          "size": 11249,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/audio_decoder_model.LICENSE.txt"
+        },
+        "acemusic/backend/pytorch/audio_decoder_model.py": {
+          "sha256": "3b9085333aca6df8d425396aa66c842c876c4b2a9fe80d781f22ea5ef65463dd",
+          "size": 13439,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/audio_decoder_model.py"
+        },
+        "acemusic/backend/pytorch/audio_tokenizer.py": {
+          "sha256": "8074d8b01fc47e6a494a0217e5fc7dd843376237f3f44cdcb08f79a4836fb118",
+          "size": 5332,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/audio_tokenizer.py"
+        },
+        "acemusic/backend/pytorch/compiled.py": {
+          "sha256": "3a2a07a3fdf186c7936d193b73822a44968229b404219b9bf3e515cd88e646cf",
+          "size": 2769,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/compiled.py"
+        },
+        "acemusic/backend/pytorch/dit.py": {
+          "sha256": "7cde2c3ac52a45648e2e6d6ddf4bdebc425299bcfba9a1b0ba4858f2acfc4c60",
+          "size": 26626,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/dit.py"
+        },
+        "acemusic/backend/pytorch/dit_model.py": {
+          "sha256": "14bed107c706e26d06932ecba6830c80be83a5aac07b1edfb04f8ac507a86472",
+          "size": 12542,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/dit_model.py"
+        },
+        "acemusic/backend/pytorch/dit_noise.py": {
+          "sha256": "ff18578877271096306647befe52c1338af1c6d1d08d73b643948dad7c823e35",
+          "size": 1510,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/dit_noise.py"
+        },
+        "acemusic/backend/pytorch/dit_sampling.py": {
+          "sha256": "729b0a043e1be8a2ac919a12857facbc2366fd6740e7abbf64e033f4240fba5f",
+          "size": 6628,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/dit_sampling.py"
+        },
+        "acemusic/backend/pytorch/dit_tower.py": {
+          "sha256": "443e632f508cd2794deb6fba1f73248c531acb94bfa13dc30260710747831e95",
+          "size": 14513,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/dit_tower.py"
+        },
+        "acemusic/backend/pytorch/encoder_quant.py": {
+          "sha256": "ba68152c6db9a79acddb53a661b86d18584b7e0941db6df814beee258211c152",
+          "size": 7706,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/encoder_quant.py"
+        },
+        "acemusic/backend/pytorch/hissyfilter.py": {
+          "sha256": "842ecbe141575e30b6ad07b4496c88f9a345fb452614af500da2c78c2abb496d",
+          "size": 4392,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/hissyfilter.py"
+        },
+        "acemusic/backend/pytorch/latent_encoder.py": {
+          "sha256": "2d55aadc2923e4c34afbbf93f606833d14b1ec33d682e6311cc9ea987185e7d3",
+          "size": 10574,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/latent_encoder.py"
+        },
+        "acemusic/backend/pytorch/lm.py": {
+          "sha256": "780da81ed85fd7845005dce58b72b420184ae262f327ca9cb886485b82b24b8d",
+          "size": 29231,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lm.py"
+        },
+        "acemusic/backend/pytorch/lm_loop.py": {
+          "sha256": "bbea3f3f35f2c50a81162e1add4de6c60c326e40edd8d98ace661af3d2780834",
+          "size": 5496,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lm_loop.py"
+        },
+        "acemusic/backend/pytorch/lm_loop_native.py": {
+          "sha256": "a9c82b0894f04062ec5186fedbcc518c2ce7274e63525446190a9b0e4a079cbc",
+          "size": 5662,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lm_loop_native.py"
+        },
+        "acemusic/backend/pytorch/lm_loop_rocm.py": {
+          "sha256": "c7a29e25a494c5cf1a9dc32891a97f9ae5f235bdba11f1d96a94895040639d6d",
+          "size": 10377,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lm_loop_rocm.py"
+        },
+        "acemusic/backend/pytorch/lm_nanovllm.py": {
+          "sha256": "403a78206f05160b53734880b91f743f8ec9728b63480e55c270ed74f792edc3",
+          "size": 18716,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lm_nanovllm.py"
+        },
+        "acemusic/backend/pytorch/lm_plugin.py": {
+          "sha256": "b6ba89cd8bb7df79a524878d28bf0f8fec0ebeff9823fd74abcdeb8061fc6d4b",
+          "size": 5934,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lm_plugin.py"
+        },
+        "acemusic/backend/pytorch/lm_reduce_drafter.py": {
+          "sha256": "74c9c6f368e015377815bfa5364364ea80a441719e406f3af4232c1a26099da3",
+          "size": 6627,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lm_reduce_drafter.py"
+        },
+        "acemusic/backend/pytorch/lm_transformers.py": {
+          "sha256": "94a397e0f17e96912c40d94af421fe4eafd21dc1867d6245607fdcc04c622bb0",
+          "size": 22730,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lm_transformers.py"
+        },
+        "acemusic/backend/pytorch/lm_vocab_limit.py": {
+          "sha256": "6236e6e32a7937b8b2139907ea82319546055d0916559674378c9d46d95ac3c2",
+          "size": 3500,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lm_vocab_limit.py"
+        },
+        "acemusic/backend/pytorch/lm_vocab_split.py": {
+          "sha256": "f64f8f29aa78c3a14862be29a376b0cfed9a7504b0e406c5ddd003605bf806ee",
+          "size": 5325,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lm_vocab_split.py"
+        },
+        "acemusic/backend/pytorch/lm_window_penalty.py": {
+          "sha256": "94bfcdd4bff00eade0389062c43ac93ba530f60b951018932e285612dbf36803",
+          "size": 4351,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lm_window_penalty.py"
+        },
+        "acemusic/backend/pytorch/loop_boundary.py": {
+          "sha256": "065a4169d233afa44b26ae564a4984c9dc707952d5517e4f499cc4770b07c35c",
+          "size": 546,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/loop_boundary.py"
+        },
+        "acemusic/backend/pytorch/lora.py": {
+          "sha256": "3a48100c35a883e37940ed15902fd4b16611a07e16597452b36a12551a7be8e2",
+          "size": 3699,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/lora.py"
+        },
+        "acemusic/backend/pytorch/musa/__init__.py": {
+          "sha256": "a39b787b8163738d2fd387720795368e6de3897fc11a780b21c0b813a98ea345",
+          "size": 688,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/musa/__init__.py"
+        },
+        "acemusic/backend/pytorch/musa/audio_decoder.py": {
+          "sha256": "29cbe575788304287a2bb9d8fcd34d6974313cdb267117751faa186e0a304a58",
+          "size": 14803,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/musa/audio_decoder.py"
+        },
+        "acemusic/backend/pytorch/musa/dit.py": {
+          "sha256": "c38933172f8cfc03b3a79599891baca3695e2ec59351c9132a65eaec9e84a44c",
+          "size": 41465,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/musa/dit.py"
+        },
+        "acemusic/backend/pytorch/musa/lm_processors.py": {
+          "sha256": "066698683912fe25a84a102e4f36826addef78b1dd810ccb4c74b09cfac5491d",
+          "size": 3721,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/musa/lm_processors.py"
+        },
+        "acemusic/backend/pytorch/musa/triton_decoder_ops.py": {
+          "sha256": "afacdf3ba142a39a8378298d27db96fb0fdeec2e49cb830f70343ab466138235",
+          "size": 7685,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/musa/triton_decoder_ops.py"
+        },
+        "acemusic/backend/pytorch/musa/triton_dit_ops.py": {
+          "sha256": "96e72578716f88823929d52f006c16282f54c5bffa1c61b0ef12ef749393ace9",
+          "size": 18858,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/musa/triton_dit_ops.py"
+        },
+        "acemusic/backend/pytorch/musa/triton_dit_ops_v3.py": {
+          "sha256": "c36b007c2cd6bbf8061f0d3fb4ad2b031ebd0e1f0d1afbea1a49c96f0fabd986",
+          "size": 26326,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/musa/triton_dit_ops_v3.py"
+        },
+        "acemusic/backend/pytorch/nanovllm/__init__.py": {
+          "sha256": "024af2be26fe6772c22db133b44bfdc8b70529d179d1f1d2c4a0e05a012b4100",
+          "size": 462,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/nanovllm/__init__.py"
+        },
+        "acemusic/backend/pytorch/nanovllm/attention.py": {
+          "sha256": "06138f3af0a6b1351a53bb25a9a0866817949b34012a9607f72191cbd3afb37c",
+          "size": 7932,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/nanovllm/attention.py"
+        },
+        "acemusic/backend/pytorch/nanovllm/dspark.py": {
+          "sha256": "9a5695abc1674f669f26a22710c6b670694f48780eacae3c543d4788958a9eb8",
+          "size": 14029,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/nanovllm/dspark.py"
+        },
+        "acemusic/backend/pytorch/nanovllm/gdn.py": {
+          "sha256": "dc0434920190e12f3f7cdfd0423f4d1b6d1bf1d0a0eeb6d1b3c559678b065fbd",
+          "size": 20429,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/nanovllm/gdn.py"
+        },
+        "acemusic/backend/pytorch/nanovllm/layers.py": {
+          "sha256": "9ba457781d6c096080c8edf70b18f5d51a49e5d907ad22f28590c0d18f746dfb",
+          "size": 19545,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/nanovllm/layers.py"
+        },
+        "acemusic/backend/pytorch/nanovllm/model.py": {
+          "sha256": "523ce3b5d087670e4169705679d2545ae569252077865c5fb7779c723a583eb0",
+          "size": 18346,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/nanovllm/model.py"
+        },
+        "acemusic/backend/pytorch/nanovllm/quant.py": {
+          "sha256": "3fb581c05001872f91604a0b0e16db4f92fa833877075e364d4c30611b53986f",
+          "size": 45695,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/nanovllm/quant.py"
+        },
+        "acemusic/backend/pytorch/nanovllm/runner.py": {
+          "sha256": "b965f35f3a9f93233e62684d13616a85a4a0df5c76d20223e5c041c59e7135fc",
+          "size": 14658,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/nanovllm/runner.py"
+        },
+        "acemusic/backend/pytorch/nanovllm/speculative.py": {
+          "sha256": "f233027bcacbc5059cf02d254a67c15f6a9f80e567716a1e51c98e1d73a7ac7a",
+          "size": 4776,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/nanovllm/speculative.py"
+        },
+        "acemusic/backend/pytorch/nanovllm/state.py": {
+          "sha256": "30eb4e27fab07ad8c5d34d9feb30d0f0b7fa2019247ba02099b1fe881ac9063a",
+          "size": 4911,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/nanovllm/state.py"
+        },
+        "acemusic/backend/pytorch/nvrtc.py": {
+          "sha256": "cf10d356618afabd7a83085ba8a430489c053182db1b0884df633737f13c8066",
+          "size": 1383,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/nvrtc.py"
+        },
+        "acemusic/backend/pytorch/residency.py": {
+          "sha256": "9a9c4524dc4dd458d320340e5d39c56a13bc03587744c4da2055c4b6f044089c",
+          "size": 23402,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/residency.py"
+        },
+        "acemusic/backend/pytorch/vllm_plugins/acemusic_loop-0.1.dist-info/METADATA": {
+          "sha256": "b86587c4d1aa83d67d34ebe84152e69da5b25974a6e4b2edcc1a65aafe52155f",
+          "size": 55,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/vllm_plugins/acemusic_loop-0.1.dist-info/METADATA"
+        },
+        "acemusic/backend/pytorch/vllm_plugins/acemusic_loop-0.1.dist-info/entry_points.txt": {
+          "sha256": "2d9898f5568f8507e92a0092f8a4534ed781811724a536e304bb9fd5ceb66976",
+          "size": 83,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/vllm_plugins/acemusic_loop-0.1.dist-info/entry_points.txt"
+        },
+        "acemusic/backend/pytorch/worker.py": {
+          "sha256": "6f2dab442dee37186eee9075eb087324d3d74815f7930e88958f29c6bd64293d",
+          "size": 12216,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/pytorch/worker.py"
+        },
+        "acemusic/backend/song_encoder.py": {
+          "sha256": "67be73d39ad52d10bb379643984972f7c884e12d04712744833e5f4e0f664bad",
+          "size": 5462,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/song_encoder.py"
+        },
+        "acemusic/backend/step10/LICENSE.txt": {
+          "sha256": "1402dd74e3b2fecdfc7cd4427a924b93cbd134eb96f09d0df80dcd01fc29102a",
+          "size": 11359,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step10/LICENSE.txt"
+        },
+        "acemusic/backend/step10/__init__.py": {
+          "sha256": "8c85be4bc9c261abd6d5243ac880e180476b1a9ad21c47056269ebae5b589af4",
+          "size": 392,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step10/__init__.py"
+        },
+        "acemusic/backend/step10/ace_step_transformer.py": {
+          "sha256": "ec338e94bb8e51da0c7f547d9a25aaa6999c70e8c93d109b384b6fbc31bf61dd",
+          "size": 20162,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step10/ace_step_transformer.py"
+        },
+        "acemusic/backend/step10/attention.py": {
+          "sha256": "0f45f443980ef2ce79df61f4d0b68c7fab379fbf287239975175e51152d1302c",
+          "size": 10006,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step10/attention.py"
+        },
+        "acemusic/backend/step10/customer_attention_processor.py": {
+          "sha256": "537d02b176d5692826f1e5517455bcced8920ae942423a83f0d88515ea5c3cf1",
+          "size": 15751,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step10/customer_attention_processor.py"
+        },
+        "acemusic/backend/step10/lyric_encoder.py": {
+          "sha256": "3b0d3981071ac841cc908689f6160e685a0e1567746bb0eaee11e17c72a85d9e",
+          "size": 40759,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step10/lyric_encoder.py"
+        },
+        "acemusic/backend/step10/mlx.py": {
+          "sha256": "2c8cbd6b38ddb265c236dddc691e85ac3460ea65578bc974b3b206c0f30c7166",
+          "size": 15566,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step10/mlx.py"
+        },
+        "acemusic/backend/step10/music_vocoder.py": {
+          "sha256": "202211a7bd50f2b1ef1fa9a25f7bf0c4b6e4d84c7d48a7c36edd779a4a722e6a",
+          "size": 17754,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step10/music_vocoder.py"
+        },
+        "acemusic/backend/step10/pipeline.py": {
+          "sha256": "a2e478b20478132516be1336f679218e3979c8d0fc9761ab6eb1f26c766f7611",
+          "size": 9942,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step10/pipeline.py"
+        },
+        "acemusic/backend/step10/vocab.json": {
+          "sha256": "c2a66ea48c478c0bb9acb5497144b926acdeaa37128faa799508d40f2b9cc558",
+          "size": 364005,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step10/vocab.json"
+        },
+        "acemusic/backend/step15/__init__.py": {
+          "sha256": "a8d5cf24961c53a3abc51a0850d846f7907dddff1d6eec44c23e7ba3ec6ef910",
+          "size": 985,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step15/__init__.py"
+        },
+        "acemusic/backend/step15/audio.py": {
+          "sha256": "18110d59f317b7e8ee198c63700e81c5104b1552c786073224034170974d9293",
+          "size": 14902,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step15/audio.py"
+        },
+        "acemusic/backend/step15/cover.py": {
+          "sha256": "1f8b6b592c083960aa9fee8ec14181f410511016ed42d2e16568d346657b1d22",
+          "size": 5794,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step15/cover.py"
+        },
+        "acemusic/backend/step15/lm.py": {
+          "sha256": "1f5f5293301c6f093d1dd5010919680b640412a613fc3303b4cb81b5d688e379",
+          "size": 13331,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step15/lm.py"
+        },
+        "acemusic/backend/step15/mlx.py": {
+          "sha256": "684dcdb9a244df967aaf6ffdf46b5b41b358c8f29187bd3b7740ae33f19e5242",
+          "size": 14066,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step15/mlx.py"
+        },
+        "acemusic/backend/step15/pipeline.py": {
+          "sha256": "8b42153e02e2fc67eb0c0adc8c725b72e2729e8b821d4ed3dc2bab978c292e14",
+          "size": 15071,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step15/pipeline.py"
+        },
+        "acemusic/backend/step15/streaming.py": {
+          "sha256": "d0e0dcfb11e8b3ed59dd132d73f20018c78077cfaa3dfb4e8571dca9d0df6a0b",
+          "size": 10674,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step15/streaming.py"
+        },
+        "acemusic/backend/step15/vocab.py": {
+          "sha256": "f63b2ab7a750cdf99cb47ef267eb7c36c2709339da746aab18269aa7677c3e22",
+          "size": 723,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step15/vocab.py"
+        },
+        "acemusic/backend/step15/weights.py": {
+          "sha256": "3755088aebda608502713e5665ffe1251447275c938e314813cc17140704f285",
+          "size": 4280,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/step15/weights.py"
+        },
+        "acemusic/backend/vllm_budget.py": {
+          "sha256": "c6f1fa730197502f4071b71efddb16e55e8ce34f77a020dd3a2b129eef7c9e48",
+          "size": 1235,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/vllm_budget.py"
+        },
+        "acemusic/backend/whole_song.py": {
+          "sha256": "e247c45fcb2d34e7d69094c9b18c28ef4e077969d18ba46b8c3278c180401d4c",
+          "size": 3309,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/whole_song.py"
+        },
+        "acemusic/backend/yue2/__init__.py": {
+          "sha256": "003b90e4cc192520a1b27380513ad09f4919eb1cdc4ec3c3b73f6b247ea18988",
+          "size": 1119,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/yue2/__init__.py"
+        },
+        "acemusic/backend/yue2/mlx.py": {
+          "sha256": "8b605e43dc8b7e3740da9309db9e6fddd8a5f38f7b6539b7aebadff3da45cf41",
+          "size": 6159,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/yue2/mlx.py"
+        },
+        "acemusic/backend/yue2/native.py": {
+          "sha256": "22ccbdeb0e4dea81675aba8b3fa71c757e2f1638fdff27f0edb4ffaf367bd6b0",
+          "size": 6827,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/backend/yue2/native.py"
+        },
+        "acemusic/cover/__init__.py": {
+          "sha256": "43fd8aa39e7d2a55ecf133daed081507635d8f92c5d9ebb4ac7d9b127df70f2f",
+          "size": 58,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/cover/__init__.py"
+        },
+        "acemusic/cover/encoded.py": {
+          "sha256": "a254ba6a42916a2613a46c5aadb0763c372d3ede586c747e1f3464643e3acc8d",
+          "size": 2209,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/cover/encoded.py"
+        },
+        "acemusic/cover/library.py": {
+          "sha256": "a63267b8cebcbd09234cabd05bff54b5e5716cfe3b6fc63be793c45e4a748da3",
+          "size": 7556,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/cover/library.py"
+        },
+        "acemusic/cover/sheetsage2_runner.py": {
+          "sha256": "df9ee471859234753155da730e0990c4e35559024efd6a7e927686851101235d",
+          "size": 7677,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/cover/sheetsage2_runner.py"
+        },
+        "acemusic/cover/transpose.py": {
+          "sha256": "005eb2b3c2670aba45ae5e1aa2bfcf77f48334906877620ab8b69be29cd1aed8",
+          "size": 13166,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/cover/transpose.py"
+        },
+        "acemusic/data/addons.json": {
+          "sha256": "96518711c6214532fcd5226c61e39f3c26796f0d199afe188de08e233a2f0d2b",
+          "size": 19764,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/data/addons.json"
+        },
+        "acemusic/data/examples.json": {
+          "sha256": "43b3cdd2fd8517286669094d30ecdc56c2193462525158a776a7c693de382080",
+          "size": 450133,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/data/examples.json"
+        },
+        "acemusic/data/soulx_mandarin.json": {
+          "sha256": "27c02b376267d3818efb9c5453ca49f1b037d42ac77f0d44445e307e0ada50a1",
+          "size": 8819,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/data/soulx_mandarin.json"
+        },
+        "acemusic/data/step15_dit.json": {
+          "sha256": "ec1dba8fb343a8398791dec2e8a064b4a8192b5ea125d24293dfda4b177f20c8",
+          "size": 2566,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/data/step15_dit.json"
+        },
+        "acemusic/data/warmup.json": {
+          "sha256": "eeccb7706640690ffeac8a23a9ca5c8be8369075517b71493260c7ec154ee8c8",
+          "size": 59,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/data/warmup.json"
+        },
+        "acemusic/dit_refiner.py": {
+          "sha256": "441cf28e8e8b960029dd7e54c6fba781bc5fa85f66c17962591084220c1beb6a",
+          "size": 2033,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/dit_refiner.py"
+        },
+        "acemusic/engine.py": {
+          "sha256": "48cc44fe8370a81d3e45daa3126c7f8903cc33d114792927e0870c057ebf6beb",
+          "size": 78401,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/engine.py"
+        },
+        "acemusic/generate.py": {
+          "sha256": "e388ce452c16932f9bdad671038c2f56b7af6d091df3de1eac852c419c7ae580",
+          "size": 4590,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/generate.py"
+        },
+        "acemusic/host/__init__.py": {
+          "sha256": "3e11256e005ba5acfc00018a53e08af474e5d63752d94243a100a05e68f5e515",
+          "size": 87,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/host/__init__.py"
+        },
+        "acemusic/host/accelerator.py": {
+          "sha256": "90ec57b9e16e82fa817881f465493494fdb0da76076224edbd8120d6728b0a9d",
+          "size": 6008,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/host/accelerator.py"
+        },
+        "acemusic/host/encoding.py": {
+          "sha256": "ad239f9669b2a7b4dbeddfba6358184fd4bde6bdc7040b1d67d15d3ab6db5d71",
+          "size": 2566,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/host/encoding.py"
+        },
+        "acemusic/host/hardware.py": {
+          "sha256": "9b03c445a32d4e2c91392dd3071255e0fe2bb7bae141da3c30b52d1aa9fa26a2",
+          "size": 6012,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/host/hardware.py"
+        },
+        "acemusic/host/loading.py": {
+          "sha256": "52d4b7dae245d46a4c494778efd13ce054ca69c0cd771f2b1663998b39d38263",
+          "size": 3201,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/host/loading.py"
+        },
+        "acemusic/host/logging_setup.py": {
+          "sha256": "e1ae0d688dd4faf5fb6c51ff0941b09e2b46561940f5b10e82b656391d1070c0",
+          "size": 2474,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/host/logging_setup.py"
+        },
+        "acemusic/host/tools.py": {
+          "sha256": "29f43387b1b1044fdb64fb05f69d27bc7ed3e41f1d73a1d19a753070f3828788",
+          "size": 1362,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/host/tools.py"
+        },
+        "acemusic/host/triton_debug.py": {
+          "sha256": "4d0277d0d055695dc883af913423b55d24bb14dbf0ae428f044345a501c1435e",
+          "size": 1838,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/host/triton_debug.py"
+        },
+        "acemusic/host/windows_cache.py": {
+          "sha256": "966a58fc8e51e3e81b0a050783fd5c347aefb6da899ef3997f3a9cd45c4c1d35",
+          "size": 2088,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/host/windows_cache.py"
+        },
+        "acemusic/host/worker_startup.py": {
+          "sha256": "5a1f27bd201426fd2227ce9b301232a467db78be5d6d50ca1cf35e5731ad5691",
+          "size": 2120,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/host/worker_startup.py"
+        },
+        "acemusic/lm/__init__.py": {
+          "sha256": "8f40728226cdd7700a35ee25b5a812e43bd78ff0de379ec28f46cd1ca2459d3c",
+          "size": 62,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/lm/__init__.py"
+        },
+        "acemusic/lm/audio_prompt.py": {
+          "sha256": "1abd4e11769956546cdb2ec95f2f891189761362b4eca2ba6286028594fa7231",
+          "size": 1527,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/lm/audio_prompt.py"
+        },
+        "acemusic/lm/conditions.py": {
+          "sha256": "d4a42f0dda1a891356b7fa96ffe55d5a526c95a7acb67bd935953bc8bf305e50",
+          "size": 3482,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/lm/conditions.py"
+        },
+        "acemusic/lm/contract.py": {
+          "sha256": "cfc5414f646b8534652e5e4a17b250470352b11d1691d22f08f8d717319c2413",
+          "size": 13449,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/lm/contract.py"
+        },
+        "acemusic/lm/flash_loop.py": {
+          "sha256": "fce7b1406b98ddb0d12865e81f05bd89f15d79e78ec16c86aaa03014c8faa5fa",
+          "size": 8704,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/lm/flash_loop.py"
+        },
+        "acemusic/lm/loop_config.py": {
+          "sha256": "4bba088eeea8eede1f1d58aae06c503707080f44f7873bef6c795e3fdd9dd7af",
+          "size": 3509,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/lm/loop_config.py"
+        },
+        "acemusic/lm/stages.py": {
+          "sha256": "b40eb53ebc3697eaf661e75beae093c24e2a02f103f3625a12ea838a36ee332b",
+          "size": 47878,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/lm/stages.py"
+        },
+        "acemusic/lora.py": {
+          "sha256": "c65eec39ad68fc037a37f963d4c60248e96a0c918cbb7c6b0cbd6fae2777a61d",
+          "size": 13041,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/lora.py"
+        },
+        "acemusic/lyrics.py": {
+          "sha256": "b2a3de7a271010fe4bca8a574384c8b3308a346841a989b89006f2a32a08ee2a",
+          "size": 2337,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/lyrics.py"
+        },
+        "acemusic/midi.py": {
+          "sha256": "6cf3a78eaf93698c03c244bd41c1c0fdb78f172d78b6f00e23b759306edfb002",
+          "size": 8942,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/midi.py"
+        },
+        "acemusic/options.py": {
+          "sha256": "646980473759e3eba0a098f45ca5b6df880f63997caede536ef67582bba3889c",
+          "size": 12428,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/options.py"
+        },
+        "acemusic/pipeline.py": {
+          "sha256": "dff0f595b73ac8e0f86d7dd7c46055790f7cbad0523a29d560d4ddcea831122c",
+          "size": 46714,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/pipeline.py"
+        },
+        "acemusic/process.py": {
+          "sha256": "7feb48236b1c45153642cc46dbb1d8629b290d9d9f5ec08770a737685e938223",
+          "size": 9034,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/process.py"
+        },
+        "acemusic/profile/__init__.py": {
+          "sha256": "5d43765cd50375587925317ce6e24ba79ea739fb367e3aa5b1f0688de3e6919f",
+          "size": 74,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/profile/__init__.py"
+        },
+        "acemusic/profile/__main__.py": {
+          "sha256": "7c10e6c100a50fafa93fff53b034632724163583f41a9669077fb3e3d5ff130d",
+          "size": 1186,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/profile/__main__.py"
+        },
+        "acemusic/profile/device.py": {
+          "sha256": "1dc0ee82d95657b533d066a8cd0d411fe95e396563a6ca9679529e5dea89d8d0",
+          "size": 21523,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/profile/device.py"
+        },
+        "acemusic/profile/memory.py": {
+          "sha256": "264d620202515ea7453cca6f43233f9d183b5dde73c2ff9cb0e3980884dc37fb",
+          "size": 9409,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/profile/memory.py"
+        },
+        "acemusic/profile/metrics.py": {
+          "sha256": "fdc04692e024c4bc7e515501593b02d184c9e340827d069e674a86c07ef0df9c",
+          "size": 9736,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/profile/metrics.py"
+        },
+        "acemusic/profile/reference-20261129.json": {
+          "sha256": "97ee8e701446789338b99c2a7b2829c83b3994b3e2757eeb818fa6a204e2d862",
+          "size": 63521,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/profile/reference-20261129.json"
+        },
+        "acemusic/profile/runner.py": {
+          "sha256": "bc288f223fe6ec287c6f4c26b994728495947fa7579d45d5cc651994b5d4a37f",
+          "size": 25235,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/profile/runner.py"
+        },
+        "acemusic/profile/selection.py": {
+          "sha256": "218540e9c96a3e24ca01863ebc449409ec4a679f82a29e1c9820c63df6ea5a02",
+          "size": 4465,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/profile/selection.py"
+        },
+        "acemusic/profile/suite-v2.json": {
+          "sha256": "d730798e616d015a9507ccc3e6e19ae4943b657362e2e9b3ccb43a6a4be793b3",
+          "size": 1667,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/profile/suite-v2.json"
+        },
+        "acemusic/profile/suite-v3.json": {
+          "sha256": "0ae170f7cd3641b0f2a43ec19c49142d7de37538399cf47f3306a65f3ba4f4c9",
+          "size": 777,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/profile/suite-v3.json"
+        },
+        "acemusic/progress.py": {
+          "sha256": "e288789334eb88bee60b78befc5610db55c16677c22190267d65aa988ac931d0",
+          "size": 5925,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/progress.py"
+        },
+        "acemusic/section.py": {
+          "sha256": "da020119eedb725b814ade11c2c1ccce33c894201d7cb9500e7ce22193758d81",
+          "size": 5647,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/section.py"
+        },
+        "acemusic/session.py": {
+          "sha256": "a32acd6776e976766407ced8a084dfd508726c6a26b2efccc903a6365b96c808",
+          "size": 18347,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/session.py"
+        },
+        "acemusic/settings.py": {
+          "sha256": "858073a95917463c7188510c9549e10c71297569e4e356e8dfdcc855bee673ab",
+          "size": 1521,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/settings.py"
+        },
+        "acemusic/singing.py": {
+          "sha256": "a1fbd112f374e72336a638ff46600217775cc4c5fd2d4812cd7a3db2636e9ffa",
+          "size": 11948,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/singing.py"
+        },
+        "acemusic/solver.py": {
+          "sha256": "c5f1749f5178d9feb9e81c77f1192c17523c81a414dca41c30612dc7e492367a",
+          "size": 2158,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/solver.py"
+        },
+        "acemusic/stems.py": {
+          "sha256": "faf101d281ac136e941ee498c3177ff738d274fd4326f5352354d17ebed16f90",
+          "size": 9315,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/stems.py"
+        },
+        "acemusic/timeline.py": {
+          "sha256": "a5efb6ac41a9eea04c1e043eb371315f2f3ca1a6bfdfdc593fe4dc70ec7715e1",
+          "size": 6229,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/timeline.py"
+        },
+        "acemusic/visuals.py": {
+          "sha256": "4286690c8c2b306174533f7b6bdc4223f91cdff546eed09f7627e1f60b5e1c89",
+          "size": 2461,
+          "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/abb4b7d14f6c14cf94f0d31b0e15f298c813c085/acemusic/visuals.py"
+        }
+      }
+    },
+    "ace-music-v1-flash": {
+      "label": "ACE Music v1 Flash (only for the owner)",
+      "kind": "music",
+      "service": "music",
+      "repo": "ACE-Music/ACE-Music-V1-Flash",
+      "revision": "24af681c6be59f85cca8213a898de2e0b854ea04",
+      "source": "huggingface",
+      "licence": {
+        "id": "ACE Music v1 Flash Community License",
+        "url": "https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/24af681c6be59f85cca8213a898de2e0b854ea04/LICENSE",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": "Songs may not be used to train other AI models. Show \u201cACE Music\u201d with a link to acemusic.ai where you publish them in an app or service. From USD 500,000 of revenue a year you need a licence of your own. Omnix lets only its owner use this model."
+      },
+      "vram_gb": 13.0,
+      "residency": "swap",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "ace-music-v1-flash",
+      "files": {
+        "config.json": {
+          "sha256": "5b421ab6ad6abcdfa6ca82b9025d7fb8e2492f9b3cc0650544e4cea8ea639c6c",
+          "size": 1304
+        },
+        "decoder/config.json": {
+          "sha256": "f1a440488800691f618fa7a8141dab9802a286f539e0a1ab6be0c885f36fd080",
+          "size": 144
+        },
+        "decoder/weights.safetensors": {
+          "sha256": "e36eb8810b8eb80ab82de01996c911a3633eeb4b7ddb0c54c7ca469219790d77",
+          "size": 724341928
+        },
+        "dit/config.json": {
+          "sha256": "4a99c114858753c95bc1a11f5a5abcb3b5d3373dd9adbc8c4575ba08682979b4",
+          "size": 2580
+        },
+        "dit/tokenizer/merges.txt": {
+          "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+          "size": 3353259
+        },
+        "dit/tokenizer/tokenizer.json": {
+          "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+          "size": 12807982
+        },
+        "dit/tokenizer/tokenizer_config.json": {
+          "sha256": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+          "size": 16709
+        },
+        "dit/tokenizer/vocab.json": {
+          "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+          "size": 6722759
+        },
+        "dit/weights.safetensors": {
+          "sha256": "338b34787ac0dd4b35310de62f6025bd0a1fd4a33e89daf0aa602cc2f1252db9",
+          "size": 5875962576
+        },
+        "LICENSE": {
+          "sha256": "a1a67b8bb86ac2b13a203a5029acf119c79b72f6e7c8715d848d5fe1316a4f16",
+          "size": 14145
+        },
+        "LICENSE-APACHE-2.0.txt": {
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "size": 11358
+        },
+        "lm/chat_template.jinja": {
+          "sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+          "size": 7755
+        },
+        "lm/config.json": {
+          "sha256": "fc4de93e15cbfeda620e3bc1d9d149005fab6d785988f68235aa57f03a7c9a45",
+          "size": 2671
+        },
+        "lm/loop/config.json": {
+          "sha256": "f29204824559f53becbb0ac54f29e12ffcc2ea61339c6b63314dbffe9e66a4cf",
+          "size": 105
+        },
+        "lm/loop/weights.safetensors": {
+          "sha256": "c89242cc2f040dc5c845f7c200cc2eb699a5158362968727b1d09ee0beb42c75",
+          "size": 8397032
+        },
+        "lm/model.safetensors": {
+          "sha256": "f0349b60748138c2fb4cfade8c14ef9bfb6cb42336664b50470fef64fd213f88",
+          "size": 3896914424
+        },
+        "lm/preprocessor_config.json": {
+          "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+          "size": 390
+        },
+        "lm/processor_config.json": {
+          "sha256": "d601e2fe0de1bc11852de3aa843f01a1677ca84f4dc743916c9ce4b8d30fb384",
+          "size": 1192
+        },
+        "lm/tokenizer.json": {
+          "sha256": "180dc437638af067d84fa6fc44cc14a0073785b6451684dd2a0c25115b4814e9",
+          "size": 26084173
+        },
+        "lm/tokenizer_config.json": {
+          "sha256": "1c1b379d36cfe15f429377390bbd59f8668051231a5e1ffe0ea0ee32ca3f8937",
+          "size": 1167
+        }
+      }
+    },
+    "soulx-singer-code": {
+      "label": "SoulX-Singer (code)",
+      "kind": "music",
+      "service": "music",
+      "repo": "Soul-AILab/SoulX-Singer",
+      "revision": "e7cb72478bfd7fa67156db53bfc9a691cfcab314",
+      "source": "direct",
+      "files": {
+        "LICENSE": {
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "size": 11357,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/LICENSE"
+        },
+        "preprocess/tools/f0_extraction.py": {
+          "sha256": "fe0df4ddb2021fc0746cbbc0b21db9fb047e7cb4d0087c3f61a8c92b314b3eb7",
+          "size": 18124,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/preprocess/tools/f0_extraction.py"
+        },
+        "soulxsinger/config/soulxsinger.yaml": {
+          "sha256": "d164c978dde6f57e1075bc21ef5f9b7b27895267f35b735cebe863418492be38",
+          "size": 579,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/config/soulxsinger.yaml"
+        },
+        "soulxsinger/models/modules/convnext.py": {
+          "sha256": "8aa5109a43499f38658f0b48a64302794d8b8df760e870118bd6a15360358a83",
+          "size": 1517,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/convnext.py"
+        },
+        "soulxsinger/models/modules/decoder.py": {
+          "sha256": "e46bdbcb4be86ff6cc212e4d90788034e435070e7a18ab1ed73dabf183eb72dc",
+          "size": 1021,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/decoder.py"
+        },
+        "soulxsinger/models/modules/flow_matching.py": {
+          "sha256": "c6aa218264e46c9c9ff95ee1274c994742169e2aabb17aa98f4ec347a72243e4",
+          "size": 15214,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/flow_matching.py"
+        },
+        "soulxsinger/models/modules/llama.py": {
+          "sha256": "f033577faa1351cc80ec1ba263cb70d4741489a6139ade0a5442e77ed56abbc8",
+          "size": 13762,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/llama.py"
+        },
+        "soulxsinger/models/modules/mel_transform.py": {
+          "sha256": "d0bbc1907611e03f49f5756d7b4aa0f53340d309acdb1388d92bdfc959f2c015",
+          "size": 4429,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/mel_transform.py"
+        },
+        "soulxsinger/models/modules/vocoder.py": {
+          "sha256": "ce8c1dd848a981eca42af4df78db01bd0da5eed8f27621e73eb2ea742757aa45",
+          "size": 36065,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/vocoder.py"
+        },
+        "soulxsinger/models/modules/whisper_encoder.py": {
+          "sha256": "1d7e8f8be199a8e3664842541241c31f47c259d836047f7a188527a8035a8683",
+          "size": 2668,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/whisper_encoder.py"
+        },
+        "soulxsinger/models/soulxsinger_svc.py": {
+          "sha256": "6358e79823d5cd49794c9484f78bf27ccd8338df13c8f8a74e4ff1c9b8240655",
+          "size": 14973,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/soulxsinger_svc.py"
+        }
+      },
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/LICENSE",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": ""
+      },
+      "vram_gb": 0.0,
+      "residency": "helper",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "soulx-singer-code"
+    },
+    "soulx-singer-svc": {
+      "label": "SoulX-Singer: sings a song in another voice",
+      "kind": "music",
+      "service": "music",
+      "repo": "Soul-AILab/SoulX-Singer",
+      "revision": "6a2191717ed90cc1e33e10a34f40b4f4952261a0",
+      "source": "huggingface",
+      "files": {
+        "model-svc.pt": {
+          "sha256": "38e72d9e15be6eef3cc937daaf81421a7b5b546816786530bb9aa346cee5d43c",
+          "size": 2793965154
+        }
+      },
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://huggingface.co/Soul-AILab/SoulX-Singer",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": ""
+      },
+      "vram_gb": 2.6,
+      "residency": "helper",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "soulx-singer-svc"
+    },
+    "soulx-singer-pitch": {
+      "label": "SoulX-Singer: reads the sung pitch",
+      "kind": "music",
+      "service": "music",
+      "repo": "Soul-AILab/SoulX-Singer-Preprocess",
+      "revision": "83dc50289d22a81b1e9998f5b9e111aef7c1fdcd",
+      "source": "huggingface",
+      "files": {
+        "rmvpe/rmvpe.pt": {
+          "sha256": "6d62215f4306e3ca278246188607209f09af3dc77ed4232efdd069798c4ec193",
+          "size": 181184272
+        }
+      },
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://huggingface.co/Soul-AILab/SoulX-Singer-Preprocess",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": ""
+      },
+      "vram_gb": 0.0,
+      "residency": "helper",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "soulx-singer-pitch"
+    },
+    "soulx-singer-whisper": {
+      "label": "Whisper base: hears the sung words",
+      "kind": "music",
+      "service": "music",
+      "repo": "openai/whisper-base",
+      "revision": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+      "source": "huggingface",
+      "files": {
+        "config.json": {
+          "sha256": "a153c53883a6799b6f056b4a8d1a515c9926d03994682ba88a7616618d7da0c1",
+          "size": 1983
+        },
+        "model.safetensors": {
+          "sha256": "07cadb9f25677c8d50df603e66a98fbd842cce45047139baeb16e6219a1e807b",
+          "size": 290403936
+        },
+        "preprocessor_config.json": {
+          "sha256": "9b5cd03a36fbb8a627c64d98a5b5b126ead95a77720723944487311f0110b666",
+          "size": 184990
+        }
+      },
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://huggingface.co/openai/whisper-base",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": ""
+      },
+      "vram_gb": 0.0,
+      "residency": "helper",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "soulx-singer-whisper"
     }
   }
 }

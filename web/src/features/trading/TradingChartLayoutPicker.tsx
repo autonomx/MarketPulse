@@ -67,7 +67,10 @@ export function TradingChartLayoutPicker({
   onSetChartCount,
   onSetLayout,
   onSetLink,
+  showCount = true,
 }: {
+  /** FirstChartView's top bar shows only the layout button; the count select then sits in its extras. */
+  showCount?: boolean;
   chartCount: number;
   maximumChartCount: number;
   layout: TradingLayout;
@@ -107,14 +110,7 @@ export function TradingChartLayoutPicker({
 
   return (
     <div className="trading-chart-layout-picker" ref={rootRef}>
-      <select
-        className="trading-chart-layout-count"
-        aria-label="Number of charts"
-        value={chartCount}
-        onChange={(event) => onSetChartCount(Number(event.target.value))}
-      >
-        {counts.map((count) => <option key={count} value={count}>{count} chart{count === 1 ? '' : 's'}</option>)}
-      </select>
+      {showCount ? <TradingChartCountSelect chartCount={chartCount} maximumChartCount={maximumChartCount} onSetChartCount={onSetChartCount} /> : null}
       <button
         type="button"
         className="trading-chart-layout-trigger"
@@ -191,5 +187,29 @@ export function TradingChartLayoutPicker({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The number of charts in the layout, as a select. */
+export function TradingChartCountSelect({
+  chartCount,
+  maximumChartCount,
+  onSetChartCount,
+}: {
+  chartCount: number;
+  maximumChartCount: number;
+  onSetChartCount: (count: number) => void;
+}) {
+  return (
+    <select
+      className="trading-chart-layout-count"
+      aria-label="Number of charts"
+      value={chartCount}
+      onChange={(event) => onSetChartCount(Number(event.target.value))}
+    >
+      {Array.from({ length: maximumChartCount }, (_, index) => index + 1).map((count) => (
+        <option key={count} value={count}>{count} chart{count === 1 ? '' : 's'}</option>
+      ))}
+    </select>
   );
 }

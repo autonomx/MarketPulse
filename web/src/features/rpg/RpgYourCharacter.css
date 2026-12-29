@@ -1,0 +1,38 @@
+/* RpgYourCharacter's own styles: the words that hold of the hero, on their sheet, in the story and on the last page. */
+@layer features {
+  .rpg-your-character {
+    gap: 0.6rem;
+  }
+
+  .rpg-your-character > p {
+    margin: 0;
+  }
+
+  .rpg-your-character > small,
+  .rpg-character-words small {
+    color: var(--fg-slate-730);
+    font-size: 0.72rem;
+  }
+
+  .rpg-character-words,
+  .rpg-character-words ul {
+    display: grid;
+    gap: 0.3rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-character-words {
+    gap: 0.7rem;
+  }
+
+  .rpg-character-words > li > strong {
+    font-style: italic;
+  }
+
+  .rpg-character-words ul {
+    font-size: 0.82rem;
+    padding-inline-start: 0.75rem;
+  }
+}

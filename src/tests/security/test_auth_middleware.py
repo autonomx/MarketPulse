@@ -8,6 +8,7 @@ from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from app.platform.assistant_tools.feature import OAUTH_CALLBACK_PATHS
 from app.security.auth import (
     AGENT_RUNTIME_PATTERNS,
     PUBLIC_PATHS,
@@ -61,6 +62,12 @@ def test_every_non_public_route_requires_authentication(gateway) -> None:
         path = context.path or route.path
         if "WebSocket" in type(route).__name__:
             websockets.append(path)
+            continue
+        if path in OAUTH_CALLBACK_PATHS:
+            # Reached from the provider's site without the session; an unknown state is refused.
+            response = client.get(_concrete(path), follow_redirects=False)
+            assert response.status_code == 303, (path, response.status_code)
+            assert "assistant_tool_connected=0" in response.headers["location"], path
             continue
         if path in declared:
             for method in sorted(getattr(route, "methods", None) or {"GET"}):

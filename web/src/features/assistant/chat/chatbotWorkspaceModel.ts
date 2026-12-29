@@ -34,7 +34,7 @@ export const DEFAULT_IMAGE_MESSAGE = 'Please analyze the attached image.';
 export const DEFAULT_IMAGES_MESSAGE = 'Please analyze the attached images.';
 export const DEFAULT_TEXT_FILE_MESSAGE = 'Please analyze the attached file.';
 
-export type AssistantView = 'chats' | 'live' | 'voice' | 'tools' | 'characters' | 'memory' | 'settings';
+export type AssistantView = 'chats' | 'live' | 'voice' | 'tools' | 'characters' | 'memory';
 export type UtilityPanel = 'voice' | 'tools';
 export type VoiceCaptureMode = 'idle' | 'listening' | 'recording' | 'transcribing' | 'error';
 export type VoiceProfileAsset = AssetListResponse['assets'][number];
@@ -76,8 +76,37 @@ export const assistantSidebarItems: Array<{ id: AssistantView; label: string; ic
   { id: 'tools', label: 'Tools', icon: '⚒' },
   { id: 'characters', label: 'Characters', icon: '♙' },
   { id: 'memory', label: 'Memory', icon: '▦' },
-  { id: 'settings', label: 'Settings', icon: '⚙' },
 ];
+
+/**
+ * Characters is where both identities are set up: the System Assistant (what Settings used to hold)
+ * and the characters. This remembers which one, and which assistant tab, the view opens on, so a
+ * link such as the composer's Permissions chip can open the right tab.
+ */
+export type CharacterViewMode = 'assistant' | 'characters';
+export type AssistantSettingsSection = 'personality' | 'voice' | 'avatar' | 'memory' | 'agents' | 'system';
+export type CharacterViewState = { mode: CharacterViewMode; assistantSection?: AssistantSettingsSection };
+export const CHARACTER_VIEW_STORAGE_KEY = 'omnix.chatbot.characterView';
+const ASSISTANT_SETTINGS_SECTIONS: AssistantSettingsSection[] = ['personality', 'voice', 'avatar', 'memory', 'agents', 'system'];
+
+export function loadCharacterView(): CharacterViewState {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(CHARACTER_VIEW_STORAGE_KEY) ?? 'null') as Partial<CharacterViewState> | null;
+    const mode: CharacterViewMode = stored?.mode === 'assistant' ? 'assistant' : 'characters';
+    const section = ASSISTANT_SETTINGS_SECTIONS.find((candidate) => candidate === stored?.assistantSection);
+    return section ? { mode, assistantSection: section } : { mode };
+  } catch {
+    return { mode: 'characters' };
+  }
+}
+
+export function saveCharacterView(state: CharacterViewState): void {
+  try {
+    window.localStorage.setItem(CHARACTER_VIEW_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Storage may be unavailable; the view then opens on its defaults.
+  }
+}
 
 export const suggestedPrompts = ['Tell me a fun fact', 'Recommend a movie', 'Give me productivity tips'] as const;
 export const CALL_TIMER_TICK_MS = 1_000;

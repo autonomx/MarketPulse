@@ -18,6 +18,16 @@ export type TemporalDesktopPayload = {
   selectedHistoryFrames: number;
 };
 
+/**
+ * The shared screen for a call (screen burst, 2026-11-28): the screen now and, when it changed, a contact sheet of up
+ * to three earlier frames picked by change, each labelled with its age. `historyTimestamps` are seconds, negative.
+ */
+export type ScreenBurst = {
+  image: string;
+  historyImage?: string;
+  historyTimestamps: number[];
+};
+
 type TemporalCaptureOptions = {
   bufferSeconds: number;
   captureFps: number;
@@ -99,6 +109,18 @@ export class DesktopTemporalCapture {
       historyTimestamps: selected.map((frame) => relativeSeconds(frame.capturedAtMs, nowMs)),
       captureMode: 'temporal',
       selectedHistoryFrames: selected.length,
+    };
+  }
+
+  /** The screen now at `currentMaxWidth` and the seconds before it (`ScreenBurst`); throws while no frame is ready. */
+  async buildBurst(currentMaxWidth: number, nowMs = performance.now(), maxHistoryFrames = 3): Promise<ScreenBurst> {
+    const current = captureVideoFrame(this.video, currentMaxWidth, 0.85, nowMs);
+    const selected = selectTemporalFrames(this.frames, nowMs, maxHistoryFrames, current.sample);
+    if (selected.length === 0) return { image: current.dataUrl, historyTimestamps: [] };
+    return {
+      image: current.dataUrl,
+      historyImage: await createContactSheet(selected, nowMs),
+      historyTimestamps: selected.map((frame) => relativeSeconds(frame.capturedAtMs, nowMs)),
     };
   }
 

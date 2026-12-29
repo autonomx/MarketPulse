@@ -7,19 +7,26 @@
 //   own lock for when this is off);
 // - favoritesBar: the favourite tools' floating toolbar is shown;
 // - syncDrawings: drawings are shared by every chart of the tab showing the
-//   symbol; off, each chart keeps its own.
+//   symbol; off, each chart keeps its own;
+// - magnet (FCV-5, FirstChartView's): anchors placed on a bar move to its
+//   nearest open, high, low or close; weak only near one, strong always.
 
-export type DrawingToolSettings = { stayInDrawingMode: boolean; lockAll: boolean; favoritesBar: boolean; syncDrawings: boolean };
+export type DrawingMagnet = 'off' | 'weak' | 'strong';
 
-export const DEFAULT_DRAWING_TOOL_SETTINGS: DrawingToolSettings = { stayInDrawingMode: false, lockAll: false, favoritesBar: true, syncDrawings: true };
+export type DrawingToolSettings = { stayInDrawingMode: boolean; lockAll: boolean; favoritesBar: boolean; syncDrawings: boolean; magnet: DrawingMagnet };
+
+export const DEFAULT_DRAWING_TOOL_SETTINGS: DrawingToolSettings = { stayInDrawingMode: false, lockAll: false, favoritesBar: true, syncDrawings: true, magnet: 'off' };
+
+const MAGNETS: readonly DrawingMagnet[] = ['off', 'weak', 'strong'];
 
 const STORAGE_KEY = 'omnix.trading.drawing-tool-settings';
 
 export function loadDrawingToolSettings(): DrawingToolSettings {
   try {
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}') as Record<string, unknown>;
-    const flag = (key: keyof DrawingToolSettings) => (typeof stored[key] === 'boolean' ? (stored[key] as boolean) : DEFAULT_DRAWING_TOOL_SETTINGS[key]);
-    return { stayInDrawingMode: flag('stayInDrawingMode'), lockAll: flag('lockAll'), favoritesBar: flag('favoritesBar'), syncDrawings: flag('syncDrawings') };
+    const flag = (key: 'stayInDrawingMode' | 'lockAll' | 'favoritesBar' | 'syncDrawings') => (typeof stored[key] === 'boolean' ? (stored[key] as boolean) : DEFAULT_DRAWING_TOOL_SETTINGS[key]);
+    const magnet = MAGNETS.find((value) => value === stored.magnet) ?? DEFAULT_DRAWING_TOOL_SETTINGS.magnet;
+    return { stayInDrawingMode: flag('stayInDrawingMode'), lockAll: flag('lockAll'), favoritesBar: flag('favoritesBar'), syncDrawings: flag('syncDrawings'), magnet };
   } catch {
     return { ...DEFAULT_DRAWING_TOOL_SETTINGS };
   }

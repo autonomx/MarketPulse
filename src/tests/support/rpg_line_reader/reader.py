@@ -22,6 +22,20 @@ from tests.support.rpg_line_reader.line_words import with_slots
 SKIP_CONFIDENCE = 0.8  # the grammar's own bar, below which the game asked the model
 _EXPLORE = re.compile(r"(?i)^\s*(explore|search (the area|around|the hills|the land|the woods)|go deeper"
                       r"|look for (a|the|any) (cave|way|path|ruin))")
+# Getting food and water away from a seller (needs.md): what the intent call reads as the provision family.
+_PROVISION = ((re.compile(r"(?i)\b(fill|refill)\b.*\bwaterskin\b"), "fill"),
+              (re.compile(r"(?i)\bboil\b.*\bwater\b"), "boil"),
+              (re.compile(r"(?i)\b(look|search|forage)\b.*\bfor water\b"), "forage_water"),
+              (re.compile(r"(?i)\bforage\b|\bhunt for food\b|\bgather (food|berries)\b"), "forage_food"))
+# Care for the hero (disease-and-medicine.md, 5): in their own hands, or asked of a healer who is named.
+_TREATMENT = ((re.compile(r"(?i)\bdress my wounds?\b"), "dress"),
+              (re.compile(r"(?i)\bset my (broken |cracked )?(arm|leg|ribs|limb)\b"), "set"),
+              (re.compile(r"(?i)\bnurse (me|myself)\b"), "nurse"),
+              (re.compile(r"(?i)\b(give me a|take my) remedy\b"), "dose"),
+              (re.compile(r"(?i)\blook (me|myself) over\b"), "examine"))
+# A hunt for one more of a kind just beaten (enemies.md, 15): an explore reading, as the intent prompt has it.
+_DOES = re.compile(r"(?i)^\s*(?:i|we)\s+\w")
+_ANOTHER = re.compile(r"(?i)\bhunt for another\b")
 CLARIFICATIONS = {
     "give_without_item": "What do you want to give, and to whom?",
     "attack_without_target": "Who or what do you want to attack?",
@@ -37,7 +51,7 @@ _GATED = frozenset({"look", "inspect", "decline", "ask", "move", "use_item", "dr
 _FAMILY = {"travel": "move", "talk": "talk", "look": "look", "grow": "grow", "check": "check", "ability": "ability",
            "quest": "quest", "practice": "practice", "status": "status", "party": "party", "order": "order",
            "rest": "rest", "wait": "wait", "give": "give", "use_item": "use_item", "drop": "drop", "take": "take",
-           "equip": "equip", "unequip": "unequip"}
+           "equip": "equip", "unequip": "unequip", "romance": "party"}
 _FIGHT = {"attack": "attack", "flee": "flee", "defend": "defend"}
 
 
@@ -80,6 +94,25 @@ def _family(reading: IntentCandidate, planned: PlannedAction) -> str:
     return _FAMILY.get(planned.mechanic, "")
 
 
+def _plain(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"(?i)^\s*i\s+|[.!]+\s*$", "", text)).strip().casefold()
+
+
+def broker_choice(document: Mapping[str, Any], text: str) -> str:
+    """A line asking a broker for one of its choices (guilds-and-fixers.md, 6 and 8): the choice's own words, as its card
+    sends them, or "accept the quest <title>" for a job still on a board, which the intent call reads as taking it."""
+    from app.apps.rpg.rules.brokers.dealings import choices, parsed
+
+    line = _plain(text)
+    accept = re.match(r"^accept (the )?(quest|job) ", line)
+    accepted = line[accept.end():] if accept else ""
+    for target_id, name in choices(_d(sections.simulation_state_of(document))):
+        label = _plain(name)
+        if line == label or (accepted and parsed(target_id)[0] == "take" and label.endswith(f": {accepted}")):
+            return target_id
+    return ""
+
+
 def read_line(document: Mapping[str, Any], text: str) -> dict[str, Any]:
     """The intent call's answer to ``text`` in the campaign ``document``: the grammar's planned reading, with its slots;
     its question; or no reading, where the game would have asked the model."""
@@ -88,12 +121,34 @@ def read_line(document: Mapping[str, Any], text: str) -> dict[str, Any]:
     if _EXPLORE.search(text):  # a search of the area for what is hidden (EV-10)
         return {"readings": [{"family": "explore", "target_id": "", "second_target_id": "", "confidence": 0.95,
                               "slots": {}}]}
+    provision = next((how for pattern, how in _PROVISION if pattern.search(text)), "")
+    if provision:
+        return {"readings": [{"family": "provision", "target_id": "", "second_target_id": "", "confidence": 0.95,
+                              "slots": {"provision": provision}}]}
+    treatment = next((how for pattern, how in _TREATMENT if pattern.search(text)), "")
+    if treatment:
+        healer = next((row.entity_id for row in scene_of(document).of("person", here=True)
+                       if any(name and name.casefold() in text.casefold() for name in row.names)), "")
+        return {"readings": [{"family": "treat", "target_id": "", "second_target_id": healer, "confidence": 0.95,
+                              "slots": {"treatment": treatment}}]}
+    if _ANOTHER.search(text):
+        prey = next((row.entity_id for row in scene_of(document).of("creature")
+                     if any(name and name.casefold() in text.casefold() for name in row.names)), "")
+        return {"readings": [{"family": "explore", "target_id": prey, "second_target_id": "", "confidence": 0.95,
+                              "slots": {"hunt": True}}]}
+    broker = broker_choice(document, text)
+    if broker:
+        return {"readings": [{"family": "broker", "target_id": broker, "second_target_id": "", "confidence": 0.95,
+                              "slots": {}}]}
     reading, planned, question = grammar_plan(document, text)
     if question:
         about = {"give_without_item": "give", "attack_without_target": "attack",
                  "move_without_place": "move"}.get(reading.reason, "talk")
         return {"readings": [], "question": question, "question_about": about}
     if planned is None or planned.mechanic in {"clarify", "act"}:
+        # What the hero plainly does and the grammar has no word for is an attempt, as the intent prompt has it.
+        if _DOES.match(text) and not text.rstrip().endswith("?"):
+            return {"readings": [{"family": "attempt", "target_id": "", "second_target_id": "", "confidence": 0.95, "slots": {}}]}
         return {"readings": []}
     family = _family(reading, planned)
     if not family:
@@ -113,6 +168,8 @@ def read_line(document: Mapping[str, Any], text: str) -> dict[str, Any]:
     slots = slotted.slots.model_dump(mode="json", exclude_defaults=True) if slotted.slots != NO_SLOTS else {}
     if family == "party" and planned.reason == "party_leave":
         slots["parting"] = True
+    if planned.mechanic == "romance":  # party.md, 10
+        slots["romance"] = planned.reason.removeprefix("romance_")
     return {"readings": [{"family": family, "target_id": target, "second_target_id": second,
                           **({"check": check} if check else {}), "confidence": 0.95, "slots": slots}]}
 

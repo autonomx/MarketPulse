@@ -5,21 +5,21 @@ import { numberProperty, stringProperty } from '../properties';
 import { areaFill, lineStroke } from '../shapes';
 import { defineDrawingTool, type DrawingGeometryContext, type DrawingShape, type ScreenPoint, type ShapePaint } from '../types';
 
-const FONT_SIZE = 12;
+export const FONT_SIZE = 12;
 const CHAR_WIDTH = 7;
-const PADDING = 6;
+export const PADDING = 6;
 
 /** The width of a one-line text box (the renderers have no text metrics; this errs wide). */
 export function textBoxWidth(text: string, fontSize = FONT_SIZE): number {
   return Math.max(24, Array.from(text).length * CHAR_WIDTH * (fontSize / FONT_SIZE) + PADDING * 2);
 }
 
-function boxPaint(context: DrawingGeometryContext): ShapePaint {
+export function boxPaint(context: DrawingGeometryContext): ShapePaint {
   return { ...lineStroke(context), ...areaFill(context.style.color), fillOpacity: 0.85 };
 }
 
 /** A text box with its top-left at `at`; returns the box and its text. */
-function textBox(context: DrawingGeometryContext, at: ScreenPoint, text: string, radius = 4): DrawingShape[] {
+export function textBox(context: DrawingGeometryContext, at: ScreenPoint, text: string, radius = 4): DrawingShape[] {
   const width = textBoxWidth(text);
   const height = FONT_SIZE + PADDING * 2;
   return [

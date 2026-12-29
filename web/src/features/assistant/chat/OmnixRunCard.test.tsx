@@ -159,7 +159,7 @@ describe('OmnixRunCard', () => {
 
   it('renders an agent run from durable chat metadata', () => {
     renderCard({ agent_run: { run_id: 'run-1', status: 'paused', profile: 'coding', task: 'Fix tests', revision: 2 } });
-    expect(screen.getByText('Agent · coding')).toBeTruthy();
+    expect(screen.getByText('Agent · Coding')).toBeTruthy();
     expect(screen.getByText('paused')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy();
   });
@@ -686,7 +686,10 @@ describe('OmnixRunCard', () => {
       },
     });
 
-    expect(await screen.findByText('Thinking')).toBeTruthy();
+    // A finished run folds its work into one closed "Worked for …" row above the answer.
+    const worklog = (await screen.findByText('Worked for 1m 37s')).closest('details') as HTMLDetailsElement;
+    expect(worklog.open).toBe(false);
+    expect(screen.queryByText('Thinking')).toBeNull();
     expect(screen.getByText('Ran command')).toBeTruthy();
     expect(screen.getAllByText('Acceptance passed').length).toBeGreaterThan(0);
     expect(screen.getByText('View tests')).toBeTruthy();
@@ -785,5 +788,123 @@ describe('OmnixRunCard', () => {
     expect(completion.textContent).toContain('Completed the requested coding task: Add the sidebar collapse control.');
     expect(completion.textContent).toContain('npm run test -- sidebar');
     expect(completion.textContent).not.toContain('I will inspect the sidebar first.');
+  });
+
+  it('shows a message once when the turn end repeats it after the turn tool calls', async () => {
+    vi.spyOn(assistantApiClient, 'getAgentRun').mockResolvedValue({
+      run_id: 'run-tool-repeat',
+      status: 'completed',
+      desired_state: 'running',
+      revision: 2,
+      spec: { profile: 'personal-assistant', task: 'Summarize my email today' },
+    } as never);
+    const note = "Fetching today's mailbox state from Gmail.";
+    const event = (sequence: number, event_type: string, payload: Record<string, unknown>) => fixture<never>({
+      event_id: `tool-repeat-${sequence}`, run_id: 'run-tool-repeat', sequence, event_type, payload,
+      created_at: `2026-11-29T00:00:0${sequence}Z`,
+    });
+    vi.spyOn(assistantApiClient, 'listAgentRunEvents').mockResolvedValue([
+      event(1, 'model.message', { phase: 'message_end', text: note }),
+      event(2, 'tool.started', { tool_call_id: 'call-1', tool: 'omnix_capability', args: { capability_id: 'gmail.read_email' } }),
+      event(3, 'tool.completed', { tool_call_id: 'call-1', tool: 'omnix_capability', result: { ok: true } }),
+      event(4, 'model.message', { phase: 'turn_end', text: note }),
+      event(5, 'model.message', { phase: 'message_end', text: 'No new mail today.' }),
+    ]);
+    vi.spyOn(assistantApiClient, 'listAgentTaskRevisions').mockResolvedValue([]);
+    vi.spyOn(assistantApiClient, 'listAgentEvidenceReceipts').mockResolvedValue([]);
+    vi.spyOn(assistantApiClient, 'listAgentArtifacts').mockResolvedValue([]);
+
+    renderCard({
+      agent_run: { run_id: 'run-tool-repeat', status: 'completed', profile: 'personal-assistant', task: 'Summarize', revision: 2 },
+    });
+
+    expect(await screen.findByText('No new mail today.')).toBeTruthy();
+    expect(screen.getAllByText(note)).toHaveLength(1);
+  });
+
+  it('shows a final answer once when the turn end repeats it', async () => {
+    vi.spyOn(assistantApiClient, 'getAgentRun').mockResolvedValue({
+      run_id: 'run-repeat',
+      status: 'completed',
+      desired_state: 'running',
+      revision: 2,
+      spec: { profile: 'personal-assistant', task: 'Summarize my email today' },
+    } as never);
+    const answer = 'You have two emails today: an invoice and a meetup reminder.';
+    vi.spyOn(assistantApiClient, 'listAgentRunEvents').mockResolvedValue([
+      fixture({
+        event_id: 'repeat-message-end', run_id: 'run-repeat', sequence: 1, event_type: 'model.message',
+        payload: { phase: 'message_end', text: answer }, created_at: '2026-11-29T00:00:00Z',
+      }),
+      fixture({
+        event_id: 'repeat-turn-end', run_id: 'run-repeat', sequence: 2, event_type: 'model.message',
+        payload: { phase: 'turn_end', text: answer }, created_at: '2026-11-29T00:00:01Z',
+      }),
+      fixture({
+        event_id: 'repeat-message-end-again', run_id: 'run-repeat', sequence: 3, event_type: 'model.message',
+        payload: { phase: 'message_end', text: `${answer}\n` }, created_at: '2026-11-29T00:00:02Z',
+      }),
+    ]);
+    vi.spyOn(assistantApiClient, 'listAgentTaskRevisions').mockResolvedValue([]);
+    vi.spyOn(assistantApiClient, 'listAgentEvidenceReceipts').mockResolvedValue([]);
+    vi.spyOn(assistantApiClient, 'listAgentArtifacts').mockResolvedValue([]);
+
+    renderCard({
+      agent_run: { run_id: 'run-repeat', status: 'completed', profile: 'personal-assistant', task: 'Summarize', revision: 2 },
+    });
+
+    expect(await screen.findByText(answer)).toBeTruthy();
+    expect(screen.getAllByText(answer)).toHaveLength(1);
+  });
+
+  it('leads a finished assistant run with its answer and keeps run internals in closed details', async () => {
+    vi.spyOn(assistantApiClient, 'getAgentRun').mockResolvedValue({
+      run_id: 'run-mail-summary',
+      status: 'completed',
+      desired_state: 'running',
+      revision: 1,
+      started_at: '2026-12-04T05:36:00Z',
+      completed_at: '2026-12-04T05:36:12Z',
+      usage: { input_tokens: 13311, output_tokens: 1204, input_tokens_reported: true, output_tokens_reported: true },
+      spec: { profile: 'personal-assistant', task: 'give me the summary of important emails i have today' },
+    } as never);
+    const event = (sequence: number, event_type: string, payload: Record<string, unknown>) => fixture<never>({
+      event_id: `mail-${sequence}`, run_id: 'run-mail-summary', sequence, event_type, payload,
+      created_at: `2026-12-04T05:36:0${sequence}Z`,
+    });
+    vi.spyOn(assistantApiClient, 'listAgentRunEvents').mockResolvedValue([
+      event(1, 'run.started', {}),
+      event(2, 'model.message', { phase: 'message_end', text: "Reading today's mail." }),
+      event(3, 'tool.started', { tool_call_id: 'call-1', tool: 'omnix_capability', args: { capability_id: 'gmail.read_email' } }),
+      event(4, 'tool.completed', { tool_call_id: 'call-1', tool: 'omnix_capability', result: { ok: true } }),
+      event(5, 'model.message', { phase: 'message_end', text: '**Outcome:** Three emails need attention.\n\n- Google security alert' }),
+    ]);
+    vi.spyOn(assistantApiClient, 'listAgentTaskRevisions').mockResolvedValue([]);
+    vi.spyOn(assistantApiClient, 'listAgentEvidenceReceipts').mockResolvedValue([]);
+    vi.spyOn(assistantApiClient, 'listAgentArtifacts').mockResolvedValue([]);
+
+    renderCard({
+      agent_run: { run_id: 'run-mail-summary', status: 'completed', profile: 'personal-assistant', task: 'Summarize', revision: 1 },
+      authority_compilation: { issued_local: [], issued_external: ['gmail.read_email'], denied_actions: [] },
+    });
+
+    expect(screen.getByText('Agent · Personal assistant')).toBeTruthy();
+    const answer = await screen.findByRole('region', { name: 'Agent answer' });
+    expect(answer.querySelector('strong')?.textContent).toBe('Outcome:');
+    expect(answer.querySelector('li')?.textContent).toBe('Google security alert');
+    expect(screen.getByText('done').getAttribute('data-tone')).toBe('success');
+
+    const worklog = screen.getByText('Worked for 12s').closest('details') as HTMLDetailsElement;
+    expect(worklog.open).toBe(false);
+    expect(worklog.textContent).toContain("Reading today's mail.");
+    expect(worklog.textContent).not.toContain('Three emails need attention');
+    expect(screen.getByText('used 1 tool')).toBeTruthy();
+
+    const details = screen.getByText('Run details').closest('details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain('run-mail-summary');
+    expect(details.textContent).toContain('13,311');
+    expect(details.textContent).toContain('Routing & compiler');
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
   });
 });

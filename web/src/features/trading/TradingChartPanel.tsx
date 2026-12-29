@@ -25,7 +25,7 @@ export function TradingChartPanel(props: TradingChartPanelProps) {
   useTradingOrderHotkeys({ active: ws.active, adapter: ws.adapter, instrumentId: ws.instrumentId, lastPrice: () => { const close = Number(ws.latest?.close); return Number.isFinite(close) ? close : null; } });
   const {
     active, adapter, chartFocusMode, chartId, chartPanning, chartQuery, compareDialogOpen, comparisons,
-    barCountdownVisible, drawingTool, eventMarkersOn, handleStageDoubleClick,
+    barCountdownVisible, eventMarkersOn, handleStageDoubleClick,
     handleStagePointerLeave, handleStagePointerMove, hostRef, indicatorError, instrumentId, interval, latest,
     onActivate, onOpenMarketDataSettings, onUpdateComparisons,
     panelRef, panningIndicatorPane, replayMode, setCompareDialogOpen, streamError, streamStatus,
@@ -49,7 +49,7 @@ export function TradingChartPanel(props: TradingChartPanelProps) {
         onPointerMove={handleStagePointerMove}
         onPointerLeave={handleStagePointerLeave}
       >
-        <div role="group" ref={hostRef} className={`trading-chart-canvas${drawingTool === 'cursor' && !replayMode ? ' is-pan-ready' : ''}${chartPanning ? ' is-grabbing' : ''}`} data-panning-indicator={panningIndicatorPane ?? undefined} aria-label={`${instrumentId} ${interval} chart`} />
+        <div role="group" ref={hostRef} className={`trading-chart-canvas${chartPanning ? ' is-grabbing' : ''}`} data-panning-indicator={panningIndicatorPane ?? undefined} aria-label={`${instrumentId} ${interval} chart`} />
         {adapter ? <TradingIndicatorBackgroundOverlay adapter={adapter} outputs={visibleIndicatorOutputs} /> : null}
         {adapter ? <TradingVolumeProfileOverlay adapter={adapter} outputs={visibleIndicatorOutputs} /> : null}
         {adapter && barCountdownVisible ? <TradingBarCountdown adapter={adapter} bar={latest} interval={interval} /> : null}

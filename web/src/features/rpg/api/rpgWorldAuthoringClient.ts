@@ -1,5 +1,5 @@
 import type { RpgWorldSummary } from './rpgWorldLibraryClient';
-import { pipelineFetch } from '../../../api/fetchPipeline';
+import { jsonInit, rpgRequest } from './rpgRequest';
 
 import type { components } from './generated';
 export type RpgAuthoringGroup = 'workspace' | 'world' | 'lore' | 'game-master';
@@ -92,65 +92,32 @@ export type RpgWorldDossierEnrichmentResponse = components['schemas']['RpgWorldD
 
 export type RpgAuthoringPage = RpgAuthoringDocumentPage | RpgAuthoringCollectionPage;
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await pipelineFetch(path, init);
-  const text = await response.text();
-  if (!response.ok) {
-    let detail = text;
-    try {
-      const parsed = JSON.parse(text) as { detail?: unknown; error?: unknown };
-      const candidate = parsed.detail ?? parsed.error;
-      detail = typeof candidate === 'string' ? candidate : JSON.stringify(candidate);
-    } catch {
-      // Preserve the raw response.
-    }
-    throw new Error(`Omnix API request failed with status ${response.status}${detail ? `: ${detail}` : ''}`);
-  }
-  return (text ? JSON.parse(text) : {}) as T;
-}
-
-function jsonPatch(body: Record<string, unknown>): RequestInit {
-  return {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  };
-}
-
-function jsonPost(body: object): RequestInit {
-  return {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  };
-}
-
 function entityPath(worldId: string, topicId: string, entityId: string): string {
   return `/api/rpg/worlds/${encodeURIComponent(worldId)}/topics/${encodeURIComponent(topicId)}/entities/${encodeURIComponent(entityId)}`;
 }
 
 export const rpgWorldAuthoringClient = {
   manifest(worldId: string): Promise<RpgAuthoringManifestResponse> {
-    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}/authoring-manifest`);
+    return rpgRequest(`/api/rpg/worlds/${encodeURIComponent(worldId)}/authoring-manifest`);
   },
 
   section(worldId: string, sectionId: string): Promise<RpgAuthoringPage> {
-    return request(
+    return rpgRequest(
       `/api/rpg/worlds/${encodeURIComponent(worldId)}/authoring-sections/${encodeURIComponent(sectionId)}`,
     );
   },
 
   dossierQuality(worldId: string): Promise<RpgWorldDossierQualityResponse> {
-    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}/dossier-quality`);
+    return rpgRequest(`/api/rpg/worlds/${encodeURIComponent(worldId)}/dossier-quality`);
   },
 
   enrichDossiers(
     worldId: string,
     body: RpgDossierEnrichmentRequest,
   ): Promise<RpgWorldDossierEnrichmentResponse> {
-    return request(
+    return rpgRequest(
       `/api/rpg/worlds/${encodeURIComponent(worldId)}/enrich-dossiers`,
-      jsonPost(body),
+      jsonInit('POST', body),
     );
   },
 
@@ -158,7 +125,7 @@ export const rpgWorldAuthoringClient = {
     worldId: string,
     body: Record<string, unknown>,
   ): Promise<{ ok: boolean; world: RpgWorldSummary }> {
-    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}`, jsonPatch(body));
+    return rpgRequest(`/api/rpg/worlds/${encodeURIComponent(worldId)}`, jsonInit('PATCH', body));
   },
 
   topic(worldId: string, topicId: string): Promise<{
@@ -167,7 +134,7 @@ export const rpgWorldAuthoringClient = {
     topic: RpgAuthoringTopic;
     history: RpgAuthoringTopicHistory[];
   }> {
-    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}/topics/${encodeURIComponent(topicId)}`);
+    return rpgRequest(`/api/rpg/worlds/${encodeURIComponent(worldId)}/topics/${encodeURIComponent(topicId)}`);
   },
 
   updateTopic(
@@ -175,9 +142,9 @@ export const rpgWorldAuthoringClient = {
     topicId: string,
     body: Record<string, unknown>,
   ): Promise<{ ok: boolean; topic: RpgAuthoringTopic; stale_topic_ids: string[] }> {
-    return request(
+    return rpgRequest(
       `/api/rpg/worlds/${encodeURIComponent(worldId)}/topics/${encodeURIComponent(topicId)}`,
-      jsonPatch(body),
+      jsonInit('PATCH', body),
     );
   },
 
@@ -186,9 +153,9 @@ export const rpgWorldAuthoringClient = {
     topicId: string,
     body: Record<string, unknown>,
   ): Promise<{ ok: boolean; topic: RpgAuthoringTopic; stale_topic_ids: string[] }> {
-    return request(
+    return rpgRequest(
       `/api/rpg/worlds/${encodeURIComponent(worldId)}/topics/${encodeURIComponent(topicId)}/restore`,
-      jsonPost(body),
+      jsonInit('POST', body),
     );
   },
 
@@ -199,12 +166,12 @@ export const rpgWorldAuthoringClient = {
     entity: Record<string, unknown>;
     history: RpgAuthoringEntityHistory[];
   }> {
-    return request(entityPath(worldId, topicId, entityId));
+    return rpgRequest(entityPath(worldId, topicId, entityId));
   },
 
   /** An entry added to a topic (EV-6). */
   addEntity(worldId: string, topicId: string, body: Record<string, unknown>): Promise<RpgAuthoringEntityMutationResponse> {
-    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}/topics/${encodeURIComponent(topicId)}/entities`, jsonPost(body));
+    return rpgRequest(`/api/rpg/worlds/${encodeURIComponent(worldId)}/topics/${encodeURIComponent(topicId)}/entities`, jsonInit('POST', body));
   },
 
   updateEntity(
@@ -213,7 +180,7 @@ export const rpgWorldAuthoringClient = {
     entityId: string,
     body: Record<string, unknown>,
   ): Promise<RpgAuthoringEntityMutationResponse> {
-    return request(entityPath(worldId, topicId, entityId), jsonPatch(body));
+    return rpgRequest(entityPath(worldId, topicId, entityId), jsonInit('PATCH', body));
   },
 
   regenerateEntity(
@@ -222,7 +189,7 @@ export const rpgWorldAuthoringClient = {
     entityId: string,
     body: Record<string, unknown>,
   ): Promise<RpgAuthoringEntityMutationResponse> {
-    return request(`${entityPath(worldId, topicId, entityId)}/regenerate`, jsonPost(body));
+    return rpgRequest(`${entityPath(worldId, topicId, entityId)}/regenerate`, jsonInit('POST', body));
   },
 
   updateEntityDossier(
@@ -231,7 +198,7 @@ export const rpgWorldAuthoringClient = {
     entityId: string,
     body: Record<string, unknown>,
   ): Promise<RpgAuthoringEntityMutationResponse> {
-    return request(`${entityPath(worldId, topicId, entityId)}/dossier`, jsonPatch(body));
+    return rpgRequest(`${entityPath(worldId, topicId, entityId)}/dossier`, jsonInit('PATCH', body));
   },
 
   previewEntityDossier(
@@ -240,9 +207,9 @@ export const rpgWorldAuthoringClient = {
     entityId: string,
     body: Record<string, unknown>,
   ): Promise<RpgAuthoringDossierPreviewResponse> {
-    return request(
+    return rpgRequest(
       `${entityPath(worldId, topicId, entityId)}/regenerate-dossier-preview`,
-      jsonPost(body),
+      jsonInit('POST', body),
     );
   },
 
@@ -252,6 +219,6 @@ export const rpgWorldAuthoringClient = {
     entityId: string,
     body: Record<string, unknown>,
   ): Promise<RpgAuthoringEntityMutationResponse> {
-    return request(`${entityPath(worldId, topicId, entityId)}/regenerate-dossier`, jsonPost(body));
+    return rpgRequest(`${entityPath(worldId, topicId, entityId)}/regenerate-dossier`, jsonInit('POST', body));
   },
 };

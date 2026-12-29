@@ -384,7 +384,8 @@ def resolve_live_voice_tts_provider(default_provider: TTSProvider) -> tuple[TTSP
 
             provider = QwenHttpGatewayProvider(runtime_config.tts.url, provider_name=provider_name)
         else:
-            capabilities.require(RuntimeCapability.RUN_LOCAL_TTS)
+            if local_gpu:
+                capabilities.require(RuntimeCapability.RUN_LOCAL_TTS)
             registry = get_audio_registry()
             if local_gpu:
                 provider_config = provider_settings

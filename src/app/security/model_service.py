@@ -19,6 +19,7 @@ _ERROR_CODES = {
     400: "invalid_request", 401: "invalid_service_token", 403: "forbidden",
     404: "not_found", 405: "method_not_allowed", 409: "conflict",
     413: "upload_too_large", 421: "disallowed_host", 422: "invalid_request",
+    423: "music_has_gpu",
     429: "rate_limited", 503: "model_unavailable",
 }
 
@@ -44,9 +45,9 @@ class ModelServiceMiddleware:
     Error response bodies are replaced without buffering provider output.
     """
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, limit: int | None = None) -> None:
         self.app = app
-        self.limit = max_upload_bytes()
+        self.limit = max_upload_bytes() if limit is None else limit
         self.guard = RequestGuardMiddleware(self._authenticated)
 
     async def _authenticated(self, scope: Scope, receive: Receive, send: Send) -> None:

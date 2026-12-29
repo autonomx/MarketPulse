@@ -73,6 +73,8 @@ _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s.]+(\.[^@\s.]+)+$")
 # An unknown email still costs one scrypt run, so timing does not reveal accounts.
 _DUMMY_SALT = b"omnix-no-such-account"
 INVITE_TTL_SECONDS = 7 * 86400
+# A reset link the operator gives someone by hand: a day to use it, once (cloud hosting plan 5.7, CH-9).
+PASSWORD_RESET_TTL_SECONDS = 86400
 GUEST_ROLES = ("guest",)
 OWNER_ROLES = ("owner", "admin", "member")
 
@@ -469,12 +471,17 @@ class AuthService:
         invite_hash: str | None,
     ) -> TenantContext:
         user_id = f"user:{uuid.uuid4().hex}"
+        from app.runtime.config import is_cloud_profile
+
         context = work.identities.create_account_with_workspace(
             user_id=user_id,
             display_name=display_name,
             email=email,
             account_kind=kind,
             roles=GUEST_ROLES if kind == "guest" else OWNER_ROLES,
+            # On a shared server the installation's settings are the operator's own: an account starts from the
+            # cloud defaults instead (CH-1).
+            seed_settings_from=None if is_cloud_profile() else LOCAL_WORKSPACE_ID,
         )
         if invite_hash is not None and not PostgresAuthRepository(work.connection).consume_invite(
             invite_hash, consumed_by=user_id
@@ -704,6 +711,71 @@ class AuthService:
     def revoke_invite(self, principal: AuthenticatedPrincipal, handle: str) -> bool:
         with self._work() as work:
             revoked = PostgresAuthRepository(work.connection).revoke_invite(created_by=principal.user_id, handle=handle)
+            work.commit()
+        return revoked
+
+    def issue_operator_invite(self, *, note: str | None) -> IssuedInvite:
+        """An invite from the server's operator (the CLI), for the first account and anyone after it on an
+        invite-only server: nobody need be signed in. It is the installation's own invite, listed by no account."""
+        self._require_accounts()
+        token = secrets.token_urlsafe(24)
+        with self._work() as work:
+            installation = work.identities.ensure_local_identity()
+            expires_at = PostgresAuthRepository(work.connection).insert_invite(
+                token_hash=digest(token), created_by=installation.user_id,
+                note=(note or "").strip()[:200] or None, ttl_seconds=INVITE_TTL_SECONDS,
+            )
+            work.audit.append(installation, aggregate_type="auth_invite", aggregate_id=digest(token)[:16],
+                              action="auth.invite.created", payload={"by": "operator"})
+            work.commit()
+        return IssuedInvite(token=token, expires_at=expires_at)
+
+    # Password resets ------------------------------------------------------
+
+    def issue_password_reset(self, email: str) -> IssuedInvite:
+        """A one-time link that sets a new password for the account with ``email`` (the operator's CLI, CH-9).
+
+        Earlier unused links for the account stop working; the token is kept only as its digest."""
+        self._require_accounts()
+        address = normalize_email(email)
+        token = secrets.token_urlsafe(24)
+        with self._work() as work:
+            user_id = work.identities.user_by_email(address)
+            account = work.identities.user_account(user_id) if user_id else None
+            if account is None or account["account_kind"] == "guest":
+                work.rollback()
+                raise AccountError("account_not_found", 404)
+            repository = PostgresAuthRepository(work.connection)
+            repository.expire_password_resets(user_id)
+            expires_at = repository.insert_password_reset(token_hash=digest(token), user_id=user_id,
+                                                          ttl_seconds=PASSWORD_RESET_TTL_SECONDS)
+            work.commit()
+        return IssuedInvite(token=token, expires_at=expires_at)
+
+    def reset_password(self, token: str, *, new_password: str) -> int:
+        """Use a reset link: the account's new password, every session of it signed out. Returns how many."""
+        self._require_accounts()
+        if not token or len(token) > 256:
+            raise AccountError("reset_invalid", 403)
+        with self._work() as work:
+            repository = PostgresAuthRepository(work.connection)
+            user_id = repository.password_reset_user(digest(token))
+            account = work.identities.user_account(user_id) if user_id else None
+            if account is None:
+                self._audit_failure(work, "password_reset")
+                work.commit()
+                raise AccountError("reset_invalid", 403)
+            check_password(new_password, email=account["email"])
+            if not repository.consume_password_reset(digest(token)):
+                work.rollback()
+                raise AccountError("reset_invalid", 403)
+            self._store_password(work, user_id, new_password)
+            revoked = repository.revoke_user_sessions(user_id)
+            workspace_id = work.identities.primary_workspace(user_id)
+            if workspace_id:
+                context = work.identities.load_context(user_id=user_id, workspace_id=workspace_id)
+                work.audit.append(context, aggregate_type="account", aggregate_id=user_id,
+                                  action="auth.password.reset", payload={"revoked_sessions": revoked})
             work.commit()
         return revoked
 

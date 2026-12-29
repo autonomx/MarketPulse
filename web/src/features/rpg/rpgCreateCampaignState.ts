@@ -1,4 +1,5 @@
-import type { RpgCapability, RpgNewGameRequest, RpgPowerSource } from './api/rpgSessionClient';
+import type { RpgCapability, RpgNewGameRequest } from './api/rpgSessionClient';
+import { heroFamilyRequest, type HeroFamily } from './rpgHeroFamily';
 
 export type Capability = 'combat' | 'influence' | 'technical' | 'survival' | 'knowledge' | 'support';
 export type BuildKey = 'balanced' | 'scout' | 'negotiator' | 'survivor' | 'scholar';
@@ -21,7 +22,6 @@ export interface BuildTemplate {
   label: string;
   detail: string;
   boosts: Record<string, number>;
-  starterGear: string[];
 }
 
 export interface CreationStage {
@@ -31,6 +31,14 @@ export interface CreationStage {
 
 export interface CampaignCreationSelections {
   background: string;
+  /** The player's own words about their hero (Q-61), optional. */
+  backstory?: string;
+  /** The player's premise for the campaign's main story (main-story.md, Q-96), optional: it replaces the world's. */
+  mainStoryPremise?: string;
+  /** The hero's own kin and age (family.md, section 9), optional. */
+  heroFamily?: HeroFamily;
+  /** The creed the hero holds from before the campaign (belief-and-culture.md, section 4), optional: none by default. */
+  heroCreed?: string;
   buildKey: BuildKey;
   capabilities: Record<Capability, boolean>;
   characterName: string;
@@ -43,12 +51,14 @@ export interface CampaignCreationSelections {
   openingHook?: string;
   openingPace?: string;
   origin?: string;
-  powerSource: string;
-  primaryCapability: string;
+  /** The path the hero starts on (ability-trees.md): one of the world's own tree's, and the capability it is of. */
+  path?: { id: string; capability: string };
   pronouns: string;
   relationshipPreset?: string;
   seed: string;
   startingLocation: string;
+  /** The world's things picked for the starting pack, by id (Q-59). */
+  startingItems?: string[];
   stats: Record<string, number>;
   systems: {
     autosave: boolean;
@@ -65,6 +75,31 @@ export interface CampaignCreationSelections {
   worldActivity: string;
 }
 
+/** The hero's gender, as the pronouns the game and its narrator use for them. */
+export const genderOptions: Array<{ value: string; label: string }> = [
+  { value: 'he/him', label: 'Male' },
+  { value: 'she/her', label: 'Female' },
+];
+export const DEFAULT_PRONOUNS = genderOptions[0].value;
+
+/** One of the gender options' pronouns for any pronouns or gender word ("She", "female", "she/her"). */
+export function genderPronouns(value: string | undefined): string {
+  const lowered = (value ?? '').trim().toLowerCase();
+  return lowered.startsWith('she') || lowered.startsWith('her') || lowered.startsWith('f') ? 'she/her' : DEFAULT_PRONOUNS;
+}
+
+export function genderLabel(pronouns: string): string {
+  const chosen = genderPronouns(pronouns);
+  return genderOptions.find((option) => option.value === chosen)?.label ?? genderOptions[0].label;
+}
+
+/** How many of the world's things a new hero may pick for their pack, and how long a backstory may be (the server
+ * keeps the same bounds: `STARTING_ITEM_PICKS`, `BACKSTORY_MAX_CHARS`). */
+export const STARTING_ITEM_PICKS = 3;
+export const BACKSTORY_MAX_CHARS = 600;
+/** The longest main-story premise the server keeps (`rules/arc/setup.PREMISE_MOST`). */
+export const MAIN_STORY_PREMISE_MAX_CHARS = 1000;
+
 export const BASE_STAT = 8;
 export const MAX_STAT = 16;
 export const STAT_POOL = 20;
@@ -76,8 +111,6 @@ export const statDefinitions: StatDefinition[] = [
   { key: 'intellect', label: 'Intellect', detail: 'Knowledge checks, puzzle handling, crafting logic.' },
   { key: 'charisma', label: 'Charisma', detail: 'Dialogue leverage, prices, morale, recruitment.' },
   { key: 'perception', label: 'Perception', detail: 'Recon, clues, ambush detection, hidden details.' },
-  { key: 'archery', label: 'Archery', detail: 'Ranged accuracy, combat opening, hunting shots.' },
-  { key: 'survival', label: 'Survival', detail: 'Foraging, weather, resting, wilderness travel.' },
 ];
 
 export const buildTemplates: BuildTemplate[] = [
@@ -85,36 +118,31 @@ export const buildTemplates: BuildTemplate[] = [
     key: 'balanced',
     label: 'Balanced Adventurer',
     detail: 'Even stats and flexible starter gear.',
-    boosts: { strength: 1, agility: 1, endurance: 1, intellect: 1, charisma: 1, perception: 1, archery: 1, survival: 1 },
-    starterGear: ['Travel cloak', 'Iron dagger', 'Trail rations x3', 'Torch x2', '10 silver'],
+    boosts: { strength: 1, agility: 1, endurance: 2, intellect: 1, charisma: 1, perception: 2 },
   },
   {
     key: 'scout',
     label: 'Road Scout',
-    detail: 'Recon, archery, ambush detection, and travel safety.',
-    boosts: { agility: 2, perception: 3, archery: 3, survival: 2 },
-    starterGear: ['Shortbow', 'Arrow bundle', 'Bedroll', 'Trail rations x4', '6 silver'],
+    detail: 'Recon, ranged shots, ambush detection, and travel safety.',
+    boosts: { agility: 4, perception: 4, endurance: 2 },
   },
   {
     key: 'negotiator',
     label: 'Silver-Tongued Agent',
     detail: 'Dialogue, merchant pressure, recruitment, and rumor work.',
     boosts: { charisma: 4, intellect: 2, perception: 2, agility: 1 },
-    starterGear: ['Fine cloak', 'Ledger note', 'Rations x2', '15 silver'],
   },
   {
     key: 'survivor',
     label: 'Hardy Survivor',
     detail: 'HP, wilderness resilience, rests, and dangerous roads.',
-    boosts: { endurance: 4, survival: 4, strength: 2 },
-    starterGear: ['Hand axe', 'Field kit', 'Rope coil', 'Rations x5', '5 silver'],
+    boosts: { endurance: 5, strength: 3, perception: 2 },
   },
   {
     key: 'scholar',
     label: 'Practical Scholar',
     detail: 'Knowledge, crafting recipes, clues, and ancient records.',
-    boosts: { intellect: 4, perception: 3, charisma: 1, survival: 1 },
-    starterGear: ['Field journal', 'Ink kit', 'Old map', 'Torch x2', '8 silver'],
+    boosts: { intellect: 4, perception: 4, charisma: 1 },
   },
 ];
 
@@ -130,21 +158,6 @@ export const locations: SelectOption[] = [
   { value: 'market-road', label: 'Market Road', detail: 'Starts near travel, trading, guards, and roadside encounters.' },
   { value: 'old-quarry', label: 'Old Quarry Edge', detail: 'Investigation-forward start with riskier exploration.' },
   { value: 'watch-post', label: 'Northern Watch Post', detail: 'Combat, guard intervention, patrols, and faction pressure.' },
-];
-
-export const powerSources: SelectOption[] = [
-  { value: 'mundane', label: 'Mundane', detail: 'Low-magic physical/social fantasy; strongest deterministic baseline.' },
-  { value: 'divine', label: 'Divine Oath', detail: 'Support, healing hooks, vow pressure, and social expectations.' },
-  { value: 'arcane', label: 'Arcane Talent', detail: 'Knowledge and utility-magic flavor while mechanics stay simulation-owned.' },
-  { value: 'technique', label: 'Martial Technique', detail: 'Combat stance and skill flavor without supernatural assumptions.' },
-];
-
-export const primaryCapabilities: SelectOption[] = [
-  { value: 'recon', label: 'Recon', detail: 'Clues, scouting, perception, travel safety.' },
-  { value: 'combat', label: 'Combat', detail: 'Initiative, damage, target choice, survival under threat.' },
-  { value: 'influence', label: 'Influence', detail: 'Negotiation, recruitment, rumors, prices.' },
-  { value: 'support', label: 'Support', detail: 'Party care, rest safety, service interactions.' },
-  { value: 'craft', label: 'Craft / Technical', detail: 'Item use, crafting, salvage, repair, and knowledge items.' },
 ];
 
 export const openingHooks: SelectOption[] = [
@@ -210,7 +223,7 @@ export function buildRpgNewGameRequest(selections: CampaignCreationSelections): 
   const openingHook = mapOpeningHook(selectedHook.value);
   const openingPace = mapOpeningPace(selectedPace.value);
   const relationshipPreset = mapRelationshipPreset(selectedRelationship.value);
-  const primary = mapPrimaryCapability(selections.primaryCapability);
+  const primary = mapPrimaryCapability(selections.path?.capability ?? '');
   const secondary = (Object.entries(selections.capabilities) as Array<[Capability, boolean]>)
     .filter(([, enabled]) => enabled)
     .map(([capability]) => mapSecondaryCapability(capability))
@@ -225,14 +238,15 @@ export function buildRpgNewGameRequest(selections: CampaignCreationSelections): 
     starting_location: mapLocation(selections.startingLocation),
     player: {
       name: selections.characterName.trim() || 'Adventurer',
-      pronouns: selections.pronouns.trim() || 'they/them',
+      pronouns: genderPronouns(selections.pronouns),
       background: selections.origin?.trim() || selections.background,
       build: mapBuild(selectedBuild.key),
       portrait_seed: seed,
+      backstory: (selections.backstory ?? '').trim().slice(0, BACKSTORY_MAX_CHARS),
     },
     primary_capability: primary,
     secondary_capabilities: secondary,
-    power_source: mapPower(selections.powerSource),
+    ...(selections.path ? { path: selections.path.id } : {}),
     generated_class_name: selectedBuild.label,
     generated_class_summary: buildGeneratedSummary(selectedBuild, selectedHook, selectedPace, selectedRelationship, selections),
     difficulty: mapDifficulty(selections.difficulty),
@@ -243,8 +257,12 @@ export function buildRpgNewGameRequest(selections: CampaignCreationSelections): 
     permadeath: selections.systems.permadeath,
     seed,
     initial_stats: derivedStats,
-    starter_gear: selectedBuild.starterGear,
-    starter_gear_tags: selectedBuild.starterGear,
+    starting_items: [...new Set(selections.startingItems ?? [])].slice(0, STARTING_ITEM_PICKS),
+    ...((selections.mainStoryPremise ?? '').trim()
+      ? { main_story_premise: (selections.mainStoryPremise ?? '').trim().slice(0, MAIN_STORY_PREMISE_MAX_CHARS) }
+      : {}),
+    ...heroFamilyRequest(selections.heroFamily),
+    ...(selections.heroCreed ? { hero_creed: selections.heroCreed.slice(0, 80) } : {}),
     features: {
       autosave: selections.systems.autosave,
       validator: selections.systems.grounding,
@@ -305,23 +323,16 @@ function mapBuild(value: BuildKey): RpgNewGameRequest['player'] extends infer Pl
   return 'balanced_adventurer';
 }
 
+/** A path's capability as the request names it; one it doesn't know is left to the hero's build. */
 function mapPrimaryCapability(value: string): RpgCapability {
-  if (value === 'craft') return 'technical';
-  if (['combat', 'recon', 'influence', 'support'].includes(value)) return value as RpgCapability;
-  return 'custom';
+  const known: RpgCapability[] = ['combat', 'recon', 'influence', 'technical', 'survival', 'knowledge', 'support'];
+  return known.find((capability) => capability === value) ?? 'custom';
 }
 
 function mapSecondaryCapability(value: Capability): RpgCapability {
   if (value === 'technical') return 'technical';
   if (value === 'combat' || value === 'influence' || value === 'survival' || value === 'knowledge' || value === 'support') return value;
   return 'custom';
-}
-
-function mapPower(value: string): RpgPowerSource {
-  if (value === 'arcane') return 'magic';
-  if (value === 'technique') return 'martial';
-  if (value === 'divine') return 'divine';
-  return 'mundane';
 }
 
 function mapLocation(value: string): string {

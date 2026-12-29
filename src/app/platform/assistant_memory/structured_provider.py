@@ -1,6 +1,8 @@
 """Bounded provider adapter for post-turn typed memory proposals."""
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import logging
 
 from app.config.env import environment
@@ -165,7 +167,7 @@ class ProviderStructuredProposalProvider:
 
     def propose(self, content: str, *, earlier: Sequence[dict[str, str]] = ()) -> list[dict[str, Any]]:
         admission = llm_admission(self.provider, timeout_seconds=self.timeout_seconds)
-        future = _PROVIDER_EXECUTOR.submit(self._call_admitted, content, admission, earlier)
+        future = _PROVIDER_EXECUTOR.submit(copy_context().run, self._call_admitted, content, admission, earlier)
         try:
             return future.result(timeout=self.timeout_seconds)
         except TimeoutError as exc:

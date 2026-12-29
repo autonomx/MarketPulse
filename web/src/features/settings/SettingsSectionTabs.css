@@ -1,0 +1,51 @@
+@layer features {
+  /* A category's sections as tabs (owner request, 2026-11-27), laid out like Live Chat's section tabs. */
+  .settings-section-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 16px;
+    padding: 4px;
+    border: 1px solid var(--omnix-border);
+    border-radius: 12px;
+    background: var(--omnix-panel-solid);
+    /* Liquid Glass makes the panel colour translucent: keep the bar readable over the sections scrolling under it. */
+    backdrop-filter: blur(14px);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .settings-section-tabs button {
+    flex: 1 1 auto;
+    padding: 7px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 0.82rem;
+    opacity: 0.78;
+    white-space: nowrap;
+  }
+
+  .settings-section-tabs button:hover {
+    background: var(--omnix-soft-bg);
+    opacity: 1;
+  }
+
+  .settings-section-tabs button.is-active {
+    border-color: var(--omnix-theme-line);
+    background: var(--omnix-theme-soft);
+    color: var(--omnix-text);
+    opacity: 1;
+  }
+
+  .settings-section-tabs button:focus-visible {
+    outline: 2px solid var(--omnix-cyan);
+    outline-offset: 2px;
+  }
+
+  .settings-tab-panel[hidden] {
+    display: none;
+  }
+}

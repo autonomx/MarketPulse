@@ -2,18 +2,25 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from types import SimpleNamespace
 
+from app.apps.trading.models import MarketBar
 from app.apps.trading.strategy_ai_shadow import (
     AIShadowDecision,
+    AIShadowLastSale,
     AIShadowPolicyAnalyzer,
     AIShadowPositionState,
+    _build_payload,
     apply_fill,
+    decision_context,
     desired_fill,
     event_trigger_reasons,
+    feature_snapshot,
     normalize_action_for_position,
     policy_feature_snapshot,
     simulate_ai_shadow_fill,
 )
+from app.apps.trading.strategy_ai_shadow_provider import _messages
 
 
 INSTRUMENT = "equity:NASDAQ:TEST"
@@ -376,3 +383,199 @@ def test_ai_policy_analyzer_returns_strict_stateful_trade_decision() -> None:
     assert result.decisions[0].execution_authority is False
     assert provider.kwargs is not None
     assert provider.kwargs["response_format"] == {"type": "json_object"}
+
+
+def _minute_bars(count: int) -> list[MarketBar]:
+    open_utc = datetime(2026, 11, 13, 14, 30, tzinfo=timezone.utc)
+    return [
+        MarketBar(
+            instrument_id=INSTRUMENT,
+            interval="1m",
+            start_time=open_utc + timedelta(minutes=index),
+            end_time=open_utc + timedelta(minutes=index + 1),
+            open=Decimal("10") + Decimal(index) / 100,
+            high=Decimal("10.05") + Decimal(index) / 100,
+            low=Decimal("9.95") + Decimal(index) / 100,
+            close=Decimal("10.01") + Decimal(index) / 100,
+            volume=Decimal(1000 + index),
+            provider="fixture",
+        )
+        for index in range(count)
+    ]
+
+
+def _snapshot_for(bars: list[MarketBar]) -> dict:
+    dump = SimpleNamespace(model_dump=lambda mode="json": {})
+    candidate = SimpleNamespace(
+        previous_close=Decimal("8"), premarket_price=Decimal("10"), gap_pct=Decimal("25"),
+        premarket_volume=Decimal("1"), premarket_dollar_volume=Decimal("10"), tod_rvol=None, market_cap=None,
+        float_shares=None, spread_bps=None, catalyst_evidence_ids=(), dilution_flags=(), discovery_rank=1,
+    )
+    learning = SimpleNamespace(
+        current_price=bars[-1].close, session_open=bars[0].open, session_high=bars[-1].high,
+        session_low=bars[0].low, session_vwap=None, session_return_pct=Decimal("1"),
+        current_vs_premarket_pct=Decimal("1"), turnover_to_float=None, model_dump=dump.model_dump,
+    )
+    return feature_snapshot(
+        candidate=candidate,
+        deterministic=SimpleNamespace(state="watch", reason_code="fixture", transitions=()),
+        learning=learning,
+        indicators=dump,
+        bars=bars,
+        execution=_execution(bid="9.99", ask="10.01"),
+        cohort_rank=1,
+        position=AIShadowPositionState(policy="minute", instrument_id=INSTRUMENT),
+    )
+
+
+def test_snapshot_shows_the_session_in_five_minute_bars_and_only_the_latest_minutes() -> None:
+    bars = _minute_bars(150)
+    snapshot = _snapshot_for(bars)
+
+    assert [row[0] for row in snapshot["recent_1m_bars"]] == [bar.end_time.isoformat() for bar in bars[-10:]]
+    five = snapshot["recent_5m_bars"]
+    assert len(five) == 24
+    assert five[-1][0] == bars[-1].end_time.isoformat()
+    # A five-minute bar opens on its first minute, closes on its last and sums the volume.
+    assert five[-1][1] == str(bars[-5].open)
+    assert five[-1][4] == str(bars[-1].close)
+    assert Decimal(five[-1][5]) == sum((bar.volume for bar in bars[-5:]), Decimal("0"))
+    # The volume ratio still compares the last minute with the ten before it.
+    prior = sum((bar.volume for bar in bars[-11:-1]), Decimal("0")) / 10
+    assert Decimal(snapshot["market"]["current_volume_ratio_to_prior10"]) == bars[-1].volume / prior
+
+
+def test_snapshot_never_shows_an_unfinished_five_minute_bar() -> None:
+    snapshot = _snapshot_for(_minute_bars(13))
+
+    assert [row[0] for row in snapshot["recent_5m_bars"]] == [
+        "2026-11-13T14:35:00+00:00",
+        "2026-11-13T14:40:00+00:00",
+    ]
+
+
+def test_a_flat_arm_sees_only_its_previous_action_not_the_reasoning() -> None:
+    previous = _decision("skip").model_dump(mode="json")
+
+    def row(units: str) -> dict:
+        return {
+            "instrument_id": INSTRUMENT,
+            "observed_at": DECISION_AT.isoformat(),
+            "trigger_reasons": ["five_minute_slot"],
+            "feature_snapshot": {"position": {"normalized_units": units}},
+            "previous_decision": previous,
+        }
+
+    flat, long = _build_payload([row("0"), row("1.0")], policy="minute")["candidates"]
+
+    assert flat["previous_decision"] == {"action": "skip"}
+    assert long["previous_decision"] == previous
+    content = _messages("minute", _build_payload([row("0")], policy="minute"))[0].content
+    assert "While flat, judge the current evidence afresh" in content
+
+
+def test_decision_context_gives_the_last_sale_time_in_trade_and_moves_in_atrs() -> None:
+    bars = _minute_bars(60)
+    observed_at = bars[-1].end_time
+    position = AIShadowPositionState(
+        policy="minute",
+        instrument_id=INSTRUMENT,
+        normalized_units=Decimal("1"),
+        average_cost=Decimal("10.2"),
+        entry_time=observed_at - timedelta(minutes=25),
+    )
+    sale = AIShadowLastSale(
+        price=Decimal("10.50"), at=observed_at - timedelta(minutes=10), units=Decimal("0.5"), closed_position=False
+    )
+
+    context = decision_context(
+        regular_bars=bars,
+        five_minute_bars=bars[4::5],  # any bar series works for the arithmetic
+        current_price=Decimal("10.60"),
+        session_vwap=Decimal("10.00"),
+        session_high=Decimal("10.80"),
+        position=position,
+        last_sale=sale,
+        observed_at=observed_at,
+    )
+
+    assert context["decision_timeframe"] == "5m"
+    assert context["minutes_since_entry"] == 25
+    assert context["last_sale"] == {
+        "price": "10.50",
+        "minutes_ago": 10,
+        "units": "0.5",
+        "closed_position": False,
+        "current_vs_sale_pct": "0.95",
+    }
+    assert context["current_vs_vwap_pct"] == "6.00"
+    assert context["current_vs_session_high_pct"] == "-1.85"
+    # Every fixture minute rises 0.01 and has a 0.10 true range: the last close moved 0.1 ATR.
+    assert context["last_1m_close_change_in_atr_1m"] == "0.10"
+    assert context["last_5m_close_change_in_atr_5m"] is not None
+
+
+def test_decision_context_while_flat_and_never_sold() -> None:
+    bars = _minute_bars(1)
+    context = decision_context(
+        regular_bars=bars,
+        five_minute_bars=[],
+        current_price=bars[-1].close,
+        session_vwap=None,
+        session_high=bars[-1].high,
+        position=AIShadowPositionState(policy="minute", instrument_id=INSTRUMENT),
+        last_sale=None,
+        observed_at=bars[-1].end_time,
+    )
+
+    assert context["minutes_since_entry"] is None
+    assert context["last_sale"] is None
+    assert context["current_vs_vwap_pct"] is None
+    assert context["atr_5m"] is None
+    assert context["last_1m_close_change_in_atr_1m"] is None
+
+
+def test_snapshot_carries_the_decision_context_and_the_task_names_the_five_minute_timeframe() -> None:
+    snapshot = _snapshot_for(_minute_bars(30))
+    assert snapshot["decision_context"]["decision_timeframe"] == "5m"
+    assert snapshot["decision_context"]["last_sale"] is None
+
+    task = _build_payload([], policy="minute")["task"]
+    assert "Decide on the five-minute timeframe" in task
+    assert "changes_since_last_decision first" in task
+
+
+def test_the_model_writes_what_changed_before_it_picks_an_action() -> None:
+    from app.apps.trading.local_batch import per_instrument_format
+
+    names = list(AIShadowDecision.model_json_schema()["properties"])
+    assert names.index("changes_since_last_decision") < names.index("action")
+    local = per_instrument_format(AIShadowDecision, [INSTRUMENT], requires={}, schema_name="fixture")
+    item = local["json_schema"]["schema"]["properties"]["decisions"]["prefixItems"][0]
+    local_names = list(item["properties"])
+    assert local_names.index("changes_since_last_decision") < local_names.index("action")
+    assert "changes_since_last_decision" in item["required"]
+    # Decisions stored before v6 still load.
+    stored = _decision("hold").model_dump(mode="json")
+    stored.pop("changes_since_last_decision")
+    assert AIShadowDecision.model_validate(stored).changes_since_last_decision == ""
+
+
+def test_a_majority_of_samples_decides_and_otherwise_nothing_changes() -> None:
+    from app.apps.trading.strategy_ai_shadow import vote_decisions
+
+    enter, skip, hold = _decision("enter"), _decision("skip"), _decision("hold")
+    decision, actions = vote_decisions([skip, enter, enter], is_long=False)
+    assert decision is enter
+    assert actions == ("skip", "enter", "enter")
+
+    # While flat a hold is a skip; two of three then agree.
+    decision, actions = vote_decisions([enter, hold, skip], is_long=False)
+    assert decision.action == "hold" and actions == ("enter", "skip", "skip")
+
+    decision, actions = vote_decisions([_decision("add"), hold, _decision("exit")], is_long=True)
+    assert decision is hold
+
+    decision, actions = vote_decisions([_decision("add"), _decision("reduce"), _decision("exit")], is_long=True)
+    assert decision.action == "hold"
+    assert decision.reason.startswith("No majority among 3 samples")

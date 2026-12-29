@@ -17,6 +17,7 @@ import { RpgWorldEditorShell } from './RpgWorldEditorShell';
 import { RpgWorldShareDialog } from './RpgWorldShareDialog';
 import { sharedWorldInfo } from './rpgSharedWorld';
 import './RpgWorldAuthoringWorkspace.css';
+import { worldState } from './rpgWorldAuthoringData';
 
 interface RpgWorldAuthoringWorkspaceProps {
   onBack: () => void;
@@ -43,14 +44,6 @@ function sharedLabel(world: RpgWorldSummary): string | null {
   if (!info.shared) return null;
   if (!info.adopted) return 'Shared · review to play';
   return info.author ? `Shared by @${info.author}` : 'Shared';
-}
-
-function worldState(world: RpgWorldSummary): string {
-  const generation = world.generation;
-  if (world.status === 'archived') return 'Archived';
-  if (generation?.status === 'running' || generation?.status === 'planned') return 'Generating';
-  if (generation?.status === 'failed') return 'Generation failed';
-  return world.status === 'published' ? 'Published' : 'Draft';
 }
 
 export function RpgWorldAuthoringWorkspace({ onBack, onSessionLaunched }: RpgWorldAuthoringWorkspaceProps) {
@@ -86,8 +79,12 @@ export function RpgWorldAuthoringWorkspace({ onBack, onSessionLaunched }: RpgWor
   // A world made elsewhere is reviewed and adopted before its openings can launch.
   const playWorld = (world: RpgWorldSummary) => {
     const info = sharedWorldInfo(world);
-    if (info.shared && !info.adopted) setReviewWorldId(world.id);
-    else openCampaignSetup(world.id);
+    if (info.shared && !info.adopted) {
+      // The dialog belongs to the library: opened from the editor, it shows there.
+      openLibrary();
+      setTab('mine');
+      setReviewWorldId(world.id);
+    } else openCampaignSetup(world.id);
   };
   const openLibrary = (replace = false) => {
     setView({ kind: 'library' });
@@ -151,7 +148,7 @@ export function RpgWorldAuthoringWorkspace({ onBack, onSessionLaunched }: RpgWor
       <section className="rpg-authoring-library" aria-label="World library">
         <header className="rpg-authoring-heading">
           <div><p className="eyebrow">RPG authoring</p><h2>Worlds</h2><p>Create reusable worlds, then edit or play them.</p></div>
-          <div><button className="rpg-secondary-button" type="button" onClick={onBack}>Back to Play</button><button type="button" onClick={() => setShowCreate(true)}>Create New World</button></div>
+          <div><button className="rpg-secondary-button" type="button" onClick={onBack}>Back to the title screen</button><button type="button" onClick={() => setShowCreate(true)}>Create New World</button></div>
         </header>
         <div className="rpg-authoring-tabs" role="tablist" aria-label="Worlds">
           <button aria-selected={tab === 'mine'} className={tab === 'mine' ? 'is-active' : undefined} onClick={() => setTab('mine')} role="tab" type="button">My worlds</button>
@@ -241,7 +238,14 @@ export function RpgWorldAuthoringWorkspace({ onBack, onSessionLaunched }: RpgWor
   }
 
   const world = libraryQuery.data?.worlds.find((candidate) => candidate.id === view.worldId);
-  if (!world) return <p>Loading world editor…</p>;
+  if (!world) {
+    return (
+      <div className="rpg-world-editor-wait">
+        <p role="status">{libraryQuery.isPending ? 'Loading world editor…' : 'This world could not be opened. It may have been deleted.'}</p>
+        <button className="rpg-secondary-button" type="button" onClick={() => openLibrary()}>Back to Worlds</button>
+      </div>
+    );
+  }
   return (
     <RpgWorldEditorShell
       onBack={() => openLibrary()}

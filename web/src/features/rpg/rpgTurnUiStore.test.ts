@@ -13,6 +13,7 @@ import {
   mergeRpgTurnUiMessages,
   refreshPathsForChangedDomains,
   resetRpgTurnUiStoreForTests,
+  showRpgTurnCharacter,
   storyMessageIdentity,
   turnFailureMessage,
 } from './rpgTurnUiStore';
@@ -25,6 +26,19 @@ afterEach(() => {
 });
 
 describe('rpgTurnUiStore', () => {
+  it('shows what a turn off the story said of the hero after the story kept for it, which stays', () => {
+    showRpgTurnCharacter('s1', null);
+    showRpgTurnCharacter('s1', {});
+    expect(getRpgTurnUiEntries('s1')).toEqual([]);
+    showRpgTurnCharacter('s1', { line: 'Your character: Shifty.', page: [{ word: 'Shifty', acts: [] }] });
+    const told = [{ avatar: 'O', speaker: 'Omnix', text: 'You strike.', tone: 'narrator' as const, interactionId: 'i1', messageKind: 'narration', messageIndex: 0 }];
+    expect(mergeRpgTurnUiMessages(told, getRpgTurnUiEntries('s1')).map((entry) => entry.text))
+      .toEqual(['You strike.', 'Your character: Shifty.', 'Shifty']);
+    // The next one is its own, beside the first.
+    showRpgTurnCharacter('s1', { line: 'No longer said of you: Shifty.' });
+    expect(new Set(getRpgTurnUiEntries('s1').map((entry) => entry.id)).size).toBe(3);
+  });
+
   it('creates stable server idempotency keys', () => {
     expect(createRpgSubmissionId()).toMatch(/^submit:[a-z0-9]+$/i);
   });
@@ -53,9 +67,10 @@ describe('rpgTurnUiStore', () => {
       messageIndex: 0,
     }]);
 
-    expect(merged).toHaveLength(24);
+    expect(merged).toHaveLength(25);
     expect(merged[0].text).toBe('Turn 1');
-    expect(merged[23].text).toBe('Turn 25');
+    expect(merged[23].text).toBe('Turn 24');
+    expect(merged[24].text).toBe('Turn 25');
   });
 
   it('shows the player command immediately and rekeys the completed turn by interaction id', () => {
@@ -305,6 +320,7 @@ describe('rpgTurnUiStore', () => {
         body: JSON.stringify({ command: 'Buy a meal' }),
       });
       expect(sent[0].get('X-Omnix-Rpg-Turn-Stream')).toBe('1');
+      expect(sent[0].get('X-Omnix-Rpg-Narration-Style')).toBe('vivid'); // no choice made: Vivid
       const told = () => getRpgTurnUiEntries('session:bran').filter((entry) => entry.tone !== 'player');
       expect(told().map((entry) => [entry.messageKind, entry.status])).toEqual([['narration', 'pending'], ['outcome', 'complete']]);
       const source = FakeEventSource.last as FakeEventSource;
@@ -316,6 +332,112 @@ describe('rpgTurnUiStore', () => {
       expect(told().map((entry) => [entry.text, entry.status])).toEqual([
         ['Orik sets a steaming bowl before you.', 'complete'], ['You pay 5 copper.', 'complete']]);
       expect(source.closed).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('takes a dropped stream up again, and says so when it cannot, after a turn that rolled', async () => {
+    class FakeEventSource {
+      static all: FakeEventSource[] = [];
+      listeners: Record<string, ((event: MessageEvent<string>) => void)[]> = {};
+      readyState = 0;
+      constructor(public url: string) {
+        FakeEventSource.all.push(this);
+      }
+      addEventListener(name: string, listener: (event: MessageEvent<string>) => void) {
+        (this.listeners[name] ||= []).push(listener);
+      }
+      emit(name: string, data?: unknown) {
+        for (const listener of this.listeners[name] || []) listener({ data: data && JSON.stringify(data) } as MessageEvent<string>);
+      }
+      close() {}
+    }
+    vi.stubGlobal('EventSource', FakeEventSource);
+    let turn = 0;
+    const fetchImpl = vi.fn(async () => {
+      turn += 1;
+      return new Response(JSON.stringify({
+        ok: true, contract_version: 'rpg_turn_response_v2', session_id: 'session:drop', interaction_id: `interaction:${turn}`,
+        visible_response: { plain_text: '', status: 'pending' },
+        outcome: { presentation: { rolls: [{ label: 'Sneak', natural: 8, total: 9, bonus: 1, against: 10, result: 'failure' }] } },
+        narration: { status: 'pending', stream_path: `/api/rpg/sessions/session:drop/submissions/${turn}/stream` },
+      }), { status: 200 });
+    });
+    installRpgTurnUiFetchInterceptor(fetchImpl as typeof fetch);
+    const sneak = () => pipelineFetch('/api/rpg/sessions/session%3Adrop/turn', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: 'I sneak' }),
+    });
+    const told = () => getRpgTurnUiEntries('session:drop').filter((entry) => entry.tone !== 'player' && entry.messageKind !== 'dice');
+    try {
+      await sneak();
+      expect(told().map((entry) => entry.status)).toEqual(['pending']);
+      FakeEventSource.all[0].emit('narration.delta', { text: 'A board' });
+      FakeEventSource.all[0].emit('error');
+      expect(told().map((entry) => [entry.text, entry.status])).toEqual([['A board', 'pending']]);
+      FakeEventSource.all[0].emit('narration.final', { visible_response: { narration: 'A board creaks.' } });
+      expect(told().map((entry) => [entry.text, entry.status])).toEqual([['A board creaks.', 'complete']]);
+
+      await sneak();
+      FakeEventSource.all[1].emit('narration.delta', { text: 'The guard' });
+      FakeEventSource.all[1].readyState = 2;
+      FakeEventSource.all[1].emit('error');
+      expect(told().slice(1).map((entry) => [entry.text, entry.status])).toEqual([
+        ['The guard', 'complete'], [expect.stringContaining('The connection was lost'), 'complete']]);
+
+      // The gateway started again: it no longer holds the stream the browser takes up.
+      await sneak();
+      FakeEventSource.all[2].emit('narration.delta', { text: 'You push the door and' });
+      FakeEventSource.all[2].emit('error', { error: 'turn_stream_not_found' });
+      expect(told().at(-1)?.text).toContain('The connection was lost');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("puts the narration in place of the game's plain account of a look, and keeps the account if it fails", async () => {
+    class FakeEventSource {
+      static all: FakeEventSource[] = [];
+      listeners: Record<string, ((event: MessageEvent<string>) => void)[]> = {};
+      constructor(public url: string) {
+        FakeEventSource.all.push(this);
+      }
+      addEventListener(name: string, listener: (event: MessageEvent<string>) => void) {
+        (this.listeners[name] ||= []).push(listener);
+      }
+      emit(name: string, data: unknown) {
+        for (const listener of this.listeners[name] || []) listener({ data: JSON.stringify(data) } as MessageEvent<string>);
+      }
+      close() {}
+    }
+    vi.stubGlobal('EventSource', FakeEventSource);
+    let turn = 0;
+    const fetchImpl = vi.fn(async () => {
+      turn += 1;
+      return new Response(JSON.stringify({
+        ok: true, contract_version: 'rpg_turn_response_v2', session_id: 'session:dock', interaction_id: `interaction:${turn}`,
+        // A look commits with the game's plain account; the storyteller's prose follows on the stream.
+        visible_response: { plain_text: 'You look around The Undertone. Here: Brother Static.' },
+        narration: { status: 'pending', stream_path: `/api/rpg/sessions/session:dock/submissions/${turn}/stream` },
+      }), { status: 200 });
+    });
+    installRpgTurnUiFetchInterceptor(fetchImpl as typeof fetch);
+    const look = () => pipelineFetch('/api/rpg/sessions/session%3Adock/turn', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: 'I look around' }),
+    });
+    const told = () => getRpgTurnUiEntries('session:dock').filter((entry) => entry.tone !== 'player');
+    try {
+      await look();
+      expect(told().map((entry) => [entry.speaker, entry.text, entry.status])).toEqual([
+        ['Omnix (Narrator)', 'You look around The Undertone. Here: Brother Static.', 'pending']]);
+      FakeEventSource.all[0].emit('narration.final', { visible_response: { narration: 'Bass rolls up through the floor.' } });
+      expect(told().map((entry) => [entry.text, entry.status])).toEqual([['Bass rolls up through the floor.', 'complete']]);
+
+      await look();
+      FakeEventSource.all[1].emit('error', { message: 'The storyteller is unavailable.' });
+      expect(told().map((entry) => [entry.text, entry.status])).toEqual([
+        ['Bass rolls up through the floor.', 'complete'],
+        ['You look around The Undertone. Here: Brother Static.', 'complete']]);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -349,6 +471,23 @@ describe('rpgTurnUiStore', () => {
       'The storyteller is unavailable right now.',
     ]);
     expect(entries[2].messageKind).toBe('storyteller_unavailable');
+  });
+
+  it("shows the game's own warnings beside the story, once each (disease-and-medicine.md, 3)", () => {
+    const turn = (sessionId: string, visible: Record<string, string>) => {
+      beginRpgTurnUiSubmission({ sessionId, submissionId: 'submit:ill', command: 'wait' });
+      completeRpgTurnUiSubmission({ sessionId, submissionId: 'submit:ill', payload: {
+        ok: true, contract_version: 'rpg_turn_response_v2', interaction_id: 'interaction:ill', visible_response: visible,
+        outcome: { presentation: { notices: ['Osk is gravely ill.', 'Osk may die of it.'] } } as never,
+      } });
+      return getRpgTurnUiEntries(sessionId).slice(1);
+    };
+    const told = turn('session:ill', { narration: 'The night drags on.' });
+    expect(told.map((entry) => entry.text)).toEqual(['The night drags on.', 'Osk is gravely ill.', 'Osk may die of it.']);
+    expect(told[1].messageKind).toBe('notice');
+
+    const plain = turn('session:ill:plain', { plain_text: 'You wait. Osk is gravely ill. Osk may die of it.' });
+    expect(plain.map((entry) => entry.text)).toEqual(['You wait.', 'Osk is gravely ill.', 'Osk may die of it.']);
   });
 
   it("shows what the turn changed as the outcome card's facts", () => {
@@ -446,6 +585,42 @@ describe('rpgTurnUiStore', () => {
 
     expect(merged).toHaveLength(1);
     expect(merged[0].text).toBe('A different incremental response.');
+  });
+
+  it('keeps the earlier story when the hero comes back after time away', () => {
+    const turn = (n: number) => [
+      { id: `i:${n}:player`, interactionId: `i:${n}`, avatar: 'A', speaker: 'Alyndra (You)', text: `Do ${n}`, tone: 'player' as const },
+      { id: `i:${n}:narration`, interactionId: `i:${n}`, avatar: 'O', speaker: 'Omnix (Narrator)', text: `Done ${n}`, tone: 'narrator' as const },
+    ];
+    const recap = 'You return to The Undertone. The world went on while you were away.';
+    const returned = {
+      id: 'i:3:narration', sessionId: 'session:away', submissionId: 'submit:resume', interactionId: 'i:3',
+      status: 'complete' as const, avatar: 'O', speaker: 'Omnix (Narrator)', text: recap, tone: 'narrator' as const,
+      messageKind: 'narration', messageIndex: 0,
+    };
+    const expected = ['Do 1', 'Done 1', 'Do 2', 'Done 2', recap];
+
+    // As the turn answers, before the campaign is read again; then with the campaign read again.
+    expect(mergeRpgTurnUiMessages([...turn(1), ...turn(2)], [returned]).map((message) => message.text)).toEqual(expected);
+    const reread = [...turn(1), ...turn(2), { ...returned, sessionId: undefined, submissionId: undefined, status: undefined }];
+    expect(mergeRpgTurnUiMessages(reread, [returned]).map((message) => message.text)).toEqual(expected);
+  });
+
+  it('keeps the turn before the one just played once the campaign is read again', () => {
+    const [player, narration] = [
+      { id: 'i:2:player', interactionId: 'i:2', avatar: 'A', speaker: 'Alyndra (You)', text: 'Do 2', tone: 'player' as const },
+      { id: 'i:2:narration', interactionId: 'i:2', avatar: 'O', speaker: 'Omnix (Narrator)', text: 'Done 2', tone: 'narrator' as const },
+    ];
+    const base = [
+      { id: 'i:1:player', interactionId: 'i:1', avatar: 'A', speaker: 'Alyndra (You)', text: 'Do 1', tone: 'player' as const },
+      { id: 'i:1:narration', interactionId: 'i:1', avatar: 'O', speaker: 'Omnix (Narrator)', text: 'Done 1', tone: 'narrator' as const },
+      player, narration,
+    ];
+    const entries = [player, narration].map((message) => ({
+      ...message, sessionId: 'session:again', submissionId: 'submit:two', status: 'complete' as const,
+    }));
+
+    expect(mergeRpgTurnUiMessages(base, entries).map((message) => message.text)).toEqual(['Do 1', 'Done 1', 'Do 2', 'Done 2']);
   });
 
   it('preserves identical wording from distinct interaction ids', () => {

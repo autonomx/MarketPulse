@@ -540,6 +540,7 @@ const MEMORY_SHORT = 'model_busy';
 const NOT_ENOUGH_MEMORY = 'Live portrait unavailable: not enough memory. It starts on its own once you free some.';
 const UNAVAILABLE_NOTICES: Record<string, string> = {
   [MEMORY_SHORT]: 'Live portrait unavailable: not enough memory. Free some and try again.',
+  music_has_gpu: 'Live portrait unavailable: a song is being made.',
   model_missing: 'Live portrait unavailable: its models are not installed. Download them in Settings, Models.',
   model_failed: 'Live portrait unavailable: its model failed to load.',
   warming: 'Live portrait unavailable: its model took too long to load.',

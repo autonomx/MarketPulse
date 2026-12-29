@@ -89,14 +89,15 @@
 
   .rpg-tabs button {
     border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
-    border-radius: 0.7rem;
+    border-radius: 0.55rem;
     cursor: pointer;
     background: transparent;
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
     border-color: transparent;
     color: var(--fg-violet-830);
-    padding: 0.6rem 0.95rem;
+    flex: 1 1 auto;
+    font-size: 0.84rem;
+    justify-content: center;
+    padding: 0.4rem 0.6rem;
   }
 
   .rpg-chip-row span {

@@ -1,6 +1,6 @@
 import { MantineProvider } from '@mantine/core';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { omnixTheme } from '../../../design/theme';
 import { CharacterManagementPanel } from './CharacterManagementPanel';
@@ -50,6 +50,8 @@ const legacyData = {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  // The view remembers the System Assistant or Characters choice; each test starts on Characters.
+  window.localStorage.clear();
 });
 
 describe('CharacterManagementPanel dashboard', () => {
@@ -171,10 +173,12 @@ describe('CharacterManagementPanel dashboard', () => {
     });
 
     fireEvent.click(screen.getByRole('tab', { name: 'System Assistant' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Live avatar' }));
     expect(screen.getByRole('heading', { name: 'System Assistant avatar' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Select character' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Live avatar' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Characters' }));
+    expect(screen.getByRole('tab', { name: 'Live avatar' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText(/my-face\.png/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Profile' }));
     expect(screen.getByRole('textbox', { name: 'Character name' })).toHaveValue('Maya two');
@@ -190,6 +194,9 @@ describe('CharacterManagementPanel dashboard', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'System Assistant' }));
     expect(screen.getByRole('heading', { name: 'System Assistant avatar' })).toBeInTheDocument();
     expect(screen.queryByText('No characters have been created.')).not.toBeVisible();
+    // Without the workspace's settings, the assistant shows only its own avatar and memory tabs.
+    const assistantTabs = within(screen.getByRole('tablist', { name: 'System Assistant sections' })).getAllByRole('tab');
+    expect(assistantTabs.map((tab) => tab.textContent)).toEqual(['Live avatar', 'Memory']);
   });
 
   it('activates the selected character for the current chat and Live Voice runtime', async () => {

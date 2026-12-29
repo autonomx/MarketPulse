@@ -31,11 +31,14 @@ export function TradingIntervalMenu({
   supportedIntervals,
   feedName,
   onSelect,
+  part = 'all',
 }: {
   interval: string;
   supportedIntervals: readonly string[];
   feedName?: string;
   onSelect: (interval: string) => void;
+  /** FirstChartView's top bar shows only the menu; the favourite quick buttons sit in its extras. */
+  part?: 'all' | 'menu' | 'favorites';
 }) {
   const favoriteIntervals = useTradingStore((state) => state.favoriteIntervals);
   const toggleFavoriteInterval = useTradingStore((state) => state.toggleFavoriteInterval);
@@ -98,8 +101,8 @@ export function TradingIntervalMenu({
   };
 
   return (
-    <div className="trading-timeframe-buttons" role="group" aria-label="Trading timeframe">
-      {quickIntervals.map((item) => (
+    <div className={`trading-timeframe-buttons is-${part}`} role="group" aria-label={part === 'menu' ? 'Trading interval' : 'Trading timeframe'}>
+      {part === 'menu' ? null : quickIntervals.map((item) => (
         <button
           key={item}
           type="button"
@@ -110,7 +113,7 @@ export function TradingIntervalMenu({
           {intervalCompactLabel(item)}
         </button>
       ))}
-      <details className="trading-interval-manager" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      {part === 'favorites' ? null : <details className="trading-interval-manager" onToggle={(event) => setOpen(event.currentTarget.open)}>
         <summary
           role="button"
           aria-label="All supported Trading intervals"
@@ -145,7 +148,7 @@ export function TradingIntervalMenu({
             </section>
           ))}
         </div>
-      </details>
+      </details>}
     </div>
   );
 }

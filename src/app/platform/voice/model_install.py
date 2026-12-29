@@ -37,6 +37,14 @@ def model_dir(model: SpeechModel) -> Path:
     return models_root() / model.kind / (model.folder or model.repo_id.split("/")[-1])
 
 
+def _fetched_by_service(model: SpeechModel) -> bool:
+    """The service fetches the model itself on first use. The audio service does so everywhere but in the desktop app,
+    where the setup screen installs its pinned files."""
+    from app.models import packs
+
+    return model.source == "package" or (model.service == "audio" and not packs.desktop_mode())
+
+
 def _marker(model: SpeechModel) -> dict[str, Any] | None:
     path = model_dir(model) / MARKER
     try:
@@ -130,11 +138,11 @@ def model_status(model: SpeechModel) -> dict[str, Any]:
     marker = _marker(model)
     present = folder.is_dir() and any(entry.name != MARKER for entry in folder.iterdir()) if folder.exists() else False
     status = "installed" if marker and present else "present" if present else "missing"
-    if model.source == "package":
-        status = "package"
+    itself = _fetched_by_service(model)
     return {
         **model.as_dict(),
-        "status": status,
+        **({"source": "package", "requires_acceptance": False} if itself else {}),
+        "status": "package" if itself else status,
         "installed_revision": (marker or {}).get("commit", ""),
         # Accepted for the installed revision only: an update to a new revision asks again (roadmap R-8).
         "accepted_terms": bool((marker or {}).get("accepted_terms")) and (marker or {}).get("commit") == model.revision,
@@ -159,7 +167,7 @@ def install_model(model_id: str, *, accept_terms: bool = False, hub: Any = None,
 
     ``hub`` is the huggingface_hub module and ``fetch_url`` the direct-file fetcher (tests swap both)."""
     model = speech_model(model_id)
-    if model.source == "package":
+    if _fetched_by_service(model):
         raise ModelInstallError(f"{model.label} is downloaded by its own package on first use, not installed here")
     if model.requires_acceptance and not accept_terms:
         reason = "is gated" if model.gated else f"is licensed {model.licence}" + (

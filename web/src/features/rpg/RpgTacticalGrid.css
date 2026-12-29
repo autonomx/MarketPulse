@@ -1,6 +1,14 @@
 /* The local map's tactical grid (RpgTacticalGrid). Terrain keeps one set of map colours in every theme and
    appearance, like a printed map; the panels around it use the theme. */
 @layer features {
+  /* A drawing's names under the grid (its rooms, a site's areas; Q-77): smaller than on a map, as a square is. */
+  .rpg-grid-drawn-art .rpg-map-label {
+    font-size: 96px;
+    letter-spacing: 6px;
+    opacity: 0.9;
+    stroke-width: 18;
+  }
+
   .rpg-grid {
     --rpg-grid-token-ink: var(--c-neutral-1000);
     display: grid;
@@ -85,6 +93,27 @@
   .rpg-grid-terrain-void { fill: var(--c-violet-460); }
   .rpg-grid-terrain-unknown { stroke: color-mix(in srgb, var(--c-slate-450) 30%, transparent); }
 
+  /* Over a drawn room (maps.md, "One layout"): the art shows, the squares are outlines and fog darkens it. */
+  .rpg-grid-terrain-over {
+    fill: transparent;
+    stroke: color-mix(in srgb, var(--c-neutral-1000) 18%, transparent);
+    stroke-width: 1;
+  }
+
+  .rpg-grid-terrain-over-solid {
+    stroke: none;
+  }
+
+  .rpg-grid-terrain-over-unknown {
+    fill: color-mix(in srgb, var(--c-neutral-0) 72%, transparent);
+    stroke: none;
+  }
+
+  .rpg-grid-remembered-over {
+    fill: color-mix(in srgb, var(--c-neutral-0) 38%, transparent);
+    pointer-events: none;
+  }
+
   .rpg-grid-hatch {
     stroke: color-mix(in srgb, var(--c-slate-450) 35%, transparent);
     stroke-width: 3;
@@ -107,6 +136,113 @@
     stroke-width: 2;
   }
 
+  /* Where the hero could still strike from, and what leaving draws (action-points.md, 8). */
+  .rpg-grid-strikes {
+    fill: color-mix(in srgb, var(--c-amber-670) 34%, transparent);
+    stroke: var(--c-amber-670);
+  }
+
+  /* Where a foe's gathered power lands on its next turn (powers.md, 7). */
+  .rpg-grid-threatened {
+    fill: color-mix(in srgb, var(--c-red-560) 22%, transparent);
+    pointer-events: none;
+    stroke: var(--c-red-560);
+    stroke-dasharray: 5 4;
+    stroke-width: 2;
+  }
+
+  /* What powers left lying on the ground (fight-tactics.md, 12): a barrier stands, a hazard burns. */
+  .rpg-grid-barrier {
+    fill: color-mix(in srgb, var(--c-slate-450) 78%, transparent);
+    stroke: var(--c-violet-460);
+    stroke-width: 3;
+  }
+
+  .rpg-grid-hazard {
+    fill: color-mix(in srgb, var(--c-amber-480) 40%, transparent);
+    stroke: var(--c-red-560);
+    stroke-dasharray: 2 4;
+    stroke-width: 2;
+  }
+
+  .rpg-grid-harms, .rpg-grid-harms-key { color: var(--c-red-560); fill: var(--c-red-560); font-size: 13px; font-weight: 800; }
+
+  /* Where the chosen companion may be sent to hold, who is chosen, and whom a power reaches (fight-tactics.md, 15). */
+  .rpg-grid-hold {
+    fill: color-mix(in srgb, var(--c-green-650) 34%, transparent);
+    pointer-events: none;
+    stroke: var(--c-green-650);
+    stroke-width: 2;
+  }
+
+  /* What the area being aimed would take; while a square is wanted, the pointer goes through whoever stands on one. */
+  .rpg-grid-covered {
+    fill: color-mix(in srgb, var(--c-amber-670) 38%, transparent);
+    pointer-events: none;
+    stroke: var(--c-amber-670);
+    stroke-width: 2;
+  }
+
+  .rpg-grid-board-squares .rpg-grid-token { pointer-events: none; }
+
+  .rpg-grid-catches { flex-basis: 100%; margin: 0; }
+  .rpg-grid-catches-party { color: var(--c-red-560); font-weight: 700; }
+
+  .rpg-grid-token-aimed .rpg-grid-token-disc {
+    stroke: var(--c-green-650);
+    stroke-width: 5;
+  }
+
+  .rpg-grid-token-chosen .rpg-grid-token-disc {
+    stroke: var(--c-amber-670);
+    stroke-width: 6;
+  }
+
+  .rpg-grid-orders {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .rpg-grid-cover {
+    fill: var(--rpg-grid-token-ink);
+    pointer-events: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  .rpg-grid-cover-half {
+    opacity: 0.55;
+  }
+
+  .rpg-grid-draws {
+    fill: var(--c-red-560);
+    font-size: 15px;
+    font-weight: 800;
+    paint-order: stroke;
+    pointer-events: none;
+    stroke: var(--rpg-grid-token-ink);
+    stroke-width: 3;
+    text-anchor: end;
+  }
+
+  .rpg-grid-acts,
+  .rpg-grid-ask {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .rpg-grid-ask p {
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .rpg-grid-action:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
   .rpg-grid-selected {
     fill: none;
     pointer-events: none;
@@ -126,15 +262,34 @@
     cursor: pointer;
   }
 
+  .rpg-grid-token-body {
+    fill: var(--rpg-grid-token-ink);
+    fill-opacity: 0.12;
+    stroke: var(--rpg-grid-token-ink);
+    stroke-opacity: 0.6;
+    stroke-width: 1.5;
+  }
+
   .rpg-grid-token-disc {
     stroke: var(--rpg-grid-token-ink);
     stroke-width: 3;
+  }
+
+  /* A creature that was called into the fight has a broken ring about it. */
+  .rpg-grid-token-called {
+    fill: none;
+    pointer-events: none;
+    stroke: var(--rpg-grid-token-ink);
+    stroke-dasharray: 5 4;
+    stroke-width: 2;
   }
 
   .rpg-grid-token-player .rpg-grid-token-disc,
   .rpg-grid-roster-dot.rpg-grid-token-player { fill: var(--accent-indigo-500); background: var(--accent-indigo-500); }
   .rpg-grid-token-hostile .rpg-grid-token-disc,
   .rpg-grid-roster-dot.rpg-grid-token-hostile { fill: var(--c-red-560); background: var(--c-red-560); }
+  .rpg-grid-token-ally .rpg-grid-token-disc,
+  .rpg-grid-roster-dot.rpg-grid-token-ally { fill: var(--c-teal-520-2); background: var(--c-teal-520-2); }
   .rpg-grid-token-other .rpg-grid-token-disc,
   .rpg-grid-roster-dot.rpg-grid-token-other { fill: var(--c-slate-550); background: var(--c-slate-550); }
 
@@ -276,6 +431,11 @@
   .rpg-grid-swatch.rpg-grid-terrain-moss { background: var(--c-teal-520-2); }
   .rpg-grid-swatch.rpg-grid-terrain-furniture { background: var(--c-amber-450); }
   .rpg-grid-swatch.rpg-grid-terrain-void { background: var(--c-violet-460); }
+  .rpg-grid-swatch-reach { background: color-mix(in srgb, var(--c-cyan-660) 34%, transparent); border: 1px solid var(--c-cyan-660); }
+  .rpg-grid-swatch-strikes { background: color-mix(in srgb, var(--c-amber-670) 34%, transparent); border: 1px solid var(--c-amber-670); }
+  .rpg-grid-swatch-threatened { background: color-mix(in srgb, var(--c-red-560) 22%, transparent); border: 1px dashed var(--c-red-560); }
+  .rpg-grid-swatch-barrier { background: color-mix(in srgb, var(--c-slate-450) 78%, transparent); border: 2px solid var(--c-violet-460); }
+  .rpg-grid-swatch-hazard { background: color-mix(in srgb, var(--c-amber-480) 40%, transparent); border: 1px dashed var(--c-red-560); }
   .rpg-grid-swatch-remembered { background: color-mix(in srgb, var(--c-green-650) 55%, var(--c-slate-450)); }
   .rpg-grid-swatch-unknown { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--c-slate-450) 35%, transparent) 0 2px, transparent 2px 6px); }
 
@@ -297,12 +457,93 @@
   }
 
   .rpg-grid-compact .rpg-grid-board {
-    max-height: 14rem;
+    max-height: 18rem;
   }
 
   .rpg-grid-compact .rpg-grid-cell,
   .rpg-grid-compact .rpg-grid-token {
     cursor: default;
+  }
+
+  /* The minimap: zoom buttons in a corner, and the name of what the pointer is over along the bottom. */
+  .rpg-grid-minimap {
+    border-radius: 0.6rem;
+    outline: none;
+    position: relative;
+    touch-action: pan-y;
+  }
+
+  .rpg-grid-minimap:focus-visible {
+    box-shadow: 0 0 0 2px var(--omnix-cyan);
+  }
+
+  .rpg-grid-minimap-zoomed,
+  .rpg-grid-minimap-zoomed .rpg-grid-cell,
+  .rpg-grid-minimap-zoomed .rpg-grid-token {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .rpg-grid-minimap-dragging,
+  .rpg-grid-minimap-dragging .rpg-grid-cell,
+  .rpg-grid-minimap-dragging .rpg-grid-token {
+    cursor: grabbing;
+  }
+
+  .rpg-grid-minimap-controls {
+    bottom: 0.4rem;
+    display: grid;
+    gap: 0.2rem;
+    position: absolute;
+    right: 0.4rem;
+    z-index: 3;
+  }
+
+  .rpg-grid-minimap-controls button {
+    align-items: center;
+    background: color-mix(in srgb, var(--c-neutral-0) 62%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-neutral-1000) 22%, transparent);
+    border-radius: 0.4rem;
+    color: var(--c-neutral-1000);
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.95rem;
+    font-weight: 700;
+    height: 1.6rem;
+    justify-content: center;
+    line-height: 1;
+    padding: 0;
+    width: 1.6rem;
+  }
+
+  .rpg-grid-minimap-controls button:hover:not(:disabled),
+  .rpg-grid-minimap-controls button:focus-visible {
+    background: color-mix(in srgb, var(--c-neutral-0) 82%, transparent);
+    border-color: var(--omnix-cyan);
+  }
+
+  .rpg-grid-minimap-controls button:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  .rpg-grid-minimap-caption {
+    background: color-mix(in srgb, var(--c-neutral-0) 72%, transparent);
+    border-radius: 0.4rem;
+    bottom: 0.4rem;
+    color: var(--c-neutral-1000);
+    font-size: 0.78rem;
+    font-weight: 600;
+    left: 0.4rem;
+    margin: 0;
+    max-width: calc(100% - 2.8rem);
+    overflow: hidden;
+    padding: 0.15rem 0.45rem;
+    pointer-events: none;
+    position: absolute;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    z-index: 3;
   }
 
   @media (max-width: 900px) {

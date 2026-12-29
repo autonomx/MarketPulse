@@ -92,14 +92,13 @@
     color: var(--fg-red-890);
   }
 
-  @media (max-width: 1180px) {
-    .rpg-live-data-summary {
-      justify-content: flex-start;
-    }
+  /* The sheet layout: the play screen too narrow for its four tracks (5.1), not a window width. */
+  :where([data-layout="sheet"]) .rpg-live-data-summary {
+    justify-content: flex-start;
+  }
 
-    .rpg-data-status-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  :where([data-layout="sheet"]) .rpg-data-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   @media (max-width: 760px) {

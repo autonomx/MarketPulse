@@ -1,32 +1,21 @@
 import type { HermesRpgApprovedFlowResponse } from './api/hermesRpgApprovedFlowClient';
+import { asRecord, asTexts, textOrNothing } from './rpgValues';
 
 interface RpgHermesExecutionResultProps {
   result?: HermesRpgApprovedFlowResponse | null;
 }
 
-function recordValue(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
-
-function stringValue(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
-}
-
-function listValue(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim())) : [];
-}
-
 export function RpgHermesExecutionResult({ result }: RpgHermesExecutionResultProps) {
   if (!result) return null;
-  const readout = recordValue(result.readout);
-  const flow = recordValue(result.flow);
-  const flowResult = recordValue(flow.result);
-  const rpgResult = recordValue(flowResult.rpg_result);
-  const ledgerEntry = recordValue(result.ledger_entry);
-  const command = stringValue(readout.command_text) ?? stringValue(ledgerEntry.command_text) ?? 'No command recorded';
+  const readout = asRecord(result.readout);
+  const flow = asRecord(result.flow);
+  const flowResult = asRecord(flow.result);
+  const rpgResult = asRecord(flowResult.rpg_result);
+  const ledgerEntry = asRecord(result.ledger_entry);
+  const command = textOrNothing(readout.command_text) ?? textOrNothing(ledgerEntry.command_text) ?? 'No command recorded';
   const turn = rpgResult.turn ?? readout.turn ?? ledgerEntry.turn ?? 'not reported';
-  const narration = stringValue(rpgResult.narration) ?? stringValue(rpgResult.summary) ?? stringValue(rpgResult.response) ?? stringValue(result.error) ?? 'No result text reported.';
-  const systems = listValue(readout.systems).concat(listValue(rpgResult.affected_systems));
+  const narration = textOrNothing(rpgResult.narration) ?? textOrNothing(rpgResult.summary) ?? textOrNothing(rpgResult.response) ?? textOrNothing(result.error) ?? 'No result text reported.';
+  const systems = asTexts(readout.systems).concat(asTexts(rpgResult.affected_systems));
   const status = result.ok ? 'success' : result.error ? 'failure' : 'blocked';
 
   return (
@@ -50,7 +39,7 @@ export function RpgHermesExecutionResult({ result }: RpgHermesExecutionResultPro
         </div>
         <div>
           <span>Ledger</span>
-          <strong>{stringValue(ledgerEntry.execution_id) ?? 'pending'}</strong>
+          <strong>{textOrNothing(ledgerEntry.execution_id) ?? 'pending'}</strong>
         </div>
       </div>
       <p className="rpg-scene-copy">{narration}</p>

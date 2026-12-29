@@ -1,4 +1,5 @@
 import { companionInitiativeArbiter } from './companion-initiative-arbiter';
+import { recentDesktopComments, recordDesktopComment, repeatsRecentComment, summaryWithRecentComments } from './desktop-companion-comment-history';
 import { liveConversationStore, type LiveConversationRuntimeState } from './live-conversation-store';
 import { unwrap } from '../../../api/http';
 import { openStream } from '../../../api/transport';
@@ -22,6 +23,9 @@ export type DesktopCompanionDeliveryRequest = {
   priority: 'normal' | 'critical';
   presentation: DesktopCompanionPresentation;
   expiresAtMs: number;
+  /** Whether the model is shown its recent remarks to avoid (true when left out); a game's are not (see
+   * `remarkDeliveryFields`). A remark that repeats one is dropped either way. */
+  quoteRecentRemarks?: boolean;
   expression?: DesktopCompanionExpression;
   intensity?: number;
 };
@@ -197,10 +201,11 @@ async function startDesktopTurn(request: DesktopCompanionDeliveryRequest, initia
   requestController = controller;
   let transferred = false;
   const purpose = request.priority === 'critical' ? 'desktop_critical' : 'desktop_companion';
+  const recent = request.quoteRecentRemarks === false ? [] : recentDesktopComments(request.sessionId);
   const params = new URLSearchParams({
     purpose: 'proactive_reengagement',
     initiative_reason: `${purpose}:${request.observationId}`,
-    state_summary: request.stateSummary.replace(/\s+/g, ' ').trim().slice(0, 500),
+    state_summary: summaryWithRecentComments(request.stateSummary, recent, 500),
   });
   dispatchPerf('desktop_companion_generation_started', {
     session_id: request.sessionId,
@@ -217,6 +222,11 @@ async function startDesktopTurn(request: DesktopCompanionDeliveryRequest, initia
     if (!parsed || controller.signal.aborted) return;
     if (parsed.content.trim().toUpperCase().replace(/[.!]+$/, '') === 'SKIP') {
       dispatchDelivery('suppress', request, { reason: 'model_skip', turnId: parsed.turnId, presentation: request.presentation });
+      return;
+    }
+    if (repeatsRecentComment(request.sessionId, parsed.content)) {
+      dispatchDelivery('suppress', request, { reason: 'duplicate_commentary', turnId: parsed.turnId, presentation: request.presentation });
+      releaseRemarkLease(request.sessionId, parsed.turnId, 'duplicate_commentary');
       return;
     }
     const expression = request.expression ?? (request.priority === 'critical' ? 'alert' : 'curious');
@@ -310,14 +320,35 @@ function cancelActive(reason: string, interrupted: boolean, clearQueued: boolean
     dispatchDelivery('discarded', pendingRequest(turn), { reason, turnId: turn.turnId, presentation: turn.presentation });
     dispatchExpression(turn, false);
     companionInitiativeArbiter.finish(turn.initiativeToken, Date.now(), false);
+    releaseRemarkLease(turn.sessionId, turn.turnId, reason);
     pending = null;
   }
+}
+
+/**
+ * A remark that will not be said gives the server's initiative lease back now rather than at its 90 s TTL. Game replay
+ * (2026-11-28): one remark dropped as a repeat held every later one off for over a minute.
+ */
+function releaseRemarkLease(sessionId: string, turnId: string, reason: string): void {
+  void unwrap(api.POST('/api/chat/sessions/{session_id}/live-conversation/proactive/release', {
+    params: { path: { session_id: sessionId } },
+    body: { turn_id: turnId },
+  })).then((data) => {
+    dispatchPerf('desktop_companion_lease_released', { turn_id: turnId, reason, released: data.released });
+  }).catch((error: unknown) => {
+    dispatchPerf('desktop_companion_lease_release_failed', {
+      turn_id: turnId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  });
 }
 
 async function commitPending(status: 'completed' | 'interrupted'): Promise<void> {
   const turn = pending;
   if (!turn || turn.committing) return;
   turn.committing = true;
+  // Shown or (at least partly) heard: the next remark must not repeat it, and the cooldown counts from now.
+  recordDesktopComment(turn.sessionId, turn.content);
   try {
     await unwrap(api.POST('/api/chat/sessions/{session_id}/live-conversation/proactive/delivery', {
       params: { path: { session_id: turn.sessionId } },
@@ -366,6 +397,7 @@ function normalizeRequest(value: unknown): DesktopCompanionDeliveryRequest | nul
     expiresAtMs,
     priority: input.priority === 'critical' ? 'critical' : 'normal',
     presentation: input.presentation === 'text' ? 'text' : 'speech',
+    ...(input.quoteRecentRemarks === false ? { quoteRecentRemarks: false } : {}),
     groundingIds: Array.isArray(input.groundingIds)
       ? input.groundingIds.filter((item): item is string => typeof item === 'string').slice(0, 16)
       : [observationId],

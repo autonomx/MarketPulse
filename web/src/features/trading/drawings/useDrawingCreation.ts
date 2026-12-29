@@ -7,13 +7,17 @@ export type PointerPoint = DrawingPoint & ScreenPoint;
 /** Minimum pointer travel, in pixels, before a freehand stroke takes another point. */
 const FREEHAND_STEP = 2;
 
+/** How far a press may move and still be a click: a two-point tool then waits for its second click (FCV-5). */
+const CLICK_SLOP = 4;
+
 /** The stored anchor of a pointer point: time, price and (screen-anchored tools) pane fractions. */
 export function anchorOf(point: PointerPoint): DrawingPoint {
   return point.screen ? { time: point.time, price: point.price, screen: point.screen } : { time: point.time, price: point.price };
 }
 
 /**
- * Creation gestures for every tool, driven by its `creation` declaration. The
+ * Creation gestures for every tool, driven by its `creation` declaration. A two-point (`drag`) tool is placed by a
+ * press, drag and release or, as in FirstChartView (FCV-5), by two clicks. The
  * draft (anchors placed so far; for drag and click-click the last one follows
  * the pointer) lives in a ref: pointer moves update it in place and call
  * `moved`, so the host patches the preview without a React render. React
@@ -21,29 +25,39 @@ export function anchorOf(point: PointerPoint): DrawingPoint {
  */
 export function useDrawingCreation(definition: DrawingToolDefinition | undefined, complete: (points: DrawingPoint[]) => void, moved: () => void) {
   const draftRef = useRef<PointerPoint[] | null>(null);
+  /** A two-point drawing placed by a click, as FirstChartView places one: its second click ends it. */
+  const awaitingSecondClick = useRef(false);
   const [, setRevision] = useState(0);
   const creation = definition?.creation;
   const replace = (points: PointerPoint[] | null) => {
+    if (points === null) awaitingSecondClick.current = false;
     draftRef.current = points;
     setRevision((value) => value + 1);
   };
 
   useEffect(() => {
     draftRef.current = null;
+    awaitingSecondClick.current = false;
     setRevision((value) => value + 1);
   }, [definition]);
 
   const active = draftRef.current !== null;
   useEffect(() => {
-    if (!active || creation?.gesture !== 'click-click') return;
+    if (!active || (creation?.gesture !== 'click-click' && creation?.gesture !== 'drag')) return;
     const cancel = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       draftRef.current = null;
+      awaitingSecondClick.current = false;
       setRevision((value) => value + 1);
     };
     window.addEventListener('keydown', cancel);
     return () => window.removeEventListener('keydown', cancel);
   }, [active, creation]);
+
+  /** A drag tool with `minWidth` waits for an end point that far sideways from its start. */
+  const tooNarrow = (start: PointerPoint, end: PointerPoint) => (
+    creation?.gesture === 'drag' && creation.minWidth !== undefined && Math.abs(end.x - start.x) < creation.minWidth
+  );
 
   const finish = (points: PointerPoint[]) => {
     replace(null);
@@ -56,9 +70,15 @@ export function useDrawingCreation(definition: DrawingToolDefinition | undefined
       case 'click':
         finish([point]);
         return;
-      case 'drag':
-        replace([point, point]);
+      case 'drag': {
+        const current = draftRef.current;
+        if (current && awaitingSecondClick.current) {
+          if (tooNarrow(current[0], point)) return;
+          finish([current[0], point]);
+        }
+        else replace([point, point]);
         return;
+      }
       case 'freehand':
         replace([point]);
         return;
@@ -89,6 +109,14 @@ export function useDrawingCreation(definition: DrawingToolDefinition | undefined
     const current = draftRef.current;
     if (!current || !creation) return;
     if (creation.gesture === 'drag') {
+      if (awaitingSecondClick.current) return;
+      const [start, end] = current;
+      // A press released where it started places the first point; the second click places the other (FirstChartView).
+      // A drag straight up or down, for a tool that needs width, waits for a second click as well.
+      if (Math.hypot(end.x - start.x, end.y - start.y) < CLICK_SLOP || tooNarrow(start, end)) {
+        awaitingSecondClick.current = true;
+        return;
+      }
       finish(current);
     } else if (creation.gesture === 'freehand') {
       const points = simplifyPolyline(current, creation.simplifyTolerance ?? 1);

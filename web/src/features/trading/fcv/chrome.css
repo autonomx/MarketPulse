@@ -1,0 +1,630 @@
+/*
+ * FirstChartView's chrome (FCV-7) around the chart, light and dark from the fcv/theme.css tokens:
+ * - one flat 40px top bar: 14px controls without borders on the surface, a grey 4px separator under it;
+ * - the session tabs, the range bar under the chart and the paper-trading bar in the same type;
+ * - the right rail: 44px of icon buttons on the rail colour, the open panel's button tinted.
+ * Omnix's controls keep their place and behaviour. In the overrides layer, after the older terminal looks
+ * (TradingTerminalLook.css, TradingCompactHeader.css, TradingLightTheme.css), with selectors that outrank the light
+ * theme's generic trading button rule.
+ */
+@layer overrides {
+  /* The top bar */
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header {
+    align-items: center;
+    gap: 2px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 6px;
+    border: 0;
+    border-bottom: var(--fcv-separator-width) solid var(--fcv-separator);
+    background: var(--fcv-surface);
+    box-shadow: none;
+    color: var(--fcv-text);
+    font-family: var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(
+    .trading-workspace-switcher, .trading-layout-switcher, .trading-timeframe-buttons, .trading-provider-status,
+    .trading-chart-symbol-options, .trading-chart-controls, .trading-tool-shortcuts, .trading-header-actions
+  ) {
+    align-items: center;
+    gap: 2px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* Thin dividers between Omnix's extra groups, past the end of FirstChartView's bar. */
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(
+    .trading-layout-switcher, .trading-tool-shortcuts, .trading-header-actions, .trading-topbar-more,
+    .trading-chart-symbol-options, .trading-timeframe-buttons.is-favorites
+  ) {
+    padding-left: 6px;
+    border-left: 1px solid var(--fcv-line);
+  }
+
+  /* FirstChartView's own dividers: 23px rules after the feed, the interval and the chart type, before undo and
+     before the right group's icons. */
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(
+    .trading-provider-status, .trading-timeframe-buttons.is-menu, .trading-chart-type-picker
+  )::after,
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(.trading-topbar-history, .trading-topbar-actions)::before {
+    content: '';
+    flex: none;
+    width: 1px;
+    height: 23px;
+    margin: 0 5px;
+    background: var(--fcv-separator);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-provider-status::after {
+    margin: 0 0 0 12px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(
+    .trading-chart-type-picker, .trading-topbar-history, .trading-topbar-actions
+  ) {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-topbar-actions::before {
+    margin-left: 0;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(
+    .trading-symbol-trigger, .trading-favorite, .trading-chart-symbol-options > select, .trading-timeframe-buttons > button,
+    .trading-interval-manager > summary, .trading-chart-type-trigger, .trading-indicator-manager > button, .trading-replay-trigger,
+    .fcv-switcher-trigger, .trading-layout-switcher > button, .trading-layout-switcher > select, .trading-chart-layout-picker > select,
+    .trading-chart-layout-trigger, .trading-header-actions > button, .trading-tool-shortcuts > button, .trading-provider-status select
+  ) {
+    height: 32px;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fcv-text);
+    font: 400 14px/1 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(
+    .trading-symbol-trigger, .trading-favorite, .trading-chart-symbol-options > select, .trading-timeframe-buttons > button,
+    .trading-interval-manager > summary, .trading-chart-type-trigger, .trading-indicator-manager > button, .trading-replay-trigger,
+    .fcv-switcher-trigger, .trading-layout-switcher > button, .trading-layout-switcher > select, .trading-chart-layout-picker > select,
+    .trading-chart-layout-trigger, .trading-header-actions > button, .trading-tool-shortcuts > button, .trading-provider-status select
+  ):hover:not(:disabled) {
+    background: var(--fcv-hover);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(
+    .trading-timeframe-buttons > button.active, .trading-header-actions > button[aria-pressed='true'], .trading-replay-trigger[aria-pressed='true']
+  ) {
+    background: transparent;
+    color: var(--fcv-accent);
+    font-weight: 600;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(button, select):disabled {
+    color: var(--fcv-faint);
+    opacity: 1;
+  }
+
+  /* FirstChartView's arrangement: its controls fill the bar, the right group at its edge; Omnix's extras follow past
+     it and the bar scrolls sideways to them. */
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    /* The bar keeps its 40px: no scrollbar inside it. The wheel, a trackpad or Shift+wheel scroll it (fcv/TopBar.tsx). */
+    scrollbar-width: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header::-webkit-scrollbar {
+    display: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header:has(.trading-interval-manager[open], [aria-expanded='true']) {
+    overflow: visible;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace :is(.trading-topbar-main, .trading-topbar-more, .trading-chart-controls, .trading-topbar-layout) {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-topbar-main {
+    flex: 0 0 100%;
+    min-width: max-content;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-command-bar {
+    display: contents;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-topbar-spacer {
+    flex: 1 1 auto;
+    min-width: 12px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-topbar-more {
+    margin-left: 6px;
+  }
+
+  /* The feed beside the symbol, as FirstChartView's "● Live" */
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-provider-status {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    order: 0;
+    margin-right: 0;
+    padding: 0 0 0 7px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--fcv-text);
+    font: 400 11px/16px var(--fcv-font);
+    text-transform: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header button.trading-provider-status {
+    min-height: 30px;
+    box-shadow: none;
+    cursor: pointer;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header button.trading-provider-status:is(:hover, [aria-expanded='true']) {
+    background: var(--fcv-hover);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-provider-status i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--fcv-gain);
+    box-shadow: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-provider-status:not([data-stream='live']) i {
+    background: #f7a600;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-provider-status[data-status='unavailable'] i {
+    background: var(--fcv-loss);
+  }
+
+  /* Icon buttons: add chart, undo and redo, and the right group (quick search, settings, fullscreen, snapshot, journal) */
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(.trading-topbar-add-chart, .trading-topbar-icon) {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(.trading-topbar-add-chart, .trading-topbar-icon) .trading-icon {
+    stroke-width: 1.3;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(.trading-topbar-add-chart, .trading-topbar-icon):hover:not(:disabled) {
+    background: var(--fcv-hover);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-topbar-icon[aria-pressed='true'] {
+    color: var(--fcv-accent);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-topbar-icon.has-text {
+    display: inline-flex;
+    gap: 7px;
+    width: auto;
+    padding: 0 9px;
+    font: 400 14px/1 var(--fcv-font);
+    white-space: nowrap;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-topbar-history > .trading-topbar-icon {
+    width: 30px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header :is(.trading-indicator-manager > button, .trading-replay-trigger) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 9px;
+    white-space: nowrap;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-indicator-manager .trading-icon {
+    stroke-width: 1.3;
+  }
+
+  /* The chart type is its icon alone, as FirstChartView's. */
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-chart-type-trigger {
+    width: 35px;
+    min-width: 35px;
+    padding: 0;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-chart-type-trigger-caret {
+    display: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-interval-manager > summary {
+    width: auto;
+    min-width: 42px;
+    padding: 0 6px;
+    text-transform: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-interval-manager .trading-menu-caret {
+    color: var(--fcv-muted);
+    font-size: 10px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-replay-trigger-icon {
+    display: grid;
+    letter-spacing: 0;
+  }
+
+  /* The layout and the workspace: FirstChartView's layout button, then the name over its save state. */
+  :root[data-omnix-appearance] .trading-workspace .trading-topbar-layout {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: 22px 14px;
+    column-gap: 4px;
+    margin-right: 6px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-topbar-layout > .trading-chart-layout-picker {
+    grid-row: 1 / 3;
+  }
+
+  /* FirstChartView's layout button: an 18px square icon, its cells for a split layout. */
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-chart-layout-trigger {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-chart-layout-trigger[aria-expanded='true'] {
+    background: var(--fcv-active);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-chart-layout-trigger .trading-layout-preview {
+    width: 18px;
+    height: 18px;
+    gap: 1px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-chart-layout-trigger .trading-layout-preview i {
+    border-width: 1.5px;
+    border-radius: 3px;
+    opacity: 1;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-topbar-layout > .trading-workspace-switcher {
+    padding: 0;
+    border: 0;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-topbar-layout .fcv-switcher-trigger {
+    height: 22px;
+    min-height: 22px;
+    padding: 0 4px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-topbar-save {
+    padding: 0 4px 0 13px;
+    color: var(--fcv-accent);
+    font: 400 10px/14px var(--fcv-font);
+    white-space: nowrap;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-topbar-save:is(.workspace-error, .workspace-conflict) {
+    color: var(--fcv-loss);
+  }
+
+  /* Trade, in FirstChartView's pill */
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-topbar-trade {
+    flex: none;
+    height: 28px;
+    margin-left: 3px;
+    padding: 0 15px;
+    border: 1px solid var(--fcv-line);
+    border-radius: 18px;
+    background: var(--fcv-surface);
+    box-shadow: none;
+    color: var(--fcv-text);
+    font: 400 14px/1 var(--fcv-font);
+    white-space: nowrap;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-topbar-trade:is(:hover, [aria-pressed='true']) {
+    background: var(--fcv-hover);
+  }
+
+  /* The symbol sits in FirstChartView's grey pill; the venue and the search glyph give way to the name. */
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header button.trading-symbol-trigger {
+    justify-content: space-between;
+    width: auto;
+    min-width: 125px;
+    height: 28px;
+    min-height: 28px;
+    gap: 9px;
+    margin: 0 1px 0 0;
+    padding: 0 3px 0 11px;
+    border-radius: 18px;
+    background: var(--fcv-hover);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-symbol-trigger-caret {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--fcv-surface);
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-symbol-trigger strong {
+    color: var(--fcv-text);
+    font: 600 14px/1 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-symbol-trigger :is(small, .trading-symbol-trigger-icon) {
+    display: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .fcv-switcher-trigger {
+    font-weight: 500;
+  }
+
+  /* The brand keeps its mark; its name stays for assistive technology (it names the page). */
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-terminal-brand {
+    min-width: 0;
+    padding-right: 4px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-terminal-header .trading-terminal-brand > div {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-header-actions > span {
+    padding: 0 6px;
+    background: transparent;
+    color: var(--fcv-muted);
+    font: 400 12px/1 var(--fcv-font);
+  }
+
+  /* The chart's title line, as FirstChartView's legend heads the chart: "BTCUSDT · 1H · BINANCE" in 14px. */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row {
+    gap: 4px;
+    color: var(--fcv-text);
+    font: 400 14px/1 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > :is(.trading-chart-symbol-trigger, .trading-compare-trigger) {
+    height: 26px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fcv-text);
+    font: 500 14px/1 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > :is(.trading-chart-symbol-trigger, .trading-compare-trigger):hover {
+    background: var(--fcv-hover);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-chart-symbol-trigger strong {
+    font: inherit;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > span {
+    color: var(--fcv-text);
+    font: 400 14px/1 var(--fcv-font);
+  }
+
+  /* Session tabs under the top bar */
+  /* The tabs, then the new-tab "+" at the bar's right edge: the hint's column gives way (its text is the "+"'s tooltip). */
+  :root[data-omnix-appearance] .trading-workspace .trading-session-tabs {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-session-tab-hint {
+    display: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-session-tab-launcher {
+    justify-content: flex-end;
+    padding-right: 6px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-session-tabs {
+    border: 0;
+    border-bottom: 1px solid var(--fcv-line);
+    background: var(--fcv-surface);
+    box-shadow: none;
+    font-family: var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-session-tab {
+    border: 0;
+    border-radius: 4px 4px 0 0;
+    background: transparent;
+    color: var(--fcv-muted);
+    font: 400 13px/1 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-session-tab.active {
+    background: var(--fcv-hover);
+    color: var(--fcv-text);
+  }
+
+  /* The range bar under the chart */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel footer {
+    border-top: 1px solid var(--fcv-line);
+    background: var(--fcv-surface);
+    font-family: var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel footer :is(nav > button, .trading-custom-range-trigger, .trading-timezone-trigger) {
+    height: 26px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fcv-text);
+    font: 400 13px/1 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel footer :is(nav > button, .trading-custom-range-trigger, .trading-timezone-trigger):hover {
+    background: var(--fcv-hover);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-footer-meta {
+    color: var(--fcv-muted);
+    font: 400 13px/1 var(--fcv-font);
+  }
+
+  /* The paper-trading bar: FirstChartView's bottom tabs */
+  :root[data-omnix-appearance] .trading-workspace .trading-dock-toolbar {
+    border: 0;
+    border-top: var(--fcv-separator-width) solid var(--fcv-separator);
+    background: var(--fcv-surface);
+    color: var(--fcv-text);
+    font: 400 14px/1 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-dock-toolbar :is(strong, .trading-dock-account-selector) {
+    color: var(--fcv-text);
+    font: 500 14px/1 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-dock-toolbar .trading-dock-status {
+    color: var(--fcv-muted);
+    font-size: 13px;
+  }
+
+  /* The right rail */
+  :root[data-omnix-appearance] .trading-workspace .trading-right-dock {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    border-left: var(--fcv-separator-width) solid var(--fcv-separator);
+    background: var(--fcv-surface);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-right-dock.is-collapsed {
+    grid-template-columns: 44px;
+    width: 48px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-panel {
+    background: var(--fcv-surface);
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail {
+    border-left: 1px solid var(--fcv-line);
+    background: var(--fcv-rail);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail-toggle {
+    border-bottom: 1px solid var(--fcv-line);
+    color: var(--fcv-muted);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail nav button {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace :is(.trading-side-rail-toggle, .trading-side-rail nav button):hover {
+    background: var(--fcv-hover);
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail nav button.active {
+    background: var(--fcv-active);
+    color: var(--fcv-text);
+  }
+
+  /* FirstChartView's rail: 34px buttons with its thin 24px icons, the first three apart from the rest; the collapse
+     toggle sits at the foot, where FirstChartView keeps its workspace menu. */
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail {
+    padding: 7px 1px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail nav {
+    flex: 1 0 auto;
+    gap: 9px;
+    padding: 0 0 9px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail nav button {
+    width: 34px;
+    height: 34px;
+    flex: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail nav .trading-icon {
+    stroke-width: 1.25;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail nav button[data-rail-group='top']:nth-child(3) {
+    margin-bottom: auto;
+    padding-bottom: 0;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail nav button:nth-child(4) {
+    margin-top: 30px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail-toggle {
+    order: 1;
+    width: 34px;
+    height: 34px;
+    margin-top: auto;
+    border: 0;
+    border-radius: 4px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-side-rail {
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+}

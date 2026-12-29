@@ -145,3 +145,17 @@ export function liveCallVoiceMode(presentation: LiveCallPresentationState, callO
 export function useLiveCallPresentation(): LiveCallPresentationState {
   return useSyncExternalStore(liveCallPresentationStore.subscribe, liveCallPresentationStore.getState, liveCallPresentationStore.getState);
 }
+
+/** Whether a live call is open (its microphone starting or listening): read-aloud elsewhere waits for it to end. */
+export function liveCallOpen(presentation: LiveCallPresentationState = state): boolean {
+  return presentation.captureActive || presentation.captureStatus === 'connected';
+}
+
+/** Calls ``listener`` whenever the live call's state changes; the returned function lets go. */
+export function onLiveCallChange(listener: () => void): () => void {
+  return liveCallPresentationStore.subscribe(listener);
+}
+
+export function useLiveCallOpen(): boolean {
+  return liveCallOpen(useLiveCallPresentation());
+}

@@ -1,0 +1,82 @@
+/* A director's drafts (director-quests.md): the quest log's own quests and World Forge's Stories page. */
+.rpg-director {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.rpg-director-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.rpg-director-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.rpg-director-form textarea,
+.rpg-director-form input[type='text'],
+.rpg-director-form input[type='number'],
+.rpg-director-form select,
+.rpg-director-draft input[type='text'],
+.rpg-director-draft textarea {
+  background: color-mix(in srgb, var(--bg-slate-130) 42%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+  border-radius: 0.5rem;
+  color: inherit;
+  font: inherit;
+  padding: 0.35rem 0.55rem;
+}
+
+.rpg-director-form .rpg-director-sealed {
+  align-items: start;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.rpg-director-size {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.rpg-director-custom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rpg-director-custom label {
+  text-transform: capitalize;
+  width: 5.5rem;
+}
+
+.rpg-director-story {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.rpg-director-story h4,
+.rpg-director-story h5,
+.rpg-director-story p,
+.rpg-director-story ol,
+.rpg-director-story ul {
+  margin: 0;
+}
+
+.rpg-director-story small,
+.rpg-director-draft > small {
+  opacity: 0.75;
+}
+
+.rpg-director-draft .rpg-quest-actions input[type='text'] {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.rpg-world-stories-saved {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

@@ -297,11 +297,13 @@ _MUTATING_ACTION_INTENTS = {
     "email_send",
     "email_draft",
     "calendar_create",
+    "music_create",
 }
 _TERMINAL_PERSONAL_ACTION_INTENTS = {
     "email_send",
     "email_draft",
     "calendar_create",
+    "music_create",
 }
 
 

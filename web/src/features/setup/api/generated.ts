@@ -207,34 +207,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/characters/{character_id}/live2d-models": {
+    "/api/assistant-defaults": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Live2D Model Catalog */
-        get: operations["live2d_model_catalog_api_characters__character_id__live2d_models_get"];
+        /** Assistant Defaults */
+        get: operations["assistant_defaults_api_assistant_defaults_get"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/characters/{character_id}/live2d-avatar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Activate Live2D Avatar */
-        post: operations["activate_live2d_avatar_api_characters__character_id__live2d_avatar_post"];
+        /** Apply Assistant Defaults */
+        post: operations["apply_assistant_defaults_api_assistant_defaults_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -247,8 +231,6 @@ export interface components {
     schemas: {
         /** AccountResponse */
         AccountResponse: core["schemas"]["AccountResponse"];
-        /** ActivateLive2DAvatarRequest */
-        ActivateLive2DAvatarRequest: core["schemas"]["ActivateLive2DAvatarRequest"];
         /** AlpacaIexCredentialStatus */
         AlpacaIexCredentialStatus: core["schemas"]["AlpacaIexCredentialStatus"];
         /** AlpacaIexCredentialUpdate */
@@ -262,6 +244,13 @@ export interface components {
          * @enum {string}
          */
         AssetType: core["schemas"]["AssetType"];
+        /**
+         * AssistantDefaults
+         * @description What setup can offer the assistant, and whether it already has an avatar of its own.
+         */
+        AssistantDefaults: core["schemas"]["AssistantDefaults"];
+        /** AssistantDefaultsApplied */
+        AssistantDefaultsApplied: core["schemas"]["AssistantDefaultsApplied"];
         /**
          * AssistantToolAction
          * @description Backend-owned action definition for an assistant tool.
@@ -386,6 +375,11 @@ export interface components {
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
         /**
+         * EngineCredit
+         * @description A link that an engine's licence asks for where its songs are made or played.
+         */
+        EngineCredit: core["schemas"]["EngineCredit"];
+        /**
          * EventReaderDiagnostics
          * @description Live job events in this process (WP-5.4).
          */
@@ -434,6 +428,16 @@ export interface components {
          * @description What the IBKR Web API connection has saved: never a secret, only whether it is there.
          */
         IbkrWebApiStatus: core["schemas"]["IbkrWebApiStatus"];
+        /** ImageModelActionRequest */
+        ImageModelActionRequest: core["schemas"]["ImageModelActionRequest"];
+        /** ImageModelDownloadProgress */
+        ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
+        /** ImageModelEntry */
+        ImageModelEntry: core["schemas"]["ImageModelEntry"];
+        /** ImageModelLocalStatus */
+        ImageModelLocalStatus: core["schemas"]["ImageModelLocalStatus"];
+        /** ImageModelStatusResponse */
+        ImageModelStatusResponse: core["schemas"]["ImageModelStatusResponse"];
         /** InstallLive2DModelRequest */
         InstallLive2DModelRequest: core["schemas"]["InstallLive2DModelRequest"];
         /** InviteCheckResponse */
@@ -488,8 +492,6 @@ export interface components {
         LegacySessionUpdateRequest: core["schemas"]["LegacySessionUpdateRequest"];
         /** LegacySuccessResponse */
         LegacySuccessResponse: core["schemas"]["LegacySuccessResponse"];
-        /** Live2DAvatarActionResponse */
-        Live2DAvatarActionResponse: core["schemas"]["Live2DAvatarActionResponse"];
         /** Live2DModelCatalogItem */
         Live2DModelCatalogItem: core["schemas"]["Live2DModelCatalogItem"];
         /** Live2DModelCatalogResponse */
@@ -514,6 +516,11 @@ export interface components {
         ModelResidencyStatus: core["schemas"]["ModelResidencyStatus"];
         /** ModelSummary */
         ModelSummary: core["schemas"]["ModelSummary"];
+        /**
+         * OpenRouterKeyCheck
+         * @description The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).
+         */
+        OpenRouterKeyCheck: core["schemas"]["OpenRouterKeyCheck"];
         /** PackModelLicence */
         PackModelLicence: core["schemas"]["PackModelLicence"];
         /** PackModelStatus */
@@ -540,6 +547,11 @@ export interface components {
         PasswordChangeResponse: core["schemas"]["PasswordChangeResponse"];
         /** PasswordLoginRequest */
         PasswordLoginRequest: core["schemas"]["PasswordLoginRequest"];
+        /**
+         * PasswordResetRequest
+         * @description A reset link's token (``/login?reset=...``, issued by the operator) and the new password.
+         */
+        PasswordResetRequest: core["schemas"]["PasswordResetRequest"];
         /** PersistenceInventory */
         PersistenceInventory: core["schemas"]["PersistenceInventory"];
         /** PodcastResearchRequest */
@@ -639,6 +651,10 @@ export interface components {
         RevokeSessionsRequest: core["schemas"]["RevokeSessionsRequest"];
         /** RevokeSessionsResponse */
         RevokeSessionsResponse: core["schemas"]["RevokeSessionsResponse"];
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: core["schemas"]["RpgPromptInspectorBody"];
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: core["schemas"]["RpgPromptInspectorResponse"];
         /**
          * RuntimeDiagnostics
          * @description One process's runtime view (WP-10.9); sections are documented in docs/operations/DIAGNOSTICS.md.
@@ -646,6 +662,13 @@ export interface components {
         RuntimeDiagnostics: core["schemas"]["RuntimeDiagnostics"];
         /** RuntimeStatusPayload */
         RuntimeStatusPayload: core["schemas"]["RuntimeStatusPayload"];
+        /**
+         * ScreenFrames
+         * @description The shared screen now and the seconds before it (screen burst, 2026-11-28): the current frame, and at most
+         *     three earlier frames on one contact sheet labelled with their ages. Never kept: a glance's vision call or the
+         *     call's own reply sees them, and only a description, if any, is stored.
+         */
+        ScreenFrames: core["schemas"]["ScreenFrames"];
         /** SelectionRequest */
         SelectionRequest: core["schemas"]["SelectionRequest"];
         /** SelectionSize */
@@ -1045,13 +1068,11 @@ export interface operations {
             };
         };
     };
-    live2d_model_catalog_api_characters__character_id__live2d_models_get: {
+    assistant_defaults_api_assistant_defaults_get: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                character_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -1062,34 +1083,19 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Live2DModelCatalogResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["AssistantDefaults"];
                 };
             };
         };
     };
-    activate_live2d_avatar_api_characters__character_id__live2d_avatar_post: {
+    apply_assistant_defaults_api_assistant_defaults_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                character_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ActivateLive2DAvatarRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -1097,16 +1103,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Live2DAvatarActionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["AssistantDefaultsApplied"];
                 };
             };
         };

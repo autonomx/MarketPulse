@@ -19,15 +19,16 @@ test('Trading terminal smoke covers flexible layout, saved workspaces, drawings,
   await expect.poll(() => pageErrors, { message: 'Trading must initialize without browser exceptions' }).toEqual([]);
   await expect(page.locator('.trading-chart-ohlc').first()).toBeVisible();
   await expect(page.locator('.trading-terminal-header .trading-command-bar')).toBeAttached();
-  await expect(page.locator('.trading-terminal-header')).toHaveCSS('height', '42px');
+  await expect(page.locator('.trading-terminal-header')).toHaveCSS('height', '40px');
   const sideRail = page.getByRole('complementary', { name: 'Trading side panel rail' });
   await expect(sideRail).toBeVisible();
   await expect(sideRail.getByRole('button', { name: 'Expand right panel' })).toBeVisible();
   await page.getByRole('button', { name: 'Right panel', exact: true }).click();
   const sidePanel = page.getByRole('complementary', { name: 'Trading side panel', exact: true });
-  await expect(sidePanel.getByRole('tab', { name: 'Alerts', exact: true })).toBeVisible();
-  await sidePanel.getByRole('tab', { name: 'Alerts', exact: true }).click();
-  await expect(sidePanel.locator('.trading-alerts-panel')).toBeVisible();
+  // FirstChartView's right rail switches the side panels (FCV-7); the panel has no tab row.
+  await expect(sidePanel.getByRole('tablist', { name: 'Trading side panel sections' })).toHaveCount(0);
+  await sideRail.getByRole('button', { name: 'Alerts', exact: true }).click();
+  await expect(sidePanel.getByRole('region', { name: 'Alerts panel' }).locator('.trading-alerts-panel')).toBeVisible();
   await sidePanel.getByRole('tab', { name: /Log/ }).click();
   await expect(sidePanel.locator('.trading-alert-log-panel')).toBeVisible();
   await sidePanel.getByRole('tablist', { name: 'Trading alerts sections' }).getByRole('tab', { name: 'Alerts', exact: true }).click();
@@ -46,6 +47,7 @@ test('Trading terminal smoke covers flexible layout, saved workspaces, drawings,
   await expect(symbolSearch).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Focus this chart' })).toHaveCount(1);
   await expect(page.getByRole('group', { name: 'Indicator legend' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Expand indicator legend' }).click();
   await page.getByRole('button', { name: 'Hide SMA 20 overlay' }).click();
   await expect(page.getByRole('button', { name: 'Show SMA 20 overlay' })).toBeVisible();
   await page.getByRole('button', { name: 'Show SMA 20 overlay' }).click();
@@ -84,20 +86,21 @@ test('Trading terminal smoke covers flexible layout, saved workspaces, drawings,
   const secondChartSymbolSearch = page.getByRole('dialog', { name: 'Symbol search' });
   await secondChartSymbolSearch.getByRole('textbox', { name: 'Search symbols' }).fill('ETH');
   await secondChartSymbolSearch.getByRole('button', { name: /ETHUSDT/ }).click();
-  await expect(secondChart).toContainText('ETHUSDT');
-  await expect(page.locator('.trading-chart-panel').first()).toContainText('BTCUSDT');
+  await expect(secondChart).toContainText('Ethereum / USDT');
+  await expect(page.locator('.trading-chart-panel').first()).toContainText('Bitcoin / USDT');
   await expect(page.getByRole('button', { name: 'Focus this chart' })).toHaveCount(3);
   await page.getByLabel('Grid columns').selectOption('columns-3');
 
   page.once('dialog', (dialog) => dialog.accept('Swing Research'));
-  await page.getByRole('button', { name: 'Create workspace' }).click();
-  await expect(page.getByLabel('Saved Trading workspace')).toContainText('Swing Research');
+  await page.getByRole('button', { name: 'Switch workspace' }).click();
+  await page.getByRole('menuitem', { name: 'Create workspace' }).click();
+  await expect(page.getByRole('button', { name: 'Switch workspace' })).toContainText('Swing Research');
 
   await page.getByRole('button', { name: 'Favorite active instrument' }).click();
   await expect(page.getByRole('button', { name: 'Remove active instrument from favorites' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Lines' }).click();
-  await page.getByRole('menu', { name: 'Lines' }).getByRole('menuitem', { name: 'Trend line', exact: true }).click();
+  await page.getByRole('button', { name: 'Trend tools' }).click();
+  await page.getByRole('menu', { name: 'Trend tools' }).getByRole('menuitem', { name: 'Trend line', exact: true }).click();
   const overlay = page.locator('.trading-chart-panel.active .trading-drawing-overlay');
   const box = await overlay.boundingBox();
   // The chart header floats over the top of the chart; draw on the chart below it.
@@ -202,6 +205,9 @@ test('indicator panes expose close, minimize, and reorder controls', async ({ pa
     await page.mouse.up();
   }
   const indicatorLegend = page.getByRole('group', { name: 'Indicator legend' });
+  // The legend starts minimized to its count.
+  await expect(indicatorLegend.getByRole('button', { name: 'Open RSI 14 settings' })).toHaveCount(0);
+  await indicatorLegend.getByRole('button', { name: 'Expand indicator legend' }).click();
   await expect(indicatorLegend.getByRole('button', { name: 'Open RSI 14 settings' })).toBeVisible();
   await expect(indicatorLegend.getByRole('button', { name: 'Hide RSI 14 indicator' })).toBeVisible();
   await indicatorLegend.getByRole('button', { name: 'Collapse indicator legend' }).click();
@@ -250,9 +256,11 @@ test('selecting an indicator alert loads the missing indicator on its chart', as
   const state = await installTradingMocks(page);
   await page.goto('/trading');
 
+  // The legend starts minimized; open it to read the chart's indicators.
+  await page.locator('.trading-chart-panel.active').getByRole('button', { name: 'Expand indicator legend' }).click();
   await page.getByRole('button', { name: 'Right panel', exact: true }).click();
   const sidePanel = page.getByRole('complementary', { name: 'Trading side panel', exact: true });
-  await sidePanel.getByRole('tab', { name: 'Alerts', exact: true }).click();
+  await page.getByRole('complementary', { name: 'Trading side panel rail' }).getByRole('button', { name: 'Alerts', exact: true }).click();
   await sidePanel.getByRole('button', { name: 'Add alert' }).click();
 
   const alertDialog = page.getByRole('dialog', { name: /Create alert on BTCUSDT/ });
@@ -319,13 +327,13 @@ test('chart session tabs isolate symbols and can be closed', async ({ page }) =>
   const symbolSearch = page.getByRole('dialog', { name: 'Symbol search' });
   await symbolSearch.getByRole('textbox', { name: 'Search symbols' }).fill('ETH');
   await symbolSearch.getByRole('button', { name: /ETHUSDT/ }).click();
-  await expect(page.locator('.trading-chart-panel').first()).toContainText('ETHUSDT');
+  await expect(page.locator('.trading-chart-panel').first()).toContainText('Ethereum / USDT');
 
   const sessionTabs = tabs.getByRole('button', sessionTab);
   await sessionTabs.nth(0).click();
-  await expect(page.locator('.trading-chart-panel').first()).toContainText('BTCUSDT');
+  await expect(page.locator('.trading-chart-panel').first()).toContainText('Bitcoin / USDT');
   await sessionTabs.nth(1).click();
-  await expect(page.locator('.trading-chart-panel').first()).toContainText('ETHUSDT');
+  await expect(page.locator('.trading-chart-panel').first()).toContainText('Ethereum / USDT');
 
   page.once('dialog', (dialog) => dialog.accept());
   await tabs.getByRole('button', { name: /Close ETHUSDT chart session/ }).click();

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { TradingIndicatorPresets } from './TradingIndicatorPresets';
 import { TradingLayoutPanel } from './TradingLayoutPanel';
 import { TradingWatchlist } from './TradingWatchlist';
@@ -20,18 +20,21 @@ const TradingPinePanel = lazy(() => import('./TradingPinePanel').then((module) =
 
 export type TradingSideTab = 'watchlist' | 'paper' | 'intelligence' | 'journal' | 'prospective' | 'indicators' | 'alerts' | 'news' | 'research' | 'layout' | 'objects' | 'pine';
 
-const tabs: Array<{ id: TradingSideTab; label: string }> = [
-  { id: 'watchlist', label: 'Watchlist' },
-  { id: 'paper', label: 'Trade' },
-  { id: 'intelligence', label: 'Intel' },
-  { id: 'journal', label: 'Journal' },
-  { id: 'prospective', label: 'Evidence' },
-  { id: 'indicators', label: 'Indicators' },
-  { id: 'alerts', label: 'Alerts' },
-  { id: 'news', label: 'News' },
-  { id: 'research', label: 'Research' },
-  { id: 'layout', label: 'Layout' },
-];
+/** Each panel's accessible name; the object tree and the scripts editor name their own asides. */
+const panelLabels: Record<TradingSideTab, string> = {
+  watchlist: 'Watchlist panel',
+  paper: 'Trade panel',
+  intelligence: 'Symbol Intelligence panel',
+  journal: 'Automatic Journal panel',
+  prospective: 'Evidence panel',
+  indicators: 'Indicators panel',
+  alerts: 'Alerts panel',
+  news: 'News panel',
+  research: 'Research panel',
+  layout: 'Layout panel',
+  objects: 'Object tree panel',
+  pine: 'Scripts panel',
+};
 
 export function TradingSidePanel({
   sessionId,
@@ -41,7 +44,6 @@ export function TradingSidePanel({
   providerBindings,
   interval,
   selectedTab,
-  onTabChange,
   paperAccountId,
   onPaperAccountChange,
   indicators,
@@ -72,7 +74,6 @@ export function TradingSidePanel({
   providerBindings?: readonly ProviderBinding[];
   interval: string;
   selectedTab?: TradingSideTab;
-  onTabChange?: (tab: TradingSideTab) => void;
   paperAccountId?: string | null;
   onPaperAccountChange?: (accountId: string) => void;
   indicators: CoreIndicatorInstance[];
@@ -96,12 +97,8 @@ export function TradingSidePanel({
   onSetSnapMode: (mode: DrawingSnapMode) => void;
   onDuplicateLayout?: () => void;
 }) {
-  const [internalTab, setInternalTab] = useState<TradingSideTab>('watchlist');
-  const activeTab = selectedTab ?? internalTab;
-  const setActiveTab = (tab: TradingSideTab) => {
-    setInternalTab(tab);
-    onTabChange?.(tab);
-  };
+  // The rail (TradingSideRail) chooses the panel; the panel only shows it.
+  const activeTab = selectedTab ?? 'watchlist';
   if (activeTab === 'objects') {
     return (
       <aside className="trading-side-panel trading-object-side-panel" aria-label="Trading object tree and data window">
@@ -139,28 +136,11 @@ export function TradingSidePanel({
   }
   return (
     <aside className="trading-side-panel" aria-label="Trading side panel">
-      <nav role="tablist" aria-label="Trading side panel sections">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            id={`trading-tab-${tab.id}`}
-            aria-selected={activeTab === tab.id}
-            aria-controls={`trading-panel-${tab.id}`}
-            className={activeTab === tab.id ? 'active' : undefined}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+      {/* FirstChartView's right rail (FCV-7, TradingSideRail) switches the panels; the panel has no tabs of its own. */}
       <section
-        role="tabpanel"
         id={`trading-panel-${activeTab}`}
-        aria-labelledby={`trading-tab-${activeTab}`}
-        className={activeTab === 'watchlist' ? 'trading-side-panel-watchlist' : undefined}
-        tabIndex={0}
+        aria-label={panelLabels[activeTab]}
+        className={`trading-side-panel-body${activeTab === 'watchlist' ? ' trading-side-panel-watchlist' : ''}`}
       >
         <Suspense fallback={<p role="status">Loading trading panel…</p>}>
         {activeTab === 'watchlist' ? (

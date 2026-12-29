@@ -1,5 +1,7 @@
 """Time-aware deterministic retrieval for companion memory."""
 from __future__ import annotations
+
+from contextvars import copy_context
 from app.config.env import env_str as _env_str
 
 import re
@@ -198,7 +200,7 @@ def preload_temporal_records(
     if cached is not None:
         return cached, True, False, (time.perf_counter() - started) * 1000.0, zone.key
 
-    future = _PRELOAD_EXECUTOR.submit(_load_records, service, context)
+    future = _PRELOAD_EXECUTOR.submit(copy_context().run, _load_records, service, context)
     try:
         loaded = future.result(timeout=max(0.0, deadline_ms) / 1000.0)
     except TimeoutError:

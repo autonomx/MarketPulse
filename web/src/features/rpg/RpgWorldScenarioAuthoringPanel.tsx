@@ -6,27 +6,12 @@ import {
   rpgWorldLibraryClient,
   type RpgScenarioSummary,
 } from './api/rpgWorldLibraryClient';
-import {
-  certification,
-  matchingRelease,
-  number,
-  pretty,
-  record,
-  text,
-  worldLocationOptions,
-} from './rpgWorldAuthoringData';
+import { certification, matchingRelease, pretty, worldLocationOptions } from './rpgWorldAuthoringData';
 import './RpgWorldSpatialAuthoring.css';
+import { asNumber, asRecord, asText, parseJsonObject } from './rpgValues';
 
 interface RpgWorldScenarioAuthoringPanelProps {
   worldId: string;
-}
-
-function parseObject(value: string, label: string): Record<string, unknown> {
-  const parsed = JSON.parse(value) as unknown;
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error(`${label} must be a JSON object.`);
-  }
-  return parsed as Record<string, unknown>;
 }
 
 function parseArray(value: string, label: string): Record<string, unknown>[] {
@@ -103,7 +88,7 @@ export function RpgWorldScenarioAuthoringPanel({ worldId }: RpgWorldScenarioAuth
       }
       const revision = Math.max(0, ...selectedRevisions.map((row) => row.revision)) + 1;
       const protagonistOptions = parseArray(protagonistOptionsJson, 'Protagonist options');
-      const startingResources = parseObject(startingResourcesJson, 'Starting resources');
+      const startingResources = parseJsonObject(startingResourcesJson, 'Starting resources');
       const publish = (
         worldRevision: number,
         worldRevisionHash: string,
@@ -141,10 +126,10 @@ export function RpgWorldScenarioAuthoringPanel({ worldId }: RpgWorldScenarioAuth
           source_world_revision: latestWorldRevision.revision,
           starting_location_id: locationId,
         });
-        const promotion = record(promoted.promotion);
-        const promotedRevision = number(promotion.world_revision);
-        const promotedRelease = number(promotion.world_release);
-        const promotedHash = text(promotion.world_revision_hash);
+        const promotion = asRecord(promoted.promotion);
+        const promotedRevision = asNumber(promotion.world_revision);
+        const promotedRelease = asNumber(promotion.world_release);
+        const promotedHash = asText(promotion.world_revision_hash);
         if (!promotedRevision || !promotedRelease || !promotedHash) {
           throw new Error('Starter-map promotion did not return a publishable release.');
         }
@@ -177,12 +162,12 @@ export function RpgWorldScenarioAuthoringPanel({ worldId }: RpgWorldScenarioAuth
   const loadScenario = (scenario: RpgScenarioSummary) => {
     const revisions = detail?.scenario_revisions[scenario.id] ?? [];
     const latest = [...revisions].sort((left, right) => right.revision - left.revision)[0];
-    const document = record(latest?.document);
+    const document = asRecord(latest?.document);
     setSelectedScenarioId(scenario.id);
     setTitle(scenario.title);
     setDescription(scenario.description);
-    setLocationId(text(document.starting_location_id, text(scenario.metadata.starting_location, locations[0]?.id)));
-    setStartingEpoch(text(document.starting_epoch, 'Day 1'));
+    setLocationId(asText(document.starting_location_id, asText(scenario.metadata.starting_location, locations[0]?.id)));
+    setStartingEpoch(asText(document.starting_epoch, 'Day 1'));
     setProtagonistOptionsJson(pretty(document.protagonist_options ?? []));
     setStartingResourcesJson(pretty(document.starting_resources ?? {}));
     setFeedback(`Loaded ${scenario.title}. Publishing creates revision ${revisions.length + 1}.`);
@@ -221,7 +206,7 @@ export function RpgWorldScenarioAuthoringPanel({ worldId }: RpgWorldScenarioAuth
             {scenarios.map((scenario) => {
               const revisions = detail?.scenario_revisions[scenario.id] ?? [];
               const latest = [...revisions].sort((left, right) => right.revision - left.revision)[0];
-              const release = latest && detail ? matchingRelease(detail, latest) : undefined;
+              const release = latest && detail ? matchingRelease(detail.releases, latest) : undefined;
               const launchReady = Boolean(certification(release).launch_ready);
               return (
                 <article key={scenario.id}>

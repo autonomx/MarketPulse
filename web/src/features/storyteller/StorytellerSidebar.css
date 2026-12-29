@@ -13,9 +13,90 @@
     width: 100%;
   }
 
+  /* The fold button beside the library's name, and the rail the library folds into. */
+  .storyteller-library-title {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .storyteller-library-fold,
+  .storyteller-library-rail-new {
+    background: color-mix(in srgb, var(--bg-slate-130) 70%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.5rem;
+    color: var(--fg-slate-830);
+    cursor: pointer;
+    font-size: 1.05rem;
+    line-height: 1;
+    min-height: 2rem;
+    min-width: 2rem;
+    padding: 0 0.45rem;
+  }
+
+  .storyteller-library-fold:hover,
+  .storyteller-library-fold:focus-visible,
+  .storyteller-library-rail-new:hover,
+  .storyteller-library-rail-new:focus-visible {
+    border-color: color-mix(in srgb, var(--accent-violet-660) 40%, transparent);
+    color: var(--fg-slate-970-2);
+    outline: none;
+  }
+
+  .storyteller-library.collapsed {
+    align-content: start;
+    gap: 0.35rem;
+    overflow: hidden;
+    padding: 0.4rem;
+  }
+
+  .storyteller-library.collapsed nav {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  @media (width > 1400px) {
+    .storyteller-library.collapsed nav button {
+      justify-content: center;
+      padding: 0.7rem 0;
+      writing-mode: vertical-rl;
+    }
+  }
+
+  @media (max-width: 1400px) {
+    .storyteller-library.collapsed {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .storyteller-library.collapsed nav {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .storyteller-library.collapsed nav button {
+      width: auto;
+    }
+  }
+
+  .storyteller-library-view-toggle {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 3.5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.5rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    margin-bottom: 0.5rem;
+    padding: 0.65rem 0.7rem;
+    text-align: left;
+    width: 100%;
+  }
+
   .storyteller-library nav button.active,
   .storyteller-library nav button:hover,
   .storyteller-library nav button:focus-visible,
+  .storyteller-library-view-toggle.active,
+  .storyteller-library-view-toggle:hover,
+  .storyteller-library-view-toggle:focus-visible,
   .storyteller-trash.active {
     background: color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
     border-color: color-mix(in srgb, var(--accent-violet-660) 34%, transparent);
@@ -70,6 +151,36 @@
     margin-top: 0.35rem;
     padding: 0.55rem 0.65rem;
     text-align: left;
+  }
+
+  /* A trashed story: its title, then Restore and Delete forever under it. */
+  .storyteller-library-section .storyteller-trash-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    grid-column: 1 / -1;
+  }
+
+  .storyteller-trash-actions button {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 3.5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.5rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    display: inline-flex;
+    padding: 0.4rem 0.6rem;
+    width: auto;
+  }
+
+  .storyteller-trash-actions button:hover,
+  .storyteller-trash-actions button:focus-visible {
+    background: color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
+    border-color: color-mix(in srgb, var(--c-sky-800) 48%, transparent);
+    outline: none;
+  }
+
+  .storyteller-trash-actions button:last-child {
+    color: var(--fg-red-810);
   }
 }
 

@@ -1,0 +1,26 @@
+/* A life story (life-stories.md, 2): the chapters read as prose, one under the other, without numbers. */
+.rpg-life-chapters {
+  display: grid;
+  gap: 0.6rem;
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+}
+
+.rpg-life-chapters h4,
+.rpg-life-chapters p,
+.rpg-life-plan p {
+  margin: 0;
+}
+
+.rpg-life-plan {
+  margin-top: 0.6rem;
+}
+
+.rpg-life-choice {
+  margin-top: 0.6rem;
+}
+
+.rpg-life-over {
+  margin-top: 0.6rem;
+}

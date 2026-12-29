@@ -38,6 +38,20 @@ describe('asking the model about speech over the assistant', () => {
     expect(body.assistant_text.endsWith('the end')).toBe(true);
   });
 
+  it('says when the person is busy with a shared screen, and only then', async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push(await partsOf(input, init).body() as Record<string, unknown>);
+      return answer({ decision: 'continue', source: 'model', reason: null, elapsed_ms: 560 });
+    }) as unknown as typeof fetch;
+
+    await judgeOverlap('chat:one', 'No no no', 'So anyway.', fetchImpl, { screenShared: true });
+    await judgeOverlap('chat:one', 'No no no', 'So anyway.', fetchImpl);
+
+    expect(bodies[0].screen_shared).toBe(true);
+    expect('screen_shared' in bodies[1]).toBe(false);
+  });
+
   it('keeps the reply playing when the request is refused or fails', async () => {
     const refused = vi.fn(async () => answer({ detail: 'session_not_found' }, 404)) as unknown as typeof fetch;
     await expect(judgeOverlap('chat:one', 'Cool.', '', refused)).resolves.toMatchObject({ decision: 'continue', source: 'fallback' });

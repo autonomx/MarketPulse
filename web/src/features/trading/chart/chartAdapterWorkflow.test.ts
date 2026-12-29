@@ -36,6 +36,9 @@ const chartMock = {
   }),
   removeSeries: vi.fn(),
   clearCrosshairPosition: vi.fn(),
+  setCrosshairPosition: vi.fn(),
+  subscribeCrosshairMove: vi.fn(),
+  unsubscribeCrosshairMove: vi.fn(),
   priceScale: () => ({ width: () => 64 }),
   panes: () => paneRects.map((rect) => ({
     getHeight: () => rect.height,
@@ -151,19 +154,28 @@ describe('chart adapter workflow hooks (TVP-2.5)', () => {
     }]);
   });
 
-  it('reports a press the pan handling took as a click on the bar under it, for the time link (TVP-4.2)', () => {
+  it("reports the chart's own click on a bar, for the time link (TVP-4.2)", () => {
     const adapter = new TradingChartAdapter(document.createElement('div'));
-    // The chart's time index is built from its series' times.
-    (adapter as unknown as { seriesTimes: Map<string, number[]> }).seriesTimes.set('price', [0, 1, 2].map((index) => Date.UTC(2026, 0, 1, index) / 1000));
     const clicks: number[] = [];
     const stop = adapter.onBarClick((timeMs) => clicks.push(timeMs));
-    adapter.clickAt(19); // bar 2 (logical 1.9)
-    adapter.clickAt(80); // past the last bar: nothing
+    const handler = chartMock.subscribeClick.mock.calls.at(-1)?.[0] as (parameter: { time?: number }) => void;
+    handler({ time: Date.UTC(2026, 0, 1, 2) / 1000 });
+    handler({}); // past the last bar: no time, nothing
     expect(clicks).toEqual([Date.UTC(2026, 0, 1, 2)]);
     stop();
-    adapter.clickAt(0);
-    expect(clicks).toHaveLength(1);
-    expect(chartMock.unsubscribeClick).toHaveBeenCalled();
+    expect(chartMock.unsubscribeClick).toHaveBeenCalledWith(handler);
+  });
+
+  it("tells its crosshair listeners of a crosshair set from another chart, which the library doesn't (FCV-4)", () => {
+    const adapter = new TradingChartAdapter(document.createElement('div'));
+    const points: unknown[] = [];
+    const stop = adapter.onCrosshair((point) => points.push(point));
+    adapter.setCrosshair({ time: 3600 as never, price: 101, pointer: true });
+    adapter.setCrosshair(null);
+    expect(points).toEqual([{ time: 3600, price: 101 }, null]);
+    stop();
+    adapter.setCrosshair(null);
+    expect(points).toHaveLength(2);
   });
 
   it('tells which pane a double-click landed on', () => {

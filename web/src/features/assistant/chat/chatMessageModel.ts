@@ -23,6 +23,19 @@ export function chatImageDataUrls(metadata?: Record<string, unknown>): string[] 
 }
 export function chatTextAttachment(metadata?: Record<string, unknown>): { filename: string; mimeType: string } | null { const value = metadata?.text_attachment; if (!value || typeof value !== 'object' || Array.isArray(value)) return null; const attachment = value as Record<string, unknown>; const filename = typeof attachment.filename === 'string' ? attachment.filename.trim() : ''; const mimeType = typeof attachment.mime_type === 'string' ? attachment.mime_type.trim() : ''; const text = typeof attachment.text === 'string' ? attachment.text : ''; return filename && mimeType && text ? { filename, mimeType } : null; }
 
+/** What the chat says when an Agent run starts; the run card under it shows the progress and the answer. */
+export const AGENT_RUN_STARTED_TEXT = "On it. I'm working on this now, and you'll see my progress and the answer below.";
+// Earlier start messages, still stored in chats: they named the profile and run id and spoke of durability.
+const EARLIER_AGENT_RUN_STARTED = /^(?:Queued [\w-]+ Agent run [\w-]+\. I'll keep the run durable; send another Agent-mode message to steer it\.|On it: I started a [\w ]+ Agent run\. Its progress and answer appear below; send another Agent-mode message to change course\.)$/;
+
+/** A message's text as the transcript shows it: an earlier Agent run start message reads as today's. */
+export function chatMessageDisplayContent(message: { role: string; content: string; metadata?: Record<string, unknown> }): string {
+  const run = message.metadata?.agent_run;
+  const startsRun = message.role === 'assistant'
+    && Boolean(run) && typeof run === 'object' && typeof (run as Record<string, unknown>).run_id === 'string';
+  return startsRun && EARLIER_AGENT_RUN_STARTED.test(message.content.trim()) ? AGENT_RUN_STARTED_TEXT : message.content;
+}
+
 /** The newer of the send result and the queried session, never another session than the selected one. */
 export function selectFreshChatSession<T extends { id?: string; message_count?: number; messages?: unknown[] } | null | undefined>(
   mutationSession: T,

@@ -1,7 +1,7 @@
 /** Chart workflow UI of TVP-2.5: bar-close countdown, go-to-date box, chart settings additions and legend badges. */
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import type { TradingChartAdapter } from './chart/chartAdapter';
-import { barCountdownRemainingMs, formatBarCountdown, type ChartTemplate } from './tradingChartWorkflow';
+import { barCountdownRemainingMs, formatBarCountdown, marketStatusChipLabel, type ChartTemplate } from './tradingChartWorkflow';
 import type { MarketBar } from './tradingTypes';
 import type { TradingChartPanelModel } from './useTradingChartPanel';
 import { useNow } from '../../shared/timers';
@@ -142,12 +142,14 @@ export function ChartSnapshotLinkButton({ ws }: { ws: TradingChartPanelModel }) 
 export function ChartMarketStatusBadges({ ws }: { ws: TradingChartPanelModel }) {
   const { active, dataDelay, marketStatus, marketStatusValue } = ws;
   if (!marketStatus && !dataDelay) return null;
+  // FirstChartView's short chip ("Open"); the full label ("Market open 24/7") is its tooltip and accessible name.
+  const chip = (marketStatusValue ? marketStatusChipLabel(marketStatusValue) : null) ?? marketStatus;
   // Only the active chart's badge is a live region, so the workspace has one, not one per chart.
   return (
     <span className="trading-market-badges">
       {marketStatus ? (
-        <span className="trading-market-status" data-status={marketStatusValue ?? undefined} role={active ? 'status' : undefined} title={marketStatus}>
-          <i aria-hidden="true" />{marketStatus}
+        <span className="trading-market-status" data-status={marketStatusValue ?? undefined} role={active ? 'status' : undefined} title={marketStatus} aria-label={marketStatus}>
+          <i aria-hidden="true" />{chip}
         </span>
       ) : null}
       {dataDelay ? <span className="trading-data-delay" title="The feed reports delayed data">{dataDelay}</span> : null}

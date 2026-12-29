@@ -179,7 +179,8 @@ def peak_limit(samples: np.ndarray, rate: int, *, ceiling_dbfs: float = _LIMITER
 
     The gain needed per 1 ms frame is spread over the release window on both
     sides (a look-ahead and a hold), lightly smoothed, and interpolated per
-    sample; a final clip catches any interpolation overshoot.
+    sample; a final clip catches any interpolation overshoot. Stereo of shape
+    (samples, 2) gets one gain for both channels.
     """
     if not samples.size:
         return samples
@@ -190,7 +191,7 @@ def peak_limit(samples: np.ndarray, rate: int, *, ceiling_dbfs: float = _LIMITER
     frame = max(1, int(rate * 0.001))
     count = int(np.ceil(len(samples) / frame))
     padded = np.zeros(count * frame)
-    padded[: len(samples)] = np.abs(samples)
+    padded[: len(samples)] = np.abs(samples) if samples.ndim == 1 else np.abs(samples).max(axis=1)
     frame_peaks = padded.reshape(count, frame).max(axis=1)
     needed = np.minimum(1.0, ceiling / np.maximum(frame_peaks, 1e-12))
     reach = max(1, int(release_ms / 1000 * rate / frame))
@@ -201,7 +202,7 @@ def peak_limit(samples: np.ndarray, rate: int, *, ceiling_dbfs: float = _LIMITER
         spread = needed
     smoothed = np.minimum(_smooth(spread, 5), spread)
     gains = _per_sample(smoothed, frame, len(samples))
-    return np.clip(samples * gains, -ceiling, ceiling)
+    return np.clip(samples * (gains if samples.ndim == 1 else gains[:, None]), -ceiling, ceiling)
 
 
 def limit(samples: np.ndarray, *, ceiling_dbfs: float = _LIMITER_CEILING_DBFS, rate: int = 24_000) -> np.ndarray:

@@ -1,5 +1,5 @@
 import { Badge, Box, Group, Paper, Progress, Stack, Text, Title } from '@mantine/core';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { getOmnixThemePreset, OMNIX_THEME_PRESETS, type OmnixThemeId } from './appearanceThemes';
 
 export function OmnixShellLayout({ children, isSidebarVisible = true, sidebar, topbar }: { children: ReactNode; isSidebarVisible?: boolean; sidebar: ReactNode; topbar: ReactNode }) {
@@ -61,7 +61,7 @@ export function OmnixTopBar({ isSidebarVisible = true, onToggleSidebar, onToggle
 
 export function OmnixStatusPill({ children }: { children: ReactNode }) { return <Badge className="status-pill" component="span" variant="light">{children}</Badge>; }
 /** A workspace's outer panel; name it by its heading's id (`labelledBy`) or, without a visible heading, by `label`. */
-export function WorkspacePanel({ children, className, labelledBy, label }: { children: ReactNode; className?: string; labelledBy?: string; label?: string }) { const panelClassName = className ? `workspace-card ${className}` : 'workspace-card'; return <Paper className={panelClassName} component="section" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : label}>{children}</Paper>; }
+export function WorkspacePanel({ children, className, labelledBy, label, panelRef, data, style }: { children: ReactNode; className?: string; labelledBy?: string; label?: string; panelRef?: Ref<HTMLElement>; data?: Record<`data-${string}`, string | undefined>; style?: CSSProperties }) { const panelClassName = className ? `workspace-card ${className}` : 'workspace-card'; return <Paper ref={panelRef} className={panelClassName} component="section" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : label} style={style} {...data}>{children}</Paper>; }
 export function OmnixProgressLog({ value, logs }: { value: number; logs: Array<{ level: string; message: string }> }) { return <Stack gap="xs"><Progress value={value} aria-label="Progress" /><Stack className="omnix-log-viewer" gap={4}>{logs.map((log, index) => <Text key={`${log.level}-${index}`} size="sm"><strong>{log.level}</strong> {log.message}</Text>)}</Stack></Stack>; }
 export function OmnixTranscriptView({ messages }: { messages: Array<{ role: string; content: string }> }) { return <Stack className="omnix-transcript" gap="xs">{messages.map((message, index) => <Paper key={`${message.role}-${index}`} className="omnix-message" component="article"><Text size="xs" tt="uppercase">{message.role}</Text><Text>{message.content}</Text></Paper>)}</Stack>; }
 export function OmnixAudioControls({ label }: { label: string }) { return <Group className="omnix-audio-controls" gap="sm"><button type="button" aria-label={`Play ${label}`}>Play</button><button type="button" aria-label={`Stop ${label}`}>Stop</button><Text size="sm">{label}</Text></Group>; }

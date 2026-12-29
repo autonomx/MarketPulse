@@ -169,7 +169,7 @@ class PostgresDocumentStore:
                     module,
                     record_type,
                     record_id,
-                    self.context.user_id,
+                    self.context.owner_user_id,
                     _json(payload),
                     status,
                     expires_at,
@@ -201,7 +201,7 @@ class PostgresDocumentStore:
                     """,
                     (
                         self.context.workspace_id, module, record_type, record_id,
-                        self.context.user_id, _json(payload), status, expires_at,
+                        self.context.owner_user_id, _json(payload), status, expires_at,
                     ),
                 ).fetchone()
             else:
@@ -405,6 +405,7 @@ class DocumentLock:
                           revision = omnix_module_records.revision + 1,
                           updated_at = CURRENT_TIMESTAMP
             """,
-            (context.workspace_id, self.module, self.record_type, self.record_id, context.user_id, _json(payload)),
+            (context.workspace_id, self.module, self.record_type, self.record_id, context.owner_user_id,
+             _json(payload)),
         )
 

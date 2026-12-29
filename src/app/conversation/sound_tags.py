@@ -30,6 +30,43 @@ _PUNCTUATION = frozenset(",.;:!?")
 _MARK_BASE = 0xE000
 _MARK_TAGS = tuple(SOUND_TAG_CUES)
 
+# An action written into a spoken reply (``*leans back, smirking*``, ``*Snorts*``) is not read out. The browser drops
+# the same spans before speech (``live-voice-clause-stabilizer.ts``); keep the two word lists alike. A span is an
+# action when it opens with an action word or runs to five words or more; anything else is emphasis and stays.
+_STAGE_ACTION_WORDS = (
+    "pause|pauses|pausing|sigh|sighs|sighing|laugh|laughs|laughing|laughter|chuckle|chuckles|chuckling"
+    "|giggle|giggles|giggling|breath|breathes|breathing|inhale|inhales|inhaling|exhale|exhales|exhaling"
+    "|nod|nods|nodding|smile|smiles|smiling|grin|grins|grinning|shrug|shrugs|shrugging|tilt|tilts|tilting"
+    "|whisper|whispers|whispering|murmur|murmurs|murmuring|typing sounds?|lean|leans|leaning|smirk|smirks|smirking"
+    "|snort|snorts|snorting|wink|winks|winking|scoff|scoffs|scoffing|groan|groans|groaning|gasp|gasps|gasping"
+    "|huff|huffs|huffing|snicker|snickers|snickering|cackle|cackles|cackling|frown|frowns|frowning"
+    "|pout|pouts|pouting|blink|blinks|blinking|wince|winces|wincing|flinch|flinches|flinching|yawn|yawns|yawning"
+    "|squint|squints|squinting|glance|glances|glancing|stare|stares|staring|mutter|mutters|muttering"
+    "|mumble|mumbles|mumbling|growl|growls|growling|hiss|hisses|hissing|blush|blushes|blushing"
+    "|cough|coughs|coughing|sniff|sniffs|sniffing|tap|taps|tapping|twirl|twirls|twirling|fidget|fidgets|fidgeting"
+    "|spins|spinning|rolls|rolling|raises|raising|crosses|crossing|folds|folding|clears|clearing|cracks|cracking"
+    "|drums|drumming|beams|beaming|hums|humming|stretches|stretching|looks|looking"
+)
+_STAGE_DIRECTION_START = re.compile(
+    r"^(?:(?:a|an|the|she|he|they|i)\s+)?(?:\w+ly\s+)?"
+    r"(?:(?:soft|small|little|nervous|playful|gentle|quiet|wicked|sly)\s+)*"
+    rf"(?:{_STAGE_ACTION_WORDS})(?:\b|$)",
+    re.IGNORECASE,
+)
+_STAGE_DIRECTION_META = re.compile(
+    r"\b(?:tone|sounds?\s+implied|stage\s+direction|gesture|facial\s+expression)\b", re.IGNORECASE
+)
+_WRITTEN_SOUND_EFFECT = re.compile(r"^[\"“”'‘’]?(?:he+he+|ha+ha+|hm+|mm+|ugh+|ah+)[.!…]*[\"“”'‘’]?$", re.IGNORECASE)
+STAGE_DIRECTION_MIN_WORDS = 5
+_EMPHASISED_PARENTHETICAL = re.compile(r"(?:\*{1,3}|_{1,3})\s*\([^)*_\n]{0,240}\)\s*(?:\*{1,3}|_{1,3})")
+_PLAIN_PARENTHETICAL = re.compile(r"\(([^)\n]{1,180})\)")
+_EMPHASIS_SPAN = re.compile(r"(\*{1,3}|_{1,3})([^*_\n]{1,160})\1")
+_ORPHAN_AFTER_SENTENCE = re.compile(r"([.!?…])[ \t]*[,;:]+(?=\s|$)")
+_ORPHAN_LINE_START = re.compile(r"(?m)^[ \t]*[,;:]+[ \t]*")
+_SPACE_BEFORE_PUNCTUATION = re.compile(r"[ \t]+([,.;:!?])")
+_SPACE_RUN = re.compile(r"[ \t]{2,}")
+_BLANK_LINES = re.compile(r"\n[ \t]*(?:\n[ \t]*)+")
+
 
 @dataclass(frozen=True)
 class SoundTag:
@@ -50,8 +87,46 @@ def sound_tag_name(inner: str) -> str | None:
     return None
 
 
+def is_stage_direction(content: str) -> bool:
+    """Whether the inside of a parenthesis or an emphasis span is an action rather than words to say."""
+    normalized = content.strip()
+    return bool(
+        _STAGE_DIRECTION_START.search(normalized)
+        or _STAGE_DIRECTION_META.search(normalized)
+        or _WRITTEN_SOUND_EFFECT.fullmatch(normalized)
+    )
+
+
+def drop_stage_directions(text: str) -> str:
+    """Remove the actions written into a spoken reply; emphasis and asides that are words stay as written."""
+    if not text or not any(mark in text for mark in "*_("):
+        return text
+
+    def span(match: re.Match[str]) -> str:
+        content = match.group(2)
+        action = is_stage_direction(content) or len(content.split()) >= STAGE_DIRECTION_MIN_WORDS
+        return " " if action else match.group(0)
+
+    def parenthetical(match: re.Match[str]) -> str:
+        return " " if is_stage_direction(match.group(1)) else match.group(0)
+
+    cleaned = _EMPHASISED_PARENTHETICAL.sub(" ", text)
+    cleaned = _PLAIN_PARENTHETICAL.sub(parenthetical, cleaned)
+    cleaned = _EMPHASIS_SPAN.sub(span, cleaned)
+    if cleaned == text:
+        return text
+    cleaned = _SPACE_RUN.sub(" ", cleaned)
+    cleaned = _SPACE_BEFORE_PUNCTUATION.sub(r"\1", cleaned)
+    cleaned = _ORPHAN_AFTER_SENTENCE.sub(r"\1", cleaned)
+    cleaned = _ORPHAN_LINE_START.sub("", cleaned)
+    cleaned = _BLANK_LINES.sub(lambda run: "\n\n" if run.group(0).count("\n") > 1 else "\n", cleaned)
+    return "\n".join(line.strip(" \t") for line in cleaned.split("\n")).strip()
+
+
 def split_sound_tags(text: str) -> tuple[str, tuple[SoundTag, ...]]:
-    """Remove every bracket group and stray bracket; return the words and the known tags with their places."""
+    """Remove stage directions, every bracket group and stray bracket; return the words and the known tags with
+    their places."""
+    text = drop_stage_directions(text)
     if not text or ("[" not in text and "]" not in text):
         return text, ()
 
@@ -112,7 +187,10 @@ def _clean_complete_event(event: dict[str, Any]) -> dict[str, Any]:
 
 __all__ = [
     "SOUND_TAG_CUES",
+    "STAGE_DIRECTION_MIN_WORDS",
     "SoundTag",
+    "drop_stage_directions",
+    "is_stage_direction",
     "sound_tag_name",
     "split_sound_tags",
     "strip_sound_tags",

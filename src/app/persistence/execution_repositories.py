@@ -81,6 +81,9 @@ correlation_id
 # Chat's inline generation is fenced by the gateway node that owns it; a module's own
 # record-only job types are fenced by the predicate it declares (RECORD_ONLY_JOB_GUARDS in
 # its declarations.py, PA-2.2), each with one placeholder bound to the submission claim token.
+# The gateway is a process: it runs foreground turns for every workspace it serves, so its node is matched by id and
+# lease alone. Matching the node's workspace too stopped every account but the installation's from chatting on a shared
+# server (cloud hosting plan 5.6); the job row itself is the caller's by row-level security and `workspace_id = %s`.
 _GUARD_HEAD = """
 AND lease_owner IS NULL AND lease_token IS NULL AND lease_expires_at IS NULL
 AND (
@@ -93,7 +96,6 @@ AND (
            AND execution_owner.node_type = 'gateway'
            AND execution_owner.status IN ('active', 'draining')
            AND execution_owner.lease_expires_at > clock_timestamp()
-           AND execution_owner.metadata ->> 'workspace_id' = omnix_jobs.workspace_id
     ))"""
 
 

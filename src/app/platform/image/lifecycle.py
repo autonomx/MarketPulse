@@ -142,22 +142,35 @@ class ImageLoadBudgetError(RuntimeError):
         self.user_message = user_message
 
 
-def _validate_commit_budget(provider_name: str) -> None:
-    """The desktop app passes the memory FLUX was measured to need; a load with less free would exhaust Windows'
-    commit (or macOS memory and swap) and freeze the computer (roadmap R-9)."""
+def _commit_megabytes(model_id: str) -> int | None:
+    """What the desktop app says this model needs to load, else the model catalogue's measured number."""
     from app.config.env import environment
+    from app.models import catalog
+
+    try:
+        needs = json.loads(environment().get("OMNIX_MODEL_LOAD_COMMIT_MB") or "{}")
+    except ValueError:
+        needs = {}
+    megabytes = needs.get(model_id) if isinstance(needs, dict) else None
+    if not isinstance(megabytes, int) or megabytes <= 0:
+        megabytes = catalog.load().option_commit_mb(model_id, catalog.current_platform())
+    return megabytes
+
+
+def _validate_commit_budget(provider_name: str) -> None:
+    """A load with less memory free than the model was measured to need would exhaust Windows' commit (or macOS
+    memory and swap) and freeze the computer (roadmap R-9). Checked however Omnix was started."""
     from app.models.host_memory import available_commit_bytes
 
     from app.platform.image.config import get_provider_config
     from app.platform.image.downloads import catalog_model_for
 
-    try:
-        needs = json.loads(environment().get("OMNIX_MODEL_LOAD_COMMIT_MB") or "{}")
-    except ValueError:
-        return
     model_id = catalog_model_for(provider_name, get_provider_config(provider_name))
-    megabytes = needs.get(model_id) if isinstance(needs, dict) and model_id else None
-    if not isinstance(megabytes, int) or megabytes <= 0:
+    if not model_id:
+        return
+    megabytes = _commit_megabytes(model_id)
+    if megabytes is None:
+        _LOG.warning("loading %s without a memory check: nobody has measured what it needs", model_id)
         return
     needed = megabytes * 2**20
     available = available_commit_bytes()
@@ -252,6 +265,11 @@ def get_or_create_image_provider(provider_name: str | None = None):
 
 
 def _build_provider(provider_name: str):
+    from app.runtime.config import is_cloud_profile
+
+    if is_cloud_profile():
+        # Image models run on the server's GPU; a shared server has none to lend (CH-6).
+        raise RuntimeError("image_generation_not_offered")
     provider_name = _safe_str(provider_name).strip().lower() or "flux_klein"
     if not is_supported_image_provider(provider_name):
         raise RuntimeError(f"unsupported_image_provider:{provider_name}")

@@ -533,6 +533,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant-defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assistant Defaults */
+        get: operations["assistant_defaults_api_assistant_defaults_get"];
+        put?: never;
+        /** Apply Assistant Defaults */
+        post: operations["apply_assistant_defaults_api_assistant_defaults_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant-defaults/portrait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assistant Default Portrait */
+        get: operations["assistant_default_portrait_api_assistant_defaults_portrait_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assistant-routing/decide": {
         parameters: {
             query?: never;
@@ -1874,7 +1909,8 @@ export interface paths {
         put?: never;
         /**
          * Release Live Conversation Scene Turn
-         * @description A scene turn the call dropped before it played gives its lease back now, not at its TTL (companion 6.3).
+         * @description A scene turn or a screen remark the call dropped before it played gives its lease back now, not at its
+         *     TTL (companion 6.3; game replay 2026-11-28: one remark dropped as a repeat held every later one for 90 s).
          */
         post: operations["release_live_conversation_scene_turn_api_chat_sessions__session_id__live_conversation_proactive_release_post"];
         delete?: never;
@@ -2141,7 +2177,8 @@ export interface paths {
         put?: never;
         /**
          * Post Screen Glance
-         * @description A frame from the screen the person shares in a call (D2), described in the background for their next turn.
+         * @description The screen the person shares in a call (D2): its frame now and the seconds before it, described in the
+         *     background for their next turn, or not at all when the call's own model sees pictures (2026-11-28).
          */
         post: operations["post_screen_glance_api_chat_sessions__session_id__screen_glance_post"];
         delete?: never;
@@ -2230,6 +2267,28 @@ export interface paths {
         get: operations["export_desktop_companion_evaluations_api_desktop_companion_evaluations_export_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop-companion/movie/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Desktop Companion Movie Audio
+         * @description A few seconds of a film's sound from the shared tab or screen (2026-11-29), transcribed by the local
+         *     speech engine and kept as the chat's film dialogue. Only while the stored settings watch a film; the sound
+         *     is never stored, and its words stay in memory for the share's length.
+         */
+        post: operations["desktop_companion_movie_audio_api_desktop_companion_movie_audio_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3227,7 +3286,20 @@ export interface components {
         /** AccountResponse */
         AccountResponse: core["schemas"]["AccountResponse"];
         /** ActivateLive2DAvatarRequest */
-        ActivateLive2DAvatarRequest: core["schemas"]["ActivateLive2DAvatarRequest"];
+        ActivateLive2DAvatarRequest: {
+            /**
+             * Accept Live2D Runtime Terms
+             * @default false
+             */
+            accept_live2d_runtime_terms?: boolean;
+            /**
+             * Accept Model Terms
+             * @default false
+             */
+            accept_model_terms?: boolean;
+            /** Model Id */
+            model_id: string;
+        };
         /** ActivityField */
         ActivityField: {
             /**
@@ -3923,6 +3995,13 @@ export interface components {
             /** Workspace Root */
             workspace_root?: string | null;
         };
+        /**
+         * AssistantDefaults
+         * @description What setup can offer the assistant, and whether it already has an avatar of its own.
+         */
+        AssistantDefaults: core["schemas"]["AssistantDefaults"];
+        /** AssistantDefaultsApplied */
+        AssistantDefaultsApplied: core["schemas"]["AssistantDefaultsApplied"];
         /** AssistantMemoryRuntimeSettings */
         AssistantMemoryRuntimeSettings: {
             /**
@@ -4468,6 +4547,13 @@ export interface components {
             /** Items */
             items: components["schemas"]["ClonedVoiceCharacterBackfillItem"][];
         };
+        /** Body_desktop_companion_movie_audio_api_desktop_companion_movie_audio_post */
+        Body_desktop_companion_movie_audio_api_desktop_companion_movie_audio_post: {
+            /** File */
+            file: string;
+            /** Session Id */
+            session_id: string;
+        };
         /** BrokerCapabilityRequest */
         BrokerCapabilityRequest: {
             /** Approval Id */
@@ -4660,7 +4746,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "started" | "in_progress" | "vision_not_configured" | "remote_vision_not_allowed" | "vision_unavailable";
+            status: "started" | "in_progress" | "vision_not_configured" | "remote_vision_not_allowed" | "vision_unavailable" | "reply_sees";
         };
         /** CancelJobRequest */
         CancelJobRequest: core["schemas"]["CancelJobRequest"];
@@ -6095,6 +6181,16 @@ export interface components {
              */
             status: "pass" | "fail" | "insufficient";
         };
+        /** DesktopCompanionMovieAudioResponse */
+        DesktopCompanionMovieAudioResponse: {
+            /** Heard */
+            heard: boolean;
+            /**
+             * Words
+             * @default 0
+             */
+            words: number;
+        };
         /**
          * DesktopCompanionObserveRequest
          * @description One browser-authorized, bounded background observation request.
@@ -6267,6 +6363,12 @@ export interface components {
         };
         /** DesktopCompanionPolicy */
         DesktopCompanionPolicy: {
+            /**
+             * Activity Profile
+             * @default desktop
+             * @enum {string}
+             */
+            activity_profile?: "desktop" | "game" | "movie";
             /**
              * Attention Policy Version
              * @default 1
@@ -6519,6 +6621,8 @@ export interface components {
             event: string;
             /** Fingerprint */
             fingerprint: string | null;
+            /** Kind */
+            kind: ("failed" | "won_or_finished" | "in_danger" | "big_moment" | "action_started" | "new_place" | "story_or_objective" | "menu_or_map" | "other") | null;
         };
         /** DesktopObservedValue */
         DesktopObservedValue: {
@@ -6537,6 +6641,11 @@ export interface components {
         DiagnosticsPayload: core["schemas"]["DiagnosticsPayload"];
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
+        /**
+         * EngineCredit
+         * @description A link that an engine's licence asks for where its songs are made or played.
+         */
+        EngineCredit: core["schemas"]["EngineCredit"];
         /**
          * EventReaderDiagnostics
          * @description Live job events in this process (WP-5.4).
@@ -6910,6 +7019,16 @@ export interface components {
          * @description What the IBKR Web API connection has saved: never a secret, only whether it is there.
          */
         IbkrWebApiStatus: core["schemas"]["IbkrWebApiStatus"];
+        /** ImageModelActionRequest */
+        ImageModelActionRequest: core["schemas"]["ImageModelActionRequest"];
+        /** ImageModelDownloadProgress */
+        ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
+        /** ImageModelEntry */
+        ImageModelEntry: core["schemas"]["ImageModelEntry"];
+        /** ImageModelLocalStatus */
+        ImageModelLocalStatus: core["schemas"]["ImageModelLocalStatus"];
+        /** ImageModelStatusResponse */
+        ImageModelStatusResponse: core["schemas"]["ImageModelStatusResponse"];
         /** ImplementationPlanSubmission */
         ImplementationPlanSubmission: {
             /** Assumptions */
@@ -6994,7 +7113,21 @@ export interface components {
         /** LegacySuccessResponse */
         LegacySuccessResponse: core["schemas"]["LegacySuccessResponse"];
         /** Live2DAvatarActionResponse */
-        Live2DAvatarActionResponse: core["schemas"]["Live2DAvatarActionResponse"];
+        Live2DAvatarActionResponse: {
+            avatar_pack: components["schemas"]["CharacterAvatarPack"] | null;
+            /** Character Id */
+            character_id: string;
+            /**
+             * Downloaded
+             * @default false
+             */
+            downloaded: boolean;
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+        };
         /** Live2DModelCatalogItem */
         Live2DModelCatalogItem: core["schemas"]["Live2DModelCatalogItem"];
         /** Live2DModelCatalogResponse */
@@ -8424,6 +8557,11 @@ export interface components {
              */
             status: "open" | "resolved" | "abandoned" | "superseded";
         };
+        /**
+         * OpenRouterKeyCheck
+         * @description The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).
+         */
+        OpenRouterKeyCheck: core["schemas"]["OpenRouterKeyCheck"];
         /** OverlapJudgementRequest */
         OverlapJudgementRequest: {
             /**
@@ -8436,6 +8574,11 @@ export interface components {
              * @default false
              */
             proposal_answer_only?: boolean;
+            /**
+             * Screen Shared
+             * @default false
+             */
+            screen_shared?: boolean;
             /** Transcript */
             transcript: string;
         };
@@ -8550,6 +8693,11 @@ export interface components {
         PasswordChangeResponse: core["schemas"]["PasswordChangeResponse"];
         /** PasswordLoginRequest */
         PasswordLoginRequest: core["schemas"]["PasswordLoginRequest"];
+        /**
+         * PasswordResetRequest
+         * @description A reset link's token (``/login?reset=...``, issued by the operator) and the new password.
+         */
+        PasswordResetRequest: core["schemas"]["PasswordResetRequest"];
         /** PersistenceInventory */
         PersistenceInventory: core["schemas"]["PersistenceInventory"];
         /** PlanImpactDisposition */
@@ -9187,6 +9335,10 @@ export interface components {
             /** Content */
             content: string;
         };
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: core["schemas"]["RpgPromptInspectorBody"];
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: core["schemas"]["RpgPromptInspectorResponse"];
         /**
          * RunChangeSet
          * @description Canonical run-owned change subject bound to one exact candidate state.
@@ -9335,6 +9487,13 @@ export interface components {
              */
             reason: "ready" | "scene_needs_character_chat" | "scene_needs_postgresql";
         };
+        /**
+         * ScreenFrames
+         * @description The shared screen now and the seconds before it (screen burst, 2026-11-28): the current frame, and at most
+         *     three earlier frames on one contact sheet labelled with their ages. Never kept: a glance's vision call or the
+         *     call's own reply sees them, and only a description, if any, is stored.
+         */
+        ScreenFrames: core["schemas"]["ScreenFrames"];
         /** SelectionRequest */
         SelectionRequest: core["schemas"]["SelectionRequest"];
         /** SelectionSize */
@@ -12076,6 +12235,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    assistant_defaults_api_assistant_defaults_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantDefaults"];
+                };
+            };
+        };
+    };
+    apply_assistant_defaults_api_assistant_defaults_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantDefaultsApplied"];
+                };
+            };
+        };
+    };
+    assistant_default_portrait_api_assistant_defaults_portrait_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -15691,7 +15908,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CameraGlanceRequest"];
+                "application/json": components["schemas"]["ScreenFrames"];
             };
         };
         responses: {
@@ -15878,6 +16095,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DesktopCompanionEvaluationExport"];
+                };
+            };
+        };
+    };
+    desktop_companion_movie_audio_api_desktop_companion_movie_audio_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_desktop_companion_movie_audio_api_desktop_companion_movie_audio_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesktopCompanionMovieAudioResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

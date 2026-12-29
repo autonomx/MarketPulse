@@ -1,27 +1,58 @@
+/* An entry in the World panel, under its tab: no box of its own. */
 .rpg-lore-entry {
-  border: 1px solid var(--color-border, rgba(127, 127, 127, 0.35));
-  border-radius: 0.5rem;
   display: grid;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: 0.75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rpg-lore-entry-back,
+.rpg-lore-entry-talk {
+  background: none;
+  border: 1px solid color-mix(in srgb, var(--wash-neutral-1000) 22%, transparent);
+  border-radius: 999px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  justify-self: start;
+  padding: 0.3rem 0.85rem;
+}
+
+.rpg-lore-entry-talk {
+  background: color-mix(in srgb, var(--wash-neutral-1000) 14%, transparent);
+  font-weight: 700;
+}
+
+.rpg-lore-entry-back:hover,
+.rpg-lore-entry-talk:hover {
+  background: color-mix(in srgb, var(--wash-neutral-1000) 10%, transparent);
+}
+
+.rpg-lore-entry-talking {
+  color: var(--fg-slate-730);
+  font-size: 0.85rem;
+  margin: 0;
 }
 
 .rpg-lore-entry-head {
   align-items: center;
   display: flex;
-  gap: 0.5rem;
-  justify-content: space-between;
+  gap: 0.6rem;
 }
 
-.rpg-lore-entry-head h2 {
-  font-size: 1.05rem;
+.rpg-lore-entry-head h3 {
+  font-size: 1.1rem;
   margin: 0;
 }
 
-.rpg-lore-entry-close {
-  min-height: 2.25rem;
-  min-width: 2.25rem;
+.rpg-lore-entry-head h3:focus {
+  outline: none;
+}
+
+.rpg-lore-entry-head .rpg-person-badge {
+  height: 3rem;
+  width: 3rem;
 }
 
 .rpg-lore-entry-lore {
@@ -38,7 +69,9 @@
   margin: 0;
 }
 
-.rpg-lore-entry-learned h3 {
+.rpg-lore-entry-learned h4,
+.rpg-lore-entry-known h4,
+.rpg-lore-entry-with-you h4 {
   font-size: 0.95rem;
   margin: 0.25rem 0;
 }
@@ -55,6 +88,55 @@
 }
 
 .rpg-lore-link:focus-visible {
+  outline: 2px solid var(--color-focus, #3b82f6);
+  outline-offset: 2px;
+}
+
+/* A person and the hero: how they take the hero, their wares, quests and memories of the hero. */
+.rpg-lore-entry-with-you {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.rpg-lore-entry-with-you p,
+.rpg-lore-entry-with-you ul,
+.rpg-lore-entry-known ul {
+  margin: 0;
+}
+
+.rpg-lore-entry-with-you ul,
+.rpg-lore-entry-known ul {
+  padding-left: 1.1rem;
+}
+
+.rpg-lore-entry-regard[data-regard='friendly'] {
+  color: var(--fg-green-870, inherit);
+}
+
+.rpg-lore-entry-regard[data-regard='wary'] {
+  color: var(--fg-yellow-910, inherit);
+}
+
+.rpg-lore-entry-day {
+  opacity: 0.7;
+}
+
+.rpg-lore-entry-speaker {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 0;
+}
+
+.rpg-lore-entry-speaker:hover {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+.rpg-lore-entry-speaker:focus-visible {
   outline: 2px solid var(--color-focus, #3b82f6);
   outline-offset: 2px;
 }

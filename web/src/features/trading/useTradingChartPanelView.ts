@@ -13,7 +13,7 @@ import type { useChartLifecycle } from './useTradingChartPanelLifecycle';
 import type { useChartSync } from './useTradingChartPanelSync';
 import { POLL_INTERVALS_MS, startPolling } from '../../shared/timers';
 
-/** What the panel shows: quote, change, legend and visible indicator outputs. */
+/** What the panel shows: quote, legend and visible indicator outputs. */
 export function useChartView(ws: TradingChartPanelProps & ReturnType<typeof useChartPanelState> & ReturnType<typeof useChartIndicatorScheduling> & ReturnType<typeof useChartPanelData> & ReturnType<typeof useChartLifecycle> & ReturnType<typeof useChartSync>) {
   const {
     adapterRef, allBarsRef, barsRef, chartFocusMode, chartId, chartQuery, chartSettings, comparisonRenderData, contextMenu,
@@ -110,17 +110,7 @@ export function useChartView(ws: TradingChartPanelProps & ReturnType<typeof useC
 
   const selectedTimezoneOption = TRADING_TIMEZONE_OPTIONS.find((option) => option.id === timezoneId) ?? TRADING_TIMEZONE_OPTIONS[0];
 
-  const previous = bars[bars.length - 2];
-
   const latestClose = Number(latest?.close ?? 0);
-
-  const previousClose = Number(previous?.close ?? latest?.open ?? 0);
-
-  const change = latestClose - previousClose;
-
-  const changePercent = previousClose === 0 ? 0 : change / previousClose * 100;
-
-  const direction = change < 0 ? 'negative' : 'positive';
 
   const paneIndicators = indicators.filter((indicator) => indicator.enabled && indicatorUsesSeparatePane(indicator.id));
 
@@ -172,8 +162,8 @@ export function useChartView(ws: TradingChartPanelProps & ReturnType<typeof useC
   }, [chartFocusMode, adapterRef, fullscreenIndicatorRef, fullscreenMainPaneRef, setFullscreenIndicator, setFullscreenMainPane]);
 
   return {
-    provenance, resolvedBinding, bars, latest, selectedTimezoneOption, previous, latestClose, previousClose, change,
-    changePercent, direction, paneIndicators, indicatorControls, legendIndicators, legendComparisons, legendCount,
+    provenance, resolvedBinding, bars, latest, selectedTimezoneOption, latestClose,
+    paneIndicators, indicatorControls, legendIndicators, legendComparisons, legendCount,
     visibleIndicatorOutputs, selectedIndicatorConfig, contextIndicator,
   };
 }

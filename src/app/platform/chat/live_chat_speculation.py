@@ -31,6 +31,7 @@ from app.platform.chat import (
 from app.platform.chat.camera_glance import LIVE_TURN_WAIT_SECONDS, camera_share_look
 from app.platform.chat.live_agent_store import has_pending_proposal, is_proposal_answer
 from app.platform.chat.live_call_camera import record_camera_snapshot
+from app.platform.chat.screen_frames import call_reply_sees_screen
 from app.platform.chat.screen_glance import SCREEN_SNAPSHOT_KEY, screen_share_look
 from app.platform.chat.scene import has_scene_guests, scenes_available, seats_taken
 from app.platform.chat.store import _provider_key
@@ -203,6 +204,7 @@ def register_live_chat_speculation_routes(router: APIRouter,
         if is_proposal_answer(request.content) and has_pending_proposal(session):
             raise HTTPException(status_code=409, detail="speculation_answers_proposal")
         scene_possible = await refuse_speculation_in_scene(session)
+        await refuse_speculation_seeing_screen(store, request)
         provider_id, model_id, execution_lane = resolve_live_voice_chat_route(
             request.provider_id or session.provider_id,
             request.model_id or session.model_id,
@@ -387,6 +389,14 @@ async def refuse_speculation_in_scene(session: Any) -> bool:
     return scenes_available(session)
 
 
+async def refuse_speculation_seeing_screen(store: Any, request: Any) -> None:
+    """Refuse (409) a speculation while the screen is shared with a call whose model looks at it itself: the turn
+    shows that model the screen, and a draft holds no frames, so it would answer blind. Four of a game call's five
+    replies (2026-11-29) were such drafts, and none mentioned the game. Every route that starts one calls this."""
+    if getattr(request, "screen_shared", False) and await asyncio.to_thread(call_reply_sees_screen, store):
+        raise HTTPException(status_code=409, detail="speculation_sees_screen")
+
+
 async def _resolve_speculation_session(
     store: ChatSessionStore,
     session_id: str,
@@ -497,8 +507,11 @@ def _generate_side_effect_free(
         provider_kwargs: dict[str, Any] = {"live_turn": True} if live_turn else {}
         if cancel_event is not None and provider_supports(provider, CANCELLATION):
             provider_kwargs["cancel"] = cancel_event
+        # The turn's own two-sentence cap while the screen is shared: a draft that is spoken is the reply.
+        cap = live_voice.screen_reply_cap(user_message, context_items)
         if provider_supports(provider, THINKING_TOGGLE):
             provider_kwargs.update(live_voice.lmstudio_live_voice_options(user_message))
+            provider_kwargs.update(live_voice.screen_reply_options(cap))
         if provider_supports(provider, RUNTIME_STATS):
             provider_kwargs["include_metrics"] = True
         raw_response = provider.chat_completion(
@@ -507,7 +520,7 @@ def _generate_side_effect_free(
             stream=True,
             **provider_kwargs,
         )
-        response = live_voice.observe_live_voice_provider_stream(raw_response)
+        response = live_voice.observe_live_voice_provider_stream(live_voice.capped_reply_stream(raw_response, cap))
         chunker = live_voice.new_text_chunker()
         full_text = ""
         # An early start never runs an ability: one that asks to look something up stops before anything is said,

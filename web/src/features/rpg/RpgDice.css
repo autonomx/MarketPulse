@@ -1,0 +1,312 @@
+/* The hero's dice (docs/rpg/design/dice.md): the roll shown first, and a turn's dice tumbling and landing. */
+.rpg-dice-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.3rem 0 0.1rem;
+}
+
+.rpg-die {
+  align-items: center;
+  background: color-mix(in srgb, var(--wash-neutral-1000) 5.5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+  border-radius: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  min-width: 7.5rem;
+  padding: 0.5rem 0.75rem 0.55rem;
+}
+
+.rpg-die-good {
+  border-color: color-mix(in srgb, var(--c-green-870) 50%, transparent);
+}
+
+.rpg-die-bad {
+  border-color: color-mix(in srgb, var(--c-red-720) 50%, transparent);
+}
+
+.rpg-die-label {
+  color: var(--fg-slate-830);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.rpg-die-face {
+  align-items: center;
+  border: 2px solid color-mix(in srgb, var(--accent-violet-660) 55%, transparent);
+  border-radius: 0.6rem;
+  display: flex;
+  height: 3.4rem;
+  justify-content: center;
+  position: relative;
+  width: 3.4rem;
+}
+
+.rpg-die-face-d20 {
+  border: none;
+  border-radius: 0;
+}
+
+/* Rolled twice: both dice land, and the one not kept is dimmed. */
+.rpg-die-faces {
+  align-items: center;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.rpg-die-face-other.is-dropped {
+  opacity: 0.4;
+  transform: scale(0.8);
+}
+
+.rpg-die.is-landed .rpg-die-face-other.is-dropped {
+  animation: none;
+}
+
+.rpg-die-edge {
+  color: var(--rpg-muted, var(--fg-slate-830));
+  font-size: 0.68rem;
+}
+
+.rpg-die-note {
+  color: var(--fg-green-870);
+  font-size: 0.68rem;
+  text-align: center;
+}
+
+.rpg-die-shape {
+  inset: 0;
+  position: absolute;
+}
+
+.rpg-die-shape-outer {
+  fill: color-mix(in srgb, var(--accent-violet-660) 14%, transparent);
+  stroke: color-mix(in srgb, var(--accent-violet-660) 70%, transparent);
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.rpg-die-shape-inner {
+  fill: color-mix(in srgb, var(--accent-violet-660) 10%, transparent);
+  stroke: color-mix(in srgb, var(--accent-violet-660) 45%, transparent);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.rpg-die-shape-edges {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent-violet-660) 35%, transparent);
+  stroke-width: 1.5;
+}
+
+.rpg-die-number {
+  color: var(--fg-slate-830);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.omnix-reduce-motion) .rpg-die.is-rolling .rpg-die-face {
+    animation: rpg-die-tumble var(--motion-move) linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.omnix-reduce-motion) .rpg-die.is-landed .rpg-die-face {
+    animation: rpg-die-land var(--motion-move) var(--motion-ease-settle);
+  }
+}
+
+.rpg-die.is-natural-top .rpg-die-number {
+  color: var(--fg-green-870);
+}
+
+.rpg-die.is-natural-one .rpg-die-number {
+  color: var(--fg-red-720);
+}
+
+.rpg-die-kind {
+  color: var(--rpg-muted, var(--fg-slate-830));
+  font-size: 0.66rem;
+  opacity: 0.8;
+}
+
+.rpg-die-sum {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  gap: 0.05rem;
+}
+
+.rpg-die-sum[hidden],
+.rpg-die-result[hidden] {
+  display: none;
+}
+
+.rpg-die-against {
+  color: var(--rpg-muted, var(--fg-slate-830));
+  font-size: 0.7rem;
+}
+
+/* What a roll's bonus is made of, by name (the shared rules core): "Dexterity +2 · Wounded −1". */
+.rpg-dice-terms {
+  color: var(--rpg-muted, var(--fg-slate-830));
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.66rem;
+  gap: 0 0.4rem;
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rpg-dice-terms li + li::before {
+  content: "· ";
+}
+
+.rpg-die-result {
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.1rem 0.5rem;
+}
+
+.rpg-die-good .rpg-die-result {
+  background: color-mix(in srgb, var(--c-green-870) 14%, transparent);
+  color: var(--fg-green-870);
+}
+
+.rpg-die-bad .rpg-die-result {
+  background: color-mix(in srgb, var(--c-red-720) 14%, transparent);
+  color: var(--fg-red-720);
+}
+
+/* Read by screen readers only: the dice's numbers in words once they land. */
+.rpg-dice-announce {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@keyframes rpg-die-tumble {
+  0% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(90deg) scale(0.92); }
+  50% { transform: rotate(180deg) scale(1.04); }
+  75% { transform: rotate(270deg) scale(0.94); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes rpg-die-land {
+  0% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+/* The roll shown first: the die, what it is rolled for, the bonus, what it must beat, and Roll. */
+.rpg-roll-offer {
+  align-items: center;
+  background: color-mix(in srgb, var(--wash-neutral-1000) 5.5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-violet-660) 30%, transparent);
+  border-radius: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.3rem;
+  padding: 0.55rem 0.75rem;
+}
+
+.rpg-roll-offer-die {
+  align-items: center;
+  display: flex;
+  flex: none;
+  height: 3rem;
+  justify-content: center;
+  position: relative;
+  width: 3rem;
+}
+
+.rpg-roll-offer-die > span {
+  color: var(--fg-slate-830);
+  font-size: 0.8rem;
+  font-weight: 700;
+  position: relative;
+}
+
+.rpg-roll-offer-terms {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+.rpg-roll-offer-terms > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.rpg-roll-offer-terms dt {
+  color: var(--rpg-muted, var(--fg-slate-830));
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rpg-roll-offer-terms dd {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin: 0;
+}
+
+.rpg-roll-button {
+  background: color-mix(in srgb, var(--accent-violet-660) 85%, transparent);
+  border: none;
+  border-radius: 0.55rem;
+  color: white;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.5rem 1rem;
+}
+
+.rpg-roll-button:hover:not(:disabled) {
+  background: var(--accent-violet-660);
+}
+
+.rpg-roll-button:focus-visible {
+  outline: 2px solid var(--accent-violet-660);
+  outline-offset: 2px;
+}
+
+.rpg-roll-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* The two dice settings beside the narration style. */
+.rpg-dice-settings {
+  align-items: center;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.rpg-dice-settings label {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: 0.75rem;
+  gap: 0.25rem;
+  white-space: nowrap;
+}

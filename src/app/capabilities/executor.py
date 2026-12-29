@@ -14,6 +14,7 @@ recorded decision approved this exact call. Callers never pass a bare
 """
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, get_args
 
@@ -71,6 +72,15 @@ class CapabilityExecutor(Protocol):
 CAPABILITY_RUNTIME: Port[CapabilityExecutor] = Port("capabilities.runtime", CapabilityExecutor, "at_most_one")
 
 
+_APPROVER: ContextVar[str | None] = ContextVar("omnix_capability_approver", default=None)
+
+
+def current_approver() -> str | None:
+    """The person who approved the capability call that is running, for an adapter whose resource is only for some
+    people. It says who, and permits nothing: the runtime has already judged the grant."""
+    return _APPROVER.get()
+
+
 def execute_capability(grant: CapabilityGrant, request: Any, *, user_request: str = "") -> Any:
     """Execute ``request`` under ``grant`` through the composed runtime."""
     if not isinstance(grant, CapabilityGrant):
@@ -78,7 +88,11 @@ def execute_capability(grant: CapabilityGrant, request: Any, *, user_request: st
     runtime = optional(CAPABILITY_RUNTIME)
     if runtime is None:
         raise CapabilityRuntimeUnavailable("capability runtime is not installed (assistant-tools feature disabled)")
-    return runtime(grant, request, user_request=user_request)
+    approver = _APPROVER.set(grant.approved_by)
+    try:
+        return runtime(grant, request, user_request=user_request)
+    finally:
+        _APPROVER.reset(approver)
 
 
 # The tools a live agent plans with (PA-1.3). Assistant tools implements it;
@@ -149,5 +163,6 @@ __all__ = [
     "CapabilityGrant",
     "CapabilityRuntimeUnavailable",
     "GrantSource",
+    "current_approver",
     "execute_capability",
 ]

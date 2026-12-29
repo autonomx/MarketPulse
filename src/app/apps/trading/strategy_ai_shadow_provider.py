@@ -16,6 +16,7 @@ import hashlib
 import inspect
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from json import JSONDecodeError
@@ -34,7 +35,7 @@ from app.providers.structured.parsing import decode_json_object
 
 from . import strategy_ai_shadow as shadow
 from .local_batch import per_instrument_format
-from .model_route import LOCAL_MODEL_LANE, is_local_provider, local_output_limit, no_thinking_options, trading_provider
+from .model_route import LOCAL_MODEL_LANE, is_local_provider, local_output_limit, thinking_options, trading_provider
 from .structured_llm import sends_json_schema
 from .strategy_repository import StrategyEvent, default_strategy_repository
 
@@ -48,6 +49,8 @@ AI_SHADOW_CIRCUIT_BACKOFF_SECONDS = (120, 300, 600)
 # How long a batch waits for the shared research lane while v2 or the intraday
 # LLM holds it. The call budget starts only once the batch holds the lane.
 AI_SHADOW_LANE_WAIT_SECONDS = 60.0
+# Output room for a reasoning trace when thinking is on; it counts against the output limit.
+AI_SHADOW_THINKING_OUTPUT_TOKENS = 4000
 
 
 class AIShadowReliabilityError(RuntimeError):
@@ -445,6 +448,9 @@ def _chat_call_unlocked(
     response_format: dict[str, Any],
     max_tokens: int,
     deadline: float,
+    temperature: float = 0,
+    thinking: str = "off",
+    attempt_seconds: float = AI_SHADOW_PRIMARY_ATTEMPT_SECONDS,
 ):
     dedicated = _uses_dedicated_lane(analyzer)
     now = time.monotonic()
@@ -463,7 +469,7 @@ def _chat_call_unlocked(
         if provider is None:
             raise AIShadowReliabilityError("ai_shadow_provider_unavailable")
         attempt_timeout = min(
-            AI_SHADOW_PRIMARY_ATTEMPT_SECONDS if attempt == 0 else remaining,
+            attempt_seconds if attempt == 0 else remaining,
             remaining,
         )
         try:
@@ -474,9 +480,9 @@ def _chat_call_unlocked(
                     stream=False,
                     response_format=response_format,
                     request_timeout_seconds=attempt_timeout,
-                    temperature=0,
+                    temperature=temperature,
                     max_tokens=local_output_limit(provider, max_tokens),
-                    **no_thinking_options(provider),
+                    **thinking_options(provider, thinking),
                 )
             else:
                 # Compatibility is selected before the call; never interpret an
@@ -603,8 +609,9 @@ def _cadence(policy: shadow.AIShadowPolicy) -> str:
             "every five minutes using only the generic causal market, "
             "indicator, cohort and execution evidence supplied to you. You are not "
             "given the canonical deterministic strategy state or its intraday-learning "
-            "classification. Preserve the prior thesis unless the new evidence justifies "
-            "changing it."
+            "classification. While long, preserve the position's thesis unless the new "
+            "evidence justifies changing it. While flat, judge the current evidence "
+            "afresh: an earlier skip is not a thesis to defend."
         )
     return (
         "You are the EVENT-DRIVEN policy. You are called only after a material "
@@ -680,12 +687,80 @@ def _assess_holding_lane(
     policy: shadow.AIShadowPolicy,
     rows: list[dict[str, Any]],
 ) -> shadow.AIShadowResult:
+    """Ask once, or ask several times at once and let deterministic code vote. The caller holds the lane."""
+
+    sampling = getattr(self, "sampling", None) or shadow.AIShadowSampling()
+    budget = sampling.call_budget_seconds or AI_SHADOW_TOTAL_CALL_BUDGET_SECONDS
+    deadline = time.monotonic() + budget
+    if sampling.samples == 1:
+        return _sample(self, policy=policy, rows=rows, sampling=sampling, deadline=deadline)
+    with ThreadPoolExecutor(max_workers=sampling.samples, thread_name_prefix="ai-shadow-sample") as pool:
+        futures = [
+            pool.submit(_sample, self, policy=policy, rows=rows, sampling=sampling, deadline=deadline)
+            for _ in range(sampling.samples)
+        ]
+        results: list[shadow.AIShadowResult] = []
+        errors: list[BaseException] = []
+        for future in futures:
+            try:
+                results.append(future.result())
+            except Exception as exc:  # noqa: BLE001 - the vote uses the samples that answered
+                errors.append(exc)
+    if not results:
+        raise errors[0]
+    return _voted(policy, rows, results)
+
+
+def _voted(
+    policy: shadow.AIShadowPolicy,
+    rows: list[dict[str, Any]],
+    results: list[shadow.AIShadowResult],
+) -> shadow.AIShadowResult:
+    decisions = []
+    sample_actions = {}
+    for row in rows:
+        instrument_id = str(row["instrument_id"])
+        samples = [
+            decision
+            for result in results
+            for decision in result.decisions
+            if decision.instrument_id == instrument_id
+        ]
+        decision, actions = shadow.vote_decisions(samples, is_long=not shadow._row_is_flat(row))
+        decisions.append(decision)
+        sample_actions[instrument_id] = actions
+    first = results[0]
+    return shadow.AIShadowResult(
+        policy=policy,
+        decisions=tuple(decisions),
+        provider=first.provider,
+        model=first.model,
+        input_characters=sum(result.input_characters for result in results),
+        output_characters=sum(result.output_characters for result in results),
+        input_tokens=sum(result.input_tokens for result in results),
+        output_tokens=sum(result.output_tokens for result in results),
+        total_tokens=sum(result.total_tokens for result in results),
+        usage_source=(
+            "provider" if all(result.usage_source == "provider" for result in results) else "estimated"
+        ),
+        sample_actions=sample_actions,
+    )
+
+
+def _sample(
+    self: shadow.AIShadowPolicyAnalyzer,
+    *,
+    policy: shadow.AIShadowPolicy,
+    rows: list[dict[str, Any]],
+    sampling: shadow.AIShadowSampling,
+    deadline: float,
+) -> shadow.AIShadowResult:
     payload = shadow._build_payload(rows, policy=policy)
     requested_ids = {str(row["instrument_id"]) for row in rows}
     base_messages = _messages(policy, payload)
     native_schema = _uses_dedicated_lane(self)
     response_format = _response_format(native_schema=native_schema)
-    deadline = time.monotonic() + AI_SHADOW_TOTAL_CALL_BUDGET_SECONDS
+    thinking_tokens = AI_SHADOW_THINKING_OUTPUT_TOKENS if sampling.thinking != "off" else 0
 
     input_characters = 0
     output_characters = 0
@@ -724,13 +799,19 @@ def _assess_holding_lane(
                 requires={},
                 schema_name="ai_shadow_batch_response",
             )
-        provider, response = _chat_call(
+        # Unlocked: the caller holds the lane, and parallel samples run on other threads.
+        provider, response = _chat_call_unlocked(
             self,
             messages=messages,
             model=model,
             response_format=response_format,
-            max_tokens=max(900, 300 * len(rows)),
+            max_tokens=max(900, 300 * len(rows)) + thinking_tokens,
             deadline=deadline,
+            temperature=sampling.temperature,
+            thinking=sampling.thinking,
+            attempt_seconds=(
+                _remaining(deadline) if sampling.thinking != "off" else AI_SHADOW_PRIMARY_ATTEMPT_SECONDS
+            ),
         )
         final_provider = provider
         final_response = response

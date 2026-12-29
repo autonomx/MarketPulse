@@ -11,7 +11,8 @@ from typing import Any, Protocol
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from .credentials import AssistantToolCredentialRecord, credential_for_tool, expires_at_from_now, is_expired, upsert_tool_credential
+from .connections import google_access_token_for_tool
+from .credentials import AssistantToolCredentialRecord, credential_for_tool, is_expired
 from .models import AssistantToolRequest, AssistantToolResult
 
 
@@ -172,9 +173,11 @@ class GoogleGmailRuntimeAdapter:
     def _access_token(self) -> str:
         if not is_expired(self.credential.expires_at):
             return self.credential.access_token
-        refreshed = _refresh_google_credential(self.credential)
-        self.credential = refreshed
-        return refreshed.access_token
+        # The shared refresh finds the OAuth client wherever it was set up (the environment or Omnix's client
+        # store) and raises when it cannot refresh, rather than sending Gmail a token it knows has expired.
+        token = google_access_token_for_tool("gmail")
+        self.credential = credential_for_tool("gmail") or self.credential.model_copy(update={"access_token": token})
+        return token
 
 
 def default_fake_gmail_adapter() -> FakeGmailRuntimeAdapter:
@@ -323,43 +326,3 @@ def _base64url_message(*, to: str, subject: str, body: str) -> str:
     message["Subject"] = subject
     message.set_content(body)
     return base64.urlsafe_b64encode(message.as_bytes()).decode("ascii").rstrip("=")
-
-
-def _refresh_google_credential(credential: AssistantToolCredentialRecord) -> AssistantToolCredentialRecord:
-    if not credential.refresh_token:
-        return credential
-    client_id = _env_str("GOOGLE_OAUTH_CLIENT_ID", "").strip()
-    client_secret = _env_str("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
-    if not client_id or not client_secret:
-        return credential
-    payload = _post_form_json(
-        "https://oauth2.googleapis.com/token",
-        {
-            "client_id": client_id,
-            "client_secret": client_secret,
-            "grant_type": "refresh_token",
-            "refresh_token": credential.refresh_token,
-        },
-    )
-    access_token = str(payload.get("access_token") or "")
-    if not access_token:
-        return credential
-    refreshed = credential.model_copy(
-        update={
-            "access_token": access_token,
-            "expires_at": expires_at_from_now(payload.get("expires_in")),
-        }
-    )
-    upsert_tool_credential(refreshed)
-    return refreshed
-
-
-def _post_form_json(url: str, values: dict[str, str]) -> dict[str, Any]:
-    request = Request(
-        url,
-        data=urlencode(values).encode("utf-8"),
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
-        method="POST",
-    )
-    with urlopen(request, timeout=20) as response:
-        return json.loads(response.read().decode("utf-8"))

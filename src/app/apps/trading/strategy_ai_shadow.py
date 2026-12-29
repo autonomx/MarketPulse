@@ -23,6 +23,7 @@ from .paper import (
 )
 from .strategy_intraday_learning import IntradayLearningSnapshot
 from .indicator_signals import MultiTimeframeIndicatorContext
+from .strategy_timeframes import resample_final_bars
 
 
 AIShadowPolicy = Literal["minute", "event"]
@@ -40,7 +41,15 @@ AIShadowRegime = Literal[
 # v2: the task states what confidence means (one model answered 0 for every decision without it).
 # v3: the model's own invalidation price is enforced; a local-model call covers at most five stocks.
 # v4: each arm asks the model at most once per clock-aligned five-minute slot.
-AI_SHADOW_POLICY_VERSION = "ai-shadow-policy-v4"
+# v5: the session's shape in five-minute bars; only the latest minutes in one-minute bars.
+# v6: five minutes is the decision timeframe; the model gets its last sale, time in the trade, the latest moves in
+#     ATRs and its distance from VWAP and the high, and says what changed before it picks an action.
+AI_SHADOW_POLICY_VERSION = "ai-shadow-policy-v6"
+# The model sees the session's shape in five-minute bars and only the latest minutes in one-minute bars.
+RECENT_1M_BARS = 10
+RECENT_5M_BARS = 24
+VOLUME_RATIO_PRIOR_BARS = 10
+ATR_PERIOD = 14
 MAX_NORMALIZED_UNITS = Decimal("1.5")
 ADD_UNITS = Decimal("0.5")
 REDUCE_UNITS = Decimal("0.5")
@@ -50,6 +59,8 @@ class AIShadowDecision(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     instrument_id: str
+    # Before the action on purpose: with thinking off, a field written first is the only reasoning the action gets.
+    changes_since_last_decision: str = Field(default="", max_length=500)
     action: AIShadowAction
     confidence: int = Field(ge=0, le=100)
     market_regime: AIShadowRegime
@@ -79,6 +90,32 @@ class AIShadowResult(BaseModel):
     output_tokens: int = Field(default=0, ge=0)
     total_tokens: int = Field(default=0, ge=0)
     usage_source: Literal["provider", "estimated"] = "estimated"
+    # With more than one sample: each instrument's normalized actions, in sample order, before the vote.
+    sample_actions: dict[str, tuple[AIShadowAction, ...]] = Field(default_factory=dict)
+
+
+class AIShadowSampling(BaseModel):
+    """How the model is asked. The default is one answer at temperature 0 with thinking off."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    samples: int = Field(default=1, ge=1, le=5)
+    # Identical answers at temperature 0 would make a vote pointless.
+    temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    thinking: Literal["off", "low", "medium", "high"] = "off"
+    # None: the provider's usual budget for one call.
+    call_budget_seconds: float | None = Field(default=None, gt=0)
+
+
+class AIShadowLastSale(BaseModel):
+    """The arm's most recent filled sale of a stock."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    price: Decimal
+    at: datetime
+    units: Decimal
+    closed_position: bool
 
 
 class AIShadowPositionState(BaseModel):
@@ -194,6 +231,80 @@ def _bar_row(bar: MarketBar) -> list[str]:
     ]
 
 
+def _average_true_range(bars: list[MarketBar]) -> Decimal | None:
+    """Simple mean of the last ATR_PERIOD true ranges; None without two bars."""
+
+    if len(bars) < 2:
+        return None
+    window = bars[-(ATR_PERIOD + 1):]
+    ranges = [
+        max(bar.high - bar.low, abs(bar.high - prior.close), abs(bar.low - prior.close))
+        for prior, bar in zip(window, window[1:])
+    ]
+    average = sum(ranges, Decimal("0")) / Decimal(len(ranges))
+    return average if average > 0 else None
+
+
+def _move_in_atr(bars: list[MarketBar], atr: Decimal | None) -> Decimal | None:
+    if len(bars) < 2 or atr is None:
+        return None
+    return (bars[-1].close - bars[-2].close) / atr
+
+
+def _pct_from(price: Decimal | None, reference: Decimal | None) -> Decimal | None:
+    if price is None or reference is None or reference <= 0:
+        return None
+    return (price / reference - Decimal("1")) * Decimal("100")
+
+
+def decision_context(
+    *,
+    regular_bars: list[MarketBar],
+    five_minute_bars: list[MarketBar],
+    current_price: Decimal | None,
+    session_vwap: Decimal | None,
+    session_high: Decimal | None,
+    position: AIShadowPositionState,
+    last_sale: AIShadowLastSale | None,
+    observed_at: datetime | None,
+) -> dict[str, Any]:
+    """Facts a small model would otherwise have to work out, or could not see at all.
+
+    Without its last sale the model bought back above the price it had sold at minutes earlier; without the move
+    in ATRs it treated one ordinary one-minute bar as a breakout or a breakdown.
+    """
+
+    def text(value: Decimal | None) -> str | None:
+        return None if value is None else str(round(value, 2))
+
+    def minutes_since(moment: datetime | None) -> int | None:
+        if moment is None or observed_at is None:
+            return None
+        return max(0, int((observed_at - moment).total_seconds() // 60))
+
+    atr_5m = _average_true_range(five_minute_bars)
+    atr_1m = _average_true_range(regular_bars)
+    sale = None
+    if last_sale is not None:
+        sale = {
+            "price": str(last_sale.price),
+            "minutes_ago": minutes_since(last_sale.at),
+            "units": str(last_sale.units),
+            "closed_position": last_sale.closed_position,
+            "current_vs_sale_pct": text(_pct_from(current_price, last_sale.price)),
+        }
+    return {
+        "decision_timeframe": "5m",
+        "minutes_since_entry": minutes_since(position.entry_time) if position.is_long else None,
+        "last_sale": sale,
+        "current_vs_vwap_pct": text(_pct_from(current_price, session_vwap)),
+        "current_vs_session_high_pct": text(_pct_from(current_price, session_high)),
+        "atr_5m": None if atr_5m is None else str(round(atr_5m, 4)),
+        "last_5m_close_change_in_atr_5m": text(_move_in_atr(five_minute_bars, atr_5m)),
+        "last_1m_close_change_in_atr_1m": text(_move_in_atr(regular_bars, atr_1m)),
+    }
+
+
 def feature_snapshot(
     *,
     candidate: GapperCandidate,
@@ -204,11 +315,14 @@ def feature_snapshot(
     execution: dict[str, Any],
     cohort_rank: int,
     position: AIShadowPositionState,
+    last_sale: AIShadowLastSale | None = None,
 ) -> dict[str, Any]:
     regular = [bar for bar in bars if bar.is_final and bar.session == "regular"]
-    recent = regular[-20:]
-    current_volume = recent[-1].volume if recent else Decimal("0")
-    prior_volumes = [bar.volume for bar in recent[-11:-1]]
+    recent = regular[-RECENT_1M_BARS:]
+    all_5m = list(resample_final_bars(regular, "5m"))
+    recent_5m = all_5m[-RECENT_5M_BARS:]
+    current_volume = regular[-1].volume if regular else Decimal("0")
+    prior_volumes = [bar.volume for bar in regular[-(VOLUME_RATIO_PRIOR_BARS + 1):-1]]
     average_prior_volume = (
         sum(prior_volumes, Decimal("0")) / Decimal(len(prior_volumes))
         if prior_volumes
@@ -266,6 +380,16 @@ def feature_snapshot(
         },
         "learning": learning.model_dump(mode="json"),
         "indicators": indicators.model_dump(mode="json"),
+        "decision_context": decision_context(
+            regular_bars=regular,
+            five_minute_bars=all_5m,
+            current_price=current,
+            session_vwap=learning.session_vwap,
+            session_high=learning.session_high,
+            position=position,
+            last_sale=last_sale,
+            observed_at=recent[-1].end_time if recent else None,
+        ),
         "execution": {
             "bid": str(execution.get("bid")) if execution.get("bid") is not None else None,
             "ask": str(execution.get("ask")) if execution.get("ask") is not None else None,
@@ -294,6 +418,15 @@ def feature_snapshot(
             "volume",
         ],
         "recent_1m_bars": [_bar_row(bar) for bar in recent],
+        "recent_5m_bar_columns": [
+            "end_time",
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume",
+        ],
+        "recent_5m_bars": [_bar_row(bar) for bar in recent_5m],
     }
 
 
@@ -454,6 +587,26 @@ def event_trigger_reasons(
     return unique_reasons
 
 
+def _row_is_flat(row: dict[str, Any]) -> bool:
+    feature = row.get("feature_snapshot")
+    position = feature.get("position") if isinstance(feature, dict) else None
+    units = _decimal(position.get("normalized_units")) if isinstance(position, dict) else None
+    return units is None or units <= 0
+
+
+def _model_row(row: dict[str, Any]) -> dict[str, Any]:
+    """While flat, the model sees only the previous action, not the reasoning behind it.
+
+    A skip is not a thesis. Shown its own earlier reasoning, a local model repeated one skip for hours while the
+    evidence changed under it.
+    """
+
+    previous = row.get("previous_decision")
+    if not isinstance(previous, dict) or not _row_is_flat(row):
+        return row
+    return {**row, "previous_decision": {"action": previous.get("action")}}
+
+
 def _build_payload(
     rows: list[dict[str, Any]],
     *,
@@ -470,7 +623,13 @@ def _build_payload(
             "trend. Always provide a causal invalidation price when entering/adding "
             "if the supplied evidence supports one. confidence is an integer from 1 "
             "to 100: how strongly the supplied evidence supports the action you chose, "
-            "whichever action that is, so a skip you are sure of scores high."
+            "whichever action that is, so a skip you are sure of scores high. "
+            "Decide on the five-minute timeframe: recent_5m_bars and the five_minute indicators are the "
+            "evidence; recent_1m_bars and the one_minute indicators are background and never a reason to act "
+            "by themselves. decision_context gives your last sale of this stock, minutes in the trade, the "
+            "latest closes' changes in ATRs, and the distance from VWAP and the session high. Write "
+            "changes_since_last_decision first: what in the evidence changed since your previous decision, "
+            "or that nothing material did."
         ),
         "normalization": {
             "enter_units": "1.0",
@@ -479,17 +638,18 @@ def _build_payload(
             "reduce_units": "0.5",
             "real_money_authority": False,
         },
-        "candidates": rows,
+        "candidates": [_model_row(row) for row in rows],
     }
 
 
 class AIShadowPolicyAnalyzer:
-    def __init__(self, provider_factory=None) -> None:
+    def __init__(self, provider_factory=None, sampling: AIShadowSampling | None = None) -> None:
         if provider_factory is None:
             from .strategy_ai_shadow_provider import get_trading_research_provider
 
             provider_factory = get_trading_research_provider
         self.provider_factory = provider_factory
+        self.sampling = sampling or AIShadowSampling()
 
     def assess(
         self,
@@ -500,6 +660,42 @@ class AIShadowPolicyAnalyzer:
         from .strategy_ai_shadow_provider import _reliable_assess
 
         return _reliable_assess(self, policy=policy, rows=rows)
+
+
+def vote_decisions(
+    samples: list[AIShadowDecision],
+    *,
+    is_long: bool,
+) -> tuple[AIShadowDecision, tuple[AIShadowAction, ...]]:
+    """One decision from several samples of the same evidence, and each sample's normalized action.
+
+    An action that more than half the samples chose wins, as that first sample. Without a majority nothing
+    changes: hold while long, skip while flat. Deterministic code decides; the samples are proposals.
+    """
+
+    if not samples:
+        raise ValueError("no samples to vote on")
+    state = AIShadowPositionState(
+        policy="minute",
+        instrument_id=samples[0].instrument_id,
+        normalized_units=Decimal("1") if is_long else Decimal("0"),
+    )
+    actions = tuple(normalize_action_for_position(sample.action, state)[0] for sample in samples)
+    for action in dict.fromkeys(actions):
+        if actions.count(action) * 2 > len(actions):
+            return samples[actions.index(action)], actions
+    quiet: AIShadowAction = "hold" if is_long else "skip"
+    if quiet in actions:
+        return samples[actions.index(quiet)], actions
+    return (
+        samples[0].model_copy(
+            update={
+                "action": quiet,
+                "reason": f"No majority among {len(actions)} samples ({', '.join(actions)}); nothing changes.",
+            }
+        ),
+        actions,
+    )
 
 
 def normalize_action_for_position(
@@ -745,17 +941,21 @@ __all__ = [
     "AIShadowAction",
     "AIShadowDecision",
     "AIShadowFillSimulation",
+    "AIShadowLastSale",
     "AIShadowPolicy",
     "AIShadowPolicyAnalyzer",
     "AIShadowPositionState",
     "AIShadowResult",
+    "AIShadowSampling",
     "MAX_NORMALIZED_UNITS",
     "REDUCE_UNITS",
     "apply_fill",
+    "decision_context",
     "desired_fill",
     "event_trigger_reasons",
     "feature_snapshot",
     "normalize_action_for_position",
     "policy_feature_snapshot",
     "simulate_ai_shadow_fill",
+    "vote_decisions",
 ]

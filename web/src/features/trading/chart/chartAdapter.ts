@@ -18,6 +18,7 @@ import {
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
   type ISeriesPrimitive,
+  type ITimeScaleApi,
   type LineData,
   type Logical,
   type MouseEventParams,
@@ -35,13 +36,37 @@ import { indicatorOutputs, indicatorPaneScale, type CoreIndicatorId, type CoreIn
 import type { MarketBar } from '../tradingTypes';
 import type { TradingComparisonPlacement } from '../tradingComparisons';
 import { formatTradingChartTick, formatTradingChartTime } from '../tradingTime';
+import { FCV_INDICATOR_COLORS, fcvChart, type FcvAppearance } from '../fcv/theme';
 
 // The terminal's chart colours (W-3): TradingView-like candles, axis text, grid and scale borders.
-const CANDLE_UP = '#089981';
-const CANDLE_DOWN = '#f23645';
-const CHART_TEXT = { dark: '#b2b5be', light: '#131722' } as const;
-const CHART_GRID = { dark: 'rgba(42, 46, 57, 0.6)', light: 'rgba(224, 227, 235, 0.8)' } as const;
-const CHART_BORDER = { dark: '#2a2e39', light: '#e0e3eb' } as const;
+// Candles and volume keep one colour in both appearances (fcv/theme.ts).
+const CANDLE_UP = fcvChart.light.candleUp;
+const CANDLE_DOWN = fcvChart.light.candleDown;
+const VOLUME_UP = fcvChart.light.volumeUp;
+const VOLUME_DOWN = fcvChart.light.volumeDown;
+
+/** The chart's colours, type, grid and crosshair for an appearance: FirstChartView's look (FCV-1). */
+export function tradingChartThemeOptions(appearance: FcvAppearance) {
+  const theme = fcvChart[appearance];
+  const crosshairLine = { color: theme.crosshair, style: LineStyle.Dashed, labelBackgroundColor: theme.crosshairLabel };
+  return {
+    layout: {
+      background: { color: 'transparent' },
+      textColor: theme.text,
+      fontFamily: theme.fontFamily,
+      fontSize: theme.fontSize,
+      panes: { separatorColor: theme.paneSeparator, separatorHoverColor: theme.paneSeparatorHover },
+    },
+    grid: {
+      vertLines: { color: theme.grid, style: LineStyle.SparseDotted },
+      horzLines: { color: theme.grid, style: LineStyle.SparseDotted },
+    },
+    crosshair: { vertLine: crosshairLine, horzLine: crosshairLine },
+    leftPriceScale: { borderColor: theme.border },
+    rightPriceScale: { borderColor: theme.border },
+    timeScale: { borderColor: theme.border },
+  };
+}
 
 export type TradingChartTypeGroup = 'candles' | 'lines' | 'areas' | 'columns' | 'profiles' | 'specialty';
 export const TRADING_CHART_TYPE_GROUPS: readonly { id: TradingChartTypeGroup; label: string }[] = [
@@ -110,7 +135,14 @@ export type TradingComparisonData = {
   visible: boolean;
   bars: readonly MarketBar[];
 };
-export const DEFAULT_TRADING_RIGHT_OFFSET = 10;
+/** Bars of empty space right of the latest bar, and the default bar width in pixels: FirstChartView's (FCV-2). */
+export const DEFAULT_TRADING_RIGHT_OFFSET = 6;
+const CHART_PRICE_SCALE_MARGINS = { top: 0.2, bottom: 0.08 };
+export const DEFAULT_TRADING_BAR_SPACING = 7;
+
+const GROUPED_PRICE = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Prices on the axis, the crosshair and the last-price label with thousands separators, as FirstChartView shows them. */
+export const groupedPriceFormat = { type: 'custom' as const, minMove: 0.01, formatter: (price: number) => GROUPED_PRICE.format(price) };
 const INDICATOR_CANDLE_UP = '#089981';
 const INDICATOR_CANDLE_DOWN = '#f23645';
 type PriceSeries =
@@ -135,6 +167,35 @@ export function constrainZoomOutRange(
   const anchorRatio = (anchor - nextRange.from) / nextWidth;
   const from = anchor - maxWidth * anchorRatio;
   return { from, to: from + maxWidth };
+}
+
+const WHEEL_LINE_PIXELS = 33;
+
+/** A wheel delta in pixels: Firefox reports mouse-wheel steps in lines (about 3 a notch), not pixels (about 100). */
+export function wheelDeltaPixels(delta: number, deltaMode: number, pageSize: number): number {
+  if (deltaMode === 1) return delta * WHEEL_LINE_PIXELS;
+  if (deltaMode === 2) return delta * pageSize;
+  return delta;
+}
+
+/**
+ * The exact, fractional logical position under x. `coordinateToLogical` rounds up to a whole bar, and a
+ * zoom anchored on that rounded bar shifts the chart sideways by up to a bar per wheel step (jitter).
+ * Bars map to coordinates linearly, so two neighbouring whole bars give the exact position.
+ */
+export function fractionalLogicalAtCoordinate(
+  timeScale: Pick<ITimeScaleApi<Time>, 'logicalToCoordinate'>,
+  range: LogicalRange,
+  x: number,
+): number | null {
+  if (!Number.isFinite(x)) return null;
+  const base = Math.round(range.from);
+  const start = timeScale.logicalToCoordinate(base as Logical);
+  const next = timeScale.logicalToCoordinate((base + 1) as Logical);
+  if (start === null || next === null) return null;
+  const spacing = next - start;
+  if (!Number.isFinite(spacing) || spacing <= 0) return null;
+  return base + (x - start) / spacing;
 }
 
 function timestamp(value: string): UTCTimestamp {
@@ -347,7 +408,7 @@ function volumeCandleData(bar: MarketBar, bars: readonly MarketBar[], multiplier
   return { ...candlestickData(bar, multiplier), color };
 }
 export function volumeData(bar: MarketBar): HistogramData<UTCTimestamp> {
-  return { time: timestamp(bar.start_time), value: Number(bar.volume), color: Number(bar.close) >= Number(bar.open) ? 'rgba(32,201,151,.45)' : 'rgba(255,107,107,.42)' };
+  return { time: timestamp(bar.start_time), value: Number(bar.volume), color: Number(bar.close) >= Number(bar.open) ? VOLUME_UP : VOLUME_DOWN };
 }
 
 /** Chart types whose bars are built from price moves, not time (each plots its own bar times). */
@@ -516,22 +577,34 @@ function displayBars(bars: readonly MarketBar[], type: TradingChartType): readon
   return bars;
 }
 
+/** An output's colour when it sets none: FirstChartView's (FCV-4) for its studies, Omnix's own for the rest. */
 function indicatorColor(output: IndicatorOutput): string {
   if (output.key.startsWith('bull-market-band:sma')) return '#ff6b6b';
   if (output.key.startsWith('bull-market-band:ema')) return '#40ad50';
   if (output.key.includes('support') || output.key.includes('value-area-low')) return '#20c997';
   if (output.key.includes('resistance') || output.key.includes('value-area-high')) return '#ff6b6b';
   if (output.key.includes('poc')) return '#ffd43b';
+  if (output.key.startsWith('bollinger')) return FCV_INDICATOR_COLORS.bollinger;
   if (output.key.includes('upper')) return '#74c0fc';
   if (output.key.includes('lower')) return '#74c0fc';
   if (output.key.includes('middle')) return '#a5d8ff';
-  if (output.key.includes('signal')) return '#ff922b';
-  if (output.key.includes('histogram')) return '#20c997';
+  if (output.key.includes('signal')) return FCV_INDICATOR_COLORS.signal;
+  if (output.key.includes('histogram')) return '#26a69a';
+  if (output.key.startsWith('macd')) return FCV_INDICATOR_COLORS.macd;
+  if (output.key.startsWith('rsi')) return FCV_INDICATOR_COLORS.rsi;
   if (output.key.startsWith('atr')) return '#ffa94d';
   if (output.key.startsWith('vwap')) return '#ffd43b';
-  if (output.key.startsWith('sma')) return '#ffd43b';
-  if (output.key.startsWith('ema')) return '#e599f7';
+  if (output.key.startsWith('sma')) return FCV_INDICATOR_COLORS.sma;
+  if (output.key.startsWith('ema')) return FCV_INDICATOR_COLORS.ema;
   return '#5c7cfa';
+}
+
+/**
+ * An indicator series' name on the chart: FirstChartView names none there (FCV-4), so the name shows only beside the
+ * value label when the output's labels are on the price scale; the legend names it otherwise.
+ */
+function indicatorSeriesTitle(output: IndicatorOutput): string {
+  return output.valuesInStatusLine !== false && output.labelsOnPriceScale === true ? output.title : '';
 }
 
 /** The pane an output is drawn in: null for the price pane, else its indicator's (or its source's) pane id. */
@@ -693,11 +766,11 @@ export class TradingChartAdapter {
   private chartType: TradingChartType;
   private readonly revisions = new Map<number, number>();
   private readonly viewportListeners = new Set<() => void>();
+  /** Crosshair listeners, told also of a crosshair set from another chart, for which the library fires no event. */
+  private readonly crosshairListeners = new Set<(point: TradingCrosshairPoint | null) => void>();
   private readonly priceSeriesPrimitives = new Set<ISeriesPrimitive<Time>>();
   /** Script fills (TVP-11.1), by output key: the primitive on each fill's hidden series. */
   private readonly fillPrimitives = new Map<string, FillBandPrimitive>();
-  /** Bar-click listeners (time sync), also told of clicks the pan handling takes (`clickAt`). */
-  private readonly barClickListeners = new Set<(timeMs: number) => void>();
   private readonly comparisonViewportHandler = () => {
     this.renderComparisonSeries();
     this.renderViewportAverage();
@@ -731,35 +804,42 @@ export class TradingChartAdapter {
     this.chartType = chartType;
     this.chart = createChart(container, {
       autoSize: true,
-      layout: { background: { color: 'transparent' }, textColor: CHART_TEXT.dark },
-      crosshair: { mode: CrosshairMode.Normal },
-      grid: { vertLines: { color: CHART_GRID.dark }, horzLines: { color: CHART_GRID.dark } },
-      rightPriceScale: { borderColor: CHART_BORDER.dark },
+      ...tradingChartThemeOptions('dark'),
+      crosshair: { ...tradingChartThemeOptions('dark').crosshair, mode: CrosshairMode.Normal },
       timeScale: {
-        borderColor: 'rgba(140,160,180,.18)',
+        borderColor: fcvChart.dark.border,
         timeVisible: true,
         secondsVisible: false,
         fixLeftEdge: false,
         fixRightEdge: false,
         rightOffset: DEFAULT_TRADING_RIGHT_OFFSET,
+        barSpacing: DEFAULT_TRADING_BAR_SPACING,
+        minBarSpacing: 1,
       },
+      // FirstChartView's chart view (FCV-2): panning, wheel zoom, axis drags and axis double-click resets are the
+      // chart library's own, with FirstChartView's scale width and bottom margin; Omnix adds no pointer handling of its
+      // own on the chart. The top margin stays the library's 20% while the chart header floats over the chart's top
+      // (FirstChartView's 10% would put the newest candles under it); FCV-7 moves the header and takes 10%.
+      rightPriceScale: { borderColor: fcvChart.dark.border, minimumWidth: 76, scaleMargins: CHART_PRICE_SCALE_MARGINS },
+      leftPriceScale: { borderColor: fcvChart.dark.border, minimumWidth: 76, scaleMargins: CHART_PRICE_SCALE_MARGINS },
       handleScale: {
         mouseWheel: true,
         pinch: true,
-        axisPressedMouseMove: { time: false, price: false },
+        axisPressedMouseMove: { time: true, price: true },
         axisDoubleClickReset: { time: true, price: true },
       },
       handleScroll: {
         mouseWheel: true,
-        pressedMouseMove: false,
+        pressedMouseMove: true,
         horzTouchDrag: true,
         vertTouchDrag: true,
       },
-      kineticScroll: { mouse: true, touch: true },
+      kineticScroll: { mouse: false, touch: true },
     });
     this.setTimezone('UTC');
     this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.comparisonViewportHandler);
     this.priceSeries = this.createPriceSeries(chartType);
+    this.applyPriceFormat(chartType);
     this.volumeSeries = this.chart.addSeries(HistogramSeries, { priceScaleId: 'volume', priceFormat: { type: 'volume' }, priceLineVisible: false });
     this.volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
   }
@@ -883,6 +963,7 @@ export class TradingChartAdapter {
     this.chartType = type;
     this.sessionPriceLine = null;
     this.priceSeries = this.createPriceSeries(type);
+    this.applyPriceFormat(type);
     this.priceSeries.applyOptions({ lastValueVisible: this.latestValueLabelVisible });
     for (const primitive of this.priceSeriesPrimitives) this.priceSeries.attachPrimitive(primitive);
     this.renderSessionPriceLine();
@@ -894,17 +975,7 @@ export class TradingChartAdapter {
 
   setAppearance(appearance: TradingChartAppearance): void {
     this.assertActive();
-    const light = appearance === 'light';
-    const textColor = light ? CHART_TEXT.light : CHART_TEXT.dark;
-    const gridColor = light ? CHART_GRID.light : CHART_GRID.dark;
-    const borderColor = light ? CHART_BORDER.light : CHART_BORDER.dark;
-    this.chart.applyOptions({
-      layout: { background: { color: 'transparent' }, textColor },
-      grid: { vertLines: { color: gridColor }, horzLines: { color: gridColor } },
-      leftPriceScale: { borderColor },
-      rightPriceScale: { borderColor },
-      timeScale: { borderColor },
-    });
+    this.chart.applyOptions(tradingChartThemeOptions(appearance));
   }
 
   setTimezone(timeZone: string): void {
@@ -933,8 +1004,60 @@ export class TradingChartAdapter {
     this.volumeSeries.setData(volume);
     this.noteSeriesTimes('volume', volume);
     this.renderComparisonSeries();
-    if (fit) this.fitContent();
+    if (fit) this.showLatest();
     else if (visibleRange) this.chart.timeScale().setVisibleLogicalRange(visibleRange);
+  }
+
+  /**
+   * New bars (another symbol or interval) open as FirstChartView opens them: the default bar spacing, scrolled to
+   * the latest bar, prices auto-scaled. `fitContent` still fits every bar when asked to.
+   */
+  showLatest(): void {
+    this.assertActive();
+    const timeScale = this.chart.timeScale();
+    timeScale.applyOptions({ barSpacing: DEFAULT_TRADING_BAR_SPACING, rightOffset: this.rightOffset });
+    timeScale.scrollToRealTime();
+    this.chart.priceScale(this.priceScaleSide).setAutoScale(true);
+    this.maxZoomOutRange = null;
+  }
+
+  /**
+   * Whether dragging the chart pans it. Off while a drawing tool or replay's bar selection owns the pointer, as in
+   * FirstChartView; the axes stay draggable.
+   */
+  setPanEnabled(enabled: boolean): void {
+    this.assertActive();
+    this.chart.applyOptions({ handleScroll: { pressedMouseMove: enabled, horzTouchDrag: enabled, vertTouchDrag: enabled } });
+  }
+
+  /** Keeps the scale of each indicator pane the user dragged, so recomputed indicators don't reset it. */
+  rememberIndicatorScaleRanges(): void {
+    this.assertActive();
+    this.indicatorPaneIds.forEach((paneId, index) => {
+      const priceScale = this.panePriceScale(index + 1);
+      const range = priceScale?.options().autoScale === false ? priceScale.getVisibleRange() : null;
+      if (range) this.indicatorScaleRanges.set(paneId, { from: range.from, to: range.to });
+    });
+  }
+
+  /** Whether the main price scale fits the visible bars; dragging its axis turns that off. */
+  mainPriceScaleAutoScale(): boolean {
+    this.assertActive();
+    return this.chart.priceScale(this.priceScaleSide).options().autoScale !== false;
+  }
+
+  /**
+   * Tells viewport listeners the view moved. The chart reports time-range changes itself but not price-axis drags
+   * or wheel steps, so the panel calls this after its own pointer and wheel events (FCV-2).
+   */
+  viewportChanged(): void {
+    this.assertActive();
+    this.notifyViewportChange();
+  }
+
+  private applyPriceFormat(type: TradingChartType): void {
+    if (isVolumeColumnType(type)) return;
+    this.priceSeries.applyOptions({ priceFormat: groupedPriceFormat });
   }
 
   setIndicators(bars: readonly MarketBar[], indicators: readonly CoreIndicatorInstance[]): void {
@@ -1101,7 +1224,7 @@ export class TradingChartAdapter {
       time: timestamp(point.time), open: point.open ?? point.value, high: point.high ?? point.value, low: point.low ?? point.value, close: point.value,
       ...(point.color ? { color: point.color, wickColor: point.color, borderColor: point.color } : {}),
     }));
-    series.applyOptions({ title: output.valuesInStatusLine === false ? '' : output.title, lastValueVisible: output.labelsOnPriceScale === true, priceScaleId, ...indicatorPriceFormat(output.precision) });
+    series.applyOptions({ title: indicatorSeriesTitle(output), lastValueVisible: output.labelsOnPriceScale === true, priceScaleId, ...indicatorPriceFormat(output.precision) });
     this.noteSeriesTimes(`indicator:${output.key}`, data);
     series.setData(data);
   }
@@ -1153,7 +1276,7 @@ export class TradingChartAdapter {
         const lineStyle = indicatorLineStyle(output.lineStyle);
         const commonOptions = {
           color,
-          title: output.valuesInStatusLine === false ? '' : output.title,
+          title: indicatorSeriesTitle(output),
           lastValueVisible: output.labelsOnPriceScale === true,
           priceLineVisible: false,
           ...indicatorPriceFormat(output.precision),
@@ -1192,7 +1315,7 @@ export class TradingChartAdapter {
       if (columns) {
         (series as ISeriesApi<'Histogram'>).applyOptions({
           color: output.color ?? indicatorColor(output),
-          title: output.valuesInStatusLine === false || output.kind === 'background' ? '' : output.title,
+          title: output.kind === 'background' ? '' : indicatorSeriesTitle(output),
           lastValueVisible: output.labelsOnPriceScale === true,
           priceLineVisible: false,
           priceScaleId,
@@ -1202,10 +1325,11 @@ export class TradingChartAdapter {
         const lineStyle = indicatorLineStyle(output.lineStyle);
         (series as ISeriesApi<'Line'>).applyOptions({
           color: output.color ?? indicatorColor(output),
-          title: output.valuesInStatusLine === false ? '' : output.title,
+          title: indicatorSeriesTitle(output),
           lastValueVisible: output.labelsOnPriceScale === true,
           priceLineVisible: false,
           lineWidth: output.lineWidth ?? 1,
+          crosshairMarkerVisible: false,
           priceScaleId,
           ...indicatorLineShape(output),
           ...(lineStyle === undefined ? {} : { lineStyle }),
@@ -1608,43 +1732,22 @@ export class TradingChartAdapter {
     this.assertActive();
     const timeScale = this.chart.timeScale();
     const range = timeScale.getVisibleLogicalRange();
-    const anchor = timeScale.coordinateToLogical(x);
+    const anchor = range ? fractionalLogicalAtCoordinate(timeScale, range, x) : null;
     if (!range || anchor === null || !Number.isFinite(deltaY)) return;
     const normalizedDelta = Math.max(-0.35, Math.min(0.35, deltaY / 500));
     const factor = Math.exp(normalizedDelta);
-    const nextRange: LogicalRange = {
-      from: anchor - (anchor - range.from) * factor,
-      to: anchor + (range.to - anchor) * factor,
+    // Scale the visible edges, half a bar outside `from` and `to`, about the anchor: that is what keeps
+    // the point under the pointer still. Scaling `from` and `to` themselves drifted it on every step.
+    const edges = { from: range.from - 0.5, to: range.to + 0.5 };
+    const nextEdges: LogicalRange = {
+      from: anchor - (anchor - edges.from) * factor,
+      to: anchor + (edges.to - anchor) * factor,
     };
-    timeScale.setVisibleLogicalRange(constrainZoomOutRange(nextRange, this.maxZoomOutRange, anchor));
-  }
-
-  panTimeByPixels(deltaX: number): void {
-    this.assertActive();
-    if (!Number.isFinite(deltaX) || deltaX === 0) return;
-    const timeScale = this.chart.timeScale();
-    const range = timeScale.getVisibleLogicalRange();
-    if (!range) return;
-
-    // Use the current bar spacing instead of converting the range endpoints
-    // back to coordinates. Once a drag moves past the loaded data, the chart
-    // clamps both out-of-range logical coordinates to the same edge, making
-    // that coordinate-based calculation return zero and stopping the drag.
-    const pixelsPerLogical = timeScale.options().barSpacing;
-    if (!Number.isFinite(pixelsPerLogical) || pixelsPerLogical <= 0) return;
-    const logicalDelta = deltaX / pixelsPerLogical;
-    timeScale.setVisibleLogicalRange({ from: range.from - logicalDelta, to: range.to - logicalDelta });
-  }
-
-  panPriceScaleByPixels(deltaY: number): void {
-    this.assertActive();
-    this.panPanePriceScaleByPixels(0, deltaY);
-  }
-
-  panPriceScaleByPixelsAtCoordinate(y: number, deltaY: number): void {
-    this.assertActive();
-    if (!Number.isFinite(y)) return;
-    this.panPanePriceScaleByPixels(this.paneIndexAtCoordinate(y), deltaY);
+    const maxEdges = this.maxZoomOutRange
+      ? { from: this.maxZoomOutRange.from - 0.5, to: this.maxZoomOutRange.to + 0.5 }
+      : null;
+    const constrained = constrainZoomOutRange(nextEdges, maxEdges, anchor);
+    timeScale.setVisibleLogicalRange({ from: constrained.from + 0.5, to: constrained.to - 0.5 });
   }
 
   indicatorPaneIdAtCoordinate(y: number): string | null {
@@ -1697,21 +1800,6 @@ export class TradingChartAdapter {
     return this.indicatorValueFromCoordinate(id, clientY - chartRect.top);
   }
 
-  private panPanePriceScaleByPixels(paneIndex: number, deltaY: number): void {
-    if (!Number.isFinite(deltaY) || deltaY === 0) return;
-    const priceScale = this.panePriceScale(paneIndex);
-    const range = priceScale?.getVisibleRange();
-    const paneHeight = this.chart.panes()[paneIndex]?.getHeight() ?? this.chart.chartElement().getBoundingClientRect().height;
-    if (!priceScale || !range || !Number.isFinite(paneHeight) || paneHeight <= 0) return;
-    const priceDelta = deltaY / paneHeight * (range.to - range.from);
-    priceScale.setAutoScale(false);
-    const nextRange = { from: range.from - priceDelta, to: range.to - priceDelta };
-    priceScale.setVisibleRange(nextRange);
-    const paneId = paneIndex > 0 ? this.indicatorPaneIds[paneIndex - 1] : undefined;
-    if (paneId) this.indicatorScaleRanges.set(paneId, nextRange);
-    this.notifyViewportChange();
-  }
-
   private paneIndexAtCoordinate(y: number): number {
     if (!Number.isFinite(y)) return 0;
     const chartRect = this.chart.chartElement().getBoundingClientRect();
@@ -1744,27 +1832,6 @@ export class TradingChartAdapter {
     return null;
   }
 
-  zoomPriceScaleAtCoordinate(y: number, deltaY: number): void {
-    this.assertActive();
-    const paneIndex = this.paneIndexAtCoordinate(y);
-    const priceScale = this.panePriceScale(paneIndex);
-    if (!priceScale) return;
-    const range = priceScale.getVisibleRange();
-    const anchor = this.paneValueAtCoordinate(paneIndex, y);
-    if (!range || anchor === null || !Number.isFinite(deltaY)) return;
-    const normalizedDelta = Math.max(-0.35, Math.min(0.35, deltaY / 500));
-    const factor = Math.exp(normalizedDelta);
-    const nextRange = {
-      from: anchor - (anchor - range.from) * factor,
-      to: anchor + (range.to - anchor) * factor,
-    };
-    priceScale.setAutoScale(false);
-    priceScale.setVisibleRange(nextRange);
-    const paneId = paneIndex > 0 ? this.indicatorPaneIds[paneIndex - 1] : undefined;
-    if (paneId) this.indicatorScaleRanges.set(paneId, nextRange);
-    this.notifyViewportChange();
-  }
-
   isPriceScaleCoordinate(x: number): boolean {
     this.assertActive();
     const width = this.chart.chartElement().getBoundingClientRect().width;
@@ -1784,6 +1851,22 @@ export class TradingChartAdapter {
     const priceScaleWidth = this.chart.priceScale(this.priceScaleSide).width();
     if (!Number.isFinite(x) || width <= 0 || priceScaleWidth <= 0) return false;
     return this.priceScaleSide === 'right' ? x >= width - priceScaleWidth : x <= priceScaleWidth;
+  }
+
+  /** Whether a y coordinate relative to the chart element is on the time axis along the bottom. */
+  isTimeScaleCoordinate(y: number): boolean {
+    this.assertActive();
+    const height = this.chart.chartElement().getBoundingClientRect().height;
+    const timeScaleHeight = this.chart.timeScale().height();
+    if (!Number.isFinite(y) || height <= 0 || timeScaleHeight <= 0) return false;
+    return y >= height - timeScaleHeight && y <= height;
+  }
+
+  /** Default bar spacing and right offset, scrolled to the latest bar: the time axis's double-click reset. */
+  resetTimeScale(): void {
+    this.assertActive();
+    this.chart.timeScale().resetTimeScale();
+    this.notifyViewportChange();
   }
 
   setPriceScaleAutoScale(autoScale: boolean): void {
@@ -1953,38 +2036,14 @@ export class TradingChartAdapter {
     return () => this.chart.unsubscribeClick(handler);
   }
 
-  /**
-   * A click on a bar of the chart: its time in milliseconds (time sync, TVP-4.2). Mouse presses on the chart are taken
-   * by its pan handling, which reports a press without a drag through `clickAt`; the chart's own click event covers the
-   * presses it lets through (touch, replay).
-   */
+  /** A click on a bar of the chart: its time in milliseconds (time sync, TVP-4.2), from the chart's own click event. */
   onBarClick(listener: (timeMs: number) => void): () => void {
     this.assertActive();
     const handler = (parameter: { time?: Time }) => {
       if (typeof parameter.time === 'number') listener(parameter.time * 1000);
     };
     this.chart.subscribeClick(handler);
-    this.barClickListeners.add(listener);
-    return () => {
-      this.chart.unsubscribeClick(handler);
-      this.barClickListeners.delete(listener);
-    };
-  }
-
-  /** A click at a pane x that the chart's pan handling took: the bar under it, if any, to the bar-click listeners. */
-  clickAt(x: number): void {
-    this.assertActive();
-    const logical = this.chart.timeScale().coordinateToLogical(x);
-    if (logical === null) return;
-    // Only a bar the chart has (as the chart's own click event gives), not the empty space before or after them.
-    const index = Math.round(logical);
-    const timeIndex = this.timeIndex();
-    if (index < 0 || index >= timeIndex.length) return;
-    const time = timeIndex.timeForLogicalIndex(index);
-    if (time === null) return;
-    const timeMs = Date.parse(time);
-    if (!Number.isFinite(timeMs)) return;
-    for (const listener of [...this.barClickListeners]) listener(timeMs);
+    return () => this.chart.unsubscribeClick(handler);
   }
 
   onCrosshair(listener: (point: TradingCrosshairPoint | null) => void): () => void {
@@ -2002,9 +2061,23 @@ export class TradingChartAdapter {
       listener(typeof price === 'number' ? { time: parameter.time, price: price / this.priceScaleMultiplier } : null);
     };
     this.chart.subscribeCrosshairMove(handler);
-    return () => this.chart.unsubscribeCrosshairMove(handler);
+    this.crosshairListeners.add(listener);
+    return () => {
+      this.chart.unsubscribeCrosshairMove(handler);
+      this.crosshairListeners.delete(listener);
+    };
   }
-  setCrosshair(point: TradingCrosshairPoint | null): void { this.assertActive(); if (point === null) this.chart.clearCrosshairPosition(); else this.chart.setCrosshairPosition(point.price * this.priceScaleMultiplier, point.time, this.priceSeries); }
+  /**
+   * Shows the crosshair where another chart's is (sync). The library fires no crosshair event for a position set this
+   * way, so the listeners are told here: the legend follows a synced crosshair as it follows the pointer (FCV-4).
+   */
+  setCrosshair(point: TradingCrosshairPoint | null): void {
+    this.assertActive();
+    if (point === null) this.chart.clearCrosshairPosition();
+    else this.chart.setCrosshairPosition(point.price * this.priceScaleMultiplier, point.time, this.priceSeries);
+    const synced = point === null ? null : { time: point.time, price: point.price };
+    for (const listener of [...this.crosshairListeners]) listener(synced);
+  }
   onVisibleRange(listener: (range: TradingVisibleRange | null) => void): () => void { this.assertActive(); const handler = (range: TradingVisibleRange | null) => listener(range); this.chart.timeScale().subscribeVisibleTimeRangeChange(handler); return () => this.chart.timeScale().unsubscribeVisibleTimeRangeChange(handler); }
   onViewportChange(listener: () => void): () => void {
     this.assertActive();
@@ -2080,7 +2153,7 @@ export class TradingChartAdapter {
     };
   }
   api(): IChartApi { this.assertActive(); return this.chart; }
-  destroy(): void { if (this.destroyed) return; this.restoreFullscreenPaneHeights(); this.destroyed = true; this.chart.timeScale().unsubscribeVisibleLogicalRangeChange(this.comparisonViewportHandler); this.revisions.clear(); this.bars = []; this.priceTimes = []; this.seriesTimes.clear(); this.invalidateDrawingTimes(); this.indicatorOutputs = []; this.comparisonData = []; this.indicatorSeries.clear(); this.indicatorMarkerPlugins.clear(); this.comparisonSeries.clear(); this.comparisonSeriesPanes.clear(); this.comparisonSeriesOptions.clear(); this.viewportListeners.clear(); this.barClickListeners.clear(); this.chart.remove(); }
+  destroy(): void { if (this.destroyed) return; this.restoreFullscreenPaneHeights(); this.destroyed = true; this.chart.timeScale().unsubscribeVisibleLogicalRangeChange(this.comparisonViewportHandler); this.revisions.clear(); this.bars = []; this.priceTimes = []; this.seriesTimes.clear(); this.invalidateDrawingTimes(); this.indicatorOutputs = []; this.comparisonData = []; this.indicatorSeries.clear(); this.indicatorMarkerPlugins.clear(); this.comparisonSeries.clear(); this.comparisonSeriesPanes.clear(); this.comparisonSeriesOptions.clear(); this.viewportListeners.clear(); this.crosshairListeners.clear(); this.chart.remove(); }
   /**
    * The x coordinate of a logical index. Lightweight Charts returns 0 for a
    * fractional logical index, so a time between bars (another interval's

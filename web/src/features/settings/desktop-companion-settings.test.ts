@@ -19,5 +19,7 @@ describe('desktop companion central settings', () => {
     expect(value.desktopCompanionObservationTtlMs).toBe(12_000);
     expect(value.desktopCompanionCommentaryCooldownMs).toBe(25_000);
     expect(value.desktopCompanionMinimumChangeConfidence).toBe(0.55);
+    expect(value.desktopCompanionActivityProfile).toBe('desktop');
+    expect(value.desktopCompanionGameOwnerOptIn).toBe(false);
   });
 });

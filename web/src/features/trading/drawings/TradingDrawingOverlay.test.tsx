@@ -211,6 +211,30 @@ describe('TradingDrawingOverlay', () => {
     expect(svg.querySelector('line.draft')).toBeNull();
   });
 
+  it('places a two-point drawing with two clicks, as FirstChartView does (FCV-5)', () => {
+    const { svg, handlers } = renderOverlay({ tool: 'fibonacci' });
+    fireEvent.pointerDown(svg, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerUp(svg, { clientX: 101, clientY: 101, pointerId: 1 });
+    expect(handlers.onAdd).not.toHaveBeenCalled();
+    fireEvent.pointerMove(svg, { clientX: 200, clientY: 300, pointerId: 1 });
+    expect(svg.querySelector('line.draft')).toHaveAttribute('x2', '200');
+    fireEvent.pointerDown(svg, { clientX: 200, clientY: 300, pointerId: 1 });
+    fireEvent.pointerUp(svg, { clientX: 200, clientY: 300, pointerId: 1 });
+    expect(handlers.onAdd).toHaveBeenCalledTimes(1);
+    expect(handlers.onAdd).toHaveBeenCalledWith(expect.objectContaining({ points: [pointAt(100, 100), pointAt(200, 300)] }));
+  });
+
+  it('Escape drops a two-point drawing waiting for its second click', () => {
+    const { svg, handlers } = renderOverlay({ tool: 'fibonacci' });
+    fireEvent.pointerDown(svg, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerUp(svg, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(svg.querySelector('line.draft')).toBeNull();
+    fireEvent.pointerDown(svg, { clientX: 200, clientY: 300, pointerId: 1 });
+    fireEvent.pointerUp(svg, { clientX: 260, clientY: 300, pointerId: 1 });
+    expect(handlers.onAdd).not.toHaveBeenCalledWith(expect.objectContaining({ points: [pointAt(100, 100), expect.anything()] }));
+  });
+
   it('previews a measurement with its own shapes', () => {
     const { svg } = renderOverlay({ tool: 'measurement' });
     fireEvent.pointerDown(svg, { clientX: 100, clientY: 300, pointerId: 1 });

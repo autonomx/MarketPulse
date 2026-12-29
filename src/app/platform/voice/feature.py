@@ -43,6 +43,13 @@ def voice_submission_defaults(request: CreateJobRequest) -> CreateJobRequest:
         from app.runtime.tenant_context import current_tenant
 
         current_tenant().require_role("owner", "admin")
+        from app.security.permissions import has_permission
+
+        if not has_permission(current_tenant().roles, "models:admin"):
+            # On a shared server only the operator changes the server's models (plan 5.4).
+            from app.runtime.tenant_context import TenantAccessDenied
+
+            raise TenantAccessDenied("installing models is the operator's on this server")
         if packs.desktop_mode():
             payload = dict(request.input_payload or {})
             payload.pop("authorized_runtimes", None)

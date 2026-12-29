@@ -1,0 +1,207 @@
+/*
+ * FirstChartView's "Market data information" sheet, adapted from FirstChartView Community (Apache-2.0)
+ * `src/app/globals.css` (.modal, .form-body, .history-controls, .secondary-button): a sheet on the right of the
+ * window, over a dimmed workspace. Light and dark from the fcv/theme.css tokens.
+ */
+@layer overrides {
+  .fcv-market-data-backdrop {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    display: flex;
+    justify-content: flex-end;
+    background: color-mix(in srgb, #000 28%, transparent);
+    font-family: var(--fcv-font);
+  }
+
+  .fcv-market-data {
+    display: flex;
+    flex-direction: column;
+    width: min(600px, 100vw);
+    height: 100%;
+    overflow: hidden;
+    border-left: 1px solid var(--fcv-line);
+    background: var(--fcv-surface);
+    box-shadow: -12px 0 32px color-mix(in srgb, #000 18%, transparent);
+    color: var(--fcv-text);
+  }
+
+  .fcv-market-data > header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 26px 18px 30px;
+  }
+
+  .fcv-market-data h2 {
+    margin: 0;
+    font: 600 24px/32px var(--fcv-font);
+  }
+
+  .fcv-market-data-close {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--fcv-text);
+    cursor: pointer;
+  }
+
+  .fcv-market-data-close:hover {
+    background: var(--fcv-hover);
+  }
+
+  .fcv-market-data-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    padding: 14px 30px 24px;
+    font: 400 15px/24px var(--fcv-font);
+  }
+
+  .fcv-market-data-body > * {
+    flex: none;
+  }
+
+  .fcv-market-data-body p {
+    margin: 0;
+  }
+
+  .fcv-market-data-body strong {
+    font-weight: 600;
+  }
+
+  .fcv-market-data-muted {
+    color: var(--fcv-faint);
+  }
+
+  .fcv-market-data-warning {
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: color-mix(in srgb, #f7a600 14%, transparent);
+  }
+
+  .fcv-market-data-connection {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .fcv-market-data-connection i {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f7a600;
+  }
+
+  .fcv-market-data-connection i.is-live {
+    background: var(--fcv-gain);
+  }
+
+  .fcv-market-data-connection i.is-error {
+    background: var(--fcv-loss);
+  }
+
+  .fcv-market-data dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .fcv-market-data dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .fcv-market-data dt {
+    color: var(--fcv-faint);
+  }
+
+  .fcv-market-data dd {
+    margin: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .fcv-market-data-field,
+  .fcv-market-data-history-actions label {
+    display: grid;
+    flex: 1;
+    gap: 8px;
+  }
+
+  .fcv-market-data select {
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--fcv-line);
+    border-radius: 6px;
+    background: var(--fcv-surface);
+    color: var(--fcv-text);
+    font: 400 16px/1 var(--fcv-font);
+  }
+
+  .fcv-market-data-history {
+    display: grid;
+    gap: 14px;
+    padding-top: 22px;
+    border-top: 1px solid var(--fcv-line);
+  }
+
+  .fcv-market-data-history h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font: 600 16px/24px var(--fcv-font);
+  }
+
+  .fcv-market-data-history-actions {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+  }
+
+  .fcv-market-data-history-actions > button,
+  .fcv-market-data-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 18px;
+    border: 1px solid var(--fcv-line);
+    border-radius: 6px;
+    background: var(--fcv-surface);
+    color: var(--fcv-text);
+    font: 600 16px/1 var(--fcv-font);
+    cursor: pointer;
+  }
+
+  .fcv-market-data-history-actions > button:hover:not(:disabled),
+  .fcv-market-data-secondary:hover {
+    background: var(--fcv-hover);
+  }
+
+  .fcv-market-data-history-actions > button:disabled {
+    color: var(--fcv-faint);
+    cursor: default;
+  }
+
+  .fcv-market-data-secondary {
+    width: 100%;
+  }
+
+  .fcv-market-data :focus-visible {
+    outline: 2px solid var(--fcv-accent);
+    outline-offset: 1px;
+  }
+}

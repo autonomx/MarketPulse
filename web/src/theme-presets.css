@@ -155,7 +155,7 @@
   /* Shared glossy treatment and accent routing. */
   :root[data-omnix-theme] .omnix-topbar,
   :root[data-omnix-theme] .omnix-sidebar,
-  :root[data-omnix-theme] .workspace-card {
+  :root[data-omnix-theme] .workspace-card:where(:not([data-own-theme], [data-own-theme] *)) {
     backdrop-filter: blur(18px) saturate(125%);
   }
 
@@ -173,7 +173,7 @@
 
   :root[data-omnix-theme='graphite'] .omnix-topbar,
   :root[data-omnix-theme='graphite'] .omnix-sidebar,
-  :root[data-omnix-theme='graphite'] .workspace-card,
+  :root[data-omnix-theme='graphite'] .workspace-card:where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-theme='graphite'] .assistant-live-card,
   :root[data-omnix-theme='graphite'] .assistant-chat-main,
   :root[data-omnix-theme='graphite'] .assistant-chat-sidebar {
@@ -215,7 +215,7 @@
 
   :root[data-omnix-theme='evergreen'] .omnix-topbar,
   :root[data-omnix-theme='evergreen'] .omnix-sidebar,
-  :root[data-omnix-theme='evergreen'] .workspace-card,
+  :root[data-omnix-theme='evergreen'] .workspace-card:where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-theme='evergreen'] .assistant-live-card,
   :root[data-omnix-theme='evergreen'] .assistant-chat-main,
   :root[data-omnix-theme='evergreen'] .assistant-chat-sidebar {
@@ -378,7 +378,7 @@
     color: var(--omnix-theme-on-accent);
   }
 
-  :root[data-omnix-theme][data-omnix-appearance='dark'] .workspace-card,
+  :root[data-omnix-theme][data-omnix-appearance='dark'] .workspace-card:where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-theme][data-omnix-appearance='dark'] .workspace-card.assistant-chat-page,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .workspace-card.image-workspace {
     background:
@@ -415,14 +415,6 @@
   :root[data-omnix-theme][data-omnix-appearance='dark'] .assignment-card,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .generate-card,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .now-playing-bar,
-  :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-shell,
-  :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-panel,
-  :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-card,
-  :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-player-rail,
-  :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-world-rail,
-  :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-story-scene,
-  :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-session-launcher,
-  :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-item-panel,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .image-flow-banner,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .image-system-card,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .image-surface,
@@ -469,9 +461,9 @@
   }
 
   :root[data-omnix-theme][data-omnix-appearance='dark'] .assistant-chat-bubble p,
-  :root[data-omnix-theme][data-omnix-appearance='dark'] input,
-  :root[data-omnix-theme][data-omnix-appearance='dark'] select,
-  :root[data-omnix-theme][data-omnix-appearance='dark'] textarea,
+  :root[data-omnix-theme][data-omnix-appearance='dark'] input:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme][data-omnix-appearance='dark'] select:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme][data-omnix-appearance='dark'] textarea:where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-theme][data-omnix-appearance='dark'] .assistant-message-input textarea,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .assistant-chat-integrated-actions .assistant-header-voice-select select,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .image-field input,
@@ -492,6 +484,9 @@
   :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-action-bar button,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-versions button,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-trash,
+  :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-chapter-nav button,
+  :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-library-view-toggle,
+  :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-library-card-actions button,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-outline button,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-chip-row button,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-chapter-controls button,
@@ -514,6 +509,9 @@
   :root[data-omnix-theme][data-omnix-appearance='dark'] .omnix-mode-tabs button.active,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .assistant-side-panel-toggle button.active,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .chat-identity-mode-toggle button.active,
+  :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-chip-row button.active,
+  :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-chapter-nav button.active,
+  :root[data-omnix-theme][data-omnix-appearance='dark'] .storyteller-library-view-toggle.active,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .assistant-chat-integrated-actions .assistant-header-pill,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .assistant-chat-integrated-actions .assistant-header-voice-select,
   :root[data-omnix-theme][data-omnix-appearance='dark'] .assistant-send-button,
@@ -658,9 +656,9 @@
 
   :root[data-omnix-theme='graphite'][data-omnix-appearance='light'] .assistant-message-input textarea,
   :root[data-omnix-theme='graphite'][data-omnix-appearance='light'] .assistant-chat-integrated-actions .assistant-header-voice-select select,
-  :root[data-omnix-theme='graphite'][data-omnix-appearance='light'] input,
-  :root[data-omnix-theme='graphite'][data-omnix-appearance='light'] select,
-  :root[data-omnix-theme='graphite'][data-omnix-appearance='light'] textarea {
+  :root[data-omnix-theme='graphite'][data-omnix-appearance='light'] input:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='graphite'][data-omnix-appearance='light'] select:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='graphite'][data-omnix-appearance='light'] textarea:where(:not([data-own-theme], [data-own-theme] *)) {
     background: linear-gradient(180deg, color-mix(in srgb, var(--c-neutral-1000) 82%, transparent), color-mix(in srgb, var(--c-slate-970-2) 78%, transparent));
     border-color: color-mix(in srgb, var(--c-slate-600) 26%, transparent);
     color: var(--c-slate-240);

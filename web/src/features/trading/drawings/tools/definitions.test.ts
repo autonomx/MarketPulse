@@ -20,7 +20,7 @@ describe('drawing tool geometry and hit tests', () => {
 
   it('horizontal line spans the viewport at the anchor price', () => {
     const { shapes, hit } = runTool('horizontal-line', [[100, 200]]);
-    expect(shapes).toEqual([expect.objectContaining({ kind: 'segment', x1: 0, y1: 200, x2: 800, y2: 200, stroke: '#66d9e8', strokeWidth: 2 })]);
+    expect(shapes).toEqual([expect.objectContaining({ kind: 'segment', x1: 0, y1: 200, x2: 800, y2: 200, stroke: '#2962ff', strokeWidth: 2 })]);
     expect(hit(10, 203)).not.toBeNull();
     expect(hit(10, 220)).toBeNull();
   });
@@ -75,7 +75,7 @@ describe('drawing tool geometry and hit tests', () => {
     const [head] = only(shapes, 'polygon');
     // Six stroke widths long, its tip one stroke width beyond the line end.
     expect(head.points).toEqual([{ x: 190, y: 94 }, { x: 202, y: 100 }, { x: 190, y: 106 }]);
-    expect(head.fill).toBe('#66d9e8');
+    expect(head.fill).toBe('#2962ff');
     expect(only(shapes, 'marker')[0]).toMatchObject({ x: 200, y: 100, radius: 11, className: 'drawing-hit-target' });
     expect(hit(208, 108)).not.toBeNull();
     expect(hit(150, 140)).toBeNull();
@@ -83,7 +83,7 @@ describe('drawing tool geometry and hit tests', () => {
 
   it('rectangle is a translucent box between its anchors', () => {
     const { shapes, hit } = runTool('rectangle', [[300, 100], [100, 250]]);
-    expect(shapes).toEqual([expect.objectContaining({ kind: 'rect', x: 100, y: 100, width: 200, height: 150, fill: '#66d9e8', fillOpacity: 0x20 / 0xff })]);
+    expect(shapes).toEqual([expect.objectContaining({ kind: 'rect', x: 100, y: 100, width: 200, height: 150, fill: '#2962ff', fillOpacity: 0x20 / 0xff })]);
     expect(hit(200, 200)).not.toBeNull();
     expect(hit(400, 200)).toBeNull();
   });

@@ -233,6 +233,7 @@ export function TradingSessionTabs(props: SessionTabsProps) {
           ref={launcherRef}
           className="trading-session-tab-add"
           aria-label="Create chart session tab"
+          title="New tab: each tab keeps its own chart layout, indicators, drawings, and settings"
           aria-haspopup="menu"
           aria-expanded={launcherOpen}
           onClick={() => setLauncherOpen((open) => !open)}

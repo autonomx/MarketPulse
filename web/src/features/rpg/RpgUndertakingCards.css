@@ -1,0 +1,34 @@
+/* What people are up to (undertakings.md, 12): the hero's facts, each with how it came and how it stands. */
+.rpg-undertaking-facts {
+  display: grid;
+  gap: 0.2rem;
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+}
+
+.rpg-undertaking-facts small {
+  color: var(--omnix-muted-text);
+}
+
+.rpg-undertaking-facts li[data-state="contradicted"] {
+  text-decoration: line-through dotted;
+}
+
+.rpg-undertaking-over {
+  color: var(--omnix-muted-text);
+  margin: 0.4rem 0 0;
+}
+
+/* The moves (undertakings.md, 9): each says what it costs before it is made. The part and the signs read as the
+   ending does, the signs in italics. */
+.rpg-undertaking-moves {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rpg-undertaking-moves small {
+  margin-left: 0.5rem;
+  color: var(--omnix-muted-text);
+}

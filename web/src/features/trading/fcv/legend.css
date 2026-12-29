@@ -1,0 +1,502 @@
+/*
+ * FirstChartView's chart legend, adapted from FirstChartView Community (Apache-2.0) `src/app/globals.css`,
+ * `src/app/reference-match.css` and `src/app/typography.css` (`.chart-title-row`, `.market-open-chip`,
+ * `.feed-cadence-chip`, `.instrument-flag`, `.ohlc-row`, `.chart-order-row`, `.quote-box`, `.volume-legend`,
+ * `.technical-indicator-legend`); changed: written for Omnix's markup, with a dark variant from the fcv/theme.css
+ * tokens.
+ *
+ * The chart's info section reads as FirstChartView's, line by line over the chart's top left:
+ * - the coin mark, "Bitcoin / USDT · 1D · Binance" in 16px, the flag when the symbol is flagged, the "Open" and
+ *   "Real-time" chips; Omnix's compare and link-group buttons show while the line is hovered or focused;
+ * - the bar's O H L C and change in 12px, in the bar's colour;
+ * - the sell and buy boxes with the spread between them;
+ * - "Vol" and the bar's volume;
+ * - then the indicator rows: the name in the indicator's colour, its settings and remove buttons.
+ * In the overrides layer, after the older looks it restyles (TradingLightTheme.css, TradingTypography.css,
+ * TradingChartEnhancements.css, ChartTradeButtons.css), with selectors that outrank the light theme's generic
+ * trading button rule.
+ */
+@layer overrides {
+  :root[data-omnix-appearance='light'] .trading-workspace .trading-chart-panel {
+    --fcv-legend-chip: #e6f3ef;
+    --fcv-legend-chip-text: #396e63;
+    --fcv-legend-feed: #087f6c;
+    --fcv-legend-feed-off: #fff1f6;
+    --fcv-legend-feed-off-text: #c2175b;
+    --fcv-legend-sell: #e03848;
+    --fcv-legend-spread: #444444;
+    --fcv-legend-button: #787b83;
+    --fcv-legend-quote-hover: #f6f8ff;
+  }
+
+  :root:not([data-omnix-appearance='light']) .trading-workspace .trading-chart-panel {
+    --fcv-legend-chip: color-mix(in srgb, var(--fcv-gain) 18%, transparent);
+    --fcv-legend-chip-text: #4cbba6;
+    --fcv-legend-feed: #4cbba6;
+    --fcv-legend-feed-off: color-mix(in srgb, #c2175b 22%, transparent);
+    --fcv-legend-feed-off-text: #f06d9b;
+    --fcv-legend-sell: var(--fcv-loss);
+    --fcv-legend-spread: var(--fcv-muted);
+    --fcv-legend-button: var(--fcv-muted);
+    --fcv-legend-quote-hover: var(--fcv-hover);
+  }
+
+  /* The header floats over the chart's top left, as FirstChartView's single-chart legend does. */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel > .trading-chart-header {
+    padding: 6px 8px 0 11px;
+    background: transparent;
+    color: var(--fcv-text);
+    font-family: var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  /* The name, interval and venue */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row {
+    max-width: 100%;
+    height: 25px;
+    gap: 4px;
+    color: var(--fcv-text);
+    font: 400 16px/25px var(--fcv-font);
+  }
+
+  /* The coin mark: solid in the asset's colour (the watchlist's mark colour), the glyph on it in white. */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-watchlist-asset-icon {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    margin-right: 2px;
+    border: 0;
+    background: var(--fcv-legend-coin, var(--fcv-muted));
+    color: var(--fcv-on-accent);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* FirstChartView's coin colours (src/lib/instruments.ts) */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .bitcoin { --fcv-legend-coin: #f7931a; }
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .ethereum { --fcv-legend-coin: #627eea; }
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .solana { --fcv-legend-coin: #8568ed; }
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .hyperliquid { --fcv-legend-coin: #0f7b6c; }
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .apple { --fcv-legend-coin: #131722; }
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .nvidia { --fcv-legend-coin: #76b900; }
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .tesla { --fcv-legend-coin: #cc0000; }
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .spy { --fcv-legend-coin: #242373; }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-watchlist-asset-icon svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-chart-symbol-trigger {
+    min-width: 0;
+    height: 25px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fcv-text);
+    font: 400 16px/25px var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-chart-symbol-trigger:hover {
+    background: transparent;
+    color: var(--fcv-accent);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-chart-symbol-trigger strong {
+    overflow: hidden;
+    color: inherit;
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-chart-title-detail {
+    flex: 0 1 auto;
+    color: var(--fcv-text);
+    font: 400 16px/25px var(--fcv-font);
+  }
+
+  /* Omnix's per-chart compare and link-group buttons stay out of the way until the line is pointed at. */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-compare-trigger {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fcv-muted);
+    font: 400 16px/1 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-compare-trigger:hover {
+    background: var(--fcv-hover);
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row:not(:hover, :focus-within) > :is(.trading-compare-trigger, .chart-link-group:not(:has([class*=' is-']))) {
+    opacity: 0;
+  }
+
+  /* The flag (in the watchlist's flag colour), the market chip and the feed chip */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-flag {
+    flex: 0 0 9px;
+    width: 9px;
+    height: 10px;
+    margin: 0 9px;
+    border-radius: 0;
+    background: var(--trading-watchlist-flag-color);
+    clip-path: polygon(0 0, 100% 0, 65% 50%, 100% 100%, 0 100%);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row .trading-market-badges {
+    gap: 5px;
+    margin-left: 4px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row :is(.trading-market-status, .trading-data-delay),
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-chart-feed {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    height: 18px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 0;
+    background: var(--fcv-legend-chip);
+    color: var(--fcv-legend-chip-text);
+    font: 400 12px/16px var(--fcv-font);
+    white-space: nowrap;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row .trading-market-status i {
+    width: 7px;
+    height: 7px;
+    background: currentColor;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row .trading-market-status:not([data-status='open']),
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-chart-feed:not(.is-live),
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row .trading-data-delay {
+    background: var(--fcv-legend-feed-off);
+    color: var(--fcv-legend-feed-off-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-chart-feed {
+    min-width: 91px;
+    padding: 0 5px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .trading-chart-feed.is-live {
+    color: var(--fcv-legend-feed);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-title-row > .chart-link-group {
+    margin-left: 6px;
+  }
+
+  /* The bar: O H L C and the change, all in the bar's colour */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-ohlc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    min-height: 25px;
+    color: var(--fcv-gain);
+    font: 400 12px/16px var(--fcv-font);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-ohlc.is-negative {
+    color: var(--fcv-loss);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-ohlc b {
+    color: inherit;
+    font-weight: 400;
+  }
+
+  /* The sell and buy boxes */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-header .chart-trade-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding-bottom: 5px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-header .chart-trade-buttons button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 84px;
+    height: 38px;
+    padding: 3px 7px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: var(--fcv-surface);
+    box-shadow: none;
+    color: var(--chart-trade-color);
+    font-family: var(--fcv-font);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-header .chart-trade-buttons .is-sell { --chart-trade-color: var(--fcv-legend-sell); }
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-header .chart-trade-buttons .is-buy { --chart-trade-color: var(--fcv-accent); }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-header .chart-trade-buttons button:hover {
+    background: var(--fcv-legend-quote-hover);
+    color: var(--chart-trade-color);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-header .chart-trade-buttons button:focus-visible {
+    outline: 2px solid var(--fcv-accent);
+    outline-offset: 1px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-header .chart-trade-buttons button b {
+    font: 400 14px/19px var(--fcv-font);
+    letter-spacing: 0.4px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-header .chart-trade-buttons button span {
+    font: 400 12px/14px var(--fcv-font);
+    letter-spacing: 0.5px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-header .chart-trade-spread {
+    min-width: 0;
+    color: var(--fcv-legend-spread);
+    font: 400 12px/14px var(--fcv-font);
+  }
+
+  /* Vol */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-volume {
+    color: var(--fcv-text);
+    font: 400 12px/21px var(--fcv-font);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-volume b {
+    padding-left: 6px;
+    color: var(--fcv-gain);
+    font-weight: 400;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-volume b.negative {
+    color: var(--fcv-loss);
+  }
+
+  /* The indicator rows, right under the header's last line */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-overlay-indicator-controls.trading-indicator-legend {
+    top: var(--trading-chart-header-height, 48px);
+    left: 11px;
+    padding: 0;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-legend .trading-overlay-indicator {
+    justify-content: flex-start;
+    gap: 5px;
+    min-height: 24px;
+    padding: 0;
+    font: 400 12px/16px var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-legend .trading-overlay-indicator-label {
+    padding: 0;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-legend .trading-overlay-indicator button {
+    width: 24px;
+    height: 24px;
+    border-radius: 3px;
+    color: var(--fcv-legend-button);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-legend .trading-overlay-indicator button:hover,
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-legend .trading-overlay-indicator button:focus-visible {
+    background: var(--fcv-hover);
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-legend .trading-overlay-indicator .trading-overlay-indicator-delete:hover {
+    color: var(--fcv-loss);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-legend .trading-indicator-legend-toggle {
+    margin: 0;
+    color: var(--fcv-legend-button);
+  }
+
+  /* The chart's corner controls (drawing undo and redo, PNG, copy, link, the feed and focus), in one row that ends at
+     the price scale's edge: FirstChartView keeps the scale clear. They show while the chart is hovered or focused. */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-corner {
+    position: absolute;
+    z-index: 7;
+    top: 4px;
+    right: calc(var(--trading-price-scale-width, 64px) + 6px);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px;
+    border-radius: 4px;
+    background: var(--fcv-surface);
+    transition: opacity 120ms ease;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-header .trading-chart-corner > .trading-drawing-manager {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-corner :is(button, a) {
+    min-height: 22px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--fcv-muted);
+    font: 400 11px/22px var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-corner :is(button, a):is(:hover, :focus-visible) {
+    background: var(--fcv-hover);
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-corner .trading-chart-provenance span {
+    padding: 0 5px;
+    border-radius: 3px;
+    font: 400 10px/18px var(--fcv-font);
+    letter-spacing: 0;
+  }
+
+  @media (hover: hover) {
+    :root[data-omnix-appearance] .trading-workspace .trading-chart-panel:not(:hover, :focus-within) .trading-chart-corner:not(:has(.trading-chart-fullscreen[aria-pressed='true'], [role='status'])) {
+      opacity: 0;
+    }
+  }
+
+  /* An indicator pane's toolbar (fullscreen, move, reset, minimize, settings, close, source): FirstChartView's flat
+     chart controls on the surface, 24px buttons with 16px icons, left of the price scale. */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-indicator-pane-controls {
+    right: calc(var(--trading-price-scale-width, 64px) + 6px);
+    display: flex;
+    gap: 1px;
+    min-width: auto;
+    padding: 2px;
+    border: 1px solid var(--fcv-line);
+    border-radius: 5px;
+    background: var(--fcv-surface);
+    box-shadow: 0 2px 8px color-mix(in srgb, #131722 10%, transparent);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-pane-controls .trading-indicator-pane-label {
+    padding: 0 6px 0 5px;
+    color: var(--fcv-muted);
+    font: 500 12px/24px var(--fcv-font);
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-pane-controls button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fcv-muted);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-pane-controls button .trading-icon {
+    stroke-width: 1.5;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-pane-controls button:hover:not(:disabled) {
+    background: var(--fcv-hover);
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-pane-controls button[aria-pressed='true'] {
+    background: var(--fcv-accent-wash);
+    color: var(--fcv-accent);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-pane-controls button:disabled {
+    background: transparent;
+    color: var(--fcv-faint);
+    opacity: .45;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-indicator-pane-controls button[aria-label^='Close']:hover {
+    color: var(--fcv-loss);
+  }
+
+  /* The price scale's currency: a chip the scale's width at its very top, opaque, so a tick label under it is hidden
+     instead of overprinted (it sat 38px down, under the corner row that has since moved off the scale). */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-controls.is-right .trading-y-axis-currency-row {
+    top: 2px;
+    right: 0;
+    width: var(--trading-price-scale-width, 64px);
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--fcv-surface);
+    box-shadow: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-controls.is-left .trading-y-axis-currency-row {
+    top: 2px;
+    box-shadow: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-currency-trigger {
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+    height: 22px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--fcv-text);
+    font: 500 11px/22px var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-currency-trigger:is(:hover, [aria-expanded='true']) {
+    background: var(--fcv-hover);
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-currency-trigger > span[aria-hidden='true'] {
+    color: var(--fcv-muted);
+    font-size: 10px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-currency-menu {
+    top: 28px;
+  }
+}

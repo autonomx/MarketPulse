@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react';
 import type { RpgWorldSummary } from './api/rpgWorldLibraryClient';
-import './RpgWorldCampaignCatalog.css';
-
-function text(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
+import './RpgWorldCard.css';
+import { asText } from './rpgValues';
 
 function assetImageUrl(value: unknown): string | undefined {
-  const assetId = text(value);
+  const assetId = asText(value);
   return assetId ? `/api/assets/${encodeURIComponent(assetId)}/file` : undefined;
 }
 
@@ -19,7 +16,7 @@ export function resolveWorldCoverImage(world: RpgWorldCardWorld): string | undef
     metadata.hero_image_url,
     metadata.banner_url,
     metadata.image_url,
-  ].map(text).find(Boolean);
+  ].map((value) => asText(value)).find(Boolean);
   if (candidate && /^(?:https?:\/\/|\/|data:image\/)/i.test(candidate)) return candidate;
   return [
     metadata.cover_image_asset_id,

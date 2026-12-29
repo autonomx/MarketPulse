@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { omnixApiClient, type CreateJobRequest } from '../../../api/client';
 import { rpgSessionClient } from './rpgSessionClient';
+import { rpgTalkClient } from './rpgTalkClient';
 
 const turnRequest = {
   module: 'rpg',
@@ -41,6 +42,68 @@ describe('rpgSessionClient.submitTurnJob', () => {
     expect(calls[0]).toBe('POST /api/rpg/sessions/session-1/turn');
     expect(createJob).not.toHaveBeenCalled();
     expect(job).toMatchObject({ id: 'job:fg', type: 'rpg.turn.foreground_record', status: 'completed' });
+  });
+
+  it('sends a typed line with the person it is said to', async () => {
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input, init) => {
+      const request = input instanceof Request ? input : null;
+      bodies.push(JSON.parse(request ? await request.text() : String(init?.body ?? '{}')));
+      return Response.json({ ok: true, contract_version: 'rpg_turn_response_v2', response: 'Static looks up.' });
+    }));
+    const said = { ...turnRequest, input_payload: { command: 'what is there to eat?', addressee: 'npc:static' } } as unknown as CreateJobRequest;
+
+    await rpgSessionClient.submitTurnJob(said);
+
+    expect(bodies[0]).toEqual({ command: 'what is there to eat?', addressee: 'npc:static' });
+  });
+
+  it('keeps the strip a turn reply carried, so the strip reads it without asking again', async () => {
+    const strip = { shown: true, threads: [{ id: 'talk:9:loc:grove', lines: [], state: 'pending' }] };
+    const fetched = vi.fn<typeof fetch>(async () => Response.json({ ok: true, contract_version: 'rpg_turn_response_v2',
+      response: 'You wait.', around_you: strip }));
+    vi.stubGlobal('fetch', fetched);
+    await rpgSessionClient.submitTurnJob(turnRequest);
+    const asked = fetched.mock.calls.length;
+
+    await expect(rpgTalkClient.aroundYou('session-1')).resolves.toEqual(strip);
+    expect(fetched.mock.calls.length).toBe(asked);  // no second read
+  });
+
+  it('lets a kept strip go when it is not read soon after its turn', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const old = { shown: true, threads: [{ id: 'talk:9:loc:grove', lines: [], state: 'gist' }] };
+      vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json({ ok: true,
+        contract_version: 'rpg_turn_response_v2', response: 'You wait.', around_you: old })));
+      await rpgSessionClient.submitTurnJob(turnRequest);
+      vi.setSystemTime(Date.now() + 60_000);  // the rail was closed; a turn elsewhere moved the hero
+      const fresh = { shown: true, threads: [] };
+      vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json({ ok: true, lines: [], around_you: fresh })));
+      await expect(rpgTalkClient.aroundYou('session-1')).resolves.toEqual(fresh);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends the conversation a line joins with the person it is said to', async () => {
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input, init) => {
+      const request = input instanceof Request ? input : null;
+      bodies.push(JSON.parse(request ? await request.text() : String(init?.body ?? '{}')));
+      return Response.json({ ok: true, contract_version: 'rpg_turn_response_v2', response: 'Liora turns.' });
+    }));
+    const said = { ...turnRequest, input_payload: { command: 'the ferry?', addressee: 'npc:liora',
+      joining: 'talk:7:loc:grove' } } as unknown as CreateJobRequest;
+
+    await rpgSessionClient.submitTurnJob(said);
+
+    expect(bodies[0]).toEqual({ command: 'the ferry?', addressee: 'npc:liora', joining: 'talk:7:loc:grove' });
+
+    const idle = { ...turnRequest, input_payload: { command: 'Nightly?', addressee: 'npc:orik',
+      chatter: { id: 4, lines: 2 } } } as unknown as CreateJobRequest;
+    await rpgSessionClient.submitTurnJob(idle);
+    expect(bodies[1]).toEqual({ command: 'Nightly?', addressee: 'npc:orik', chatter: { id: 4, lines: 2 } });
   });
 
   it('does not queue an applied turn again when the gateway returns no job', async () => {

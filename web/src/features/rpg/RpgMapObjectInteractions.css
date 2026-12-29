@@ -74,6 +74,11 @@
     z-index: 5;
   }
 
+  /* Named in the view's top half: below it, clear of the mark (a person's ring, a place's sprite base). */
+  .rpg-map-object-tooltip-below {
+    transform: translate(-50%, 2.2rem);
+  }
+
   .rpg-map-object-tooltip span,
   .rpg-map-object-tooltip small {
     color: var(--mantine-color-dimmed, var(--fg-neutral-730));

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import logging
 from contextlib import ExitStack, contextmanager
-from typing import Any, Dict, Iterator, List, Optional, Union
+from typing import Any, Iterator, Optional
 
 import httpx
 
@@ -16,8 +16,11 @@ from .base import (
     ConnectionError,
     ModelInfo,
     ProviderCapability,
+    ProviderError,
 )
-from .http_calls import raise_for_provider_status, transport_errors
+from . import openrouter_api
+from .http_calls import transport_errors
+from .structured.contracts import StructuredCapabilities, StructuredMode
 from .structured.transport import (
     pop_structured_transport_options,
 )
@@ -46,40 +49,47 @@ class OpenRouterProvider(BaseProvider):
 
     def _request_target(self, endpoint: str, kwargs: dict[str, Any]) -> tuple[str, dict[str, str]]:
         url = f"{self.config.base_url}{endpoint}"
-        headers = kwargs.pop("headers", {})
-        headers["Authorization"] = f"Bearer {self.config.api_key}"
-        headers.setdefault("HTTP-Referer", "http://localhost:5000")
-        headers.setdefault("X-Title", "Omnix")
+        headers = {**openrouter_api.headers(str(self.config.api_key or "")), **kwargs.pop("headers", {})}
         kwargs.setdefault("timeout", self.config.timeout or 60)
         return url, headers
 
     def _make_request(self, method: str, endpoint: str, **kwargs) -> httpx.Response:
         url, headers = self._request_target(endpoint, kwargs)
-        with transport_errors(f"OpenRouter at {url}", timeout_target="OpenRouter"):
-            response = self.http.request(method, url, headers=headers, **kwargs)
-        raise_for_provider_status(response)
-        return response
+
+        def send(attempt: int) -> httpx.Response:
+            with transport_errors(f"OpenRouter at {url}", timeout_target="OpenRouter"):
+                response = self.http.request(method, url, headers=headers, **kwargs)
+            openrouter_api.check_response(response, attempt=attempt)
+            return response
+
+        return openrouter_api.with_minute_retries(send)
 
     @contextmanager
     def _stream_request(self, endpoint: str, **kwargs) -> Iterator[httpx.Response]:
         url, headers = self._request_target(endpoint, kwargs)
-        with ExitStack() as stack:
+        stack = ExitStack()
+
+        def open_stream(attempt: int) -> httpx.Response:
+            stack.close()
             with transport_errors(f"OpenRouter at {url}", timeout_target="OpenRouter"):
                 response = stack.enter_context(self.http.stream("POST", url, headers=headers, **kwargs))
-            raise_for_provider_status(response)
-            yield response
+            openrouter_api.check_response(response, attempt=attempt)
+            return response
+
+        with stack:
+            yield openrouter_api.with_minute_retries(open_stream)
 
     def chat_completion(
         self,
-        messages: List[ChatMessage],
+        messages: list[ChatMessage],
         model: Optional[str] = None,
         stream: bool = False,
         **kwargs,
-    ) -> Union[ChatResponse, Iterator[ChatResponse]]:
+    ) -> ChatResponse | Iterator[ChatResponse]:
         if not messages:
             raise ValueError("Messages list cannot be empty")
         transport = pop_structured_transport_options(kwargs)
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": model or self.config.model,
             "messages": [message.to_dict() for message in messages],
             "stream": stream,
@@ -110,6 +120,9 @@ class OpenRouterProvider(BaseProvider):
                 "thinking",
                 {"type": "enabled", "budget_tokens": thinking_budget},
             )
+        data_collection = self.config.extra_params.get("data_collection")
+        if data_collection:
+            payload["provider"] = openrouter_api.provider_preferences(str(data_collection))
         timeout = transport.request_timeout_seconds
         _LOGGER.info(
             "OpenRouter chat_completion model=%s messages=%s",
@@ -122,11 +135,11 @@ class OpenRouterProvider(BaseProvider):
 
     def _non_stream_completion(
         self,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         *,
         timeout: float | None = None,
     ) -> ChatResponse:
-        request_kwargs: Dict[str, Any] = {"json": payload}
+        request_kwargs: dict[str, Any] = {"json": payload}
         if timeout is not None:
             request_kwargs["timeout"] = timeout
         response = self._make_request("post", "/chat/completions", **request_kwargs)
@@ -153,16 +166,18 @@ class OpenRouterProvider(BaseProvider):
 
     def _stream_completion(
         self,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         *,
         timeout: float | None = None,
     ) -> Iterator[ChatResponse]:
-        request_kwargs: Dict[str, Any] = {"json": payload}
+        request_kwargs: dict[str, Any] = {"json": payload}
         if timeout is not None:
             request_kwargs["timeout"] = timeout
         with ExitStack() as stack:
             try:
                 response = stack.enter_context(self._stream_request("/chat/completions", **request_kwargs))
+            except ProviderError:
+                raise  # a limit or a data policy the user can act on keeps its own message
             except Exception as exc:
                 raise ConnectionError(f"Failed to start stream: {exc}") from exc
             yield from self._stream_events(response, payload)
@@ -204,7 +219,7 @@ class OpenRouterProvider(BaseProvider):
         except Exception as exc:
             raise ConnectionError(f"Stream error: {exc}") from exc
 
-    def get_models(self) -> List[ModelInfo]:
+    def get_models(self) -> list[ModelInfo]:
         try:
             response = self._make_request("get", "/models")
             data = response.json()
@@ -237,7 +252,7 @@ class OpenRouterProvider(BaseProvider):
         except Exception:
             return False
 
-    def get_config_schema(self) -> Dict[str, Any]:
+    def get_config_schema(self) -> dict[str, Any]:
         return {
             "provider_type": self.provider_name,
             "display_name": self.provider_display_name,
@@ -271,3 +286,27 @@ class OpenRouterProvider(BaseProvider):
 
     def supports_thinking_budget(self) -> bool:
         return True
+
+    def model_parameters(self, model: str | None = None) -> frozenset[str]:
+        """What ``model`` takes (``tools``, ``response_format``, ``structured_outputs``), from OpenRouter's list."""
+        catalog = openrouter_api.model_parameters(
+            self.http, base_url=self.config.base_url, api_key=str(self.config.api_key or "")
+        )
+        return catalog.get(str(model or self.config.model or ""), frozenset())
+
+    def get_structured_capabilities(self, model: str | None = None) -> StructuredCapabilities:
+        """Capabilities by model, not by provider: OpenRouter's models differ (plan 5.2)."""
+        parameters = self.model_parameters(model)
+        if "structured_outputs" in parameters:
+            return StructuredCapabilities(
+                preferred_modes=(StructuredMode.JSON_SCHEMA, StructuredMode.TEXT_JSON),
+                supports_strict_schema=True,
+            )
+        if "tools" in parameters:
+            return StructuredCapabilities(
+                preferred_modes=(StructuredMode.TOOL_CALL, StructuredMode.TEXT_JSON),
+                supports_tool_arguments=True,
+            )
+        if "response_format" in parameters:
+            return StructuredCapabilities(preferred_modes=(StructuredMode.JSON_OBJECT, StructuredMode.TEXT_JSON))
+        return StructuredCapabilities(preferred_modes=(StructuredMode.TEXT_JSON,))

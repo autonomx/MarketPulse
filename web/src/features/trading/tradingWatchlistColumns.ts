@@ -143,7 +143,7 @@ export const WATCHLIST_COLUMNS: readonly WatchlistColumnDefinition[] = [
   },
 ];
 
-export const DEFAULT_WATCHLIST_COLUMNS: readonly WatchlistColumnId[] = ['last', 'changePercent'];
+export const DEFAULT_WATCHLIST_COLUMNS: readonly WatchlistColumnId[] = ['last', 'change', 'changePercent'];
 
 const COLUMN_BY_ID = new Map(WATCHLIST_COLUMNS.map((column) => [column.id, column]));
 

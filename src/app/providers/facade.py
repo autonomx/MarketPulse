@@ -167,6 +167,7 @@ class ProviderFacade:
         image_lister: ProviderLister | None = None,
         visual_lister: ProviderLister | None = None,
         settings_loader: SettingsLoader | None = None,
+        lmstudio_models_lister: Callable[[], list[Any]] | None = None,
     ) -> None:
         self._llm_lister = llm_lister
         self._tts_lister = tts_lister
@@ -174,6 +175,7 @@ class ProviderFacade:
         self._image_lister = image_lister
         self._visual_lister = visual_lister
         self._settings_loader = settings_loader
+        self._lmstudio_models_lister = lmstudio_models_lister
 
     def payload(self) -> ProviderFacadePayload:
         providers = self.list_providers()
@@ -244,6 +246,11 @@ class ProviderFacade:
             if "llm:chatgpt_codex" in available_provider_ids
             else []
         )
+        live_lmstudio_models = (
+            self._live_lmstudio_models(_safe_str(settings.get("lmstudio", {}).get("model")).strip())
+            if "llm:lmstudio" in available_provider_ids
+            else []
+        )
         configured = {
             "llm:openrouter": ("openrouter", settings.get("openrouter", {}).get("model"), "remote"),
             "llm:cerebras": ("cerebras", settings.get("cerebras", {}).get("model"), "remote"),
@@ -259,6 +266,8 @@ class ProviderFacade:
         }
         for provider_id, (label_prefix, model_id, location) in configured.items():
             if provider_id == "llm:chatgpt_codex" and live_codex_models:
+                continue
+            if provider_id == "llm:lmstudio" and live_lmstudio_models:
                 continue
             model_id = _safe_str(model_id).strip()
             if not model_id or provider_id not in available_provider_ids:
@@ -278,6 +287,7 @@ class ProviderFacade:
                 )
             )
         models.extend(live_codex_models)
+        models.extend(live_lmstudio_models)
         return models
 
     @staticmethod
@@ -330,6 +340,54 @@ class ProviderFacade:
                     metadata=metadata,
                 )
             )
+        return result
+
+    def _live_lmstudio_models(self, configured: str) -> list[ModelSummary]:
+        """Every chat model LM Studio has downloaded; [] when LM Studio cannot be asked.
+
+        A configured model LM Studio no longer lists is kept, so the picker still shows what is set.
+        """
+        try:
+            if self._lmstudio_models_lister is not None:
+                live_models = self._lmstudio_models_lister()
+            else:
+                from app.providers.service import get_provider
+
+                listing = getattr(get_provider("lmstudio"), "downloaded_models", None)
+                live_models = listing() if callable(listing) else []
+        except Exception:
+            return []
+        if not live_models:
+            return []
+
+        result: list[ModelSummary] = []
+        seen: set[str] = set()
+        for model in live_models:
+            model_id = _safe_str(getattr(model, "id", "")).strip()
+            if not model_id or model_id in seen:
+                continue
+            seen.add(model_id)
+            metadata = dict(getattr(model, "metadata", {}) or {})
+            metadata.update({"source": "lmstudio", "model_id": model_id, "configured": model_id == configured})
+            result.append(
+                ModelSummary(
+                    id=f"llm:lmstudio:{model_id}",
+                    label=_safe_str(getattr(model, "name", "")).strip() or model_id,
+                    provider_id="llm:lmstudio",
+                    capabilities=[ProviderCapability.CHAT],
+                    location="local",
+                    metadata=metadata,
+                )
+            )
+        if configured and configured not in seen:
+            result.append(ModelSummary(
+                id=f"llm:lmstudio:{configured}",
+                label=f"lmstudio: {configured}",
+                provider_id="llm:lmstudio",
+                capabilities=[ProviderCapability.CHAT],
+                location="local",
+                metadata={"source": "settings", "model_id": configured, "configured": True},
+            ))
         return result
 
     def _list_llm(self) -> list[dict[str, Any]]:

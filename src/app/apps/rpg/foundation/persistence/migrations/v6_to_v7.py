@@ -16,7 +16,7 @@ def _safe_str(v: Any, default: str = "") -> str:
 def _safe_int(v: Any, default: int = 0) -> int:
     try:
         return int(v)
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         return default
 
 

@@ -147,16 +147,16 @@ export function formatTradingChartTime(value: Time, timeZone: string, barSeconds
 
 /**
  * A time-axis tick, labelled by its kind (lightweight-charts' TickMarkType): a year tick reads "2025", a month
- * "Mar", a day "12", a time "2:30 PM". Without a kind, the full "Mar 12, 2:30 PM".
+ * "Mar", a day "12", a time "14:30" (24-hour, as FirstChartView's axis). Without a kind, the full "Mar 12, 14:30".
  */
 export function formatTradingChartTick(value: Time, timeZone: string, tickMarkType?: TickMarkType): string {
   const kind: number | undefined = tickMarkType;
   const options: Intl.DateTimeFormatOptions = kind === YEAR_TICK ? { year: 'numeric' }
     : kind === MONTH_TICK ? { month: 'short' }
       : kind === DAY_TICK ? { day: 'numeric' }
-        : kind === TIME_TICK ? { hour: 'numeric', minute: '2-digit', hour12: true }
-          : kind === SECONDS_TICK ? { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }
-            : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true };
+        : kind === TIME_TICK ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+          : kind === SECONDS_TICK ? { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }
+            : { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
   // A business day is a calendar date, not an instant: shifting it into a zone west of UTC would show the day before.
   const timeZoneOption = typeof value === 'number' ? validTimeZone(timeZone) : 'UTC';
   return new Intl.DateTimeFormat('en-US', { timeZone: timeZoneOption, ...options }).format(timeFromChartValue(value));

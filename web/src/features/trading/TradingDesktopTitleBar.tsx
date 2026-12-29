@@ -2,6 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { commitAppearanceMode } from '../../design/appearanceEffects';
 import { useAppearanceMode } from '../../design/useAppearanceMode';
 import type { DesktopBridge } from '../../shared/desktopBridge';
+import '@fontsource-variable/inter';
+import './fcv/theme.css';
 import './TradingDesktopTitleBar.css';
 
 /**

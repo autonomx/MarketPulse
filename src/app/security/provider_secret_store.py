@@ -3,6 +3,15 @@
 Provider credentials must not be stored in PostgreSQL or the settings document.
 On Windows, DPAPI provides a user-scoped encrypted store suitable for the local
 Omnix process. Explicit process-environment values remain authoritative.
+
+A shared server (``OMNIX_PROFILE=cloud``) is the one exception, and the public
+functions here are its gate (docs/roadmap/CLOUD_HOSTING_PLAN_2026-12-17.md,
+CH-1). There the installation holds no credential anyone may use: model and
+search keys are the calling workspace's own, sealed in PostgreSQL by
+``workspace_secrets``; the environment and the OS store are never read; and the
+credentials of features that act as the installation (trading, alerts, model
+installs) read as missing and cannot be set. A call that names no workspace (or
+names the installation's own) gets no key.
 """
 from __future__ import annotations
 
@@ -12,15 +21,18 @@ from app.errors import DependencyUnavailable, LegacyPersistenceRetired
 import ctypes
 import functools
 import json
+import logging
 import os
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from ctypes import wintypes
 from pathlib import Path
 from typing import Any, TypeVar, cast
+
+logger = logging.getLogger(__name__)
 
 
 _PROVIDERS = ("openrouter", "cerebras")
@@ -418,7 +430,87 @@ def _legacy_research_provider() -> str:
     return provider if provider in _RESEARCH_PROVIDERS else "brave"
 
 
+def _cloud() -> bool:
+    from app.runtime.config import is_cloud_profile
+
+    return is_cloud_profile()
+
+
+class CloudCredentialRefused(LegacyPersistenceRetired):
+    """A shared server keeps no credential of the installation's own (CH-1)."""
+
+    code = "cloud_credential_refused"
+
+
+_WITHHELD_REASONS: set[str] = set()
+
+
+def _withheld(reason: str) -> dict[str, str]:
+    if reason not in _WITHHELD_REASONS:
+        _WITHHELD_REASONS.add(reason)
+        logger.warning("cloud profile: workspace credentials withheld (%s)", reason)
+    return {}
+
+
+def _cloud_tenant() -> Any:
+    """The workspace a request or job acts for; ``None`` for the installation itself."""
+    from app.runtime.tenant_context import LOCAL_WORKSPACE_ID, pushed_tenant
+
+    context = pushed_tenant()
+    if context is None or context.workspace_id == LOCAL_WORKSPACE_ID:
+        return None
+    return context
+
+
+def _cloud_read(names: Iterable[str]) -> dict[str, str]:
+    from app.security.workspace_secrets import installed_workspace_secret_store
+
+    store = installed_workspace_secret_store()
+    if store is None:
+        return _withheld("the workspace secret store is not installed in this process")
+    context = _cloud_tenant()
+    if context is None:
+        return _withheld("the call names no workspace")
+    try:
+        return store.read(context, names)
+    except Exception as error:
+        raise ProviderSecretStoreUnavailable("this workspace's credentials cannot be read now") from error
+
+
+def _cloud_write(changes: Mapping[str, str]) -> None:
+    from app.runtime.tenant_context import TenantAccessDenied
+    from app.security.workspace_secrets import installed_workspace_secret_store
+
+    store = installed_workspace_secret_store()
+    if store is None:
+        raise ProviderSecretStoreUnavailable("this server cannot store a workspace's credentials")
+    context = _cloud_tenant()
+    if context is None:
+        raise TenantAccessDenied("a workspace's credentials are set only by a signed-in member of it")
+    store.write(context, changes)
+
+
+def _cloud_provider_names() -> dict[str, str]:
+    from app.security.workspace_secrets import provider_secret_name
+
+    return {provider: provider_secret_name(provider) for provider in _PROVIDERS}
+
+
+def _cloud_research_names() -> dict[str, str]:
+    from app.security.workspace_secrets import research_secret_name
+
+    return {provider: research_secret_name(provider) for provider in _RESEARCH_PROVIDERS}
+
+
+def _refuse_on_cloud(what: str) -> None:
+    raise CloudCredentialRefused(f"{what} cannot be set on a shared server")
+
+
 def load_provider_secrets() -> dict[str, Any]:
+    if _cloud():
+        names = _cloud_provider_names()
+        values = _cloud_read(names.values())
+        return {"api_keys": {provider: values.get(name, "") for provider, name in names.items()}}
     api_keys = _stored_api_keys()
     for provider, environment_key in _ENVIRONMENT_KEYS.items():
         environment_value = environment().get(environment_key, "").strip()
@@ -435,6 +527,10 @@ def load_research_provider_secrets() -> dict[str, str]:
     provider selected by ``OMNIX_WEB_SEARCH_PROVIDER`` (Brave when unspecified).
     """
 
+    if _cloud():
+        names = _cloud_research_names()
+        values = _cloud_read(names.values())
+        return {provider: values.get(name, "") for provider, name in names.items()}
     api_keys = _stored_research_api_keys()
     legacy_value = _legacy_research_environment_value()
     legacy_provider = _legacy_research_provider()
@@ -452,6 +548,8 @@ def load_research_provider_secrets() -> dict[str, str]:
 def research_provider_credential_source(provider: str) -> str:
     if provider not in _RESEARCH_ENVIRONMENT_KEYS:
         raise ValueError("unsupported_research_provider")
+    if _cloud():
+        return "workspace_store" if load_research_provider_secrets().get(provider) else "missing"
     if _research_environment_value(provider):
         return "environment"
     if _legacy_research_environment_value() and provider == _legacy_research_provider():
@@ -464,6 +562,8 @@ def research_provider_credential_source(provider: str) -> str:
 def research_provider_credential_editable(provider: str) -> bool:
     if provider not in _RESEARCH_ENVIRONMENT_KEYS:
         raise ValueError("unsupported_research_provider")
+    if _cloud():
+        return True
     source = research_provider_credential_source(provider)
     return os_credential_store_available() and source not in {"environment", "legacy_environment"}
 
@@ -471,6 +571,8 @@ def research_provider_credential_editable(provider: str) -> bool:
 def load_trading_provider_secrets() -> dict[str, dict[str, str]]:
     """Return trading credentials with process-environment values authoritative."""
 
+    if _cloud():
+        return {provider: dict.fromkeys(_TRADING_ENVIRONMENT_KEYS[provider], "") for provider in _TRADING_PROVIDERS}
     credentials = _stored_trading_credentials()
     for provider in _TRADING_PROVIDERS:
         current = dict(credentials.get(provider) or {})
@@ -487,6 +589,8 @@ def load_trading_provider_secrets() -> dict[str, dict[str, str]]:
 def trading_provider_credential_sources(provider: str) -> dict[str, str]:
     if provider not in _TRADING_ENVIRONMENT_KEYS:
         raise ValueError("unsupported_trading_provider")
+    if _cloud():
+        return dict.fromkeys(_TRADING_ENVIRONMENT_KEYS[provider], "missing")
     stored = _stored_trading_credentials().get(provider, {})
     sources: dict[str, str] = {}
     for field, environment_keys in _TRADING_ENVIRONMENT_KEYS[provider].items():
@@ -518,6 +622,10 @@ def save_provider_secrets(payload: dict[str, Any]) -> None:
     """Patch provider API keys: ``{"api_keys": {provider: key}}``; "" deletes, absent keeps."""
     incoming = payload.get("api_keys") if isinstance(payload, dict) else None
     incoming = incoming if isinstance(incoming, dict) else {}
+    if _cloud():
+        names = _cloud_provider_names()
+        _cloud_write({names[provider]: str(incoming.get(provider) or "") for provider in _PROVIDERS if provider in incoming})
+        return
     if not os_credential_store_available():
         _save_environment_owned_marker(incoming)
         return
@@ -548,6 +656,9 @@ def save_research_provider_secret(provider: str, value: str | None) -> None:
     if provider not in _RESEARCH_ENVIRONMENT_KEYS:
         raise ValueError("unsupported_research_provider")
     requested = str(value or "").strip()
+    if _cloud():
+        _cloud_write({_cloud_research_names()[provider]: requested})
+        return
     legacy_owned = (
         bool(_legacy_research_environment_value())
         and provider == _legacy_research_provider()
@@ -580,6 +691,8 @@ def load_model_hub_token() -> str:
     Kept apart from the LLM provider keys (``api_keys``), which a settings
     payload round-trips: the token is never sent back to the browser.
     """
+    if _cloud():
+        return ""
     environment_value = _first_environment_value(_MODEL_HUB_ENVIRONMENT_KEYS)
     if environment_value:
         return environment_value
@@ -591,6 +704,8 @@ def load_model_hub_token() -> str:
 
 
 def model_hub_token_source() -> str:
+    if _cloud():
+        return "missing"
     if _first_environment_value(_MODEL_HUB_ENVIRONMENT_KEYS):
         return "environment"
     return "os_protected_store" if load_model_hub_token() else "missing"
@@ -599,6 +714,10 @@ def model_hub_token_source() -> str:
 @_serialized
 def save_model_hub_token(value: str | None) -> None:
     """Store (or, with an empty value, delete) the Hugging Face token in the protected store."""
+    if _cloud():
+        if str(value or "").strip():
+            _refuse_on_cloud("a model hub token")
+        return
     if _first_environment_value(_MODEL_HUB_ENVIRONMENT_KEYS):
         return  # environment-owned; the UI cannot override it
     requested = str(value or "").strip()
@@ -634,6 +753,8 @@ def load_alert_webhook(ref: str) -> dict[str, str] | None:
     Raises ProviderSecretStoreUnavailable when the store cannot be read: a
     webhook must never look absent because a read failed.
     """
+    if _cloud():
+        return None
     return _alert_webhooks(_stored_payload_strict()).get(ref)
 
 
@@ -644,6 +765,8 @@ def save_alert_webhook(ref: str, url: str, secret: str) -> None:
     Webhook URLs and secrets are credentials and never go to PostgreSQL.
     Without an operating-system credential store this fails closed.
     """
+    if _cloud():
+        _refuse_on_cloud("an alert webhook")
     if not os_credential_store_available():
         raise LegacyPersistenceRetired("alert webhooks require an operating-system credential store")
     stored_payload = _stored_payload_strict()
@@ -656,7 +779,7 @@ def save_alert_webhook(ref: str, url: str, secret: str) -> None:
 @_serialized
 def delete_alert_webhooks(refs: Iterable[str] = (), *, prefix: str | None = None, keep: str | None = None) -> None:
     """Remove the given references, and with ``prefix`` every reference under it except ``keep``."""
-    if not os_credential_store_available():
+    if _cloud() or not os_credential_store_available():
         return
     stored_payload = _stored_payload_strict()
     entries = _alert_webhooks(stored_payload)
@@ -684,12 +807,16 @@ def load_alert_notification_secret(name: str) -> str | None:
 
     Raises ProviderSecretStoreUnavailable when the store cannot be read, like webhooks.
     """
+    if _cloud():
+        return None
     return _alert_notification_secrets(_stored_payload_strict()).get(name)
 
 
 @_serialized
 def save_alert_notification_secret(name: str, value: str) -> None:
     """Store an alert delivery credential; never in PostgreSQL. Fails closed without an OS credential store."""
+    if _cloud():
+        _refuse_on_cloud("an alert delivery credential")
     if not os_credential_store_available():
         raise LegacyPersistenceRetired("alert delivery credentials require an operating-system credential store")
     stored_payload = _stored_payload_strict()
@@ -701,7 +828,7 @@ def save_alert_notification_secret(name: str, value: str) -> None:
 
 @_serialized
 def delete_alert_notification_secret(name: str) -> None:
-    if not os_credential_store_available():
+    if _cloud() or not os_credential_store_available():
         return
     stored_payload = _stored_payload_strict()
     entries = _alert_notification_secrets(stored_payload)
@@ -729,6 +856,10 @@ def save_trading_provider_secrets(
     if unknown:
         raise ValueError(f"unsupported_trading_credential_field:{sorted(unknown)[0]}")
 
+    if _cloud():
+        if any(str(value or "").strip() for value in updates.values()):
+            _refuse_on_cloud("trading credentials")
+        return
     if not os_credential_store_available():
         for field, value in updates.items():
             requested = str(value or "").strip()

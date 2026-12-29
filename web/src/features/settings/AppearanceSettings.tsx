@@ -8,6 +8,7 @@ import {
   OMNIX_TEXT_SCALE_STEP,
   normalizeTextScale,
 } from '../../design/appearanceEffects';
+import { RpgTableThemePicker } from '../rpg';
 import { SettingsField, SettingsSection } from './SettingsPrimitives';
 import { useSettingsProfileContext } from './SettingsProfileContext';
 import './AppearanceTextScale.css';
@@ -119,6 +120,10 @@ export function AppearanceSettings() {
           <label><input type="checkbox" checked={value.reduceMotion} onChange={(event) => dispatch({ type: 'update', path: 'appearance.reduceMotion', value: event.currentTarget.checked })} /><span>Reduce motion</span></label>
           <label><input type="checkbox" checked={value.liveCaptions} onChange={(event) => dispatch({ type: 'update', path: 'appearance.liveCaptions', value: event.currentTarget.checked })} /><span>Live captions</span></label>
         </div>
+      </SettingsSection>
+      {/* The play screen's own look (play-screen-look.md, 6.7): keep one app theme everywhere else, another at the table. */}
+      <SettingsSection title="RPG table theme" scope="local">
+        <RpgTableThemePicker />
       </SettingsSection>
     </div>
   );

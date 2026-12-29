@@ -1,0 +1,189 @@
+/* The growth tree's star view (perks-and-styles.md, 6), in the tree's own colours; every state has a shape as well. */
+@layer features {
+  .rpg-growth-view {
+    justify-self: end;
+  }
+
+  .rpg-stars {
+    display: grid;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+
+  .rpg-stars-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .rpg-stars-filter button {
+    background: color-mix(in srgb, var(--bg-slate-130) 42%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 999px;
+    color: var(--fg-slate-870);
+    cursor: pointer;
+    font-size: 0.78rem;
+    padding: 0.25rem 0.7rem;
+  }
+
+  .rpg-stars-filter button[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--accent-violet-540) 24%, transparent);
+    border-color: var(--growth-buy);
+    color: var(--fg-slate-970-2);
+    font-weight: 600;
+  }
+
+  .rpg-stars-filter button:focus-visible {
+    outline: 2px solid var(--growth-buy);
+    outline-offset: 2px;
+  }
+
+  .rpg-stars-none {
+    color: var(--fg-slate-730);
+    margin: 0;
+  }
+
+  .rpg-stars-sky {
+    align-items: start;
+    display: grid;
+    gap: 0.7rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+  }
+
+  .rpg-stars-map {
+    background:
+      radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--accent-violet-540) 14%, transparent), transparent 70%),
+      color-mix(in srgb, var(--bg-slate-130) 40%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 14%, transparent);
+    border-radius: 0.85rem;
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+    padding: 0.7rem 0.8rem 0.75rem;
+  }
+
+  .rpg-stars-map svg {
+    display: block;
+    height: auto;
+    justify-self: center;
+    width: 100%;
+  }
+
+  .rpg-star-line {
+    stroke: var(--growth-line);
+    stroke-dasharray: 3 4;
+    stroke-width: 1.5;
+  }
+
+  .rpg-star-line-lit {
+    stroke: var(--growth-owned);
+    stroke-dasharray: none;
+    stroke-width: 2.5;
+  }
+
+  .rpg-star-arm {
+    fill: var(--fg-slate-870);
+    font-size: 12px;
+    font-style: italic;
+    font-weight: 600;
+  }
+
+  .rpg-star {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .rpg-star-target {
+    fill: transparent;
+  }
+
+  /* A halo in the sky's own colour, so that a line passing behind a name leaves it readable. */
+  .rpg-star-name,
+  .rpg-star-arm {
+    paint-order: stroke;
+    stroke: var(--bg-slate-130);
+    stroke-linejoin: round;
+    stroke-width: 4;
+  }
+
+  .rpg-star-name {
+    fill: var(--fg-slate-870);
+    font-size: 11px;
+  }
+
+  .rpg-star-rank {
+    fill: var(--fg-slate-970-2);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .rpg-star-body,
+  .rpg-star-ring,
+  .rpg-star-cross {
+    fill: color-mix(in srgb, var(--bg-slate-130) 70%, transparent);
+    stroke-width: 2;
+  }
+
+  .rpg-star-owned .rpg-star-body {
+    fill: color-mix(in srgb, var(--growth-owned) 55%, transparent);
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--growth-owned) 70%, transparent));
+    stroke: var(--growth-owned);
+  }
+
+  .rpg-star-buy .rpg-star-body {
+    fill: color-mix(in srgb, var(--accent-violet-540) 45%, transparent);
+    stroke: var(--growth-buy);
+  }
+
+  .rpg-star-buy .rpg-star-ring {
+    fill: none;
+    stroke: var(--growth-buy);
+  }
+
+  .rpg-star-locked .rpg-star-body {
+    stroke: color-mix(in srgb, var(--fg-slate-730) 60%, transparent);
+    stroke-dasharray: 3 3;
+  }
+
+  .rpg-star-closed .rpg-star-body {
+    stroke: color-mix(in srgb, var(--fg-slate-730) 45%, transparent);
+  }
+
+  .rpg-star-closed .rpg-star-cross {
+    fill: none;
+    stroke: var(--fg-slate-730);
+  }
+
+  .rpg-star-off circle {
+    fill: var(--growth-line);
+  }
+
+  .rpg-star:hover .rpg-star-name,
+  .rpg-star-selected .rpg-star-name {
+    fill: var(--fg-slate-970-2);
+    font-weight: 700;
+  }
+
+  .rpg-star-selected .rpg-star-target,
+  .rpg-star:focus-visible .rpg-star-target {
+    stroke: var(--fg-slate-970-2);
+    stroke-width: 1.5;
+  }
+
+  .rpg-stars-key {
+    height: 1.15rem;
+    width: 1.15rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-stars-sky .rpg-star-ring {
+      animation: rpg-star-ready 2.4s var(--motion-ease-drift) infinite;
+    }
+  }
+
+  @keyframes rpg-star-ready {
+    50% {
+      opacity: 0.25;
+    }
+  }
+}

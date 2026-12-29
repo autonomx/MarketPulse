@@ -185,14 +185,6 @@
     .assignment-card,
     .generate-card,
     .now-playing-bar,
-    .rpg-shell,
-    .rpg-panel,
-    .rpg-card,
-    .rpg-player-rail,
-    .rpg-world-rail,
-    .rpg-story-scene,
-    .rpg-session-launcher,
-    .rpg-item-panel,
     .image-flow-banner,
     .image-system-card,
     .image-surface,
@@ -202,7 +194,7 @@
     .feature-mini-card,
     .provider-config-group,
     .provider-settings-card
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: var(--omnix-glass-bevel), var(--omnix-glass-shadow);
@@ -237,7 +229,7 @@
     .relationship-node-card,
     .action-toast,
     .platform-empty
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -255,7 +247,7 @@
   }
 
   /* Inputs and native controls become translucent, but retain clear focus treatment. */
-  :root[data-omnix-theme='liquid-glass'] :where(input, select, textarea),
+  :root[data-omnix-theme='liquid-glass'] :where(input, select, textarea):where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-theme='liquid-glass'] :where(
     .assistant-message-input textarea,
     .assistant-chat-integrated-actions select,
@@ -264,17 +256,17 @@
     .image-field textarea,
     .image-provider-filter select,
     .image-assets-search input
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c-neutral-1000) 10%, transparent), 0 0.3rem 0.8rem color-mix(in srgb, var(--c-slate-170-2) 8%, transparent);
   }
 
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] :where(input, select, textarea) {
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] :where(input, select, textarea):where(:not([data-own-theme], [data-own-theme] *)) {
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c-neutral-1000) 74%, transparent), 0 0.3rem 0.8rem color-mix(in srgb, var(--c-blue-440) 6%, transparent);
   }
 
-  :root[data-omnix-theme='liquid-glass'] :where(input, select, textarea):focus {
+  :root[data-omnix-theme='liquid-glass'] :where(input, select, textarea):focus:where(:not([data-own-theme], [data-own-theme] *)) {
     outline: none;
   }
 
@@ -291,6 +283,9 @@
     .storyteller-action-bar button,
     .storyteller-versions button,
     .storyteller-trash,
+    .storyteller-chapter-nav button,
+    .storyteller-library-view-toggle,
+    .storyteller-library-card-actions button,
     .storyteller-outline button,
     .storyteller-chip-row button,
     .storyteller-chapter-controls button,
@@ -299,7 +294,7 @@
     .quality-card button,
     .recent-card .card-heading-row button,
     .audio-transport-buttons button
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c-neutral-1000) 10%, transparent), 0 0.25rem 0.7rem color-mix(in srgb, var(--c-slate-170-2) 8%, transparent);
@@ -311,7 +306,7 @@
     .chat-identity-mode-toggle button.active,
     .assistant-send-button,
     .assistant-mic-button
-  )::after {
+  ):where(:not([data-own-theme], [data-own-theme] *))::after {
     opacity: 0.55;
   }
 
@@ -370,7 +365,7 @@
     .trading-replay-mode-hint,
     .trading-replay-toolbar,
     .trading-alerts-panel-header
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -383,7 +378,7 @@
     .mantine-Modal-content,
     .mantine-Popover-dropdown,
     .mantine-Menu-dropdown
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -484,8 +479,8 @@
    * back to opaque white or dark module-specific controls.
    */
 
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] input::placeholder,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] textarea::placeholder {
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] input:where(:not([data-own-theme], [data-own-theme] *))::placeholder,
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] textarea:where(:not([data-own-theme], [data-own-theme] *))::placeholder {
     opacity: 1;
   }
 
@@ -551,9 +546,9 @@
 
 
   /* Preserve media/plot content while allowing the chrome around it to be glass. */
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main canvas,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main video,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main img {
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main canvas:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main video:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main img:where(:not([data-own-theme], [data-own-theme] *)) {
     color-scheme: normal;
   }
 
@@ -655,14 +650,6 @@
     .assignment-card,
     .generate-card,
     .now-playing-bar,
-    .rpg-shell,
-    .rpg-panel,
-    .rpg-card,
-    .rpg-player-rail,
-    .rpg-world-rail,
-    .rpg-story-scene,
-    .rpg-session-launcher,
-    .rpg-item-panel,
     .image-flow-banner,
     .image-system-card,
     .image-surface,
@@ -672,7 +659,7 @@
     .feature-mini-card,
     .provider-config-group,
     .provider-settings-card
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     background:
       linear-gradient(180deg, var(--omnix-glass-highlight), transparent 18%, color-mix(in srgb, var(--wash-neutral-1000) 1.5%, transparent) 55%, color-mix(in srgb, var(--bg-blue-130) 4.5%, transparent)),
       var(--omnix-glass-panel);
@@ -708,7 +695,7 @@
     .relationship-node-card,
     .action-toast,
     .platform-empty
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--wash-neutral-1000) 7.5%, transparent), transparent 42%),
       var(--omnix-glass-panel-strong);
@@ -742,7 +729,7 @@
       color-mix(in srgb, var(--c-neutral-960) 28%, transparent);
   }
 
-  :root[data-omnix-theme='liquid-glass'] :where(input, select, textarea),
+  :root[data-omnix-theme='liquid-glass'] :where(input, select, textarea):where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-theme='liquid-glass'] :where(
     .assistant-message-input textarea,
     .assistant-chat-integrated-actions select,
@@ -751,7 +738,7 @@
     .image-field textarea,
     .image-provider-filter select,
     .image-assets-search input
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--wash-neutral-1000) 7%, transparent), transparent 45%),
       var(--omnix-glass-control);
@@ -759,7 +746,7 @@
     color: var(--omnix-control-text);
   }
 
-  :root[data-omnix-theme='liquid-glass'] :where(input, select, textarea):focus {
+  :root[data-omnix-theme='liquid-glass'] :where(input, select, textarea):focus:where(:not([data-own-theme], [data-own-theme] *)) {
     border-color: color-mix(in srgb, var(--c-blue-720) 55%, transparent);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--c-neutral-1000) 14%, transparent),
@@ -778,6 +765,9 @@
     .storyteller-action-bar button,
     .storyteller-versions button,
     .storyteller-trash,
+    .storyteller-chapter-nav button,
+    .storyteller-library-view-toggle,
+    .storyteller-library-card-actions button,
     .storyteller-outline button,
     .storyteller-chip-row button,
     .storyteller-chapter-controls button,
@@ -786,7 +776,7 @@
     .quality-card button,
     .recent-card .card-heading-row button,
     .audio-transport-buttons button
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--wash-neutral-1000) 8%, transparent), transparent 46%),
       var(--omnix-glass-control);
@@ -798,12 +788,15 @@
     .omnix-mode-tabs button.active,
     .assistant-side-panel-toggle button.active,
     .chat-identity-mode-toggle button.active,
+    .storyteller-chip-row button.active,
+    .storyteller-chapter-nav button.active,
+    .storyteller-library-view-toggle.active,
     .assistant-chat-integrated-actions .assistant-header-pill,
     .assistant-send-button,
     .assistant-mic-button,
     .omnix-shell-toggle,
     .omnix-new-chat-button
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     background: var(--omnix-theme-gradient);
     border-color: var(--omnix-theme-line);
     box-shadow: var(--omnix-theme-gloss);
@@ -869,7 +862,7 @@
     .assistant-sidebar-list button:focus-visible,
     .assistant-sidebar-list button.active,
     .assistant-sidebar-session-row.active > button:first-child
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--c-slate-740) 18%, transparent), color-mix(in srgb, var(--c-blue-490) 14%, transparent));
     border-color: color-mix(in srgb, var(--c-indigo-780) 30%, transparent);
@@ -887,7 +880,7 @@
     .assistant-sidebar-list button:focus-visible,
     .assistant-sidebar-list button.active,
     .assistant-sidebar-session-row.active > button:first-child
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--c-neutral-1000) 56%, transparent), color-mix(in srgb, var(--c-slate-820) 36%, transparent));
     border-color: color-mix(in srgb, var(--c-blue-660) 32%, transparent);
@@ -935,7 +928,7 @@
     .trading-replay-mode-hint,
     .trading-replay-toolbar,
     .trading-alerts-panel-header
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--wash-neutral-1000) 6.5%, transparent), transparent 42%),
       var(--omnix-glass-panel);
@@ -990,7 +983,7 @@
     .mantine-Modal-content,
     .mantine-Popover-dropdown,
     .mantine-Menu-dropdown
-  ) {
+  ):where(:not([data-own-theme], [data-own-theme] *)) {
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--wash-neutral-1000) 8.5%, transparent), transparent 38%),
       var(--omnix-glass-panel-strong);
@@ -1014,7 +1007,7 @@
 
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-topbar,
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-sidebar,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card,
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card:where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .platform-section,
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-grid article,
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .feature-panel,
@@ -1075,10 +1068,10 @@
     color: var(--c-blue-560);
   }
 
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main input,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main select,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main textarea,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main .feature-list button {
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main input:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main select:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main textarea:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .omnix-main .feature-list button:where(:not([data-own-theme], [data-own-theme] *)) {
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--c-neutral-1000) 64%, transparent), color-mix(in srgb, var(--c-slate-930) 34%, transparent)),
       var(--omnix-glass-control);
@@ -1087,13 +1080,13 @@
     color: var(--omnix-control-text);
   }
 
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] option {
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] option:where(:not([data-own-theme], [data-own-theme] *)) {
     background: var(--c-neutral-960);
     color: var(--c-blue-310);
   }
 
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] input::placeholder,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] textarea::placeholder {
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] input:where(:not([data-own-theme], [data-own-theme] *))::placeholder,
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] textarea:where(:not([data-own-theme], [data-own-theme] *))::placeholder {
     color: var(--c-slate-630);
   }
 
@@ -1326,63 +1319,6 @@
     color: var(--c-teal-520);
   }
 
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-workstation,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-shell {
-    background:
-      radial-gradient(circle at 15% 2%, color-mix(in srgb, var(--c-neutral-1000) 34%, transparent), transparent 26rem),
-      transparent;
-    color: var(--omnix-text);
-  }
-
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-unified-header,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-card,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-panel,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-player-rail,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-world-rail,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-story-scene,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-session-launcher,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-item-panel {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--c-neutral-1000) 58%, transparent), color-mix(in srgb, var(--c-slate-930) 24%, transparent)),
-      color-mix(in srgb, var(--c-neutral-960) 28%, transparent);
-    border-color: color-mix(in srgb, var(--c-blue-560) 20%, transparent);
-    box-shadow: var(--omnix-glass-bevel), var(--omnix-glass-shadow-soft);
-    color: var(--omnix-text);
-  }
-
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-workstation-header h2,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-workstation h3,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-hero-summary h3,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-stat-row strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-resource-grid strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-list-row strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-party-row strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-quest-row strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-dialogue-stack strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-journal-detail h3 {
-    color: var(--c-blue-310);
-  }
-
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-workstation-header p,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-hero-summary p,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-list-row span,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-party-row span,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-quest-row span,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-workstation small,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-scene-copy,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-dialogue-stack p,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-journal-detail p,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-journal-detail li {
-    color: var(--c-blue-560);
-  }
-
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-resource-grid div {
-    background: color-mix(in srgb, var(--c-neutral-960) 30%, transparent);
-    border-color: color-mix(in srgb, var(--c-blue-560) 17%, transparent);
-  }
-
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .storyteller-library,
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .storyteller-controls,
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .storyteller-outline,
@@ -1424,6 +1360,15 @@
       linear-gradient(180deg, color-mix(in srgb, var(--c-neutral-1000) 62%, transparent), color-mix(in srgb, var(--c-slate-910) 31%, transparent));
     border-color: color-mix(in srgb, var(--c-blue-560) 18%, transparent);
     color: var(--c-blue-390);
+  }
+
+  /* The chosen tone keeps the theme's accent; the sheet above would otherwise paint it like the rest. */
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .storyteller-chip-row button.active,
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .storyteller-chapter-nav button.active,
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .storyteller-library-view-toggle.active {
+    background: var(--omnix-theme-gradient);
+    border-color: var(--omnix-theme-line);
+    color: var(--omnix-theme-on-accent);
   }
 
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .podcast-card,
@@ -1609,17 +1554,17 @@
       var(--omnix-glass-shadow-soft);
   }
 
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card h1,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card h2,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card h3,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card h4,
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card h1:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card h2:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card h3:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card h4:where(:not([data-own-theme], [data-own-theme] *)),
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .platform-section h3,
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .feature-panel h3,
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .feature-mini-card h3 {
     color: var(--c-blue-310);
   }
 
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .platform-empty {
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .platform-empty:where(:not([data-own-theme], [data-own-theme] *)) {
     background: color-mix(in srgb, var(--c-neutral-960) 26%, transparent);
     border-color: color-mix(in srgb, var(--c-blue-560) 20%, transparent);
     color: var(--c-blue-560);
@@ -1630,18 +1575,18 @@
     color: var(--c-red-480);
   }
 
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card table,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card thead,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card tbody,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card tr {
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card table:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card thead:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card tbody:where(:not([data-own-theme], [data-own-theme] *)),
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card tr:where(:not([data-own-theme], [data-own-theme] *)) {
     border-color: color-mix(in srgb, var(--c-blue-560) 16%, transparent);
   }
 
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card th {
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card th:where(:not([data-own-theme], [data-own-theme] *)) {
     color: var(--c-blue-440);
   }
 
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card td {
+  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .workspace-card td:where(:not([data-own-theme], [data-own-theme] *)) {
     color: var(--c-blue-350);
   }
 

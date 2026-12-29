@@ -66,7 +66,27 @@ def run_capability_adapter(
     return result
 
 
+def _closed_on_this_server(tool_id: str) -> bool:
+    from app.runtime.config import is_cloud_profile
+
+    if not is_cloud_profile():
+        return False
+    from app.config.cloud import CLOSED_ASSISTANT_TOOLS
+
+    return tool_id in CLOSED_ASSISTANT_TOOLS
+
+
 def _dispatch(request: AssistantToolRequest, risk_level: ToolRiskLevel) -> AssistantToolResult:
+    if _closed_on_this_server(request.tool_id):
+        return AssistantToolResult(
+            tool_id=request.tool_id,
+            action_id=request.action_id,
+            session_id=request.session_id,
+            risk_level=risk_level,
+            state_changed=False,
+            result_summary="Blocked: this tool is not offered on this server.",
+            error="tool_not_offered",
+        )
     adapter = ADAPTERS.get(request.tool_id) or _declared_adapter(request.tool_id)
     if adapter is None:
         return AssistantToolResult(

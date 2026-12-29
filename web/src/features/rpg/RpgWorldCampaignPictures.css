@@ -1,0 +1,12 @@
+@layer features {
+  .rpg-world-campaign-pictures {
+    display: grid;
+    gap: 14px;
+  }
+
+  .rpg-world-campaign-pictures > p {
+    color: var(--fg-slate-730);
+    font-size: 14px;
+    margin: 0;
+  }
+}

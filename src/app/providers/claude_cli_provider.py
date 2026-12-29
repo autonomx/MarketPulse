@@ -11,9 +11,13 @@ goes in, and the output arrives, as ``stream-json`` events, which serve both
 streaming and single responses. A JSON Schema response format is passed to the
 CLI's own ``--json-schema`` validation as well as to the prompt.
 
+A call that offers tools gets them in the prompt and returns the model's calls as
+``tool_calls`` (``claude_cli_tools``); the CLI's own tools stay off.
+
 A spoken turn (``live_turn=True``) answers without thinking first, whatever the
 model and effort, as does a call made with ``thinking=False`` (a quick structured
-classification, say: ``catalog.THINKING_OFF``). A spoken turn's call keeps a process ready: ``warm_live_turn`` starts
+classification, say: ``catalog.THINKING_OFF``). Effort ``off`` makes every call
+answer that way, on any model. A spoken turn's call keeps a process ready: ``warm_live_turn`` starts
 the first one, and a system message that changes between turns (``per_turn``)
 goes with the turn, so every turn of a call can take the waiting process.
 """
@@ -46,6 +50,14 @@ from .base import (
     ProviderError,
     current_turn_owner,
 )
+from .claude_cli_tools import (
+    direct_tool_turn,
+    offered_tools,
+    rendered_turn,
+    tool_turn_chunks,
+    tool_turn_instruction,
+    tool_turn_schema,
+)
 from .provider_trace import provider_call_enter, provider_call_exit
 
 logger = logging.getLogger(__name__)
@@ -53,6 +65,8 @@ logger = logging.getLogger(__name__)
 DEFAULT_CLAUDE_MODEL = "sonnet"
 DEFAULT_CLAUDE_PATH = "claude"
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
+# Not a CLI effort level: no ``--effort``, and every call starts with thinking off.
+NO_THINKING_EFFORT = "off"
 MODEL_ALIASES = ("sonnet", "opus", "haiku", "fable")
 # The models the Claude Code CLI offers in its picker (its own catalog, newest first), as (id, name, description).
 CLAUDE_CLI_MODELS = (
@@ -77,6 +91,14 @@ _MAX_SCHEMA_ARGUMENT = 16_000
 # Not in ``claude --help``; measured on CLI 2.1.314. Haiku 4.5 thinks at any effort: 2.2 s to its first word, 0.55 s without.
 _LIVE_TURN_ENVIRONMENT = {"MAX_THINKING_TOKENS": "0"}
 _PER_TURN_HEADING = "Context for this turn, not said by anyone:"
+# The CLI reports Anthropic's stop reasons; callers (Pi through the agent model gateway) read OpenAI's.
+_FINISH_REASONS = {"end_turn": "stop", "stop_sequence": "stop", "pause_turn": "stop", "tool_use": "stop",
+                   "max_tokens": "length", "refusal": "content_filter"}
+
+
+def _finish_reason(stop_reason: Any) -> str:
+    reason = str(stop_reason or "stop")
+    return _FINISH_REASONS.get(reason, reason)
 
 
 class ClaudeCliTimeout(ProviderError):
@@ -232,6 +254,11 @@ def _bundled_executable_candidates() -> list[Path]:
 
 
 def resolve_claude_executable(claude_path: str) -> str | None:
+    from app.runtime.config import is_cloud_profile
+
+    # A shared server runs no program an account names (cloud plan 5.4): the path is the account's setting.
+    if is_cloud_profile():
+        return None
     value = str(claude_path or DEFAULT_CLAUDE_PATH).strip()
     if not value:
         return None
@@ -287,9 +314,7 @@ def split_messages(messages: list[ChatMessage]) -> tuple[str, str]:
     turns = [message for message in messages if message.role != "system"]
     if len(turns) == 1 and turns[0].role == "user" and not per_turn:
         return system, str(turns[0].content or "")
-    rendered = [
-        f"{_ROLE_LABELS.get(message.role, message.role.upper())}: {message.content or ''}" for message in turns
-    ]
+    rendered = [rendered_turn(message, _ROLE_LABELS.get(message.role, message.role.upper())) for message in turns]
     if per_turn:
         rendered.insert(0, "\n\n".join([_PER_TURN_HEADING, *per_turn]))
     return system, "\n\n".join(rendered)
@@ -338,8 +363,8 @@ class ClaudeCliProvider(BaseProvider):
         effort = str(extra.get("effort") or "").strip().lower()
         if not claude_path:
             raise ValueError("Claude CLI requires an executable path")
-        if effort and effort not in EFFORT_LEVELS:
-            raise ValueError(f"Claude CLI effort must be one of {', '.join(EFFORT_LEVELS)}")
+        if effort and effort not in (*EFFORT_LEVELS, NO_THINKING_EFFORT):
+            raise ValueError(f"Claude CLI effort must be one of {', '.join((*EFFORT_LEVELS, NO_THINKING_EFFORT))}")
         self.config.model = str(self.config.model or DEFAULT_CLAUDE_MODEL).strip() or DEFAULT_CLAUDE_MODEL
         extra["claude_path"] = claude_path
         extra["effort"] = effort
@@ -365,8 +390,9 @@ class ClaudeCliProvider(BaseProvider):
                  "description": "A model alias (sonnet, opus, haiku, fable) or a full model name."},
                 {"name": "claude_path", "type": "string", "default": DEFAULT_CLAUDE_PATH,
                  "description": "The Claude CLI executable; found automatically when left as 'claude'."},
-                {"name": "effort", "type": "string", "default": "", "enum": ["", *EFFORT_LEVELS],
-                 "description": "Effort level; empty uses the CLI default."},
+                {"name": "effort", "type": "string", "default": "",
+                 "enum": ["", NO_THINKING_EFFORT, *EFFORT_LEVELS],
+                 "description": "Effort level; empty uses the CLI default, off answers without thinking."},
             ],
         }
 
@@ -420,7 +446,14 @@ class ClaudeCliProvider(BaseProvider):
             raise ValueError("Messages list cannot be empty")
         selected_model = str(model or self.config.model or DEFAULT_CLAUDE_MODEL).strip()
         system, prompt = split_messages(list(messages))
-        instruction = _structured_instruction(kwargs.get("response_format"))
+        tools = offered_tools(kwargs.get("tools"), kwargs.get("tool_choice"))
+        if tools:
+            # The CLI takes no tool definitions: they go in the prompt, and the calls come back as structured output.
+            instruction = tool_turn_instruction(tools, kwargs.get("tool_choice"))
+            schema = tool_turn_schema(tools)
+        else:
+            instruction = _structured_instruction(kwargs.get("response_format"))
+            schema = _response_schema(kwargs.get("response_format"))
         if instruction:
             system = f"{system}\n\n{instruction}".strip()
         timeout = self._timeout_seconds(kwargs.get("request_timeout_seconds"))
@@ -428,11 +461,13 @@ class ClaudeCliProvider(BaseProvider):
             provider=self.provider_name, method="chat_completion", model=selected_model,
             messages=list(messages), extra={"stream": bool(stream)},
         )
-        schema = _response_schema(kwargs.get("response_format"))
         events = self._run(
             selected_model, system, prompt_content(prompt, list(messages)), timeout=timeout, owner=current_turn_owner(), schema=schema,
             live_turn=bool(kwargs.get("live_turn")), thinking=kwargs.get("thinking") is not False,
+            tool_names=frozenset(tool["name"] for tool in tools),
         )
+        if tools:
+            events = tool_turn_chunks(events, tools)
         if stream:
             def traced() -> Iterator[ChatResponse]:
                 try:
@@ -454,6 +489,7 @@ class ClaudeCliProvider(BaseProvider):
                 content="".join(parts) or (final.content if final else ""),
                 model=final.model if final else selected_model,
                 usage=final.usage if final else None,
+                tool_calls=final.tool_calls if final else None,
                 finish_reason=final.finish_reason if final else "stop",
                 raw_response=final.raw_response if final else None,
             )
@@ -488,7 +524,7 @@ class ClaudeCliProvider(BaseProvider):
             "--no-session-persistence",
             "--disable-slash-commands",
         ]
-        if self.effort:
+        if self.effort in EFFORT_LEVELS:
             command += ["--effort", self.effort]
         if schema is not None:
             encoded = json.dumps(schema, ensure_ascii=False, separators=(",", ":"))
@@ -521,6 +557,7 @@ class ClaudeCliProvider(BaseProvider):
     def _run(
         self, model: str, system: str, prompt: str | list[dict[str, Any]], *, timeout: float, owner: str | None,
         schema: dict[str, Any] | None = None, live_turn: bool = False, thinking: bool = True,
+        tool_names: frozenset[str] = frozenset(),
     ) -> Iterator[ChatResponse]:
         """Run one ``claude -p`` call; yield text deltas, then one final chunk with the result.
 
@@ -530,6 +567,7 @@ class ClaudeCliProvider(BaseProvider):
         executable = resolve_claude_executable(self.claude_path)
         if not executable:
             raise ConnectionError(f"Claude CLI executable not found: {self.claude_path}")
+        thinking = thinking and self.effort != NO_THINKING_EFFORT
         key = owner or f"call:{id(threading.current_thread())}:{time.monotonic_ns()}"
         kind = _call_kind(executable, model, self.effort, system, schema, live_turn, thinking)
         spawn = lambda: self._spawn(executable, model, system, schema, live_turn=live_turn, thinking=thinking)  # noqa: E731
@@ -582,8 +620,18 @@ class ClaudeCliProvider(BaseProvider):
                                 yield ChatResponse(content="", model=model, raw_response={"structured_delta": partial})
                     elif event.get("type") == "system" and event.get("subtype") == "init":
                         resolved = str(event.get("model") or model)
+                    elif event.get("type") == "assistant" and tool_names:
+                        direct = direct_tool_turn(event.get("message"), tool_names)
+                        if direct is not None:
+                            # The model called an offered tool itself rather than through the schema; the CLI,
+                            # which has no tools, would refuse it. Take the call and end the request here.
+                            result = {"structured_output": direct, "stop_reason": "end_turn",
+                                      "usage": (event.get("message") or {}).get("usage")}
+                            break
                     elif event.get("type") == "result":
                         result = event
+                if process.poll() is None and result is not None and "type" not in result:
+                    process.kill()
                 process.wait()
             finally:
                 timer.cancel()
@@ -608,10 +656,12 @@ class ClaudeCliProvider(BaseProvider):
                 content=text,
                 model=str(resolved),
                 usage={
-                    "prompt_tokens": int(usage.get("input_tokens") or 0),
+                    # input_tokens is only the uncached part; the CLI caches nearly every prompt.
+                    "prompt_tokens": sum(int(usage.get(key) or 0) for key in (
+                        "input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")),
                     "completion_tokens": int(usage.get("output_tokens") or 0),
                 },
-                finish_reason=str(result.get("stop_reason") or "stop"),
+                finish_reason=_finish_reason(result.get("stop_reason")),
                 raw_response={"transport": "claude_cli", "duration_ms": result.get("duration_ms")},
             )
         finally:

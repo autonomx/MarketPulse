@@ -56,20 +56,6 @@
     "type": "string"
   },
   {
-    "default": "",
-    "description": "Controls google oauth client id for assistant-tools.",
-    "feature": "assistant-tools",
-    "name": "GOOGLE_OAUTH_CLIENT_ID",
-    "type": "string"
-  },
-  {
-    "default": null,
-    "description": "Controls google oauth client secret for assistant-tools.",
-    "feature": "assistant-tools",
-    "name": "GOOGLE_OAUTH_CLIENT_SECRET",
-    "type": "string"
-  },
-  {
     "default": null,
     "description": "Controls hermes api key for chat, providers, research, rpg, trading.",
     "feature": "chat, providers, research, rpg, trading",
@@ -127,8 +113,8 @@
   },
   {
     "default": "",
-    "description": "Controls localappdata for assistant-tools, launcher, security.",
-    "feature": "assistant-tools, launcher, security",
+    "description": "Controls localappdata for assistant-tools, gpu, launcher, security.",
+    "feature": "assistant-tools, gpu, launcher, security",
     "name": "LOCALAPPDATA",
     "type": "string"
   },
@@ -1302,6 +1288,13 @@
     "type": "string"
   },
   {
+    "default": "",
+    "description": "Controls gpu lock dir for gpu.",
+    "feature": "gpu",
+    "name": "OMNIX_GPU_LOCK_DIR",
+    "type": "string"
+  },
+  {
     "default": null,
     "description": "Controls hermes api key for agent-runtime.",
     "feature": "agent-runtime",
@@ -1869,6 +1862,62 @@
     "type": "string"
   },
   {
+    "default": "1",
+    "description": "Controls music enabled for gpu, launcher.",
+    "feature": "gpu, launcher",
+    "name": "OMNIX_MUSIC_ENABLED",
+    "type": "string"
+  },
+  {
+    "default": "",
+    "description": "Controls music engine for music.",
+    "feature": "music",
+    "name": "OMNIX_MUSIC_ENGINE",
+    "type": "string"
+  },
+  {
+    "default": "0",
+    "description": "Controls music fake load seconds for tooling.",
+    "feature": "tooling",
+    "name": "OMNIX_MUSIC_FAKE_LOAD_SECONDS",
+    "type": "integer"
+  },
+  {
+    "default": "0",
+    "description": "Controls music fake seconds for tooling.",
+    "feature": "tooling",
+    "name": "OMNIX_MUSIC_FAKE_SECONDS",
+    "type": "integer"
+  },
+  {
+    "default": "",
+    "description": "Controls music longest seconds for music.",
+    "feature": "music",
+    "name": "OMNIX_MUSIC_LONGEST_SECONDS",
+    "type": "string"
+  },
+  {
+    "default": "",
+    "description": "Controls music needs for tooling.",
+    "feature": "tooling",
+    "name": "OMNIX_MUSIC_NEEDS",
+    "type": "string"
+  },
+  {
+    "default": "5601",
+    "description": "Controls music port for tooling.",
+    "feature": "tooling",
+    "name": "OMNIX_MUSIC_PORT",
+    "type": "integer"
+  },
+  {
+    "default": "",
+    "description": "Controls music url for gpu, launcher.",
+    "feature": "gpu, launcher",
+    "name": "OMNIX_MUSIC_URL",
+    "type": "string"
+  },
+  {
     "default": "13",
     "description": "Controls nemotron final right context for providers.",
     "feature": "providers",
@@ -2065,6 +2114,13 @@
     "type": "string"
   },
   {
+    "default": "local",
+    "description": "Controls profile for kernel.",
+    "feature": "kernel",
+    "name": "OMNIX_PROFILE",
+    "type": "string"
+  },
+  {
     "default": null,
     "description": "Controls provider secrets path for security.",
     "feature": "security",
@@ -2126,6 +2182,13 @@
     "feature": "rpg",
     "name": "OMNIX_RPG_AUTHORSHIP_SIGNING_KEY",
     "type": "string"
+  },
+  {
+    "default": "60",
+    "description": "Controls rpg chatter per hour for rpg.",
+    "feature": "rpg",
+    "name": "OMNIX_RPG_CHATTER_PER_HOUR",
+    "type": "integer"
   },
   {
     "default": "1",
@@ -2273,6 +2336,20 @@
     "feature": "kernel",
     "name": "OMNIX_SCHEDULER_THREAD_WORKERS",
     "type": "integer"
+  },
+  {
+    "default": null,
+    "description": "Controls secret key for security.",
+    "feature": "security",
+    "name": "OMNIX_SECRET_KEY",
+    "type": "string"
+  },
+  {
+    "default": null,
+    "description": "Controls secret keys previous for security.",
+    "feature": "security",
+    "name": "OMNIX_SECRET_KEYS_PREVIOUS",
+    "type": "string"
   },
   {
     "default": null,
@@ -2434,6 +2511,13 @@
     "feature": "trading",
     "name": "OMNIX_TRADING_AI_SHADOW_MONITOR_IN_TESTS",
     "type": "boolean"
+  },
+  {
+    "default": "low",
+    "description": "Controls trading ai shadow thinking for trading.",
+    "feature": "trading",
+    "name": "OMNIX_TRADING_AI_SHADOW_THINKING",
+    "type": "string"
   },
   {
     "default": "15",

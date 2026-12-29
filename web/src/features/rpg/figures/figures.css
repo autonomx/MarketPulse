@@ -1,0 +1,25 @@
+@layer features {
+  /* A person's bust, cropped to a round badge (docs/rpg/design/looks.md). */
+  .rpg-person-badge {
+    background: color-mix(in srgb, var(--accent-violet-540) 10%, transparent);
+    border-radius: 999px;
+    display: inline-flex;
+    flex: 0 0 auto;
+    height: 1.7rem;
+    overflow: hidden;
+    width: 1.7rem;
+  }
+
+  .rpg-person-badge svg,
+  .rpg-person-badge img {
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+  }
+
+  /* A party member's badge in the world panel's list, the size of the letter tile it replaces. */
+  .rpg-party-badge {
+    height: 2rem;
+    width: 2rem;
+  }
+}

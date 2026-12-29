@@ -235,8 +235,6 @@ export interface components {
     schemas: {
         /** AccountResponse */
         AccountResponse: core["schemas"]["AccountResponse"];
-        /** ActivateLive2DAvatarRequest */
-        ActivateLive2DAvatarRequest: core["schemas"]["ActivateLive2DAvatarRequest"];
         /** AlpacaIexCredentialStatus */
         AlpacaIexCredentialStatus: core["schemas"]["AlpacaIexCredentialStatus"];
         /** AlpacaIexCredentialUpdate */
@@ -250,6 +248,13 @@ export interface components {
          * @enum {string}
          */
         AssetType: core["schemas"]["AssetType"];
+        /**
+         * AssistantDefaults
+         * @description What setup can offer the assistant, and whether it already has an avatar of its own.
+         */
+        AssistantDefaults: core["schemas"]["AssistantDefaults"];
+        /** AssistantDefaultsApplied */
+        AssistantDefaultsApplied: core["schemas"]["AssistantDefaultsApplied"];
         /**
          * AssistantToolAction
          * @description Backend-owned action definition for an assistant tool.
@@ -374,6 +379,11 @@ export interface components {
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
         /**
+         * EngineCredit
+         * @description A link that an engine's licence asks for where its songs are made or played.
+         */
+        EngineCredit: core["schemas"]["EngineCredit"];
+        /**
          * EventReaderDiagnostics
          * @description Live job events in this process (WP-5.4).
          */
@@ -436,26 +446,9 @@ export interface components {
             ok: boolean;
         };
         /** ImageModelActionRequest */
-        ImageModelActionRequest: {
-            /**
-             * Provider
-             * @default flux_klein
-             */
-            provider?: string;
-        };
+        ImageModelActionRequest: core["schemas"]["ImageModelActionRequest"];
         /** ImageModelDownloadProgress */
-        ImageModelDownloadProgress: {
-            /** Bytes Downloaded */
-            bytes_downloaded: number;
-            /** Bytes Total */
-            bytes_total: number;
-            /** Indeterminate */
-            indeterminate: boolean;
-            /** Percent */
-            percent: number | null;
-            /** Status */
-            status: string;
-        };
+        ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
         /** ImageModelDownloadRequest */
         ImageModelDownloadRequest: {
             /** Hf Token */
@@ -467,108 +460,11 @@ export interface components {
             provider?: string;
         };
         /** ImageModelEntry */
-        ImageModelEntry: {
-            download_progress?: components["schemas"]["ImageModelDownloadProgress"] | null;
-            /** Downloaded */
-            downloaded?: boolean | null;
-            /** Gated */
-            gated?: boolean | null;
-            /** Key */
-            key?: string | null;
-            /** Label */
-            label?: string | null;
-            /** License */
-            license?: string | null;
-            /** Loaded */
-            loaded?: boolean | null;
-            local_model?: components["schemas"]["ImageModelLocalStatus"] | null;
-            /** Minimum Diffusers */
-            minimum_diffusers?: string | null;
-            /** Minimum Torch */
-            minimum_torch?: string | null;
-            /** Model */
-            model?: string | null;
-            /** Provider */
-            provider?: string | null;
-            /** Repo Id */
-            repo_id?: string | null;
-            /** State */
-            state?: string | null;
-            /** Supports Download */
-            supports_download?: boolean | null;
-            /** Supports Image To Image */
-            supports_image_to_image?: boolean | null;
-        } & {
-            [key: string]: unknown;
-        };
+        ImageModelEntry: core["schemas"]["ImageModelEntry"];
         /** ImageModelLocalStatus */
-        ImageModelLocalStatus: {
-            /** Complete */
-            complete?: boolean | null;
-            /** Exists */
-            exists?: boolean | null;
-            /** Gated */
-            gated?: boolean | null;
-            /** License */
-            license?: string | null;
-            /** Local Dir */
-            local_dir?: string | null;
-            /** Missing */
-            missing?: string[] | null;
-            /** Ok */
-            ok?: boolean | null;
-            /** Repo Id */
-            repo_id?: string | null;
-        } & {
-            [key: string]: unknown;
-        };
+        ImageModelLocalStatus: core["schemas"]["ImageModelLocalStatus"];
         /** ImageModelStatusResponse */
-        ImageModelStatusResponse: {
-            download_progress?: components["schemas"]["ImageModelDownloadProgress"] | null;
-            /** Downloaded */
-            downloaded?: boolean | null;
-            /** Enabled */
-            enabled?: boolean | null;
-            /** Error */
-            error?: string | null;
-            /** Explicit Load Required */
-            explicit_load_required?: boolean | null;
-            /** Gated */
-            gated?: boolean | null;
-            /** Key */
-            key?: string | null;
-            /** Label */
-            label?: string | null;
-            /** License */
-            license?: string | null;
-            /** Loaded */
-            loaded?: boolean | null;
-            local_model?: components["schemas"]["ImageModelLocalStatus"] | null;
-            /** Minimum Diffusers */
-            minimum_diffusers?: string | null;
-            /** Minimum Torch */
-            minimum_torch?: string | null;
-            /** Model */
-            model?: string | null;
-            /** Models */
-            models?: components["schemas"]["ImageModelEntry"][] | null;
-            /** Ok */
-            ok?: boolean | null;
-            /** Provider */
-            provider?: string | null;
-            /** Repo Id */
-            repo_id?: string | null;
-            /** Service */
-            service?: string | null;
-            /** State */
-            state?: string | null;
-            /** Supports Download */
-            supports_download?: boolean | null;
-            /** Supports Image To Image */
-            supports_image_to_image?: boolean | null;
-        } & {
-            [key: string]: unknown;
-        };
+        ImageModelStatusResponse: core["schemas"]["ImageModelStatusResponse"];
         /** ImageReferenceUploadResponse */
         ImageReferenceUploadResponse: {
             asset: components["schemas"]["PublicAssetRecord"];
@@ -629,8 +525,6 @@ export interface components {
         LegacySessionUpdateRequest: core["schemas"]["LegacySessionUpdateRequest"];
         /** LegacySuccessResponse */
         LegacySuccessResponse: core["schemas"]["LegacySuccessResponse"];
-        /** Live2DAvatarActionResponse */
-        Live2DAvatarActionResponse: core["schemas"]["Live2DAvatarActionResponse"];
         /** Live2DModelCatalogItem */
         Live2DModelCatalogItem: core["schemas"]["Live2DModelCatalogItem"];
         /** Live2DModelCatalogResponse */
@@ -655,6 +549,11 @@ export interface components {
         ModelResidencyStatus: core["schemas"]["ModelResidencyStatus"];
         /** ModelSummary */
         ModelSummary: core["schemas"]["ModelSummary"];
+        /**
+         * OpenRouterKeyCheck
+         * @description The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).
+         */
+        OpenRouterKeyCheck: core["schemas"]["OpenRouterKeyCheck"];
         /** PackModelLicence */
         PackModelLicence: core["schemas"]["PackModelLicence"];
         /** PackModelStatus */
@@ -681,6 +580,11 @@ export interface components {
         PasswordChangeResponse: core["schemas"]["PasswordChangeResponse"];
         /** PasswordLoginRequest */
         PasswordLoginRequest: core["schemas"]["PasswordLoginRequest"];
+        /**
+         * PasswordResetRequest
+         * @description A reset link's token (``/login?reset=...``, issued by the operator) and the new password.
+         */
+        PasswordResetRequest: core["schemas"]["PasswordResetRequest"];
         /** PersistenceInventory */
         PersistenceInventory: core["schemas"]["PersistenceInventory"];
         /** PodcastResearchRequest */
@@ -780,6 +684,10 @@ export interface components {
         RevokeSessionsRequest: core["schemas"]["RevokeSessionsRequest"];
         /** RevokeSessionsResponse */
         RevokeSessionsResponse: core["schemas"]["RevokeSessionsResponse"];
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: core["schemas"]["RpgPromptInspectorBody"];
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: core["schemas"]["RpgPromptInspectorResponse"];
         /**
          * RuntimeDiagnostics
          * @description One process's runtime view (WP-10.9); sections are documented in docs/operations/DIAGNOSTICS.md.
@@ -787,6 +695,13 @@ export interface components {
         RuntimeDiagnostics: core["schemas"]["RuntimeDiagnostics"];
         /** RuntimeStatusPayload */
         RuntimeStatusPayload: core["schemas"]["RuntimeStatusPayload"];
+        /**
+         * ScreenFrames
+         * @description The shared screen now and the seconds before it (screen burst, 2026-11-28): the current frame, and at most
+         *     three earlier frames on one contact sheet labelled with their ages. Never kept: a glance's vision call or the
+         *     call's own reply sees them, and only a description, if any, is stored.
+         */
+        ScreenFrames: core["schemas"]["ScreenFrames"];
         /** SelectionRequest */
         SelectionRequest: core["schemas"]["SelectionRequest"];
         /** SelectionSize */

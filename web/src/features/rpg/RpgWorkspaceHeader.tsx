@@ -1,60 +1,83 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { OmnixModuleDefinition } from '../../app/modules';
+import { lazyWithRetry } from '../../app/RouteErrorBoundary';
 import { rpgCampaignLoreClient } from './api/rpgCampaignLoreClient';
 import { rpgWorldLibraryClient } from './api/rpgWorldLibraryClient';
 import { RpgHeaderMoreMenu } from './RpgHeaderMoreMenu';
 import { RpgLorePanel } from './RpgLorePanel';
-import { RpgStarterBubblePromotionPanel } from './RpgStarterBubblePromotionPanel';
-import { RpgWorldAuthoringWorkspace } from './RpgWorldAuthoringWorkspace';
-import { RpgWorldBundleTransfer } from './RpgWorldBundleTransfer';
-import { pushWorldEditorRoute } from './RpgWorldCompletionModels';
-import { RpgWorldEditorShell } from './RpgWorldEditorShell';
-import { requestRpgLauncherHome, useRpgLauncherSlots } from './rpgLauncherSlots';
 import type { RpgSessionSummaryPreview } from './rpgUiTypes';
 import './RpgLoreOverlay.css';
 import './RpgPlayFocus.css';
-import './RpgWorldLibraryOverlay.css';
 import './RpgWorkspaceHeader.css';
+
+// The world's pages are the World Forge's own, most of them an author's: entering a campaign doesn't download them
+// (play-screen-look.md, section 7.1).
+const RpgWorldEditorShell = lazyWithRetry(() => import('./RpgWorldEditorShell')
+  .then((module) => ({ default: module.RpgWorldEditorShell })));
 
 interface RpgWorkspaceHeaderProps {
   developerTools?: boolean;
   isLiveDataExpanded: boolean;
   isPlayerRailCollapsed: boolean;
-  isWorldRailCollapsed: boolean;
   module: OmnixModuleDefinition;
+  /** Opens the game master's panel: asking, directing the story, and writing quests (none without a campaign). */
+  onOpenGameMaster?: () => void;
+  /** Opens the prompt inspector: only for the operator of a workspace that has it switched on. */
+  onOpenPrompts?: () => void;
+  onOpenSettings?: () => void;
+  /** The table theme row, in the panel column or the sheet (play-screen-look.md, 6.7). */
+  onOpenTableTheme?: () => void;
   onOpenVoices?: () => void;
+  /** Back to the title screen. */
+  onTitleScreen: () => void;
   onToggleDeveloperTools?: () => void;
   onToggleLiveData: () => void;
   onTogglePlayerRail: () => void;
-  onToggleWorldRail: () => void;
   selectedSessionSummary: RpgSessionSummaryPreview;
   submitStatus: string;
 }
 
 const RPG_PLAY_FOCUS_CLASS = 'rpg-play-focus-mode';
-const RPG_SELECTED_SESSION_STORAGE_KEY = 'omnix:rpg:selected-session-id';
-const RPG_WORLD_LIBRARY_DIALOG_CLASS = 'rpg-launcher-dialog-world-library';
+// The label can also say the count is pending, or a time: neither is a number to match a direction's to.
+const TURN_NUMBER = /^Turn \d+$/;
+
+/** A More menu entry that opens one of the play panels (none when the panel cannot open now). */
+function RpgMenuPanelButton({ closeMenu, label, onOpen }: { closeMenu: () => void; label: string; onOpen?: () => void }) {
+  if (!onOpen) return null;
+  return (
+    <button
+      className="rpg-secondary-button"
+      type="button"
+      onClick={() => {
+        closeMenu();
+        onOpen();
+      }}
+    >
+      {label}
+    </button>
+  );
+}
 
 export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
   const {
     developerTools = false,
     isLiveDataExpanded,
     isPlayerRailCollapsed,
-    isWorldRailCollapsed,
+    onOpenGameMaster,
+    onOpenPrompts,
+    onOpenSettings,
+    onOpenTableTheme,
     onOpenVoices,
+    onTitleScreen,
     onToggleDeveloperTools,
     onToggleLiveData,
     onTogglePlayerRail,
-    onToggleWorldRail,
     selectedSessionSummary,
   } = props;
   const [isHidden, setIsHidden] = useState(false);
   const [isLoreOpen, setIsLoreOpen] = useState(false);
-  const [isWorldLibraryOpen, setIsWorldLibraryOpen] = useState(false);
-  const [worldLibraryRequested, setWorldLibraryRequested] = useState(false);
-  const { dialog: campaignLauncherDialog, homeGrid: campaignLauncherHomeGrid } = useRpgLauncherSlots();
   const worldLoreQuery = useQuery({
     queryKey: ['feature', 'rpg', 'world-lore', selectedSessionSummary.worldId],
     queryFn: () => rpgWorldLibraryClient.list(),
@@ -96,54 +119,25 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
     };
   }, [isLoreOpen]);
 
-  useEffect(() => {
-    if (!campaignLauncherDialog) setIsWorldLibraryOpen(false);
-  }, [campaignLauncherDialog]);
-
-  useEffect(() => {
-    if (worldLibraryRequested && campaignLauncherDialog) {
-      setIsWorldLibraryOpen(true);
-      setWorldLibraryRequested(false);
-    }
-  }, [campaignLauncherDialog, worldLibraryRequested]);
-
-  useEffect(() => {
-    campaignLauncherDialog?.classList.toggle(RPG_WORLD_LIBRARY_DIALOG_CLASS, isWorldLibraryOpen);
-    return () => campaignLauncherDialog?.classList.remove(RPG_WORLD_LIBRARY_DIALOG_CLASS);
-  }, [campaignLauncherDialog, isWorldLibraryOpen]);
-
-  const openWorldLibrary = () => {
-    if (campaignLauncherDialog) {
-      setIsWorldLibraryOpen(true);
-      return;
-    }
-    setWorldLibraryRequested(true);
-    requestRpgLauncherHome();
-  };
-
-  const selectLaunchedSession = (sessionId: string) => {
-    try {
-      window.localStorage.setItem(RPG_SELECTED_SESSION_STORAGE_KEY, sessionId);
-    } catch {
-      // Reload still refreshes the session list when storage is unavailable.
-    }
-    setIsWorldLibraryOpen(false);
-    window.location.reload();
-  };
-  const closeWorldLore = () => {
-    pushWorldEditorRoute(null, true);
-    setIsLoreOpen(false);
-  };
+  const closeWorldLore = () => setIsLoreOpen(false);
 
   return (
     <>
       <div className="rpg-workspace-header-content">
+        {TURN_NUMBER.test(selectedSessionSummary.turnLabel) ? (
+          <span className="rpg-header-turn" title="How many turns this campaign has had">{selectedSessionSummary.turnLabel}</span>
+        ) : null}
+        {onOpenGameMaster ? (
+          <button className="rpg-secondary-button rpg-game-master-entry-control" type="button" onClick={onOpenGameMaster}>
+            Game Master
+          </button>
+        ) : null}
         <button
-          className="rpg-secondary-button rpg-world-library-entry-control"
+          className="rpg-secondary-button rpg-title-screen-control"
           type="button"
-          onClick={openWorldLibrary}
+          onClick={onTitleScreen}
         >
-          Worlds &amp; Campaigns
+          Title screen
         </button>
         <RpgHeaderMoreMenu>
           {(closeMenu) => (
@@ -158,18 +152,10 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
           >
             World Lore
           </button>
-          {onOpenVoices ? (
-            <button
-              className="rpg-secondary-button"
-              type="button"
-              onClick={() => {
-                closeMenu();
-                onOpenVoices();
-              }}
-            >
-              Voices
-            </button>
-          ) : null}
+          <RpgMenuPanelButton closeMenu={closeMenu} label="Voices" onOpen={onOpenVoices} />
+          <RpgMenuPanelButton closeMenu={closeMenu} label="Settings" onOpen={onOpenSettings} />
+          <RpgMenuPanelButton closeMenu={closeMenu} label="Table theme" onOpen={onOpenTableTheme} />
+          <RpgMenuPanelButton closeMenu={closeMenu} label="Prompts" onOpen={onOpenPrompts} />
           <button className="rpg-secondary-button rpg-header-toggle" type="button" onClick={() => setIsHidden((value) => !value)}>
             {isHidden ? 'Show header' : 'Hide header'}
           </button>
@@ -180,14 +166,6 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
             onClick={onTogglePlayerRail}
           >
             {isPlayerRailCollapsed ? 'Show player rail' : 'Hide player rail'}
-          </button>
-          <button
-            className="rpg-secondary-button"
-            type="button"
-            aria-pressed={isWorldRailCollapsed}
-            onClick={onToggleWorldRail}
-          >
-            {isWorldRailCollapsed ? 'Show world rail' : 'Hide world rail'}
           </button>
           <button
             className="rpg-secondary-button rpg-live-data-toggle"
@@ -213,30 +191,6 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
         </RpgHeaderMoreMenu>
       </div>
 
-      {campaignLauncherHomeGrid ? createPortal(
-        <button
-          className="rpg-launcher-card"
-          type="button"
-          onClick={openWorldLibrary}
-        >
-          <strong>Worlds &amp; Campaigns</strong>
-          <span>Create or import worlds, manage maps and images, and launch published scenarios.</span>
-        </button>,
-        campaignLauncherHomeGrid,
-      ) : null}
-
-      {campaignLauncherDialog && isWorldLibraryOpen ? createPortal(
-        <div className="rpg-launcher-world-library-view" role="region" aria-label="Worlds and Campaigns view">
-          <RpgWorldAuthoringWorkspace
-            onBack={() => setIsWorldLibraryOpen(false)}
-            onSessionLaunched={selectLaunchedSession}
-          />
-          <RpgWorldBundleTransfer />
-          <RpgStarterBubblePromotionPanel />
-        </div>,
-        campaignLauncherDialog,
-      ) : null}
-
       {isLoreOpen && typeof document !== 'undefined' ? createPortal(
         <div className="rpg-lore-overlay" role="dialog" aria-modal="true" aria-labelledby="rpg-lore-overlay-title">
           <div className={`rpg-lore-overlay-shell${publishedWorld ? ' is-world-catalog' : ''}`}>
@@ -245,14 +199,17 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
                 <h2 className="rpg-visually-hidden" id="rpg-lore-overlay-title">
                   {publishedWorld.title} world lore
                 </h2>
-                <RpgWorldEditorShell
-                  backLabel="Back to Play"
-                  onBack={closeWorldLore}
-                  onPlay={closeWorldLore}
-                  runtimeLoreCards={runtimeLoreCards}
-                  world={publishedWorld}
-                  worldId={publishedWorld.id}
-                />
+                <Suspense fallback={<p className="rpg-world-lore-loading" role="status">Loading published world lore…</p>}>
+                  <RpgWorldEditorShell
+                    backLabel="Back to Play"
+                    isInPlay
+                    onBack={closeWorldLore}
+                    onPlay={closeWorldLore}
+                    runtimeLoreCards={runtimeLoreCards}
+                    world={publishedWorld}
+                    worldId={publishedWorld.id}
+                  />
+                </Suspense>
               </>
             ) : (
               <>
@@ -281,6 +238,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
                 labelledById="rpg-lore-overlay-title"
                 panelId="rpg-lore-overlay-panel"
                 role="region"
+                sessionId={selectedSessionSummary.id}
               />
                 </div>
               </>

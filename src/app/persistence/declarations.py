@@ -6,7 +6,7 @@ retention worker, the capacity report and the settings profile find each
 module's declarations there, whether or not its feature is enabled, the way
 migrations are found (PA-2.3)::
 
-    RETENTION = (RetentionDeclaration("rpg_narration_events", delete=_delete_events, capacity_cleanup=True),)
+    RETENTION = (RetentionDeclaration("rpg_turn_metrics", delete=_delete_turn_metrics),)
     CAPACITY = (CapacityCount("rpg_turns", count=_count_turns),)
     SETTINGS = (SettingsSection("rpg", RpgSettingsProfile, order=40),)
 

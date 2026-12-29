@@ -9,6 +9,7 @@ import { TradingPositionOverlay } from './TradingPositionOverlay';
 import { TradingOrderLinesOverlay } from './TradingOrderLinesOverlay';
 import { TradingPriceScalePlus } from './TradingPriceScalePlus';
 import { TradingChartContextMenu } from './TradingChartContextMenu';
+import { chartOrderPrefill, requestPaperTicket } from './paperTicketRequests';
 import { ScriptTablesOverlay } from './scripts/ScriptTablesOverlay';
 import { TRADING_CHART_TYPE_OPTIONS, type TradingChartType } from './chart/chartAdapter';
 import { drawingInstrumentOf } from './drawings/drawingInstrument';
@@ -16,6 +17,7 @@ import { TradingDrawingOverlay } from './drawings/TradingDrawingOverlay';
 import { convertedPrice, indicatorContextLabel, isAlertIndicatorId, price, rightOffsetOptions } from './tradingChartPanelModel';
 import type { TradingChartPanelModel } from './useTradingChartPanel';
 import { ChartWorkflowSettings } from './TradingChartWorkflowControls';
+import { TradingDrawingEditBar } from './TradingDrawingEditBar';
 
 /** Drawings, alerts, positions, the data table, object tree and settings. */
 export function ChartPanelOverlays({ ws }: { ws: TradingChartPanelModel }) {
@@ -37,6 +39,7 @@ export function ChartPanelOverlays({ ws }: { ws: TradingChartPanelModel }) {
         interval={interval}
         tool={active ? drawingTool : 'cursor'}
         snapMode={drawingSnapMode}
+        magnet={drawingToolSettings.magnet}
         drawings={drawings.state.drawings}
         selectedId={drawings.state.selectedId}
         onAdd={(drawing) => { if (drawingsHidden) toggleDrawingsHidden(); drawings.add(drawing); }}
@@ -67,6 +70,7 @@ export function ChartPanelOverlays({ ws }: { ws: TradingChartPanelModel }) {
         } : undefined}
         onContextMenu={active ? contextMenuActions.open : undefined}
       />
+      <TradingDrawingEditBar ws={ws} />
       <TradingChartAlertOverlay
         adapter={adapter}
         instrumentId={instrumentId}
@@ -140,7 +144,7 @@ export function ChartPanelOverlays({ ws }: { ws: TradingChartPanelModel }) {
 export function ChartPanelContextMenu({ ws }: { ws: TradingChartPanelModel }) {
   const {
     adapterRef, chartId, chartQuery, contextIndicator, contextMenu, contextMenuActions, cursorLocked, drawings,
-    indicators, instrumentId, onClearIndicators, panes,
+    indicators, instrumentId, latestClose, onClearIndicators, panes,
     selectedRangeRef, setContextMenu, setCursorLocked, setObjectTreeVisible, setPriceScaleSettings,
     setSelectedRangeLabel, setSettingsIndicator, setSettingsVisible, setTableVisible, tableVisible,
   } = ws;
@@ -185,6 +189,19 @@ export function ChartPanelContextMenu({ ws }: { ws: TradingChartPanelModel }) {
             onCopyPrice={contextMenuActions.copyPrice}
             onPastePrice={contextMenuActions.pastePrice}
             onAddAlert={contextMenuActions.addAlert}
+            order={contextIndicator || contextMenu?.trendlinePoints?.length === 2 ? null : {
+              lastPrice: latestClose > 0 ? latestClose : null,
+              onOrder: (side) => {
+                const prefill = chartOrderPrefill(instrumentId, side, contextMenu.price, latestClose > 0 ? latestClose : null);
+                if (prefill) requestPaperTicket(prefill);
+              },
+              // A limit at the price: a buy below the market, a sell above it; the ticket can change either.
+              onAddOrder: () => {
+                const side = latestClose > 0 && contextMenu.price > latestClose ? 'sell' : 'buy';
+                const prefill = chartOrderPrefill(instrumentId, side, contextMenu.price, latestClose > 0 ? latestClose : null);
+                if (prefill) requestPaperTicket(prefill);
+              },
+            }}
             onToggleCursor={() => setCursorLocked((value) => !value)}
             onToggleTable={() => setTableVisible((value) => !value)}
             onObjectTree={() => setObjectTreeVisible(true)}

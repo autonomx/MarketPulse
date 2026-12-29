@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
-    exclude: [...configDefaults.exclude, 'tests/e2e/**'],
+    // Playwright specs: the e2e suite and FCV-0's FirstChartView reference harness.
+    exclude: [...configDefaults.exclude, 'tests/e2e/**', 'tests/fcv-reference/**'],
     globals: true,
     setupFiles: './src/test/setup.ts',
   },

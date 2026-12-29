@@ -44,14 +44,22 @@ def sync_delivery_metadata(record: AssistantTurnRecord) -> bool:
 
 def persist_live_voice_delivery(details: Mapping[str, Any]) -> None:
     """Persist one voice checkpoint through the chat-owned turn coordinator."""
+    from .assistant_turns import default_assistant_turn_coordinator
+
+    coordinator = default_assistant_turn_coordinator()
     turn_id = str(details.get("assistant_turn_id") or "").strip()
+    if not turn_id:
+        # A reply stopped before its stream named its turn (a reused speculation named it under another key, owner's
+        # game call 2026-11-28): the chat and the person's turn find it.
+        session_id = str(details.get("session_id") or "").strip()
+        user_turn_id = str(details.get("user_turn_id") or "").strip()
+        found = coordinator.find_by_user_turn(session_id, user_turn_id) if session_id and user_turn_id else None
+        turn_id = found.assistant_turn_id if found is not None else ""
     if not turn_id:
         return
 
-    from .assistant_turns import default_assistant_turn_coordinator
-
     active_index = details.get("audio_interrupted_phrase_index")
-    record = default_assistant_turn_coordinator().record_delivery(
+    record = coordinator.record_delivery(
         turn_id,
         generated_phrase_count=_count(details.get("generated_phrase_count")),
         audio_delivered_phrase_count=_count(details.get("audio_delivered_phrase_count")),
@@ -77,7 +85,13 @@ def _count(value: Any) -> int:
 
 
 def _metadata(record: AssistantTurnRecord) -> dict[str, object]:
+    # A reply stopped with phrases unplayed is interrupted though its text was complete: the chat's history then keeps
+    # what the person heard (``project_message_content``), not words they never heard (owner's game call 2026-11-28).
+    interrupted: dict[str, object] = (
+        {"delivery_status": "interrupted"} if record.audio_interrupted_phrase_index is not None else {}
+    )
     return {
+        **interrupted,
         "generated_phrase_count": record.generated_phrase_count,
         "audio_delivered_phrase_count": record.audio_delivered_phrase_count,
         "audio_interrupted_phrase_index": record.audio_interrupted_phrase_index,

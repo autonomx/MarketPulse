@@ -12,3 +12,5 @@ export { voiceAssetId, voiceAssetName, type VoiceAsset } from './voiceAssets';
 export { TRANSCRIPT_LANGUAGES, transcriptLanguage } from './transcriptLanguages';
 // Push-to-talk dictation with the batch engine, shared with the chat composer (Phase 7).
 export { PushToTalkButton } from './PushToTalkButton';
+// A reply that can't be spoken while a song is being made: chat, the RPG and Storyteller say so alike.
+export { VoiceSongNotice } from './voiceSong';

@@ -1,50 +1,67 @@
-@layer features {
-  /* TVP-3.8: behaviour toggles at the bottom of the toolbar, the favourites toolbar and the settings sections. */
-  .trading-drawing-tool-toggles{display:flex;flex-direction:column;gap:2px;margin-top:auto;padding-top:6px;border-top:1px solid color-mix(in srgb, var(--c-slate-680) 25%, transparent)}
-  .trading-drawing-tool-toggles button{display:grid;place-items:center;width:34px;height:30px;border-color:transparent;background:transparent;padding:0;color:var(--c-slate-680)}
-  .trading-drawing-tool-toggles button.active{color:var(--c-blue-630)}
-  .trading-drawing-favorites{position:absolute;top:8px;left:calc(100% + 8px);z-index:20;display:flex;gap:2px;padding:3px;border:1px solid color-mix(in srgb, var(--c-slate-680) 25%, transparent);border-radius:6px;background:color-mix(in srgb, var(--bg-indigo-190) 98%, transparent);box-shadow:0 4px 14px color-mix(in srgb, var(--c-neutral-0) 35%, transparent);color:var(--fg-slate-910)}
-  .trading-drawing-favorites button{display:grid;place-items:center;min-width:28px;height:28px;border-color:transparent;background:transparent;padding:0;color:var(--c-slate-680)}
-  .trading-drawing-favorites button.active{color:var(--c-blue-630)}
-  .trading-drawing-visibility,.trading-drawing-templates{display:grid;gap:4px;margin:6px 0;padding:6px;border:1px solid color-mix(in srgb, var(--c-slate-680) 25%, transparent);border-radius:6px}
-  .trading-drawing-visibility-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
-  .trading-drawing-visibility-range{display:flex;align-items:center;gap:3px}
-  .trading-drawing-visibility-range input{width:52px}
-  .trading-drawing-visibility-actions{display:flex;gap:4px}
-  .trading-drawing-templates ul{margin:0;padding:0;list-style:none;display:grid;gap:2px}
-  .trading-drawing-tools{position:relative;z-index:20;gap:2px;overflow:visible}
-  .trading-drawing-tool-group{position:relative;flex:0 0 auto}
-  .trading-drawing-tool-group>button{display:grid;place-items:center;width:34px;height:34px;border-color:transparent;background:transparent;padding:0;color:var(--c-slate-680);font-size:17px;line-height:1}
-  .trading-drawing-tool-group>button:hover,.trading-drawing-tool-group>button[aria-expanded=true]{border-color:color-mix(in srgb, var(--c-blue-630) 55%, transparent);background:color-mix(in srgb, var(--c-blue-630) 14%, transparent);color:var(--fg-slate-950)}
-  .trading-drawing-tool-group>button.trading-drawing-tool-ai-range>span{color:var(--accent-violet-570)}
-  .trading-drawing-tool-group>button.active{border-color:var(--c-cyan-720);background:color-mix(in srgb, var(--c-cyan-720) 18%, transparent);color:var(--fg-sky-800)}
-  .trading-drawing-tool-menu{position:fixed;top:0;left:0;z-index:1000;width:min(310px,calc(100vw - 72px));max-height:calc(100vh - 16px);overflow:auto;padding:8px;border:1px solid color-mix(in srgb, var(--c-blue-660) 26%, transparent);border-radius:8px;background:color-mix(in srgb, var(--bg-indigo-190) 98%, transparent);box-shadow:0 16px 40px color-mix(in srgb, var(--c-neutral-0) 45%, transparent);color:var(--fg-slate-910)}
-  .trading-drawing-tool-menu header{padding:3px 8px 8px;border-bottom:1px solid color-mix(in srgb, var(--c-blue-660) 15%, transparent);color:var(--c-slate-680);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-  .trading-drawing-tool-row{display:flex;align-items:center;min-height:38px;border-bottom:1px solid color-mix(in srgb, var(--c-blue-660) 8%, transparent)}
-  .trading-drawing-tool-row:last-child{border-bottom:0}
-  .trading-drawing-tool-row.selected{background:color-mix(in srgb, var(--c-blue-630) 14%, transparent)}
-  .trading-drawing-tool-item{grid-template-columns:28px minmax(0,1fr) auto auto;align-items:center;flex:1;gap:8px;text-align:left}
-  .trading-drawing-tool-item:disabled{cursor:not-allowed;opacity:.42}
-  .trading-drawing-tool-glyph{display:grid;place-items:center;color:var(--fg-slate-870);font-size:18px;line-height:1}
-  .trading-drawing-tool-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .trading-drawing-tool-shortcut{color:var(--c-slate-630);font-size:9px;white-space:nowrap}
-  .trading-drawing-tool-soon{color:var(--c-slate-600);font-size:8px;text-transform:uppercase;white-space:nowrap}
-  .trading-drawing-tool-row .trading-drawing-tool-favorite{place-items:center;flex:0 0 24px;line-height:1}
-  .trading-drawing-tool-cursor-control{display:flex;align-items:center;width:34px;height:34px}
-  .trading-drawing-tool-cursor-control>button{display:grid;place-items:center;height:34px;border-color:transparent;background:transparent;padding:0;color:var(--c-slate-680);line-height:1}
-  .trading-drawing-tool-cursor-control>button:first-child{width:34px;font-size:17px}
-  .trading-drawing-tool-cursor-control>button:first-child:hover,.trading-drawing-tool-cursor-control>button:first-child.active{border-color:var(--c-cyan-720);background:color-mix(in srgb, var(--c-cyan-720) 18%, transparent);color:var(--fg-sky-800)}
-  .trading-drawing-tool-cursor-control>.trading-drawing-tool-cursor-menu-toggle{display:none;width:14px;border-left:1px solid color-mix(in srgb, var(--c-blue-660) 14%, transparent);font-size:10px}
-  .trading-drawing-tool-cursor-control>.trading-drawing-tool-cursor-menu-toggle:hover,.trading-drawing-tool-cursor-control>.trading-drawing-tool-cursor-menu-toggle[aria-expanded=true]{border-color:color-mix(in srgb, var(--c-blue-630) 55%, transparent);background:color-mix(in srgb, var(--c-blue-630) 14%, transparent);color:var(--fg-slate-950)}
-}
-
-/* Declarations that must win over every other layer. */
+/* In the overrides layer, rooted at the appearance attribute, so the workspace's generic button, input and
+   light-theme rules (also overrides) don't restyle the rail. */
 @layer overrides {
-  .trading-drawing-tool-item{display:grid;min-width:0;width:auto;height:36px;border:0;border-radius:5px;background:transparent;padding:0 6px;color:var(--fg-slate-910);font-size:11px}
+  /* FCV-5: FirstChartView's drawing rail and flyouts (their chart-layouts.css, drawing-tools.css and
+     reference-match.css), on the FirstChartView tokens so light and dark follow the theme. */
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tools{position:relative;z-index:20;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 3px 7px;overflow:visible;border-right:var(--fcv-separator-width,4px) solid var(--fcv-separator,#ebebeb);background:var(--fcv-rail);color:var(--fcv-text);font-family:var(--fcv-font)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tools button{border:0;border-radius:4px;background:transparent;padding:0;color:inherit;font:inherit;cursor:pointer}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tools button:disabled{cursor:default;opacity:.4}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-group{position:relative;display:flex;flex:0 0 auto;align-items:center;justify-content:center;width:42px;min-height:36px;height:36px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-group>button:first-child{display:grid;place-items:center;width:35px;height:35px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-group>button:first-child svg{width:24px;height:24px;stroke-width:1.35}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-group>button:first-child:hover{background:var(--fcv-hover)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-group>button.active{background:var(--fcv-active);color:var(--fcv-text)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-group>button.trading-drawing-tool-ai-range>span{color:var(--accent-violet-570)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tools .trading-drawing-tool-chevron{position:absolute;top:2px;right:-4px;display:grid;place-items:center;width:12px;height:33px;border-radius:3px;color:var(--fcv-muted);opacity:0}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-group:hover>.trading-drawing-tool-chevron,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-group:focus-within>.trading-drawing-tool-chevron,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-chevron[aria-expanded=true]{opacity:.6}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-chevron:hover{background:var(--fcv-hover)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-chevron[aria-expanded=true]>svg{transform:rotate(180deg)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-rail-divider{flex:0 0 1px;width:30px;height:1px;margin:5px 0;background:var(--fcv-line)}
 
-  .trading-drawing-tool-item:hover:not(:disabled){background:color-mix(in srgb, var(--c-blue-630) 16%, transparent);color:var(--fg-neutral-1000)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-menu{position:fixed;z-index:1000;width:285px;max-height:min(560px,calc(100vh - 20px));overflow:auto;padding:6px 0;border:1px solid var(--fcv-line);border-radius:8px;background:var(--fcv-surface);box-shadow:0 2px 10px color-mix(in srgb, #131722 13%, transparent);color:var(--fcv-text);font-family:var(--fcv-font);font-size:14px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-menu-cursors,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-menu-ranges,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-menu-magnet{width:236px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-menu header,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-section{display:block;padding:6px 14px;color:var(--fcv-muted);font-size:12px;font-weight:400;line-height:18px;letter-spacing:.5px;text-transform:uppercase}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-section{margin:7px 0 0;padding:12px 8px 7px;border-top:1px solid var(--fcv-line)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-menu .trading-drawing-tool-item{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:8px 14px;border:0;border-radius:5px;background:transparent;color:var(--fcv-text);font-size:14px;line-height:20px;text-align:left}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-menu>.trading-drawing-tool-item:hover,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-menu>.trading-drawing-tool-item[aria-current=true]{background:var(--fcv-hover)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-separated{margin-top:7px;border-top:1px solid var(--fcv-line)!important;border-radius:0!important}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-glyph{display:grid;flex:0 0 auto;place-items:center;line-height:1}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-glyph svg{stroke-width:1.3}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-entry{margin:0 6px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-row{position:relative;display:flex;align-items:center;border-radius:5px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-row>.trading-drawing-tool-item{padding-left:8px;gap:6px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-row:hover,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-row:focus-within,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-row.selected{background:var(--fcv-hover)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-row .trading-drawing-tool-favorite{position:absolute;top:6px;right:8px;display:none;place-items:center;width:23px;height:28px;color:var(--fcv-muted)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-row:hover .trading-drawing-tool-favorite,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-row:focus-within .trading-drawing-tool-favorite,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-favorite[aria-pressed=true]{display:grid}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-favorite[aria-pressed=true]{color:var(--fcv-accent)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-search-toggle{position:absolute;top:9px;right:10px;display:grid;place-items:center;width:22px;height:22px;color:var(--fcv-muted);opacity:0}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-menu:hover .trading-drawing-tool-search-toggle,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-search-toggle:focus-visible,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-search-toggle[aria-pressed=true]{opacity:1}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-search{display:block;padding:4px 12px 9px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-search input{width:100%;padding:7px 9px;border:1px solid var(--fcv-line);border-radius:4px;background:var(--fcv-surface);color:var(--fcv-text);font-size:13px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-no-results{margin:0;padding:10px 14px;color:var(--fcv-muted);font-size:12px}
 
-  .trading-drawing-tool-row .trading-drawing-tool-favorite{display:grid;width:24px;height:36px;border:0;border-radius:4px;background:transparent;padding:0;color:var(--c-slate-680);font-size:19px}
+  /* TVP-3.8 toggles, in FirstChartView's order; sync and the favourites switch sit at the rail's foot. */
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-toggles{display:flex;flex:1 0 auto;flex-direction:column;align-items:center;gap:2px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-toggles>button{display:grid;place-items:center;width:35px;height:35px;color:var(--fcv-text)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-toggles>button svg{width:24px;height:24px;stroke-width:1.35}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-toggles>button:hover:not(:disabled){background:var(--fcv-hover)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-toggles>button.active{background:var(--fcv-active)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-toggles>button[data-toggle=stay].active,:root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-toggles>button[data-toggle=hide].active{background:var(--fcv-text);color:var(--fcv-rail)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-toggles>button[data-toggle=remove]{margin-top:4px;padding-top:0;position:relative}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-toggles>button[data-toggle=remove]::before{content:'';position:absolute;top:-4px;left:2px;width:30px;height:1px;background:var(--fcv-line)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-tool-toggles>button[data-toggle=sync]{margin-top:auto}
 
-  .trading-drawing-tool-row .trading-drawing-tool-favorite:hover{background:color-mix(in srgb, var(--c-blue-630) 16%, transparent);color:var(--fg-yellow-910-3)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-favorites{position:absolute;top:8px;left:calc(100% + 8px);z-index:20;display:flex;gap:2px;padding:3px;border:1px solid var(--fcv-line);border-radius:6px;background:var(--fcv-surface);box-shadow:0 2px 10px color-mix(in srgb, #131722 13%, transparent);color:var(--fcv-text)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-favorites button{display:grid;place-items:center;min-width:28px;height:28px;border:0;border-radius:4px;background:transparent;padding:0;color:inherit}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-favorites button:hover{background:var(--fcv-hover)}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-favorites button.active{background:var(--fcv-active)}
+
+  /* Settings sections (TVP-3.8). */
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-visibility,:root[data-omnix-appearance] .trading-workspace .trading-drawing-templates{display:grid;gap:4px;margin:6px 0;padding:6px;border:1px solid color-mix(in srgb, var(--c-slate-680) 25%, transparent);border-radius:6px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-visibility-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-visibility-range{display:flex;align-items:center;gap:3px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-visibility-range input{width:52px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-visibility-actions{display:flex;gap:4px}
+  :root[data-omnix-appearance] .trading-workspace .trading-drawing-templates ul{margin:0;padding:0;list-style:none;display:grid;gap:2px}
 }

@@ -20,8 +20,6 @@ export function useChartReplayActions(input: ChartReplayInput) {
     setReplaySelectionX,
   } = input;
 
-  useChartWheelZoom(input);
-
   const handleReplayStageClick = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!replayMode || !active || !adapter || allBarsRef.current.length === 0) return;
     // A chart click chooses a new replay start only after the user explicitly
@@ -136,41 +134,4 @@ export function useChartReplayActions(input: ChartReplayInput) {
       previousBar: previousReplayBar, nextBar: nextReplayBar, togglePlaying: toggleReplayPlaying, exit: exitReplay,
     },
   };
-}
-
-/** Wheel zoom and pan on the chart: over the price scale (or with Shift) it zooms prices, sideways it pans time. */
-function useChartWheelZoom({ adapter, adapterRef, hostRef }: Pick<ChartReplayInput, 'adapter' | 'adapterRef' | 'hostRef'>) {
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-
-    // React delegates wheel events through a passive listener in this setup.
-    // Use a native non-passive listener because chart zoom intentionally
-    // consumes the wheel event so the page does not scroll underneath it.
-    const handleChartWheel = (event: WheelEvent) => {
-      const targetAdapter = adapterRef.current;
-      if (!targetAdapter) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const bounds = host.getBoundingClientRect();
-      const x = event.clientX - bounds.left;
-      const y = event.clientY - bounds.top;
-      if (targetAdapter.isPriceScaleCoordinate(x)) {
-        targetAdapter.zoomPriceScaleAtCoordinate(y, event.deltaY);
-        return;
-      }
-      if (event.deltaX !== 0) {
-        targetAdapter.panTimeByPixels(-event.deltaX);
-        return;
-      }
-      if (event.shiftKey) {
-        targetAdapter.zoomPriceScaleAtCoordinate(y, event.deltaY);
-        return;
-      }
-      targetAdapter.zoomAtCoordinate(x, event.deltaY);
-    };
-
-    host.addEventListener('wheel', handleChartWheel, { capture: true, passive: false });
-    return () => host.removeEventListener('wheel', handleChartWheel, true);
-  }, [adapter, adapterRef, hostRef]);
 }

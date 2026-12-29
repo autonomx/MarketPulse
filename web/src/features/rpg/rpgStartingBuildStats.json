@@ -1,0 +1,6 @@
+{
+  "balanced_adventurer": { "strength": 10, "agility": 10, "endurance": 10, "intellect": 10, "charisma": 10, "perception": 10 },
+  "warrior": { "strength": 14, "agility": 10, "endurance": 13, "intellect": 8, "charisma": 9, "perception": 10 },
+  "ranger": { "strength": 10, "agility": 14, "endurance": 11, "intellect": 9, "charisma": 9, "perception": 13 },
+  "silver_tongue": { "strength": 8, "agility": 10, "endurance": 10, "intellect": 11, "charisma": 14, "perception": 11 }
+}

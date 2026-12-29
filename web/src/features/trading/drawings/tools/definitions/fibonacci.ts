@@ -3,6 +3,9 @@ import { booleanProperty, recordsProperty, stringProperty } from '../properties'
 import { lineStroke } from '../shapes';
 import { defineDrawingTool, type DrawingPropertyRecord, type DrawingShape } from '../types';
 
+/** The narrowest a retracement is placed and drawn, in pixels. */
+export const FIBONACCI_MIN_WIDTH = 24;
+
 export const FIBONACCI_RETRACEMENT_LEVELS: readonly number[] = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 
 /** One level per record: `value`, `visible`, and `color` ('' = the drawing's colour). */
@@ -13,7 +16,8 @@ export const fibonacciTool = defineDrawingTool({
   label: 'Fib retracement',
   displayName: 'Fib Retracement',
   group: 'fibonacci',
-  creation: { gesture: 'drag' },
+  // Its levels run between the anchors' times: two anchors in one column would leave only the labels.
+  creation: { gesture: 'drag', minWidth: FIBONACCI_MIN_WIDTH },
   defaultProperties: { levels: DEFAULT_LEVELS, showLabels: true, labelContent: 'levels', labelSide: 'right', reverse: false, extendLeft: false, extendRight: false },
   propertySchema: [
     {
@@ -48,7 +52,8 @@ export const fibonacciTool = defineDrawingTool({
     const leftLabels = stringProperty(context.properties, 'labelSide', 'right') === 'left';
     const stroke = lineStroke(context);
     const left = Math.min(first.x, second.x);
-    const right = Math.max(first.x, second.x);
+    // A retracement saved with both anchors in one column still shows its levels, at the narrowest width placed.
+    const right = Math.max(first.x, second.x, left + FIBONACCI_MIN_WIDTH);
     const x1 = booleanProperty(context.properties, 'extendLeft', false) ? 0 : left;
     const x2 = booleanProperty(context.properties, 'extendRight', false) ? context.viewport.width : right;
     const showLabels = booleanProperty(context.properties, 'showLabels', true);

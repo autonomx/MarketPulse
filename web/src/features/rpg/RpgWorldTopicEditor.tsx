@@ -6,23 +6,18 @@ import {
 } from './api/rpgWorldAuthoringClient';
 import { rpgWorldLibraryClient } from './api/rpgWorldLibraryClient';
 import './RpgWorldTopicEditor.css';
+import { asRecord } from './rpgValues';
 
 interface RpgWorldTopicEditorProps {
   topic: RpgAuthoringTopic;
   worldId: string;
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {};
-}
-
 export function RpgWorldTopicEditor({ topic, worldId }: RpgWorldTopicEditorProps) {
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [contentJson, setContentJson] = useState(JSON.stringify(topic.content, null, 2));
-  const authoring = record(record(topic.provenance).authoring);
+  const authoring = asRecord(asRecord(topic.provenance).authoring);
   const [generationLock, setGenerationLock] = useState(Boolean(authoring.generation_lock));
   const [approved, setApproved] = useState(Boolean(authoring.approved_at));
   const [regenerationDirection, setRegenerationDirection] = useState('');
@@ -32,7 +27,7 @@ export function RpgWorldTopicEditor({ topic, worldId }: RpgWorldTopicEditorProps
 
   useEffect(() => {
     setContentJson(JSON.stringify(topic.content, null, 2));
-    const nextAuthoring = record(record(topic.provenance).authoring);
+    const nextAuthoring = asRecord(asRecord(topic.provenance).authoring);
     setGenerationLock(Boolean(nextAuthoring.generation_lock));
     setApproved(Boolean(nextAuthoring.approved_at));
     setReplaceProtected(false);
@@ -45,7 +40,7 @@ export function RpgWorldTopicEditor({ topic, worldId }: RpgWorldTopicEditorProps
   });
   const current = detailQuery.data?.topic ?? topic;
   const history = detailQuery.data?.history ?? [];
-  const currentAuthoring = record(record(current.provenance).authoring);
+  const currentAuthoring = asRecord(asRecord(current.provenance).authoring);
   const protectedTopic = Boolean(currentAuthoring.generation_lock) || current.source === 'manual';
 
   const refresh = async () => {

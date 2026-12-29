@@ -56,6 +56,7 @@ describe('watchlist columns', () => {
 
   it('remembers the view and ignores unknown stored columns', () => {
     expect(readWatchlistView()).toEqual({ columns: [...DEFAULT_WATCHLIST_COLUMNS], sort: null });
+    expect(DEFAULT_WATCHLIST_COLUMNS).toEqual(['last', 'change', 'changePercent']);
     writeWatchlistView({ columns: ['volume', 'high'], sort: { key: 'high', direction: 'asc' } });
     expect(readWatchlistView()).toEqual({ columns: ['volume', 'high'], sort: { key: 'high', direction: 'asc' } });
     window.localStorage.setItem('omnix.trading.watchlist-view', JSON.stringify({ columns: ['rsi', 'low'], sort: { key: 'rsi', direction: 'up' } }));

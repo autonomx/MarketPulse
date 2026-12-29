@@ -9,6 +9,8 @@ derives everything else. Never on the path of a reply.
 """
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import json
 import logging
 import re
@@ -349,7 +351,7 @@ class ProviderConversationReader:
                 raise ValueError(str(exc)) from exc
 
     def read(self, document: dict[str, Any]) -> ConversationReadingResponse:
-        future = _READER_EXECUTOR.submit(self._call, document)
+        future = _READER_EXECUTOR.submit(copy_context().run, self._call, document)
         try:
             return future.result(timeout=self.timeout_seconds)
         except TimeoutError as exc:

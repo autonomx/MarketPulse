@@ -9,6 +9,7 @@ import { assessFinalOverlap, dispatchAssistantVoiceInterrupt, interruptOnFinalOv
 import { assessCallerVoice, type CallerVoiceAssessment, holdFinalForCaller, PROVISIONAL_CALLER_THRESHOLD } from './live-voice-speaker-gate';
 import { replayFinalizationBuffer } from './live-voice-finalization';
 import { judgeOverlap } from './live-voice-overlap-judge';
+import { screenShared } from './live-call-screen-share';
 import { proposalQuestionAwaitsVoice } from './live-call-proposal-question';
 import { interruptPendingOutputForCaller } from './live-voice-pending-output-interrupt';
 import { resetTurnState } from './live-voice-session-lifecycle';
@@ -244,7 +245,8 @@ async function overlapIsOnlyListening(
   const startedAt = performance.now();
   emitOmnixEvent(ASSISTANT_AUDIO_DUCK_EVENT, { ducked: true, gain: JUDGING_GAIN, reason: 'overlap-judging', timestamp: startedAt });
   try {
-    const verdict = await judgeOverlap(final.chatSessionId, final.text, currentAssistantSpeechText());
+    const verdict = await judgeOverlap(final.chatSessionId, final.text, currentAssistantSpeechText(), undefined,
+      { screenShared: screenShared() });
     if (controller.activeSession !== session) return true;
     const stillSpeaking = liveVoiceAssistantIsSpeaking();
     session.reporter.record('overlap_judged', {

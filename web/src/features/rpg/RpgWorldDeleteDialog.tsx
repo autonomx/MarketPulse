@@ -6,15 +6,12 @@ import {
 } from './api/rpgWorldDeletionClient';
 import type { RpgWorldSummary } from './api/rpgWorldLibraryClient';
 import './RpgWorldDeleteDialog.css';
+import { humanize } from './rpgValues';
 
 interface RpgWorldDeleteDialogProps {
   onCancel: () => void;
   onDeleted: (result: RpgWorldDeletionResponse) => void;
   world: RpgWorldSummary;
-}
-
-function humanize(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export function RpgWorldDeleteDialog({ onCancel, onDeleted, world }: RpgWorldDeleteDialogProps) {

@@ -294,7 +294,7 @@ export function useChartWorkflow(ws: WorkflowInput) {
   const {
     active, adapter, adapterRef, chartFocusMode, chartId, chartQuery, chartSettings, drawingTool,
     fullscreenIndicator, fullscreenMainPane, hostRef, interval, paneIndicators, replayMode, showExtendedHours,
-    panes,
+    panes, selectedRangeRef, setPriceScaleSettings, setSelectedRangeLabel,
   } = ws;
   const updateChart = useTradingStore((state) => state.updateChart);
   const settings: TradingChartSettings = chartSettings ?? {};
@@ -328,14 +328,41 @@ export function useChartWorkflow(ws: WorkflowInput) {
     });
   }, [adapter, extendedLinePrice, extendedLineSession]);
 
-  /** Double-click maximises the pane under the pointer; Ctrl/Cmd + double-click collapses an indicator pane. */
+  /**
+   * Double-click maximises the pane under the pointer; Ctrl/Cmd + double-click collapses an indicator pane.
+   * Double-clicking a price scale resets that pane's scale, as in TradingView, also during replay;
+   * double-clicking the time axis resets the time scale to the default zoom at the latest bar.
+   */
   const handleStageDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
     const targetAdapter = adapterRef.current;
     const host = hostRef.current;
-    if (!targetAdapter || !host || drawingTool !== 'cursor' || (replayMode && active)) return;
+    if (!targetAdapter || !host || drawingTool !== 'cursor') return;
     if (!host.contains(event.target as Node)) return;
-    // Double-clicking a price scale resets it (lightweight-charts); leave that alone.
-    if (targetAdapter.isPriceScaleCoordinate(event.clientX - host.getBoundingClientRect().left)) return;
+    // The chart's own axis double-click reset never fires: the pan handler cancels pointerdown, which
+    // suppresses the mousedown/mouseup pair lightweight-charts counts clicks from. Reset it here instead.
+    const bounds = host.getBoundingClientRect();
+    const x = event.clientX - bounds.left;
+    if (targetAdapter.isPriceScaleCoordinate(x)) {
+      const pane = targetAdapter.paneAtClientY(event.clientY);
+      if (pane?.kind === 'indicator') {
+        event.preventDefault();
+        panes.resetView(pane.id);
+      } else if (pane?.kind === 'main' && targetAdapter.isMainPriceScaleCoordinate(x)) {
+        event.preventDefault();
+        targetAdapter.setPriceScaleAutoScale(true);
+        setPriceScaleSettings((current) => ({ ...current, autoScale: true }));
+      }
+      return;
+    }
+    // During replay our pan handler stands aside off the price scale, so lightweight-charts resets the time axis itself.
+    if (replayMode && active) return;
+    if (targetAdapter.isTimeScaleCoordinate(event.clientY - bounds.top)) {
+      event.preventDefault();
+      selectedRangeRef.current = null;
+      setSelectedRangeLabel('');
+      targetAdapter.resetTimeScale();
+      return;
+    }
     const action = paneDoubleClickAction(
       targetAdapter.paneAtClientY(event.clientY),
       event.ctrlKey || event.metaKey,

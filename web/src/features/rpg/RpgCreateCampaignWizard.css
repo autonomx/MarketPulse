@@ -13,9 +13,24 @@
     gap: 1rem;
     margin-bottom: 0.85rem;
     min-width: 0;
-    overflow: hidden;
+    /* clip, not hidden: hidden would make the card the scroller its sticky header and summary stick to. */
+    overflow: clip;
     padding: 1rem;
     position: relative;
+  }
+
+  /* The title and the Create button stay in view while the dialog scrolls. */
+  .rpg-create-campaign-card:not(.rpg-create-campaign-card-collapsed) > .rpg-create-campaign-header {
+    align-items: center;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    background: var(--bg-indigo-170);
+    border-bottom: 1px solid color-mix(in srgb, var(--accent-violet-660) 14%, transparent);
+    margin: -1rem -1rem 0;
+    padding: 1rem;
+    position: sticky;
+    top: calc(-1 * clamp(1rem, 2vw, 1.35rem)); /* the dialog's own padding */
+    z-index: 2;
   }
 
   .rpg-create-campaign-card-collapsed {
@@ -45,6 +60,9 @@
   .rpg-create-campaign-header h3,
   .rpg-create-summary h4,
   .rpg-create-progress-modal h3,
+  .rpg-create-more > summary { min-height: 32px; cursor: pointer; font-weight: 700; }
+  .rpg-create-more[open] > summary { margin-bottom: 10px; }
+
   .rpg-create-section h4 {
     color: var(--fg-slate-970-2);
   }
@@ -64,14 +82,25 @@
     justify-content: flex-end;
   }
 
+  /*
+   * Two columns of sections, the launch preview beside them:
+   *   identity | profile | preview
+   *   build    | story   | preview
+   *   stats (both)       | preview
+   *   world    | systems | preview
+   * (dense placement brings the opening story up beside the build.)
+   */
   .rpg-create-campaign-grid {
+    align-items: start;
     display: grid;
     gap: 0.85rem;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(17rem, 21rem);
   }
 
   .rpg-create-section,
   .rpg-create-summary {
+    align-content: start;
     background: color-mix(in srgb, var(--bg-slate-130) 48%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent-violet-660) 14%, transparent);
     border-radius: 0.85rem;
@@ -81,21 +110,19 @@
     padding: 0.9rem;
   }
 
-  .rpg-create-section-identity,
-  .rpg-create-section-profile,
-  .rpg-create-section-build,
-  .rpg-create-section-story,
-  .rpg-create-section-world,
-  .rpg-create-section-systems {
-    grid-column: span 4;
+  .rpg-create-section {
+    align-self: stretch; /* the two sections of a row are as tall as each other; their fields stay at the top */
   }
 
   .rpg-create-section-stats {
-    grid-column: span 8;
+    grid-column: 1 / span 2;
   }
 
   .rpg-create-summary {
-    grid-column: span 4;
+    grid-column: 3;
+    grid-row: 1 / span 4;
+    position: sticky;
+    top: 5.75rem; /* below the sticky header (measured from inside the dialog's padding) */
   }
 
   .rpg-create-field-grid,
@@ -111,18 +138,34 @@
   }
 
   .rpg-create-field-grid {
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    align-content: start;
+    align-items: start;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   }
 
-  .rpg-create-field-grid label {
+  .rpg-create-field-grid label,
+  .rpg-create-field-grid > div {
+    align-content: start;
     color: var(--fg-violet-830);
     display: grid;
     gap: 0.32rem;
     font-size: 0.82rem;
   }
 
+  .rpg-create-field-grid > div strong {
+    color: var(--fg-slate-970-2);
+    font-size: 0.9rem;
+  }
+
+  /* The world step's scenario picker: as wide as its section, never wider, styled as the form's fields. */
+  .rpg-scenario-select {
+    width: 100%;
+  }
+
+  .rpg-scenario-select,
   .rpg-create-field-grid input,
-  .rpg-create-field-grid select {
+  .rpg-create-field-grid select,
+  .rpg-create-field-grid textarea {
     background: color-mix(in srgb, var(--bg-slate-130) 82%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent-violet-660) 22%, transparent);
     border-radius: 0.72rem;
@@ -165,6 +208,23 @@
 
   .rpg-create-check-row input {
     accent-color: var(--c-sky-750);
+  }
+
+  /* The backstory: a field across the section's whole row. */
+  .rpg-create-field-grid .rpg-create-field-wide {
+    grid-column: 1 / -1;
+  }
+
+  .rpg-create-field-grid textarea {
+    font: inherit;
+    resize: vertical;
+  }
+
+  /* The world's things a new hero may pick for their pack (Q-59). */
+  .rpg-create-section-items > p {
+    color: var(--fg-violet-830);
+    font-size: 0.82rem;
+    margin: 0 0 0.65rem;
   }
 
   .rpg-create-system-row {
@@ -280,32 +340,44 @@
     text-align: center;
   }
 
+  /* One line a detail, label beside value: the preview stays short enough to stay in view. */
   .rpg-create-summary dl {
+    gap: 0;
     margin: 0;
   }
 
   .rpg-create-summary dl div {
-    background: color-mix(in srgb, var(--wash-neutral-1000) 3.5%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
-    border-radius: 0.68rem;
+    border-top: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
     display: grid;
-    gap: 0.18rem;
-    padding: 0.65rem;
+    gap: 0.6rem;
+    grid-template-columns: 5.6rem minmax(0, 1fr);
+    padding: 0.42rem 0;
+  }
+
+  .rpg-create-summary dl div:first-child {
+    border-top: 0;
   }
 
   .rpg-create-summary dt {
-    font-size: 0.72rem;
+    color: var(--fg-slate-730);
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+    padding-top: 0.12rem;
     text-transform: uppercase;
   }
 
   .rpg-create-summary dd {
     color: var(--fg-violet-830);
+    font-size: 0.86rem;
     margin: 0;
+    overflow-wrap: anywhere;
   }
 
   .rpg-starter-kit ul {
     color: var(--fg-violet-830);
-    margin: 0.45rem 0 0;
+    font-size: 0.86rem;
+    gap: 0.15rem;
+    margin: 0.35rem 0 0;
     padding-left: 1.1rem;
   }
 
@@ -375,7 +447,13 @@
     border-radius: inherit;
     display: block;
     height: 100%;
-    transition: width 220ms ease;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-create-progress-track span {
+      transition:
+      width var(--motion-move) var(--motion-ease-snap);
+    }
   }
 
   .rpg-create-current-stage {
@@ -434,20 +512,34 @@
     justify-content: flex-end;
   }
 
+  /* Narrower: the sections two by two, the launch preview after them. */
   @media (max-width: 1180px) {
-    .rpg-create-section-identity,
-    .rpg-create-section-profile,
-    .rpg-create-section-build,
-    .rpg-create-section-stats,
-    .rpg-create-section-story,
-    .rpg-create-section-world,
-    .rpg-create-section-systems,
+    .rpg-create-campaign-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
     .rpg-create-summary {
       grid-column: 1 / -1;
+      grid-row: auto;
+      position: static;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .rpg-create-campaign-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rpg-create-section-stats {
+      grid-column: 1;
     }
   }
 
   @media (max-width: 720px) {
+    .rpg-create-campaign-card:not(.rpg-create-campaign-card-collapsed) > .rpg-create-campaign-header {
+      position: static; /* on a phone the stacked header would take a third of the dialog */
+    }
+
     .rpg-create-campaign-card-collapsed,
     .rpg-create-campaign-header,
     .rpg-create-campaign-actions,
@@ -461,4 +553,18 @@
       grid-template-columns: 1fr;
     }
   }
+}
+
+/* The family step's relatives (family.md, section 9). */
+.rpg-create-kin-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.35rem 0;
+}
+
+.rpg-create-kin-row input[type='text'],
+.rpg-create-kin-row input:not([type]) {
+  flex: 1 1 10rem;
 }

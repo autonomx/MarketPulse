@@ -12,6 +12,8 @@ person. The model proposes; this module decides who said a line, whom a memory i
 """
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import hashlib
 import json
 import logging
@@ -236,7 +238,7 @@ class ProviderSceneLineReader:
             with admission:
                 return self._call(document)
 
-        future = _PROVIDER_EXECUTOR.submit(admitted)
+        future = _PROVIDER_EXECUTOR.submit(copy_context().run, admitted)
         try:
             return future.result(timeout=self.timeout_seconds)
         except TimeoutError as exc:

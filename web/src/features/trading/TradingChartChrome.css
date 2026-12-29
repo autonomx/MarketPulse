@@ -107,25 +107,9 @@
     text-align: center;
   }
 
-  /* Overlay labels must remain readable against the dark chart surface. */
-  .trading-overlay-indicator,
-  .trading-overlay-indicator.active,
-  .trading-overlay-indicator.hidden {
-    color: var(--fg-slate-910);
-  }
-
   @media (max-width: 700px) {
     .trading-y-axis-controls {
       width: 88px;
     }
-  }
-}
-
-/* Declarations that must win over every other layer. */
-@layer overrides {
-  :root[data-omnix-appearance='light'] .trading-overlay-indicator,
-  :root[data-omnix-appearance='light'] .trading-overlay-indicator.active,
-  :root[data-omnix-appearance='light'] .trading-overlay-indicator.hidden {
-    color: var(--trading-light-text);
   }
 }

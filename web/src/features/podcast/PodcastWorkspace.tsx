@@ -38,6 +38,8 @@ export type Output = {
   key: string;
   title: string;
   live?: boolean;
+  /** What its file is; a WAV when unsaid. */
+  suffix?: string;
   /** The script line a preview piece speaks (its position in the script). */
   line?: number;
   /** Where each line starts in this audio, for the transcript to follow (`podcastTimeline.ts`). */
@@ -592,8 +594,8 @@ export function PodcastWorkspace({ module }: { module: OmnixModuleDefinition }) 
       setLiveCommand('');
     }
   }
-  function playEpisode(episode: PodcastEpisode, episodeRows: TranscriptRow[], timeline: LineStart[]) { install({ dataUrl: episode.audioUrl, duration: episode.durationSeconds, jobId: episode.jobId, key: `${episode.jobId}:${episode.assetId}`, title: episode.title, timeline }, 0, true); setRows(episodeRows); }
-  function downloadCurrentOutput(label = 'Podcast audio') { if (!current) return; downloadUrl(current.dataUrl, `${title || 'podcast-output'}.wav`); setMessage(`${label}: download started.`); }
+  function playEpisode(episode: PodcastEpisode, episodeRows: TranscriptRow[], timeline: LineStart[]) { install({ dataUrl: episode.audioUrl, duration: episode.durationSeconds, jobId: episode.jobId, key: `${episode.jobId}:${episode.assetId}`, title: episode.title, timeline, suffix: episode.withMusic ? 'mp3' : 'wav' }, 0, true); setRows(episodeRows); }
+  function downloadCurrentOutput(label = 'Podcast audio') { if (!current) return; downloadUrl(current.dataUrl, `${title || 'podcast-output'}.${current.suffix ?? 'wav'}`); setMessage(`${label}: download started.`); }
   async function copyEpisodeLink() { try { await navigator.clipboard?.writeText(`${location.href.split('#')[0]}#${connectedJob?.id ?? 'podcast'}`); setMessage('Podcast link copied.'); } catch {} }
 
   return (

@@ -1,4 +1,4 @@
-import { pipelineFetch } from '../../../api/fetchPipeline';
+import { jsonInit, rpgRequest, type Refusal } from './rpgRequest';
 import type { components } from './generated';
 export type RpgWorldGenerationReviewIssue = components['schemas']['RpgWorldGenerationReviewIssue'];
 
@@ -24,25 +24,22 @@ export type RpgWorldGenerationReviewAnalytics = components['schemas']['RpgWorldG
 
 type ReviewListResponse = components['schemas']['RpgWorldGenerationReviewListResponse'];
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await pipelineFetch(path, init);
-  const body = await response.text();
-  if (!response.ok) {
-    let message = body;
-    try {
-      const parsed = JSON.parse(body) as { detail?: unknown; error?: unknown };
-      message = JSON.stringify(parsed.detail ?? parsed.error ?? parsed);
-    } catch {
-      // Preserve the raw body.
-    }
-    throw new Error(`World generation review request failed (${response.status}): ${message}`);
+const refusal: Refusal = (status, body) => {
+  let said = body;
+  try {
+    const parsed = JSON.parse(body) as { detail?: unknown; error?: unknown };
+    said = JSON.stringify(parsed.detail ?? parsed.error ?? parsed);
+  } catch {
+    // Not JSON: the raw body says it.
   }
-  return (body ? JSON.parse(body) : {}) as T;
-}
+  return new Error(`World generation review request failed (${status}): ${said}`);
+};
+
+const send = <T>(path: string, init?: RequestInit): Promise<T> => rpgRequest(path, init, refusal);
 
 export const rpgWorldGenerationReviewClient = {
   list(runId: string): Promise<ReviewListResponse> {
-    return request(`/api/rpg/world-generation/${encodeURIComponent(runId)}/results`);
+    return send(`/api/rpg/world-generation/${encodeURIComponent(runId)}/results`);
   },
 
   topic(runId: string, topicId: string): Promise<{
@@ -50,7 +47,7 @@ export const rpgWorldGenerationReviewClient = {
     parent_run_id?: string | null;
     topic_result: RpgWorldGenerationTopicResult;
   }> {
-    return request(
+    return send(
       `/api/rpg/world-generation/${encodeURIComponent(runId)}/results/${encodeURIComponent(topicId)}`,
     );
   },
@@ -62,13 +59,9 @@ export const rpgWorldGenerationReviewClient = {
       retry_scopes?: Record<string, Record<string, unknown>>;
     } = {},
   ): Promise<Record<string, unknown>> {
-    return request(
+    return send(
       `/api/rpg/world-generation/${encodeURIComponent(runId)}/retry-review`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      },
+      jsonInit('POST', body),
     );
   },
 
@@ -81,13 +74,9 @@ export const rpgWorldGenerationReviewClient = {
       waiver_reason?: string;
     } = {},
   ): Promise<Record<string, unknown>> {
-    return request(
+    return send(
       `/api/rpg/world-generation/${encodeURIComponent(runId)}/results/${encodeURIComponent(topicId)}/accept`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      },
+      jsonInit('POST', body),
     );
   },
 
@@ -99,13 +88,9 @@ export const rpgWorldGenerationReviewClient = {
       waiver_reasons?: Record<string, string>;
     } = {},
   ): Promise<Record<string, unknown>> {
-    return request(
+    return send(
       `/api/rpg/world-generation/${encodeURIComponent(runId)}/accept-all`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      },
+      jsonInit('POST', body),
     );
   },
 
@@ -114,13 +99,9 @@ export const rpgWorldGenerationReviewClient = {
     topicId: string,
     decision: 'keep' | 'replace',
   ): Promise<Record<string, unknown>> {
-    return request(
+    return send(
       `/api/rpg/world-generation/${encodeURIComponent(runId)}/results/${encodeURIComponent(topicId)}/decision`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision }),
-      },
+      jsonInit('POST', { decision }),
     );
   },
 };

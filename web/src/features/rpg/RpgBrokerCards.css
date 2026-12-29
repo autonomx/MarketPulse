@@ -1,0 +1,60 @@
+/* The brokers' cards (guilds-and-fixers.md, 17): each broker of paid work the hero knows, above the quest log, in the
+   quest cards' look (RpgQuestLog.css). */
+@layer features {
+  .rpg-broker-cards {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .rpg-broker-card p {
+    font-size: 0.88rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  .rpg-broker-card-grade {
+    border: 1px solid color-mix(in srgb, var(--rpg-quest-tone) 45%, transparent);
+    border-radius: 999px;
+    display: inline-block;
+    font-size: 0.72rem;
+    margin-inline-start: 0.4rem;
+    padding: 0 0.45rem;
+  }
+
+  .rpg-broker-card-standing,
+  .rpg-broker-card-previews {
+    opacity: 0.75;
+  }
+
+  .rpg-broker-card-promotion,
+  .rpg-broker-card-intel {
+    font-style: italic;
+  }
+
+  /* The board and the jobs held: a row each, its own button at the end. */
+  .rpg-broker-card-jobs {
+    display: grid;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-broker-card-jobs li {
+    align-items: start;
+    border-top: 1px solid color-mix(in srgb, var(--rpg-quest-tone) 18%, transparent);
+    color: inherit;
+    display: flex;
+    gap: 0.6rem;
+    padding: 0.5rem 0;
+  }
+
+  .rpg-broker-card-job {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .rpg-broker-card-jobs li[data-taken] .rpg-broker-card-job {
+    opacity: 0.6;
+  }
+}

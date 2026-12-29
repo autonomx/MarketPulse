@@ -291,6 +291,8 @@ class LiveVoiceChatPort(Protocol):
     """Live-voice behavior called by Chat through an injected feature port."""
 
     route_metadata_key: str
+    # The call's spoken style (a system prompt), for a remark that Chat frames as a call turn.
+    spoken_style: str
 
     def build_live_voice_prompt(
         self,
@@ -333,6 +335,23 @@ class LiveVoiceChatPort(Protocol):
     ) -> Iterator[Any]: ...
 
     def lmstudio_live_voice_options(self, user_message: Any) -> dict[str, Any]: ...
+
+    def reply_sees_images(self, provider: Any, model_id: str | None) -> bool:
+        """Whether a call's reply from this provider and model can be shown pictures itself (a local LM Studio
+        whose loaded model takes them), so a shared screen need not be described first."""
+        ...
+
+    def screen_reply_cap(self, user_message: Any, context_items: Any) -> int | None:
+        """How many sentences a spoken reply may have while the screen is shared, or None when it is not capped."""
+        ...
+
+    def screen_reply_options(self, cap: int | None) -> dict[str, Any]:
+        """The chat-completion options a capped reply adds (LM Studio)."""
+        ...
+
+    def capped_reply_stream(self, response: Any, cap: int | None) -> Iterator[Any]:
+        """The provider's chunks up to the ``cap``-th sentence, then the provider's stream closed."""
+        ...
 
     def observe_live_voice_provider_stream(self, response: Any) -> Iterator[Any]: ...
 

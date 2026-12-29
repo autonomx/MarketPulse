@@ -13,8 +13,10 @@ import time
 
 import numpy as np
 
+from app.gpu.lock import GpuTaken
 from app.runtime.http_client import shared_http_client
 from app.security.service_token import service_headers
+from app.providers.speech_purpose import current_purpose
 from app.providers.tts_generation_parameters import generation_overrides
 
 
@@ -32,6 +34,12 @@ class TtsServiceSaturated(RuntimeError):
     def __init__(self, retry_after: str) -> None:
         super().__init__("tts_capacity_saturated")
         self.retry_after = retry_after
+
+
+def _refuse_for_song(response) -> None:
+    """The voice is unloaded while a song is made (423): the caller waits, whatever it was going to say."""
+    if response.status_code == 423:
+        raise GpuTaken('A song is being made. The voice is back after this song.')
 
 
 class QwenHttpGatewayProvider:
@@ -89,8 +97,9 @@ class QwenHttpGatewayProvider:
         overrides = generation_overrides(parameters)
         overrides.pop('instruct', None)  # A span's delivery is part of render identity on its own.
         response = self.http.post(self.base_url + '/api/tts/generation_parameters',
-            json={'parameters': overrides, 'provider': self.provider_name},
+            json={'parameters': overrides, 'provider': self.provider_name, 'purpose': current_purpose()},
             timeout=900, headers=service_headers())
+        _refuse_for_song(response)
         if response.status_code == 404:
             # The gateway and the TTS service restart separately; an older service lacks this route.
             raise RuntimeError(
@@ -106,7 +115,7 @@ class QwenHttpGatewayProvider:
         # The service sends the WAV bytes (WP-7.3); the provider contract's
         # base64 form is built here, in process, not on the wire.
         payload = {'text': text, 'speaker': speaker or 'default', 'language': language or 'en',
-                   'provider': self.provider_name}
+                   'provider': self.provider_name, 'purpose': current_purpose()}
         if self.require_loaded:
             payload['require_loaded'] = True
         overrides = generation_overrides(kwargs)
@@ -117,6 +126,7 @@ class QwenHttpGatewayProvider:
         response = self.http.post(self.base_url + '/api/tts/generate_audio',
             json=payload, timeout=120,
             headers={**service_headers(), 'Accept': 'audio/wav, application/json;q=0.5'})
+        _refuse_for_song(response)
         if self.require_loaded and response.status_code == 409:
             from app.providers.exceptions import TtsEngineNotLoaded
 
@@ -157,7 +167,8 @@ class QwenHttpGatewayProvider:
         """Have the service prepare a voice for a call: at once when it is ready, and never ahead of live speech."""
         response = self.http.post(
             self.base_url + '/api/tts/live-call/warm-voice',
-            json={'speaker': speaker or 'default', 'language': language or 'en', 'provider': self.provider_name},
+            json={'speaker': speaker or 'default', 'language': language or 'en', 'provider': self.provider_name,
+                  'purpose': current_purpose()},
             timeout=(5, 120),
             headers=service_headers(),
             retry=False,
@@ -171,7 +182,7 @@ class QwenHttpGatewayProvider:
                    'parity_mode'}
         payload = {key: value for key, value in kwargs.items() if key in allowed and value is not None}
         payload.update(text=text, speaker=speaker or 'default', language=language or 'en',
-                       provider=self.provider_name)
+                       provider=self.provider_name, purpose=current_purpose())
         # Realtime: a saturated service is reported at once (no retry); the
         # caller decides whether to wait for Retry-After.
         response = self.http.open_stream(
@@ -185,6 +196,7 @@ class QwenHttpGatewayProvider:
         try:
             if response.status_code == 429:
                 raise TtsServiceSaturated(response.headers.get('Retry-After', '1'))
+            _refuse_for_song(response)
             response.raise_for_status()
             if response.headers.get('X-Omnix-Audio-Format') != 'pcm_s16le':
                 raise ValueError('Qwen service must return streaming PCM16 audio')

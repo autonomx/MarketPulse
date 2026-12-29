@@ -489,6 +489,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description Use a one-time reset link: a new password, and every session of the account signed out. The link is the
+         *     credential: no session is needed, and an unknown, used or expired one is refused alike (403).
+         */
+        post: operations["reset_password_api_auth_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/register": {
         parameters: {
             query?: never;
@@ -1202,6 +1223,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/openrouter-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Openrouter Key
+         * @description The workspace's own OpenRouter key: set or not, and what OpenRouter says it has left (plan 5.1).
+         */
+        get: operations["check_openrouter_key_api_settings_openrouter_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/profile": {
         parameters: {
             query?: never;
@@ -1415,21 +1456,6 @@ export interface components {
              */
             kind: "standard" | "guest";
         };
-        /** ActivateLive2DAvatarRequest */
-        ActivateLive2DAvatarRequest: {
-            /**
-             * Accept Live2D Runtime Terms
-             * @default false
-             */
-            accept_live2d_runtime_terms?: boolean;
-            /**
-             * Accept Model Terms
-             * @default false
-             */
-            accept_model_terms?: boolean;
-            /** Model Id */
-            model_id: string;
-        };
         /** AlpacaIexCredentialStatus */
         AlpacaIexCredentialStatus: {
             /** Api Key Editable */
@@ -1512,7 +1538,27 @@ export interface components {
          * AssetType
          * @enum {string}
          */
-        AssetType: "audio" | "voice_sample" | "voice_profile" | "image" | "transcript" | "story" | "podcast_script" | "report" | "rpg_checkpoint" | "run_log" | "export" | "settings_artifact" | "source" | "cover" | "render" | "chapter-audio" | "voice_take" | "other";
+        AssetType: "audio" | "voice_sample" | "voice_profile" | "image" | "transcript" | "story" | "podcast_script" | "report" | "rpg_checkpoint" | "run_log" | "export" | "settings_artifact" | "source" | "cover" | "render" | "chapter-audio" | "voice_take" | "music" | "other";
+        /**
+         * AssistantDefaults
+         * @description What setup can offer the assistant, and whether it already has an avatar of its own.
+         */
+        AssistantDefaults: {
+            /** Has Avatar */
+            has_avatar: boolean;
+            /** Portrait Available */
+            portrait_available: boolean;
+            /** Voice Id */
+            voice_id: string;
+        };
+        /** AssistantDefaultsApplied */
+        AssistantDefaultsApplied: {
+            /** Applied */
+            applied: boolean;
+            avatar_pack: components["schemas"]["CharacterAvatarPack"];
+            /** Voice Id */
+            voice_id: string;
+        };
         /**
          * AssistantToolAction
          * @description Backend-owned action definition for an assistant tool.
@@ -2448,6 +2494,16 @@ export interface components {
             email: string;
         };
         /**
+         * EngineCredit
+         * @description A link that an engine's licence asks for where its songs are made or played.
+         */
+        EngineCredit: {
+            /** Text */
+            text: string;
+            /** Url */
+            url: string;
+        };
+        /**
          * EventReaderDiagnostics
          * @description Live job events in this process (WP-5.4).
          */
@@ -2765,6 +2821,130 @@ export interface components {
             ready: boolean;
             /** Storage */
             storage: string;
+        };
+        /** ImageModelActionRequest */
+        ImageModelActionRequest: {
+            /**
+             * Provider
+             * @default flux_klein
+             */
+            provider?: string;
+        };
+        /** ImageModelDownloadProgress */
+        ImageModelDownloadProgress: {
+            /** Bytes Downloaded */
+            bytes_downloaded: number;
+            /** Bytes Total */
+            bytes_total: number;
+            /** Indeterminate */
+            indeterminate: boolean;
+            /** Percent */
+            percent: number | null;
+            /** Status */
+            status: string;
+        };
+        /** ImageModelEntry */
+        ImageModelEntry: {
+            download_progress?: components["schemas"]["ImageModelDownloadProgress"] | null;
+            /** Downloaded */
+            downloaded?: boolean | null;
+            /** Gated */
+            gated?: boolean | null;
+            /** Key */
+            key?: string | null;
+            /** Label */
+            label?: string | null;
+            /** License */
+            license?: string | null;
+            /** Loaded */
+            loaded?: boolean | null;
+            local_model?: components["schemas"]["ImageModelLocalStatus"] | null;
+            /** Minimum Diffusers */
+            minimum_diffusers?: string | null;
+            /** Minimum Torch */
+            minimum_torch?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Repo Id */
+            repo_id?: string | null;
+            /** State */
+            state?: string | null;
+            /** Supports Download */
+            supports_download?: boolean | null;
+            /** Supports Image To Image */
+            supports_image_to_image?: boolean | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ImageModelLocalStatus */
+        ImageModelLocalStatus: {
+            /** Complete */
+            complete?: boolean | null;
+            /** Exists */
+            exists?: boolean | null;
+            /** Gated */
+            gated?: boolean | null;
+            /** License */
+            license?: string | null;
+            /** Local Dir */
+            local_dir?: string | null;
+            /** Missing */
+            missing?: string[] | null;
+            /** Ok */
+            ok?: boolean | null;
+            /** Repo Id */
+            repo_id?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ImageModelStatusResponse */
+        ImageModelStatusResponse: {
+            download_progress?: components["schemas"]["ImageModelDownloadProgress"] | null;
+            /** Downloaded */
+            downloaded?: boolean | null;
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Error */
+            error?: string | null;
+            /** Explicit Load Required */
+            explicit_load_required?: boolean | null;
+            /** Gated */
+            gated?: boolean | null;
+            /** Key */
+            key?: string | null;
+            /** Label */
+            label?: string | null;
+            /** License */
+            license?: string | null;
+            /** Loaded */
+            loaded?: boolean | null;
+            local_model?: components["schemas"]["ImageModelLocalStatus"] | null;
+            /** Minimum Diffusers */
+            minimum_diffusers?: string | null;
+            /** Minimum Torch */
+            minimum_torch?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Models */
+            models?: components["schemas"]["ImageModelEntry"][] | null;
+            /** Ok */
+            ok?: boolean | null;
+            /** Provider */
+            provider?: string | null;
+            /** Repo Id */
+            repo_id?: string | null;
+            /** Service */
+            service?: string | null;
+            /** State */
+            state?: string | null;
+            /** Supports Download */
+            supports_download?: boolean | null;
+            /** Supports Image To Image */
+            supports_image_to_image?: boolean | null;
+        } & {
+            [key: string]: unknown;
         };
         /** InstallLive2DModelRequest */
         InstallLive2DModelRequest: {
@@ -3105,22 +3285,6 @@ export interface components {
              */
             success: boolean;
         };
-        /** Live2DAvatarActionResponse */
-        Live2DAvatarActionResponse: {
-            avatar_pack: components["schemas"]["CharacterAvatarPack"] | null;
-            /** Character Id */
-            character_id: string;
-            /**
-             * Downloaded
-             * @default false
-             */
-            downloaded: boolean;
-            /**
-             * Ok
-             * @default true
-             */
-            ok: boolean;
-        };
         /** Live2DModelCatalogItem */
         Live2DModelCatalogItem: {
             /** Description */
@@ -3318,6 +3482,36 @@ export interface components {
             provider_id: string;
             /** Vram Hint Mb */
             vram_hint_mb: number | null;
+        };
+        /**
+         * OpenRouterKeyCheck
+         * @description The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).
+         */
+        OpenRouterKeyCheck: {
+            /** Configured */
+            configured: boolean;
+            /** Is Free Tier */
+            is_free_tier: boolean | null;
+            /** Limit */
+            limit: number | null;
+            /** Limit Remaining */
+            limit_remaining: number | null;
+            /**
+             * Masked
+             * @default
+             */
+            masked: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Usage */
+            usage: number | null;
+            /** Usage Daily */
+            usage_daily: number | null;
+            /** Valid */
+            valid: boolean | null;
         };
         /** PackModelLicence */
         PackModelLicence: {
@@ -3565,6 +3759,16 @@ export interface components {
              * @default true
              */
             remember?: boolean;
+        };
+        /**
+         * PasswordResetRequest
+         * @description A reset link's token (``/login?reset=...``, issued by the operator) and the new password.
+         */
+        PasswordResetRequest: {
+            /** New Password */
+            new_password: string;
+            /** Token */
+            token: string;
         };
         /** PersistenceInventory */
         PersistenceInventory: {
@@ -4094,7 +4298,7 @@ export interface components {
          * ResourceClass
          * @enum {string}
          */
-        ResourceClass: "cpu" | "gpu:llm" | "gpu:tts" | "gpu:tts:realtime" | "gpu:tts:preview" | "gpu:tts:offline" | "gpu:stt" | "gpu:audio" | "gpu:image" | "network" | "rpg_campaign_genesis";
+        ResourceClass: "cpu" | "gpu:llm" | "gpu:tts" | "gpu:tts:realtime" | "gpu:tts:preview" | "gpu:tts:offline" | "gpu:stt" | "gpu:audio" | "gpu:image" | "gpu:music" | "network" | "rpg_campaign_genesis";
         /**
          * RetentionRunDiagnostics
          * @description The newest retention run; the error is reported by class only.
@@ -4165,6 +4369,20 @@ export interface components {
         RevokeSessionsResponse: {
             /** Revoked */
             revoked: number;
+        };
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Operator */
+            operator: boolean;
         };
         /**
          * RuntimeDiagnostics
@@ -4239,6 +4457,20 @@ export interface components {
             status: "ready" | "degraded";
             workers: components["schemas"]["WorkerHealthPayload"];
         };
+        /**
+         * ScreenFrames
+         * @description The shared screen now and the seconds before it (screen burst, 2026-11-28): the current frame, and at most
+         *     three earlier frames on one contact sheet labelled with their ages. Never kept: a glance's vision call or the
+         *     call's own reply sees them, and only a description, if any, is stored.
+         */
+        ScreenFrames: {
+            /** History Image */
+            history_image?: string | null;
+            /** History Timestamps */
+            history_timestamps?: number[];
+            /** Image */
+            image: string;
+        };
         /** SelectionRequest */
         SelectionRequest: {
             /** Bundles */
@@ -4296,6 +4528,7 @@ export interface components {
             provider_id?: string | null;
             /** Research Mode */
             research_mode?: ("disabled" | "quick" | "deep") | null;
+            screen_frames?: components["schemas"]["ScreenFrames"] | null;
             /**
              * Screen Shared
              * @default false
@@ -5465,6 +5698,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthSessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_api_auth_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordChangeResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6828,6 +7094,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_openrouter_key_api_settings_openrouter_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenRouterKeyCheck"];
                 };
             };
         };

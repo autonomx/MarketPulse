@@ -306,7 +306,78 @@ async def _from_browser(text: str, names: _CallNames) -> str | None:
     return text
 
 
+def _cloud() -> bool:
+    from app.runtime.config import is_cloud_profile
+
+    return is_cloud_profile()
+
+
+async def _cloud_websocket(socket: WebSocket) -> None:
+    """The cloud profile's live transcription: served here through OpenRouter, no speech service (plan 5.3)."""
+    from .cloud_live_stt import serve
+
+    try:
+        language = _query(socket)["language"]
+    except ValueError:
+        await socket.close(code=1008, reason="invalid_request")
+        return
+    names = _CallNames(_call_roster(), await asyncio.to_thread(_phrase_scope))
+
+    async def control(data: dict[str, Any]) -> None:
+        if _carries_phrases(data):
+            await names.rewrite(data)
+
+    def repair(text: str) -> str:
+        called = names.called
+        return repair_heard_names(text, called, complete=True) if called and text else text
+
+    seats = asyncio.create_task(_keep_seats(names))
+    try:
+        await serve(socket, repair=repair, language=language, on_control=control)
+    finally:
+        seats.cancel()
+        await asyncio.gather(seats, return_exceptions=True)
+
+
+async def _cloud_transcribe(request: Request) -> STTProxyResponse | JSONResponse:
+    """``POST /api/stt/transcribe`` on the cloud profile: the uploaded recording through OpenRouter."""
+    from app.providers.openrouter_speech import OpenRouterSTTProvider
+
+    try:
+        language = _query(request)["language"]
+    except ValueError:
+        return _error(422, "invalid_request")
+    lengths = request.headers.getlist("content-length")
+    if len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdecimal():
+        return _error(411, "length_required")
+    if int(lengths[0]) > max_upload_bytes():
+        return _error(413, "upload_too_large")
+    try:
+        form = await request.form()
+        upload = form.get("file")
+        audio = await upload.read() if upload is not None and hasattr(upload, "read") else b""
+    except Exception:  # noqa: BLE001 - a body that is not a form is a bad request, never a 500
+        return _error(422, "invalid_request")
+    if not audio:
+        return _error(422, "invalid_request")
+    try:
+        from .transcription import speech_wav_16k
+
+        wav = await asyncio.to_thread(speech_wav_16k, audio, getattr(upload, "filename", "") or "audio.wav")
+    except Exception:  # noqa: BLE001 - unreadable audio
+        return _error(422, "invalid_request")
+    result = await asyncio.to_thread(OpenRouterSTTProvider(config={}).transcribe_raw, wav, 16000, language)
+    if not result.get("success") and result.get("error") != "No speech detected in audio":
+        return _error(503, str(result.get("code") or "stt_unavailable"))
+    return STTProxyResponse(success=bool(result.get("success")), text=str(result.get("text") or ""),
+                            segments=list(result.get("segments") or []), duration=result.get("duration"),
+                            provider="openrouter-stt")
+
+
 async def _proxy_websocket(socket: WebSocket) -> None:
+    if _cloud():
+        await _cloud_websocket(socket)
+        return
     from websockets.exceptions import ConnectionClosed
     try:
         query = _query(socket)
@@ -392,10 +463,16 @@ def register_stt_proxy_routes(router: APIRouter, state: Any) -> None:
 
     @stt_router.get("/authorityz", response_model=STTProxyResponse)
     async def authority(request: Request) -> STTProxyResponse | JSONResponse:
+        if _cloud():
+            from .cloud_live_stt import authority as cloud_authority
+
+            return STTProxyResponse.model_validate(cloud_authority())
         return await _proxy_http(request, "/authorityz", authority=True)
 
     @stt_router.post("/transcribe", response_model=STTProxyResponse)
     async def transcribe(request: Request) -> STTProxyResponse | JSONResponse:
+        if _cloud():
+            return await _cloud_transcribe(request)
         return await _proxy_http(request, "/transcribe")
 
     stt_router.add_api_websocket_route("/ws/transcribe", _proxy_websocket)

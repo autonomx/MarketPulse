@@ -1,0 +1,24 @@
+@layer features {
+  .rpg-world-map-paint,
+  .rpg-world-map-paint-level {
+    display: grid;
+    gap: 14px;
+  }
+
+  .rpg-world-map-paint h3,
+  .rpg-world-map-paint h4,
+  .rpg-world-map-paint p {
+    margin: 0;
+  }
+
+  .rpg-world-map-paint > div > p,
+  .rpg-world-map-paint > p {
+    color: var(--fg-slate-730);
+    font-size: 14px;
+  }
+
+  .rpg-world-map-paint-level > h4 {
+    color: var(--fg-slate-870);
+    font-size: 14px;
+  }
+}

@@ -1,6 +1,6 @@
 """Whether a rendered take holds its words: TTS engines sometimes render a line as near-silence.
 
-The same measure as the live speech check (``live_voice/speech/phrase_speech_check.py``), calibrated there on real
+The same measure as the live speech check (``phrase_speech_check.py``), calibrated there on real
 takes scored by transcription (2026-11-04): 80 ms frames, a frame is voiced at RMS 0.015 or more, and speech is
 rarely faster than 29 characters per voiced second, so a take with less voiced time than that lost words. Studio
 renders (podcasts, Voice Studio, audiobooks) use it to render a silent take again.

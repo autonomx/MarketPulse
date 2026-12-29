@@ -27,7 +27,7 @@ export function SignOutButton() {
   return (
     <>
       {guest ? (
-        <a href="/settings" aria-label="Guest session: create an account to keep your work">
+        <a href="/settings?category=overview&tab=Your+account" aria-label="Guest session: create an account to keep your work">
           Guest · Save your account
         </a>
       ) : null}

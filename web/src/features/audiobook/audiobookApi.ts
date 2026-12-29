@@ -1,6 +1,6 @@
 import type { components } from './api/generated';
 import { unwrap } from '../../api/http';
-import type { Chapter, ExportRecord, ProjectDetail, ProjectSummary, SourceLibrary, VoiceRecord } from './audiobookTypes';
+import type { ApprovalStep, Chapter, ExportRecord, ProjectDetail, ProjectSummary, SourceLibrary, VoiceRecord } from './audiobookTypes';
 import { api } from './api/gateway';
 
 /**
@@ -17,6 +17,8 @@ async function view<T>(call: Result<unknown>): Promise<T> {
 
 const project = (projectId: string) => ({ project_id: projectId });
 
+export type BookMusic = Schemas['BookMusic'];
+export type ChapterSong = Schemas['ChapterSong'];
 export type AudiobookModel = { provider_id: string; model_id: string; model_revision: string };
 export type AudiobookJobAction = 'pause' | 'resume' | 'cancel' | 'retry';
 export type AudiobookRenderAction = 'pause' | 'resume' | 'stop';
@@ -26,6 +28,11 @@ export const audiobookApi = {
     view<{ projects: ProjectSummary[] }>(api.GET('/api/audiobook/projects', { params: { query: offset ? { offset } : {} } })),
   createProject: (body: Schemas['CreateAudiobookProject']) =>
     view<ProjectSummary>(api.POST('/api/audiobook/projects', { body })),
+  /** A story from Storyteller becomes a book, its cast the speakers and its spoken lines already attributed (ST-4.4). */
+  importStory: (body: Schemas['StoryImport']) =>
+    view<ProjectSummary & { job_id: string; source_asset_id: string }>(
+      api.POST('/api/audiobook/projects/import-story', { body }),
+    ),
   project: (projectId: string) =>
     view<ProjectDetail>(api.GET('/api/audiobook/projects/{project_id}', { params: { path: project(projectId) } })),
   chapter: (projectId: string, chapterId: string) =>
@@ -38,16 +45,23 @@ export const audiobookApi = {
     view<{ exports: ExportRecord[] }>(api.GET('/api/audiobook/projects/{project_id}/exports', { params: { path: project(projectId) } })),
   startExport: (projectId: string, body: Schemas['StartExport']) =>
     view<unknown>(api.POST('/api/audiobook/projects/{project_id}/exports', { params: { path: project(projectId) }, body })),
+  /** The songs under the chapters, laid when the book is exported. */
+  saveMusic: (projectId: string, body: BookMusic) =>
+    unwrap(api.PUT('/api/audiobook/projects/{project_id}/music', { params: { path: project(projectId) }, body })),
   sourceLibrary: () => view<SourceLibrary>(api.GET('/api/audiobook/source-library')),
   saveClassificationRules: (projectId: string, customRules: string) =>
     view<{ classification_rules: string }>(api.POST('/api/audiobook/projects/{project_id}/classification-rules', {
       params: { path: project(projectId) },
       body: { custom_rules: customRules },
     })),
-  reclassify: (projectId: string, customRules: string) =>
+  reclassify: (projectId: string, customRules: string, noReasoning: boolean) =>
     view<{ job_id: string }>(api.POST('/api/audiobook/projects/{project_id}/reclassify', {
       params: { path: project(projectId) },
-      body: { custom_rules: customRules },
+      body: { custom_rules: customRules, no_reasoning: noReasoning },
+    })),
+  approveStep: (projectId: string, step: ApprovalStep) =>
+    view<Record<ApprovalStep, boolean>>(api.POST('/api/audiobook/projects/{project_id}/steps/{step}/approve', {
+      params: { path: { project_id: projectId, step } },
     })),
   extractQuotes: (projectId: string, customRules: string) =>
     view<{ job_id: string }>(api.POST('/api/audiobook/projects/{project_id}/extract-quotes', {

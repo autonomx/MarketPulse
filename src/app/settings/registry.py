@@ -36,5 +36,25 @@ CORE_SETTING_SPECS: tuple[SettingSpec, ...] = (
 )
 
 
+def _cloud_setting_specs() -> tuple[SettingSpec, ...]:
+    """The same keys on a shared server: hosted defaults, closed choices refused, server-only keys read-only."""
+    from dataclasses import replace
+
+    from .cloud import SERVER_ONLY_SETTINGS, VALIDATORS, cloud_defaults
+
+    defaults = cloud_defaults({spec.key: spec.default for spec in CORE_SETTING_SPECS})
+    return tuple(
+        replace(
+            spec,
+            default=defaults[spec.key],
+            validator=VALIDATORS.get(spec.key),
+            writable=spec.writable and spec.key not in SERVER_ONLY_SETTINGS,
+        )
+        for spec in CORE_SETTING_SPECS
+    )
+
+
 def core_setting_specs() -> tuple[SettingSpec, ...]:
-    return CORE_SETTING_SPECS
+    from app.runtime.config import is_cloud_profile
+
+    return _cloud_setting_specs() if is_cloud_profile() else CORE_SETTING_SPECS

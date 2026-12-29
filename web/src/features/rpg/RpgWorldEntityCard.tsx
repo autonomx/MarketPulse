@@ -4,6 +4,7 @@ import type {
 } from './api/rpgWorldAuthoringClient';
 import { RpgWorldEntityEditor } from './RpgWorldEntityEditor';
 import './RpgWorldCollectionToolbar.css';
+import { assetFileUrl, humanizeId } from './rpgValues';
 
 interface RpgWorldEntityCardProps {
   entity: RpgAuthoringEntityCard;
@@ -13,23 +14,12 @@ interface RpgWorldEntityCardProps {
   worldId: string;
 }
 
-function humanize(value: string): string {
-  const candidate = value.includes(':') ? value.split(':').slice(1).join(':') : value;
-  return candidate
-    .replace(/[_-]+/g, ' ')
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function assetUrl(assetId: string): string {
-  return `/api/assets/${encodeURIComponent(assetId)}/file`;
-}
-
 export function formatAuthoringValue(value: unknown): string {
   if (value == null || value === '') return '—';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'number') return new Intl.NumberFormat().format(value);
   if (typeof value === 'string') {
-    return value.includes(':') || /[_-]/.test(value) ? humanize(value) : value;
+    return value.includes(':') || /[_-]/.test(value) ? humanizeId(value) : value;
   }
   if (Array.isArray(value)) return value.map(formatAuthoringValue).join(', ');
   if (typeof value === 'object') {
@@ -41,7 +31,7 @@ export function formatAuthoringValue(value: unknown): string {
     }
     if (label != null) return formatAuthoringValue(label);
     return Object.entries(record)
-      .map(([key, item]) => `${humanize(key)}: ${formatAuthoringValue(item)}`)
+      .map(([key, item]) => `${humanizeId(key)}: ${formatAuthoringValue(item)}`)
       .join(' · ');
   }
   return String(value);
@@ -56,7 +46,7 @@ export function RpgWorldEntityCard({
 }: RpgWorldEntityCardProps) {
   const presentation = entity.presentation ?? {
     variant: entity.card_type || entity.kind,
-    eyebrow: humanize(entity.card_type || entity.kind),
+    eyebrow: humanizeId(entity.card_type || entity.kind),
     badges: [],
     highlights: [],
     groups: [],
@@ -71,7 +61,7 @@ export function RpgWorldEntityCard({
         className={`rpg-authoring-entity-placeholder${imageAssetId ? ' has-image' : ''}`}
         aria-hidden="true"
         style={imageAssetId ? {
-          backgroundImage: `url(${JSON.stringify(assetUrl(imageAssetId))})`,
+          backgroundImage: `url(${JSON.stringify(assetFileUrl(imageAssetId))})`,
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
           backgroundSize: 'cover',
@@ -119,7 +109,7 @@ export function RpgWorldEntityCard({
           </section>
         )) : null}
         <div className="rpg-authoring-card-footer">
-          <small>{featured ? '★ Featured · ' : ''}{humanize(entity.kind)}</small>
+          <small>{featured ? '★ Featured · ' : ''}{humanizeId(entity.kind)}</small>
           {onOpen ? <button type="button" onClick={onOpen}>View details</button> : null}
         </div>
       </div>

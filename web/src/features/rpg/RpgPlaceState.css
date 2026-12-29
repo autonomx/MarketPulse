@@ -1,0 +1,17 @@
+/* How the place the hero is in stands, under its name (building-and-places.md, section 14). */
+@layer features {
+  .rpg-place-state {
+    color: var(--fg-slate-730);
+    flex-basis: 100%;
+    font-size: 0.85rem;
+    margin: 0;
+  }
+
+  .rpg-place-state strong {
+    color: var(--fg-slate-970-2);
+  }
+
+  .rpg-place-state-line {
+    display: block;
+  }
+}

@@ -11,7 +11,7 @@ from collections.abc import Callable, MutableMapping
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, overload
 from weakref import WeakValueDictionary
 
@@ -66,6 +66,8 @@ class _ChatGenerationWork:
     request: SendChatMessageRequest
     context_builder: ContextBuilder | None
     completion_hook: CompletionHook | None
+    # The submitting request's context (tenant, log ids), taken when the turn is queued.
+    context: contextvars.Context = field(default_factory=contextvars.copy_context)
 
 
 class _ChatGenerationDispatcher:
@@ -193,46 +195,9 @@ class _ChatGenerationDispatcher:
                     self._active[work.job.id] = work
             try:
                 if work is not None:
-                    current = work.job_store.get_job(work.job.id)
-                    if current is None or current.status in {
-                        JobStatus.COMPLETED,
-                        JobStatus.FAILED,
-                        JobStatus.CANCELED,
-                        JobStatus.STALE,
-                        JobStatus.CANCEL_REQUESTED,
-                    }:
-                        _drop_job_cancel_event(work.job.id)
-                        continue
-                    try_start = getattr(work.job_store, 'try_start_chat_job', work.job_store.mark_running)
-                    started = try_start(work.job.id) if current.status == JobStatus.QUEUED else current
-                    if started is None and current.status == JobStatus.QUEUED:
-                        retry = True
-                        time.sleep(.05)
-                        continue
-                    if started is None or started.status in {
-                        JobStatus.COMPLETED,
-                        JobStatus.FAILED,
-                        JobStatus.CANCELED,
-                        JobStatus.STALE,
-                        JobStatus.CANCEL_REQUESTED,
-                    }:
-                        _drop_job_cancel_event(work.job.id)
-                        continue
-                    with log_context(
-                        job_id=started.id, feature="chat",
-                        request_id=getattr(started, "correlation_id", None),
-                    ), span(
-                        "job.execute", job_type="chat_generation", job_id=started.id,
-                        request_id=getattr(started, "correlation_id", None),
-                    ):
-                        _run_chat_generation_job(
-                            chat_store=work.chat_store,
-                            job_store=work.job_store,
-                            job=started,
-                            request=work.request,
-                            context_builder=work.context_builder,
-                            completion_hook=work.completion_hook,
-                        )
+                    # The turn runs as the request that queued it: its tenant (whose job, chats and key these
+                    # are), its log ids. A worker thread is shared by every workspace and has none of its own.
+                    retry = work.context.run(_execute_work, work)
             except Exception:
                 logger.exception(
                     "Unhandled Chat generation worker failure for job %s; worker will continue",
@@ -255,6 +220,47 @@ class _ChatGenerationDispatcher:
                         self._pending.pop(session_id, None)
                         self._scheduled.discard(session_id)
                 self._ready_sessions.task_done()
+
+
+_FINISHED = frozenset({
+    JobStatus.COMPLETED,
+    JobStatus.FAILED,
+    JobStatus.CANCELED,
+    JobStatus.STALE,
+    JobStatus.CANCEL_REQUESTED,
+})
+
+
+def _execute_work(work: _ChatGenerationWork) -> bool:
+    """Start and run one queued turn; True when it could not start yet and goes back to the queue."""
+    current = work.job_store.get_job(work.job.id)
+    if current is None or current.status in _FINISHED:
+        _drop_job_cancel_event(work.job.id)
+        return False
+    try_start = getattr(work.job_store, 'try_start_chat_job', work.job_store.mark_running)
+    started = try_start(work.job.id) if current.status == JobStatus.QUEUED else current
+    if started is None and current.status == JobStatus.QUEUED:
+        time.sleep(.05)
+        return True
+    if started is None or started.status in _FINISHED:
+        _drop_job_cancel_event(work.job.id)
+        return False
+    with log_context(
+        job_id=started.id, feature="chat",
+        request_id=getattr(started, "correlation_id", None),
+    ), span(
+        "job.execute", job_type="chat_generation", job_id=started.id,
+        request_id=getattr(started, "correlation_id", None),
+    ):
+        _run_chat_generation_job(
+            chat_store=work.chat_store,
+            job_store=work.job_store,
+            job=started,
+            request=work.request,
+            context_builder=work.context_builder,
+            completion_hook=work.completion_hook,
+        )
+    return False
 
 
 _dispatcher = _ChatGenerationDispatcher()

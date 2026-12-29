@@ -1,5 +1,4 @@
 @layer features {
-  .trading-side-panel>nav{grid-template-columns:repeat(6,minmax(0,1fr))}
   .trading-paper-panel{display:grid;align-content:start;gap:12px;min-height:100%;margin:-10px;padding:10px;background:var(--bg-slate-170-2);color:var(--fg-slate-910)}
   .trading-paper-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:2px}
   .trading-paper-symbol{display:flex;align-items:center;gap:8px;min-width:0}

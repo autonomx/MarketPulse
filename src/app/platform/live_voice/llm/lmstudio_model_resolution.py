@@ -36,6 +36,9 @@ class _LoadedModel:
     model_key: str
     display_name: str
     context_length: int | None = None
+    # The model takes pictures (v1 ``capabilities.vision``, v0 ``type: vlm``): a call's reply can see the shared
+    # screen itself instead of a description of it (2026-11-28).
+    vision: bool = False
 
     def matches(self, value: str) -> bool:
         normalized = value.strip().casefold()
@@ -135,6 +138,8 @@ def _parse_v1_models(payload: Any) -> tuple[_LoadedModel, ...] | None:
             continue
         model_key = str(model.get("key") or "").strip()
         display_name = str(model.get("display_name") or model_key).strip()
+        capabilities = model.get("capabilities")
+        vision = isinstance(capabilities, dict) and capabilities.get("vision") is True
         instances = model.get("loaded_instances")
         if not isinstance(instances, list):
             continue
@@ -157,6 +162,7 @@ def _parse_v1_models(payload: Any) -> tuple[_LoadedModel, ...] | None:
                     model_key=request_model,
                     display_name=display_name or request_model,
                     context_length=context_length,
+                    vision=vision,
                 )
             )
     return _deduplicate(loaded)
@@ -188,6 +194,7 @@ def _parse_v0_models(payload: Any) -> tuple[_LoadedModel, ...] | None:
                     model.get("context_length")
                     or model.get("max_context_length")
                 ),
+                vision=model_type == "vlm",
             )
         )
     return _deduplicate(loaded)
@@ -308,6 +315,20 @@ def resolve_lmstudio_model(
         "loaded_model_keys": [model.model_key for model in discovery.models],
         "loaded_instance_ids": [model.instance_id for model in discovery.models],
     }
+
+
+def loaded_model_sees_images(provider: LMStudioProvider, requested_model: str | None = None) -> bool:
+    """Whether the loaded model a reply would use takes pictures, chosen as ``resolve_lmstudio_model`` chooses it
+    (the requested model, else the configured one, else the first loaded). An unloaded model is never assumed to:
+    a picture must not make LM Studio load one."""
+    discovery, _cache_hit = _discover_loaded_models(provider)
+    if not discovery.models:
+        return False
+    wanted = str(requested_model or "").strip() or str(provider.config.model or "").strip()
+    match = next((model for model in discovery.models if wanted and model.matches(wanted)), None)
+    if match is None and str(requested_model or "").strip():
+        return False
+    return (match or discovery.models[0]).vision
 
 
 def _clear_lmstudio_model_discovery_cache() -> None:
@@ -499,5 +520,6 @@ def chat_completion_with_loaded_model(
 
 __all__ = [
     "chat_completion_with_loaded_model",
+    "loaded_model_sees_images",
     "resolve_lmstudio_model",
 ]

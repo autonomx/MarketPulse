@@ -1,7 +1,7 @@
 import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 import type { components } from '../api/generated';
 import { ChatResponseMetricsRow } from './chat-response-metrics-controller';
-import { chatImageDataUrls, chatTextAttachment, formatMessageTime, sceneSpeakerName } from './chatMessageModel';
+import { chatImageDataUrls, chatMessageDisplayContent, chatTextAttachment, formatMessageTime, sceneSpeakerName } from './chatMessageModel';
 import { chatMessageSpeech } from './generative-ui/chatMessageProjection';
 import { ChatUiRenderer } from './generative-ui/ChatUiRenderer';
 import { parseChatUi } from './generative-ui/schema';
@@ -49,14 +49,19 @@ type ChatMessageItemProps = {
 /** One message of the transcript; it re-renders only when its own props change (WP-9.5). */
 export const ChatMessageItem = memo(function ChatMessageItem({ message, sessionId, feedback, menuOpen, streaming, actions, uiActive = false, uiSubmissions, speakerName = 'System Assistant' }: ChatMessageItemProps) {
   const research = isDeepResearchMessage(message.metadata);
+  // What the transcript shows, copies and reads aloud (an earlier Agent run start message reads as today's).
+  const shown = useMemo<ChatMessage>(() => {
+    const content = chatMessageDisplayContent(message);
+    return content === message.content ? message : { ...message, content };
+  }, [message]);
   // Validated generative UI renders as components; anything else renders exactly as before.
   const ui = useMemo(
     () => message.role === 'assistant' && !research ? parseChatUi(message.metadata, message.content) : null,
     [message.content, message.metadata, message.role, research],
   );
   const html = useMemo(
-    () => ui ? '' : research ? renderResearchReportHtml(message.content, message.metadata) : renderMarkdownHtml(message.content, message.metadata),
-    [message.content, message.metadata, research, ui],
+    () => ui ? '' : research ? renderResearchReportHtml(shown.content, message.metadata) : renderMarkdownHtml(shown.content, message.metadata),
+    [shown.content, message.metadata, research, ui],
   );
   const interaction = useMemo<ChatUiInteraction>(() => ({
     active: uiActive,
@@ -96,7 +101,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({ message, sessionI
             className={`assistant-message-content${research ? ' assistant-research-report-host' : ''}`}
             data-omnix-message-content="true"
             onClick={(event) => handleResearchReportAction(event.nativeEvent)}
-            data-raw-content={message.content}
+            data-raw-content={shown.content}
             data-message-id={message.id}
             dangerouslySetInnerHTML={{ __html: html }}
           />
@@ -108,14 +113,14 @@ export const ChatMessageItem = memo(function ChatMessageItem({ message, sessionI
           <div role="group" className="assistant-message-actions" aria-label="Assistant message actions">
             <button type="button" className={feedback === 'liked' ? 'active' : undefined} aria-label="Like response" aria-pressed={feedback === 'liked'} onClick={() => actions.toggleFeedback(message.id, 'liked')}>♡</button>
             <button type="button" className={feedback === 'disliked' ? 'active' : undefined} aria-label="Dislike response" aria-pressed={feedback === 'disliked'} onClick={() => actions.toggleFeedback(message.id, 'disliked')}>↯</button>
-            <button type="button" aria-label="Copy response" onClick={() => actions.copy(message)}>□</button>
-            <button type="button" aria-label="Play response audio" onClick={() => actions.play(chatMessageSpeech(message))}>▶</button>
-            <button type="button" data-omnix-stream-audio="true" aria-label={streamLabel} title={streamLabel} aria-pressed={streaming} onClick={() => actions.stream(message)}>{streaming ? '■' : '≋'}</button>
+            <button type="button" aria-label="Copy response" onClick={() => actions.copy(shown)}>□</button>
+            <button type="button" aria-label="Play response audio" onClick={() => actions.play(chatMessageSpeech(shown))}>▶</button>
+            <button type="button" data-omnix-stream-audio="true" aria-label={streamLabel} title={streamLabel} aria-pressed={streaming} onClick={() => actions.stream(shown)}>{streaming ? '■' : '≋'}</button>
             <button type="button" aria-label="More response actions" aria-expanded={menuOpen} onClick={() => actions.toggleMenu(message.id)}>⋮</button>
             {menuOpen ? (
               <div className="assistant-message-action-menu" role="menu">
-                <button type="button" role="menuitem" onClick={() => actions.copy(message)}>Copy text</button>
-                <button type="button" role="menuitem" onClick={() => { actions.closeMenu(); actions.play(chatMessageSpeech(message)); }}>Play audio</button>
+                <button type="button" role="menuitem" onClick={() => actions.copy(shown)}>Copy text</button>
+                <button type="button" role="menuitem" onClick={() => { actions.closeMenu(); actions.play(chatMessageSpeech(shown)); }}>Play audio</button>
                 <button type="button" role="menuitem" onClick={() => { actions.closeMenu(); actions.continueFrom(message); }}>Continue</button>
               </div>
             ) : null}

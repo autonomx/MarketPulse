@@ -23,6 +23,7 @@ import {
   loginWithPassword,
   oidcLoginUrl,
   register,
+  resetPassword,
   signInAsGuest,
   type AuthOptions,
   type AuthSession,
@@ -50,6 +51,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   google_not_allowed: "That Google account isn't allowed to sign in here.",
   google_not_configured: 'Sign-in with Google is not set up here.',
   rate_limited: 'Too many attempts. Wait a minute and try again.',
+  reset_invalid: 'That reset link has expired or was already used. Ask for a new one.',
 };
 
 type Mode = 'sign-in' | 'create';
@@ -69,6 +71,44 @@ function messageFor(caught: unknown, fallback: string, minLength: number): strin
   if (caught.status === 429) return ERROR_MESSAGES.rate_limited;
   if (caught.detail === 'password_too_short') return `Use a password of at least ${minLength} characters.`;
   return (caught.detail && ERROR_MESSAGES[caught.detail]) || fallback;
+}
+
+/** A one-time reset link (``/login?reset=...``): choose a new password, then sign in with it. */
+function PasswordReset({ token, minLength }: { token: string; minLength: number }) {
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    void resetPassword(token, password)
+      .then(() => setDone(true))
+      .catch((caught: unknown) => setError(messageFor(caught, ERROR_MESSAGES.reset_invalid, minLength)))
+      .finally(() => setSubmitting(false));
+  };
+
+  if (done) {
+    return (
+      <Stack gap="sm">
+        <Alert color="green">Your password is set. Every device that was signed in has been signed out.</Alert>
+        <Button component="a" href="/login">Sign in</Button>
+      </Stack>
+    );
+  }
+  return (
+    <form onSubmit={submit}>
+      <Stack gap="sm">
+        {error ? <Alert color="red" role="alert">{error}</Alert> : null}
+        <PasswordInput label="New password" value={password} required autoComplete="new-password"
+          description={`At least ${minLength} characters. A short sentence works well.`}
+          onChange={(event) => setPassword(event.currentTarget.value)} />
+        <Button type="submit" loading={submitting} disabled={!password}>Set password</Button>
+      </Stack>
+    </form>
+  );
 }
 
 /** Existing account or new account. */
@@ -173,6 +213,7 @@ export function LoginPage() {
   const params = new URLSearchParams(window.location.search);
   const next = safeNextPath(params.get('next'));
   const invite = params.get('invite');
+  const reset = params.get('reset');
   const [session, setSession] = useState<AuthSession | null>(null);
   const [mode, setMode] = useState<Mode>(invite ? 'create' : 'sign-in');
   const [name, setName] = useState('');
@@ -190,7 +231,7 @@ export function LoginPage() {
     void fetchAuthSession()
       .then((payload) => {
         if (cancelled) return;
-        if (payload.authenticated || !payload.enforced) {
+        if (!reset && (payload.authenticated || !payload.enforced)) {
           goTo(next);
           return;
         }
@@ -207,7 +248,7 @@ export function LoginPage() {
     return () => {
       cancelled = true;
     };
-  }, [next, invite]);
+  }, [next, invite, reset]);
 
   const options = session?.options;
   const minLength = options?.min_password_length ?? 12;
@@ -242,7 +283,9 @@ export function LoginPage() {
     <Center mih="100vh" p="md">
       <Paper withBorder p="xl" radius="md" maw={440} w="100%">
         <Stack gap="md">
-          <Title order={2}>{mode === 'create' ? `Create your ${PRODUCT_NAME} account` : `Sign in to ${PRODUCT_NAME}`}</Title>
+          <Title order={2}>
+            {reset ? 'Choose a new password' : mode === 'create' ? `Create your ${PRODUCT_NAME} account` : `Sign in to ${PRODUCT_NAME}`}
+          </Title>
           {error ? (
             <Alert color="red" role="alert">
               {error}
@@ -253,13 +296,15 @@ export function LoginPage() {
             <Alert color="yellow">{ERROR_MESSAGES.invite_invalid}</Alert>
           ) : null}
 
-          {session?.mode === 'oidc' ? (
+          {reset && session?.mode === 'local' ? <PasswordReset token={reset} minLength={minLength} /> : null}
+
+          {session?.mode === 'oidc' && !reset ? (
             <Button component="a" href={oidcLoginUrl(next)}>
               Sign in with your organization
             </Button>
           ) : null}
 
-          {session?.mode === 'local' ? (
+          {session?.mode === 'local' && !reset ? (
             <>
               {canCreate ? (
                 <ModeToggle

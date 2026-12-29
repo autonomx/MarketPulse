@@ -1,0 +1,57 @@
+/* RpgCharacterStatsCard's own styles. */
+@layer features {
+  .rpg-character-stats-card {
+    gap: 0.75rem;
+  }
+
+  .rpg-level-choice-note,
+  .rpg-character-stats-card > small {
+    color: var(--fg-slate-730);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  .rpg-level-choice-note strong {
+    color: var(--fg-violet-830);
+  }
+
+  .rpg-attribute-list {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .rpg-attribute-row {
+    align-items: center;
+    display: grid;
+    gap: 0.15rem 0.75rem;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .rpg-attribute-name {
+    color: var(--fg-violet-830);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .rpg-attribute-row > strong {
+    color: var(--fg-slate-970-2);
+    font-size: 0.85rem;
+    justify-self: end;
+  }
+
+  .rpg-attribute-row > strong small {
+    color: var(--fg-slate-730);
+    font-weight: 600;
+  }
+
+  .rpg-attribute-row > .rpg-secondary-button {
+    padding-block: 0.25rem;
+  }
+
+  .rpg-attribute-growth {
+    color: var(--fg-slate-730);
+    font-size: 0.7rem;
+    grid-column: 1 / -1;
+  }
+}

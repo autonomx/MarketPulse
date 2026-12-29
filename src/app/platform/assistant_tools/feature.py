@@ -7,6 +7,14 @@ from .executor import CAPABILITY_RUNTIME_CONTRIBUTION
 from .routes import create_assistant_tool_internal_router, create_assistant_tool_router
 
 
+# Google and GitHub redirect the browser here from their own site, so the SameSite=Strict session cookie
+# never arrives. The one-time OAuth state, issued only to a signed-in caller, is the credential instead.
+OAUTH_CALLBACK_PATHS = frozenset({
+    "/api/assistant/tools/connect/google/callback",
+    "/api/assistant/tools/connect/github/callback",
+})
+
+
 def _assistant_tools_router(_context):
     return create_assistant_tool_router()
 
@@ -35,6 +43,7 @@ FEATURE = FeatureModule(
     depends_on=("chat",),
     routers=(_assistant_tools_router,),
     internal_routers=(_assistant_tools_internal_router,),
+    public_paths=OAUTH_CALLBACK_PATHS,
     # Contributes the runtime behind app.capabilities.executor (WP-4.5), and a live call's actions through
     # chat's CHAT_CALL_ACTIONS port.
     contributions=(CAPABILITY_RUNTIME_CONTRIBUTION, ContributionSpec(LIVE_AGENT_TOOLS, _live_agent_tools),

@@ -1,4 +1,4 @@
-import { pipelineFetch } from '../../../api/fetchPipeline';
+import { jsonInit, refusalDetail, refusalMessage, rpgRequest, type Refusal } from './rpgRequest';
 import type { components } from './generated';
 export type RpgWorldDeletionBlocker = components['schemas']['RpgWorldDeletionBlocker'];
 
@@ -8,40 +8,24 @@ type RpgWorldDeletionEligibilityResponse = components['schemas']['RpgWorldDeleti
 
 export type RpgWorldDeletionResponse = components['schemas']['RpgWorldDeletionResponse'];
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await pipelineFetch(path, init);
-  const text = await response.text();
-  if (!response.ok) {
-    let detail = text;
-    try {
-      const parsed = JSON.parse(text) as { detail?: unknown; error?: unknown };
-      const candidate = parsed.detail ?? parsed.error;
-      if (candidate && typeof candidate === 'object' && 'error' in candidate) {
-        detail = String((candidate as { error: unknown }).error);
-      } else {
-        detail = typeof candidate === 'string' ? candidate : JSON.stringify(candidate);
-      }
-    } catch {
-      // Preserve the raw response.
-    }
-    throw new Error(`Omnix API request failed with status ${response.status}${detail ? `: ${detail}` : ''}`);
-  }
-  return (text ? JSON.parse(text) : {}) as T;
-}
+/** A world that can't go says why by a code. */
+const refusal: Refusal = (status, body) => {
+  const detail = refusalDetail(body);
+  const coded = detail && typeof detail === 'object' && 'error' in detail;
+  return new Error(refusalMessage(status, coded ? String(detail.error) : detail));
+};
+
+const send = <T>(path: string, init?: RequestInit): Promise<T> => rpgRequest(path, init, refusal);
 
 export const rpgWorldDeletionClient = {
   eligibility(worldId: string): Promise<RpgWorldDeletionEligibilityResponse> {
-    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}/deletion-eligibility`);
+    return send(`/api/rpg/worlds/${encodeURIComponent(worldId)}/deletion-eligibility`);
   },
 
   delete(worldId: string, confirmationTitle: string): Promise<RpgWorldDeletionResponse> {
-    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}`, {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        confirmation_title: confirmationTitle,
-        acknowledge_permanent: true,
-      }),
-    });
+    return send(`/api/rpg/worlds/${encodeURIComponent(worldId)}`, jsonInit('DELETE', {
+      confirmation_title: confirmationTitle,
+      acknowledge_permanent: true,
+    }));
   },
 };

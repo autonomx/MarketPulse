@@ -1,6 +1,8 @@
 """Raw PCM websocket transport for browser TTS streaming."""
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import asyncio
 import hashlib
 import json
@@ -13,7 +15,9 @@ from typing import Any, Callable
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
+from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken
 from app.providers.service import get_tts_provider
+from app.providers.speech_purpose import speech_purpose
 from app.conversation.text import remove_emojis
 
 from app.observability.tts_stream_diagnostics import (
@@ -111,7 +115,8 @@ def register_tts_pcm_websocket(router: APIRouter, state: Any) -> None:
 
         live_lease = await asyncio.to_thread(LiveSpeechLease("read_aloud", f"read-aloud:{id(websocket)}").start)
         try:
-            await _serve_pcm_websocket(websocket)
+            with speech_purpose("reply"):
+                await _serve_pcm_websocket(websocket)
         finally:
             await asyncio.to_thread(live_lease.close)
 
@@ -304,7 +309,10 @@ def register_tts_pcm_websocket(router: APIRouter, state: Any) -> None:
                         queued_frame_count=queued_frame_count,
                     )
                     event = "partial_done" if queued_frame_count > 0 else "error"
-                    emit((event, None, DEFAULT_SAMPLE_RATE, {"message": str(exc) or "TTS stream failed."}))
+                    failure = {"message": str(exc) or "TTS stream failed."}
+                    if isinstance(exc, GpuTaken):  # the page then offers to stop the song
+                        failure["code"] = MUSIC_HAS_GPU
+                    emit((event, None, DEFAULT_SAMPLE_RATE, failure))
                 finally:
                     stream_log(
                         stream_id,
@@ -318,7 +326,8 @@ def register_tts_pcm_websocket(router: APIRouter, state: Any) -> None:
                     )
 
             producer = threading.Thread(
-                target=produce,
+                target=copy_context().run,
+                args=(produce,),
                 name=f"omnix-tts-{stream_id[:24]}",
                 daemon=True,
             )
@@ -411,7 +420,8 @@ def register_tts_pcm_websocket(router: APIRouter, state: Any) -> None:
                     return
                 message = metadata.get("message") or "TTS stream failed."
                 stream_log(stream_id, "server", "error_control_sent", message=message)
-                await websocket.send_json({"type": "error", "stream_id": stream_id, "message": message})
+                await websocket.send_json({"type": "error", "stream_id": stream_id, "message": message,
+                                           **({"code": metadata["code"]} if metadata.get("code") else {})})
                 return
         except WebSocketDisconnect:
             stream_log(stream_id, "server", "route_websocket_disconnected")

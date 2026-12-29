@@ -24,6 +24,8 @@ import './TradingChartAlertOverlay.css';
 import './TradingAlertsPanel.css';
 import './TradingAlertTooltip.css';
 import { isConflict } from '../../api/errors';
+import { TradingIcon } from './icons/tradingIcons';
+import { TradingWatchlistLogo } from './TradingWatchlistLogo';
 
 type AlertsTab = 'alerts' | 'log';
 
@@ -177,6 +179,12 @@ function editorForAlert(alert: TradingAlert): TradingAlertEditorState {
     conditionsSummary: alertConditionsSummary(alert),
     ...conditionEditorFields(alert),
   };
+}
+
+/** The alert's trigger in a row's meta line: "Once", "Every time", "Once per bar", "Once per bar close". */
+export function alertFrequencyLabel(alert: TradingAlert): string {
+  const words = alertFrequency(alert).replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function TradingAlertsPanel({
@@ -363,18 +371,18 @@ export function TradingAlertsPanel({
       <header className="trading-alerts-panel-header">
         <nav role="tablist" aria-label="Trading alerts sections">
           <button type="button" role="tab" aria-selected={tab === 'alerts'} aria-controls="trading-alerts-list" onClick={() => setTab('alerts')}>Alerts</button>
-          <button type="button" role="tab" aria-selected={tab === 'log'} aria-controls="trading-alerts-log" onClick={() => setTab('log')}>Log <span className="trading-alert-log-count">{triggers.length}</span></button>
+          <button type="button" role="tab" aria-selected={tab === 'log'} aria-controls="trading-alerts-log" onClick={() => setTab('log')}>Log{triggers.length > 0 ? <span className="trading-alert-log-count">{triggers.length}</span> : null}</button>
         </nav>
       </header>
 
       {tab === 'alerts' ? (
         <section id="trading-alerts-list" role="tabpanel" aria-label="Alert list" className="trading-alerts-list-panel">
           <div className="trading-alerts-toolbar">
-            <button type="button" className="trading-alert-icon-button trading-alert-add-button" aria-label="Add alert" title="Add alert" onClick={openCreate}>+</button>
-            <button type="button" className="trading-alert-icon-button" aria-label="Search alerts" aria-pressed={searchOpen} title="Search alerts" onClick={() => setSearchOpen((value) => !value)}>⌕</button>
-            <button type="button" className="trading-alert-icon-button" aria-label="Sort alerts" title={sortBySymbol ? 'Sort by recent activity' : 'Sort by symbol'} onClick={() => setSortBySymbol((value) => !value)}>↕</button>
+            <button type="button" className="trading-alert-icon-button trading-alert-add-button" aria-label="Add alert" title="Add alert" onClick={openCreate}><TradingIcon name="plus" size={19} /></button>
+            <button type="button" className="trading-alert-icon-button" aria-label="Search alerts" aria-pressed={searchOpen} title="Search alerts" onClick={() => setSearchOpen((value) => !value)}><TradingIcon name="search" size={19} /></button>
+            <button type="button" className="trading-alert-icon-button" aria-label="Sort alerts" title={sortBySymbol ? 'Sort by recent activity' : 'Sort by symbol'} onClick={() => setSortBySymbol((value) => !value)}><TradingIcon name="sort" size={19} /></button>
             <div className="trading-alert-list-options">
-              <button type="button" className="trading-alert-icon-button" aria-label="Alert list options" aria-expanded={listMenuOpen} title="Alert list options" onClick={() => setListMenuOpen((value) => !value)}>•••</button>
+              <button type="button" className="trading-alert-icon-button" aria-label="Alert list options" aria-expanded={listMenuOpen} title="Alert list options" onClick={() => setListMenuOpen((value) => !value)}><TradingIcon name="more" size={19} /></button>
               {listMenuOpen ? (
                 <div className="trading-alert-options-menu" role="menu">
                   <button type="button" role="menuitem" onClick={() => { setListMenuOpen(false); void refresh(); }}>Refresh alerts</button>
@@ -412,14 +420,14 @@ export function TradingAlertsPanel({
                       aria-label={`Open ${symbol} chart for ${title}`}
                       aria-describedby={tooltip?.alert.alert_id === alert.alert_id ? `trading-alert-tooltip-${alert.alert_id}` : undefined}
                     >
-                      <span className="trading-alert-symbol-badge" aria-hidden="true">{symbol.slice(0, 1)}</span>
+                      <span className="trading-alert-symbol-badge" aria-hidden="true"><TradingWatchlistLogo symbol={symbol} instrumentId={alert.instrument_id} /></span>
                       <span className="trading-alert-row-copy">
                         <span className="trading-alert-row-heading"><b className="trading-alert-row-symbol" title={`Symbol ${symbol}`}>{symbol}</b><strong title={title}>{title}</strong></span>
-                        <span>{alert.evaluation_policy.interval} <i>•</i> <em className={`state-${state.className}`}>{state.label}</em> <i>•</i> <small title="Alert trigger">⌁</small></span>
+                        <span>{alert.evaluation_policy.interval} <i>·</i> <em className={`state-${state.className}`}>{state.label}</em> <i>·</i> <small title="Alert trigger">{alertFrequencyLabel(alert)}</small></span>
                       </span>
                     </button>
                     <div className="trading-alert-row-options">
-                      <button type="button" className="trading-alert-row-options-button" aria-label={`Options for ${title}`} aria-expanded={rowMenuId === alert.alert_id} onClick={() => setRowMenuId((value) => value === alert.alert_id ? null : alert.alert_id)}>•••</button>
+                      <button type="button" className="trading-alert-row-options-button" aria-label={`Options for ${title}`} aria-expanded={rowMenuId === alert.alert_id} onClick={() => setRowMenuId((value) => value === alert.alert_id ? null : alert.alert_id)}><TradingIcon name="more" size={17} /></button>
                       {rowMenuId === alert.alert_id ? (
                         <div className="trading-alert-options-menu" role="menu">
                           <button type="button" role="menuitem" onClick={() => openEdit(alert)}>Edit alert</button>
@@ -463,15 +471,15 @@ export function TradingAlertsPanel({
               ) : null}
             </>
           ) : (
-            <div className="trading-alerts-empty"><strong>No alerts</strong><span>Create an alert with + to monitor this workspace.</span></div>
+            <div className="trading-alerts-empty"><TradingIcon name="bell" size={27} /><strong>No alerts</strong><span>Create an alert with + to monitor this workspace.</span></div>
           )}
         </section>
       ) : (
         <section id="trading-alerts-log" role="tabpanel" aria-label="Alert log" className="trading-alert-log-panel">
           <div className="trading-alerts-toolbar trading-alert-log-toolbar">
-            <button type="button" className="trading-alert-icon-button" aria-label="Refresh log" title="Refresh log" onClick={() => void refresh()}>↻</button>
+            <button type="button" className="trading-alert-icon-button" aria-label="Refresh log" title="Refresh log" onClick={() => void refresh()}><TradingIcon name="refresh" size={19} /></button>
             <div className="trading-alert-list-options">
-              <button type="button" className="trading-alert-icon-button" aria-label="Log options" title="Log options" onClick={() => void refresh()}>•••</button>
+              <button type="button" className="trading-alert-icon-button" aria-label="Log options" title="Log options" onClick={() => void refresh()}><TradingIcon name="more" size={19} /></button>
             </div>
           </div>
           {groupedLogs.length > 0 ? groupedLogs.map((group) => (
@@ -484,14 +492,14 @@ export function TradingAlertsPanel({
                   const title = alert ? alertTitle(alert) : `${symbol} ${conditionLabel(trigger.condition_type)} ${formatAlertThreshold(trigger.threshold)}`;
                   return (
                     <li key={trigger.trigger_id}>
-                      <span className="trading-alert-symbol-badge" aria-hidden="true">{symbol.slice(0, 1)}</span>
-                      <span className="trading-alert-row-copy"><strong title={title}>{title}</strong><span><b>{symbol}</b>, {alert?.evaluation_policy.interval ?? '-'} <i>•</i> {formatLogTime(trigger.observed_at)}</span></span>
+                      <span className="trading-alert-symbol-badge" aria-hidden="true"><TradingWatchlistLogo symbol={symbol} instrumentId={trigger.instrument_id} /></span>
+                      <span className="trading-alert-row-copy"><strong title={title}>{title}</strong><span><b>{symbol}</b>, {alert?.evaluation_policy.interval ?? '-'} <i>·</i> {formatLogTime(trigger.observed_at)}</span></span>
                     </li>
                   );
                 })}
               </ul>
             </section>
-          )) : <div className="trading-alerts-empty"><strong>No log entries</strong><span>Triggered alerts will appear here.</span></div>}
+          )) : <div className="trading-alerts-empty"><TradingIcon name="bell" size={27} /><strong>No log entries</strong><span>Triggered alerts will appear here.</span></div>}
         </section>
       )}
 

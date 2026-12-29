@@ -22,6 +22,8 @@ class SettingSpec:
     default: Any = None
     feature: str = "kernel"
     writable: bool = True
+    # Refuses a value the deployment does not offer (raises PermissionError); see ``settings.cloud``.
+    validator: Callable[[Any], None] | None = None
 
 
 class SettingsPatch(BaseModel):
@@ -57,6 +59,8 @@ class SettingsService:
             raise PermissionError(f"setting is read-only: {key}")
         if value is not None and spec.value_type is not Any and not isinstance(value, spec.value_type):
             raise TypeError(f"{key} must be {spec.value_type.__name__}")
+        if spec.validator is not None:
+            spec.validator(value)
         return value
 
     def get(self, key: str) -> dict[str, Any] | None:

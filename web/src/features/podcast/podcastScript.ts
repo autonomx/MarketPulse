@@ -37,7 +37,7 @@ export type ScriptSpeaker = {
   goal?: string;
   instructions?: string;
 };
-export type ScriptRequest = {
+export type PodcastScriptBrief = {
   title: string;
   brief: string;
   audience: string;
@@ -61,7 +61,7 @@ const SETTLED = new Set(['completed', 'failed', 'canceled', 'cancelled', 'stale'
  * that cannot be had or read is an error the producer sees, never a stand-in.
  */
 export async function requestPodcastScript(
-  request: ScriptRequest,
+  request: PodcastScriptBrief,
   options: { waitMs?: number; pollMs?: number; onProgress?: (message: string, progress?: JobRecord['progress']) => void; signal?: AbortSignal } = {},
 ): Promise<PodcastScript> {
   const { signal } = options;

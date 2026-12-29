@@ -1,0 +1,60 @@
+/* The Prompts panel (RpgPromptsPanel.tsx): the last turns, each opening to its model calls and their texts. */
+@layer features {
+  .rpg-prompts {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .rpg-prompts > p,
+  .rpg-prompts-facts {
+    color: var(--fg-slate-730);
+    font-size: 0.82rem;
+    margin: 0;
+  }
+
+  .rpg-prompts > button {
+    justify-self: start;
+  }
+
+  .rpg-prompts-turn,
+  .rpg-prompts-call {
+    border: 1px solid color-mix(in srgb, var(--fg-slate-730) 16%, transparent);
+    border-radius: 0.6rem;
+    padding: 0.4rem 0.65rem;
+  }
+
+  .rpg-prompts-call {
+    margin-top: 0.5rem;
+  }
+
+  .rpg-prompts summary {
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    font-size: 0.86rem;
+  }
+
+  .rpg-prompts summary span,
+  .rpg-prompts summary em {
+    color: var(--fg-slate-730);
+    font-size: 0.76rem;
+    font-style: normal;
+    margin-left: 0.5rem;
+  }
+
+  .rpg-prompts h4 {
+    font-size: 0.78rem;
+    margin: 0.6rem 0 0.2rem;
+  }
+
+  .rpg-prompts pre {
+    background: color-mix(in srgb, var(--bg-slate-150-2) 70%, transparent);
+    border-radius: 0.4rem;
+    font-size: 0.74rem;
+    margin: 0.3rem 0;
+    max-height: 22rem;
+    overflow: auto;
+    padding: 0.5rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}

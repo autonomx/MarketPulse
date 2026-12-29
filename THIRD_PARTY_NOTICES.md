@@ -34,6 +34,34 @@ The Trading workspace displays the attribution **Charts powered by TradingView L
 
 The Apache License 2.0 permits use, modification, and distribution subject to its notice, copyright, patent, and attribution conditions. The package's distributed license and notice files remain authoritative.
 
+## FirstChartView Community
+
+Omnix Trading adopts the chart, drawing tools, watchlist and look of FirstChartView Community (plan:
+`docs/trading/FIRSTCHARTVIEW_ADOPTION_PLAN_2026-12-12.md`). Code and values taken from it live in
+`web/src/features/trading/fcv/`, each file marked with its upstream path and as changed.
+
+- Project: FirstChartView Community
+- Upstream commit: `04928fc`
+- License: Apache License 2.0
+
+FirstChartView Community's NOTICE file reads:
+
+> TradingView Lightweight Charts™
+> Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/
+>
+> FirstChartView Community is an independent application and is not affiliated with TradingView.
+
+Omnix is not affiliated with or endorsed by FirstChartView or TradingView.
+
+## Inter (typeface)
+
+The Trading workspace uses the Inter typeface, as FirstChartView does, through the `@fontsource-variable/inter`
+package.
+
+- Project: Inter, by Rasmus Andersson
+- Package: `@fontsource-variable/inter`
+- License: SIL Open Font License 1.1
+
 ## tradingview-mcp prototype
 
 The Omnix Trading Terminal was informed by and selectively migrated concepts from the user's earlier `autonomxDeveloper/tradingview-mcp` prototype:

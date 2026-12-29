@@ -154,6 +154,7 @@ def _legacy_seed(settings: dict[str, Any]) -> dict[str, Any]:
                 "model": str(openrouter.get("model") or "openai/gpt-4o-mini"),
                 "contextSize": int(openrouter.get("context_size") or 128000),
                 "thinkingBudget": int(openrouter.get("thinking_budget") or 0),
+                "dataCollection": str(openrouter.get("data_collection") or ""),
             },
             "cerebras": {
                 "apiKey": str(cerebras.get("api_key") or ""),
@@ -299,6 +300,10 @@ def sync_profile_to_legacy(settings: dict[str, Any], profile: SettingsProfile) -
             "thinking_budget": configs.openrouter.thinking_budget,
         }
     )
+    if configs.openrouter.data_collection:
+        settings["openrouter"]["data_collection"] = configs.openrouter.data_collection
+    else:
+        settings["openrouter"].pop("data_collection", None)
     settings.setdefault("cerebras", {})
     settings["cerebras"].pop("api_key", None)
     settings["cerebras"].update({"model": configs.cerebras.model})

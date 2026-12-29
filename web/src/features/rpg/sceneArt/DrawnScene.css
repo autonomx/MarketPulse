@@ -1,0 +1,70 @@
+/* The drawn place behind the title screen: four pictures over each other that move by different amounts. */
+@layer features {
+  .rpg-scene { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#0a1848, #1c3a82 45%, #0a0c1a); --mx: 0; --my: 0; }
+  .rpg-scene-view, .rpg-scene-layer, .rpg-scene-falling { position: absolute; inset: 0; }
+  .rpg-scene-view { overflow: hidden; }
+  .rpg-scene-layer img {
+    position: absolute; inset: 0; width: 100%; height: 100%; max-width: none;
+    object-fit: cover; object-position: 74% 34%; transform: scale(var(--zoom)); transform-origin: 26% 44%;
+  }
+  .rpg-scene-sky { --shift: 5; --zoom: 1.04; --sway: 2px; --closer: 1.12; }
+  .rpg-scene-far { --shift: 16; --zoom: 1.06; --sway: 4px; --closer: 1.28; }
+  .rpg-scene-middle { --shift: 34; --zoom: 1.1; --sway: 8px; --closer: 1.34; }
+  .rpg-scene-painted { --shift: 16; --zoom: 1.06; --sway: 4px; --closer: 1.3; }
+  .rpg-scene-near { --shift: 46; --zoom: 1.07; --sway: 10px; --closer: 1.62; }
+
+  /* Measured by the scene's height, as the pictures are, and standing on their ground. */
+  .rpg-scene { container-type: size; }
+  .rpg-scene-people { position: absolute; left: 63%; bottom: 16.5cqh; --shift: 40; }
+  .rpg-scene-people > span { position: absolute; display: block; }
+  .rpg-scene-people > span > i { position: absolute; left: -6%; right: -6%; bottom: -1%; height: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(3, 4, 12, .75), transparent); }
+  .rpg-scene-people .rpg-standing { filter: brightness(.96); }
+  .rpg-scene-people[data-light='night'] .rpg-standing { filter: brightness(.84) saturate(.85) drop-shadow(0 0 1px #9fc0ff); }
+  .rpg-scene-people:is([data-light='dusk'], [data-light='dawn']) .rpg-standing { filter: brightness(.92) sepia(.12); }
+  .rpg-scene-people[data-light='lamplight'] .rpg-standing { filter: brightness(.94) sepia(.16); }
+
+  .rpg-scene-falling { inset: -20% -30%; pointer-events: none; overflow: hidden; }
+  .rpg-scene-falling i { position: absolute; inset: -800px -880px 0 0; background-repeat: repeat; background-size: 880px 800px; }
+  .rpg-scene-falling.is-rain { transform: skewX(-12deg); opacity: .6; }
+  .rpg-scene-falling.is-rain.is-hard { transform: skewX(-24deg); opacity: .95; }
+  .rpg-scene-falling.is-dust { opacity: .8; }
+
+  /* How long the air takes over one tile, and the layers over one sway: the weather's own paces, which never end and
+     so are no part of the interface's motion tokens. */
+  .rpg-scene-layer { --pace: 11s; }
+  .rpg-scene-falling { --pace: .85s; }
+  .rpg-scene-falling.is-hard { --pace: .62s; }
+  .rpg-scene-falling.is-snow { --pace: 13s; }
+  .rpg-scene-falling.is-snow.is-hard { --pace: 3.4s; }
+  .rpg-scene-falling.is-leaves { --pace: 17s; }
+  .rpg-scene-falling.is-blossom { --pace: 21s; }
+  .rpg-scene-falling:is(.is-leaves, .is-blossom).is-hard { --pace: 7s; }
+  .rpg-scene-falling.is-dust { --pace: 4s; }
+
+  .rpg-scene-thumb { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#142a63, #0a0f28); }
+  .rpg-scene-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; }
+
+  /* On a phone the words lie over the whole picture; people among them would only be in the way. */
+  @media (max-width: 760px) { .rpg-scene-layer img { object-position: 47% 50%; } .rpg-scene-people { display: none; } }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-scene-view { animation: rpg-scene-in var(--motion-scene) var(--motion-ease-settle) both; }
+    :root:not(.omnix-reduce-motion) .rpg-scene-layer { animation: rpg-scene-sway var(--pace) var(--motion-ease-drift) infinite alternate; }
+    :root:not(.omnix-reduce-motion) .rpg-scene-layer img {
+      transform: translate3d(calc(var(--mx) * var(--shift) * -1px), calc(var(--my) * var(--shift) * -.45px), 0) scale(var(--zoom));
+      transition: transform var(--motion-scene) var(--motion-ease-settle); will-change: transform;
+    }
+    :root:not(.omnix-reduce-motion) .rpg-scene-people { transform: translate3d(calc(var(--mx) * var(--shift) * -1px), calc(var(--my) * var(--shift) * -.45px), 0); transition: transform var(--motion-scene) var(--motion-ease-settle); }
+    :root:not(.omnix-reduce-motion) .rpg-scene.is-entering .rpg-scene-people { opacity: 0; transition: opacity var(--motion-scene) var(--motion-ease-drift); }
+    :root:not(.omnix-reduce-motion) .rpg-scene.is-entering .rpg-scene-layer img { transform: scale(var(--closer)); transition: transform var(--motion-scene) var(--motion-ease-drift); }
+    :root:not(.omnix-reduce-motion) .rpg-scene-falling i { animation: rpg-scene-fall var(--pace) linear infinite; will-change: transform; }
+    :root:not(.omnix-reduce-motion) .rpg-scene-falling:is(.is-snow, .is-leaves, .is-blossom) i { animation-name: rpg-scene-drift; }
+    :root:not(.omnix-reduce-motion) .rpg-scene-falling.is-dust i { animation-name: rpg-scene-blow; }
+  }
+
+  @keyframes rpg-scene-in { from { opacity: 0; } }
+  @keyframes rpg-scene-sway { from { transform: translate3d(calc(var(--sway) * -1), 0, 0); } to { transform: translate3d(var(--sway), 0, 0); } }
+  @keyframes rpg-scene-fall { to { transform: translate3d(0, 800px, 0); } }
+  @keyframes rpg-scene-drift { to { transform: translate3d(880px, 800px, 0); } }
+  @keyframes rpg-scene-blow { to { transform: translate3d(880px, 0, 0); } }
+}

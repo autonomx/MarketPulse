@@ -6,10 +6,12 @@ turn into an Agent run, a command on the active run, or a refusal.
 from __future__ import annotations
 
 from .exception_logging import log_recovered_exception
+from app.capabilities.approvals import ApproverNotAllowed, current_approver
 from app.config.env import env_str
 from app.providers.base import configured_reasoning_effort
 from app.providers.catalog import provider_id_of
 from app.providers.model_route import ModelRoute
+from app.security import audit
 from dataclasses import dataclass
 import hashlib
 import os
@@ -582,10 +584,9 @@ def _agent_started_result(
             "profile": retry_source.profile,
         }
     return GeneralizedChatResult(
-        content=(
-            f"Queued {profile_id} Agent run {snapshot.run_id}. "
-            "I'll keep the run durable; send another Agent-mode message to steer it."
-        ),
+        # The run id stays in metadata and the run card's details; the reply says what happens next.
+        # The web shows earlier stored wordings as this one (chatMessageModel.AGENT_RUN_STARTED_TEXT).
+        content="On it. I'm working on this now, and you'll see my progress and the answer below.",
         metadata=result_metadata,
     )
 
@@ -1131,6 +1132,11 @@ def _latest_agent_run(service: Any, session: Any):
     return None
 
 
+def _audit_decision(snapshot: Any, approval_id: str, decided: str, *, outcome: audit.Outcome) -> None:
+    audit.record("approval.decide", target_type="agent_approval", target_id=approval_id, outcome=outcome,
+                 details={"run_id": snapshot.run_id, "decision": decided})
+
+
 def _continue_agent_run(
     service: Any,
     snapshot: Any,
@@ -1169,11 +1175,32 @@ def _continue_agent_run(
         pending = service.approvals(snapshot.run_id, state="pending")
         if len(pending) == 1:
             command_type = "approve" if _CONFIRM.fullmatch(normalized) else "reject"
-            payload = {"approval_id": pending[0].approval_id}
+            approval_id = str(pending[0].approval_id)
+            try:
+                # The same check, and the same name on the decision, as the approval card.
+                payload = {"approval_id": approval_id, "issued_by": current_approver("agent:approve")}
+            except ApproverNotAllowed as exc:
+                if not _CANCEL.fullmatch(normalized):
+                    _audit_decision(snapshot, approval_id, command_type, outcome="denied")
+                    return GeneralizedChatResult(
+                        content="You may not approve or reject what this Agent run asks for.",
+                        metadata={
+                            "generation_status": "completed",
+                            "agent_mode": True,
+                            "omnix_route": decision.model_dump(mode="json"),
+                            "agent_run": _agent_metadata(snapshot),
+                            "agent_command": {"accepted": False, "command_type": command_type, "reason": str(exc)},
+                        },
+                    )
+                # "cancel" says no to an approver's question, and from anybody else it ends the run, as "stop" does.
+                command_type, payload = "cancel", {}
     elif _CANCEL.fullmatch(normalized):
         command_type, payload = "cancel", {}
 
     digest_material = normalized
+    if command_type in {"approve", "reject"}:
+        # A second "yes" in a run is about another approval.
+        digest_material += "\napproval:\n" + str(payload["approval_id"])
     if command_type == "steer" and reference_context:
         digest_material += "\nreference-context:\n" + reference_context
     if command_type == "steer" and reference_images:
@@ -1213,6 +1240,8 @@ def _continue_agent_run(
                 "agent_run": _agent_metadata(snapshot),
             },
         )
+    if command_type in {"approve", "reject"}:
+        _audit_decision(snapshot, str(payload["approval_id"]), command_type, outcome="success")
     if command_type == "steer" and updated.run_id != snapshot.run_id:
         return GeneralizedChatResult(
             content=(

@@ -13,6 +13,7 @@ import { StorytellerWorkspace } from '../features/storyteller/StorytellerWorkspa
 import { VoiceCloningWorkspace } from '../features/voice-cloning/VoiceCloningWorkspace';
 import { VoiceWorkspace } from '../features/voice/VoiceWorkspace';
 import { createTestQueryClient } from './renderWithProviders';
+import { rpgWorkspaceProps } from './rpgWorkspaceProps';
 
 // CodeMirror needs a real layout engine; jsdom gets a textarea with the same contract.
 vi.mock('../features/voice/VoiceScriptEditor', () => ({
@@ -106,6 +107,23 @@ function installFailingJobApiMock() {
           local_dir: 'resources/models/image/flux2-klein-4b',
         },
       });
+    }
+
+    if (path === '/api/settings/profile') {
+      return Response.json({ settings: {} });
+    }
+
+    if (path === '/api/story/projects' && init?.method === 'POST') {
+      return Response.json({
+        id: 'story-project-1', title: '', premise: 'A memory orchard.', mode: 'writing', tone: '', writing_style: '',
+        read_settings: {}, origin_kind: 'new', origin_ref: 'story-project-1', created_at: '2026-06-14T00:00:00Z',
+        updated_at: '2026-06-14T00:00:00Z', deleted_at: null, page_count: 0, word_count: 0,
+        pages: [], versions: [], characters: [], notes: [], moves: [],
+      });
+    }
+
+    if (path === '/api/story/projects') {
+      return Response.json({ projects: [] });
     }
 
     if (path === '/api/jobs' && init?.method === 'POST') {
@@ -213,7 +231,7 @@ describe('provider-backed feature submit feedback', () => {
 
   it('surfaces RPG turn job failures', async () => {
     installFailingJobApiMock();
-    renderWithProviders(<RpgWorkspace module={moduleById('rpg')} />);
+    renderWithProviders(<RpgWorkspace module={moduleById('rpg')} {...rpgWorkspaceProps('rpg-session-1')} />);
 
     expect(await screen.findByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'Look around the tavern.' } });

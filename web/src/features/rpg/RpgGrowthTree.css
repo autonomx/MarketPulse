@@ -1,0 +1,586 @@
+/* RpgGrowthTree's own styles: the one tree view (ability-trees.md, Q-45). */
+@layer features {
+  .rpg-growth {
+    --growth-owned: var(--c-yellow-770);
+    --growth-buy: var(--accent-violet-660);
+    --growth-line: color-mix(in srgb, var(--accent-violet-660) 26%, transparent);
+    container-type: inline-size;
+    display: grid;
+    gap: 0.8rem;
+    margin-top: 0.65rem;
+    min-width: 0;
+  }
+
+  .rpg-growth-empty {
+    background: color-mix(in srgb, var(--bg-slate-130) 40%, transparent);
+    border: 1px dashed color-mix(in srgb, var(--accent-violet-660) 24%, transparent);
+    border-radius: 0.8rem;
+    color: var(--fg-slate-730);
+    gap: 0.25rem;
+    padding: 1rem;
+  }
+
+  .rpg-growth-empty strong {
+    color: var(--fg-slate-970-2);
+  }
+
+  /* The path's name, and the points waiting as a badge that asks to be spent. */
+  .rpg-growth-header {
+    align-items: center;
+    display: flex;
+    gap: 0.8rem;
+    justify-content: space-between;
+  }
+
+  .rpg-growth-title {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .rpg-growth-title .eyebrow {
+    margin: 0;
+  }
+
+  .rpg-growth-title h3 {
+    color: var(--fg-slate-970-2);
+    font-size: 1.15rem;
+    letter-spacing: 0.01em;
+    margin: 0;
+  }
+
+  .rpg-growth-title span {
+    color: var(--fg-slate-730);
+    font-size: 0.85rem;
+  }
+
+  .rpg-growth-points {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 50%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 20%, transparent);
+    border-radius: 999px;
+    color: var(--fg-slate-730);
+    display: flex;
+    flex: none;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.3rem 0.85rem 0.3rem 0.35rem;
+  }
+
+  .rpg-growth-points strong {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 80%, transparent);
+    border-radius: 999px;
+    color: var(--fg-slate-970-2);
+    display: inline-flex;
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+    height: 1.9rem;
+    justify-content: center;
+    min-width: 1.9rem;
+  }
+
+  .rpg-growth-points span {
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .rpg-growth-points-waiting {
+    background: color-mix(in srgb, var(--c-yellow-770) 16%, transparent);
+    border-color: color-mix(in srgb, var(--c-yellow-770) 55%, transparent);
+    color: var(--fg-yellow-770);
+  }
+
+  .rpg-growth-points-waiting strong {
+    background: linear-gradient(135deg, var(--c-yellow-770), var(--c-yellow-870));
+    color: var(--c-neutral-0);
+  }
+
+  /* The world's paths, as chips; the hero's own is marked. */
+  .rpg-growth-paths {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .rpg-growth-paths button {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 42%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 999px;
+    color: var(--fg-slate-870);
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.85rem;
+    gap: 0.4rem;
+    padding: 0.32rem 0.8rem;
+  }
+
+  .rpg-growth-paths button:hover {
+    border-color: color-mix(in srgb, var(--accent-violet-660) 45%, transparent);
+  }
+
+  .rpg-growth-paths button.active {
+    background: color-mix(in srgb, var(--accent-violet-540) 24%, transparent);
+    border-color: var(--growth-buy);
+    color: var(--fg-slate-970-2);
+    font-weight: 600;
+  }
+
+  .rpg-growth-paths small {
+    background: color-mix(in srgb, var(--c-yellow-770) 20%, transparent);
+    border-radius: 999px;
+    color: var(--fg-yellow-770);
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    padding: 0 0.4rem;
+    text-transform: uppercase;
+  }
+
+  /* The tree beside the selected node's detail; stacked when the panel is narrow. */
+  .rpg-growth-body {
+    align-items: start;
+    display: grid;
+    gap: 0.8rem;
+  }
+
+  @container (min-width: 44rem) {
+    .rpg-growth-body {
+      grid-template-columns: minmax(0, 1.6fr) minmax(15rem, 1fr);
+    }
+
+    .rpg-growth-detail {
+      position: sticky;
+      top: 0.5rem;
+    }
+  }
+
+  .rpg-growth-tree {
+    display: grid;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+
+  .rpg-growth-skill {
+    background: color-mix(in srgb, var(--bg-slate-130) 36%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
+    border-radius: 0.85rem;
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.7rem 0.8rem 0.75rem;
+  }
+
+  .rpg-growth-skill-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.9rem;
+    justify-content: space-between;
+  }
+
+  .rpg-growth-skill-name {
+    align-items: baseline;
+    color: var(--fg-slate-970-2);
+    display: flex;
+    font-weight: 650;
+    gap: 0.45rem;
+    margin: 0;
+  }
+
+  .rpg-growth-skill-name small {
+    color: var(--fg-slate-730);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* A skill's five ranks: nodes on one line. */
+  .rpg-growth-chain {
+    align-items: center;
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-growth-chain li {
+    align-items: center;
+    display: flex;
+  }
+
+  .rpg-growth-chain li + li::before {
+    background: var(--growth-line);
+    content: '';
+    height: 2px;
+    width: 0.9rem;
+  }
+
+  .rpg-growth-rank {
+    align-items: center;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    height: 2rem;
+    justify-content: center;
+    padding: 0;
+    width: 2rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-growth-rank {
+      transition: transform var(--motion-quick) var(--motion-ease-snap), box-shadow var(--motion-quick) var(--motion-ease-snap);
+    }
+  }
+
+  .rpg-growth-rank:hover {
+    transform: translateY(-1px);
+  }
+
+  /* The three states, the same on ranks, abilities, badges and the legend. */
+  .rpg-growth-owned {
+    background: color-mix(in srgb, var(--c-yellow-770) 26%, transparent);
+    border-color: var(--growth-owned);
+    color: var(--fg-yellow-770);
+  }
+
+  .rpg-growth-buy {
+    background: color-mix(in srgb, var(--accent-violet-540) 22%, transparent);
+    border-color: var(--growth-buy);
+    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--accent-violet-540) 22%, transparent);
+    color: var(--fg-slate-970-2);
+  }
+
+  .rpg-growth-locked {
+    background: color-mix(in srgb, var(--bg-slate-130) 45%, transparent);
+    border-color: color-mix(in srgb, var(--fg-slate-730) 40%, transparent);
+    border-style: dashed;
+    color: var(--fg-slate-730);
+  }
+
+  /* Ruled out by another mastery: crossed through, so that it is never told by colour alone. */
+  .rpg-growth-closed {
+    background:
+      linear-gradient(to top right, transparent calc(50% - 1px), currentcolor calc(50% - 1px), currentcolor calc(50% + 1px),
+        transparent calc(50% + 1px)),
+      color-mix(in srgb, var(--bg-slate-130) 45%, transparent);
+    border-color: color-mix(in srgb, var(--fg-slate-730) 40%, transparent);
+    color: color-mix(in srgb, var(--fg-slate-730) 45%, transparent);
+  }
+
+  .rpg-growth-badge.rpg-growth-closed {
+    background: color-mix(in srgb, var(--bg-slate-130) 45%, transparent);
+    color: var(--fg-slate-730);
+  }
+
+  .rpg-growth-rank[aria-pressed='true'],
+  .rpg-growth-ability[aria-pressed='true'] {
+    outline: 2px solid var(--growth-buy);
+    outline-offset: 2px;
+  }
+
+  .rpg-growth-rank:focus-visible,
+  .rpg-growth-ability:focus-visible,
+  .rpg-growth-paths button:focus-visible {
+    outline: 2px solid var(--growth-buy);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-growth-rank.rpg-growth-buy,
+    :root:not(.omnix-reduce-motion) .rpg-growth-ability.rpg-growth-buy {
+      animation: rpg-growth-ready 2.4s var(--motion-ease-drift) infinite;
+    }
+  }
+
+  @keyframes rpg-growth-ready {
+    50% {
+      box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--accent-violet-540) 10%, transparent);
+    }
+  }
+
+  /* Practice toward the next rank: violet while it fills, gold once a point can buy the rank. */
+  .rpg-growth-practice {
+    background: color-mix(in srgb, var(--bg-slate-130) 70%, transparent);
+    border-radius: 999px;
+    height: 0.38rem;
+    overflow: hidden;
+  }
+
+  .rpg-growth-practice span {
+    background: linear-gradient(90deg, var(--accent-violet-540), var(--accent-indigo-600));
+    border-radius: inherit;
+    display: block;
+    height: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-growth-practice span {
+      transition: width var(--motion-move) var(--motion-ease-snap);
+    }
+  }
+
+  .rpg-growth-practice-full span {
+    background: linear-gradient(90deg, var(--c-yellow-770), var(--c-yellow-870));
+  }
+
+  .rpg-growth-practice-words {
+    color: var(--fg-slate-730);
+    font-size: 0.76rem;
+  }
+
+  .rpg-growth-styles {
+    color: var(--fg-slate-730);
+    display: grid;
+    font-size: 0.76rem;
+    gap: 0.1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-growth-styles strong {
+    color: var(--fg-slate-870);
+  }
+
+  /* Abilities hang off a rank (its number on the stem) and off each other, with tree lines. */
+  .rpg-growth-branches,
+  .rpg-growth-branch-list {
+    display: grid;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-growth-branches {
+    border-left: 2px solid var(--growth-line);
+    margin: 0.2rem 0 0 0.95rem;
+    padding-left: 0.7rem;
+  }
+
+  .rpg-growth-anchor {
+    align-items: start;
+    display: grid;
+    gap: 0.45rem;
+    grid-template-columns: 1.35rem minmax(0, 1fr);
+    position: relative;
+  }
+
+  .rpg-growth-anchor::before {
+    background: var(--growth-line);
+    content: '';
+    height: 2px;
+    left: -0.7rem;
+    position: absolute;
+    top: 1.15rem;
+    width: 0.7rem;
+  }
+
+  .rpg-growth-anchor-rank {
+    align-items: center;
+    border: 1px solid var(--growth-line);
+    border-radius: 50%;
+    color: var(--fg-slate-730);
+    display: inline-flex;
+    font-size: 0.68rem;
+    font-weight: 700;
+    height: 1.35rem;
+    justify-content: center;
+    margin-top: 0.45rem;
+    width: 1.35rem;
+  }
+
+  .rpg-growth-children {
+    border-left: 2px solid var(--growth-line);
+    margin: 0.4rem 0 0 1.2rem;
+    padding-left: 0.7rem;
+  }
+
+  .rpg-growth-loose .rpg-growth-branch-list {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  }
+
+  .rpg-growth-ability {
+    align-items: center;
+    border: 1px solid transparent;
+    border-radius: 0.7rem;
+    cursor: pointer;
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: 2.1rem minmax(0, 1fr);
+    padding: 0.42rem 0.6rem 0.42rem 0.42rem;
+    text-align: left;
+    width: 100%;
+  }
+
+  .rpg-growth-ability.rpg-growth-locked {
+    border-style: dashed;
+  }
+
+  .rpg-growth-ability-icon {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 70%, transparent);
+    border-radius: 0.55rem;
+    display: inline-flex;
+    font-size: 1.1rem;
+    height: 2.1rem;
+    justify-content: center;
+    width: 2.1rem;
+  }
+
+  .rpg-growth-locked .rpg-growth-ability-icon {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+
+  .rpg-growth-capstone {
+    border-width: 2px;
+  }
+
+  .rpg-growth-capstone .rpg-growth-ability-icon {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c-yellow-770) 45%, transparent),
+      color-mix(in srgb, var(--accent-violet-540) 35%, transparent));
+  }
+
+  .rpg-growth-ability-copy {
+    display: grid;
+    gap: 0.08rem;
+    min-width: 0;
+  }
+
+  .rpg-growth-ability-copy strong {
+    color: var(--fg-slate-970-2);
+    font-size: 0.88rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rpg-growth-ability-copy small {
+    color: var(--fg-slate-730);
+    font-size: 0.74rem;
+    line-height: 1.3;
+  }
+
+  .rpg-growth-augment-mark {
+    color: var(--fg-blue-710);
+    font-weight: 700;
+  }
+
+  .rpg-growth-legend {
+    color: var(--fg-slate-730);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    gap: 0.35rem 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0 0.2rem;
+  }
+
+  .rpg-growth-legend li {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.35rem;
+  }
+
+  .rpg-growth-swatch {
+    /* Width and style only: each state's class gives the colour (a shorthand here would erase it). */
+    border-style: solid;
+    border-width: 2px;
+    border-radius: 50%;
+    display: inline-block;
+    height: 0.8rem;
+    width: 0.8rem;
+  }
+
+  .rpg-growth-swatch.rpg-growth-buy {
+    box-shadow: none;
+  }
+
+  .rpg-growth-swatch.rpg-growth-locked {
+    border-style: dashed;
+  }
+
+  /* The selected node: what it does, what it needs, and Buy. */
+  .rpg-growth-detail {
+    background: color-mix(in srgb, var(--bg-slate-130) 48%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.85rem;
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.85rem 0.9rem;
+  }
+
+  .rpg-growth-detail .eyebrow,
+  .rpg-growth-detail p {
+    margin: 0;
+  }
+
+  .rpg-growth-detail p {
+    color: var(--fg-slate-870);
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+
+  .rpg-growth-detail h4 {
+    color: var(--fg-slate-970-2);
+    font-size: 1.05rem;
+    margin: 0;
+  }
+
+  .rpg-growth-badge {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 650;
+    justify-self: start;
+    letter-spacing: 0.04em;
+    padding: 0.1rem 0.55rem;
+    text-transform: uppercase;
+  }
+
+  .rpg-growth-badge.rpg-growth-buy {
+    box-shadow: none;
+  }
+
+  .rpg-growth-needs {
+    background: color-mix(in srgb, var(--bg-slate-130) 60%, transparent);
+    border-radius: 0.6rem;
+    color: var(--fg-slate-870);
+    font-size: 0.84rem;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .rpg-growth-needs ul {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0.3rem 0 0;
+    padding-left: 1.1rem;
+  }
+
+  .rpg-growth-needs .rpg-growth-way {
+    margin-top: 0.35rem;
+  }
+
+  .rpg-growth-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.2rem;
+  }
+
+  .rpg-growth-actions button {
+    flex: 1 1 auto;
+  }
+
+  .rpg-growth-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
+  }
+}

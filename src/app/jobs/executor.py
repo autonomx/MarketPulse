@@ -5,7 +5,13 @@ import inspect
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
-from .models import ClaimJobRequest, CompleteJobRequest, FailJobRequest, JobRecord, ResourceClass
+from .models import (
+    ClaimJobRequest,
+    CompleteJobRequest,
+    FailJobRequest,
+    JobRecord,
+    ResourceClass,
+)
 
 HandlerResult = Mapping[str, Any] | None
 JobHandler = Callable[[JobRecord], HandlerResult | Awaitable[HandlerResult]]

@@ -21,14 +21,14 @@ VALID_SLOTS = {"weapon", "armor", "consumable"}
 def _safe_float(v: Any, default: float = 0.0) -> float:
     try:
         return float(v)
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         return default
 
 
 def _safe_int(v: Any, default: int = 0) -> int:
     try:
         return int(v)
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         return default
 
 

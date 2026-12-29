@@ -1,6 +1,7 @@
 import type { RpgAuthoringDocumentBlock } from './api/rpgWorldAuthoringClient';
 import { formatAuthoringValue } from './RpgWorldEntityCard';
 import './RpgWorldTimeline.css';
+import { holdsAnything, humanizeId } from './rpgValues';
 
 const PRIMARY_FIELDS = new Set([
   'id',
@@ -52,25 +53,11 @@ const TIMELINE_METADATA_FIELDS = new Set([
   'sequence',
 ]);
 
-function humanize(value: string): string {
-  const candidate = value.includes(':') ? value.split(':').slice(1).join(':') : value;
-  return candidate
-    .replace(/[_-]+/g, ' ')
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function meaningful(value: unknown): boolean {
-  if (value == null || value === '') return false;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === 'object') return Object.keys(value as Record<string, unknown>).length > 0;
-  return true;
-}
-
 function recordLabel(item: Record<string, unknown>, index: number, fallback: string): string {
   const value = item.label ?? item.name ?? item.title ?? item.key ?? item.era ?? item.date;
   return value == null || String(value).trim() === ''
     ? `${fallback} ${index + 1}`
-    : humanize(String(value));
+    : humanizeId(String(value));
 }
 
 function recordValue(item: Record<string, unknown>): unknown {
@@ -122,7 +109,7 @@ function presentationRecord(item: Record<string, unknown>): Record<string, unkno
 }
 
 function visibleBadge(value: unknown): unknown | undefined {
-  if (!meaningful(value)) return undefined;
+  if (!holdsAnything(value)) return undefined;
   if (typeof value === 'string' && value.includes(':')) return undefined;
   return value;
 }
@@ -136,7 +123,7 @@ function recordBadges(item: Record<string, unknown>, timeline = false): unknown[
     item.visibility,
     authority,
     item.status,
-  ].filter(meaningful);
+  ].filter(holdsAnything);
 }
 
 function referenceRows(value: unknown): Array<{ id: string; role: string }> {
@@ -145,15 +132,15 @@ function referenceRows(value: unknown): Array<{ id: string; role: string }> {
     if (item && typeof item === 'object') {
       const row = item as Record<string, unknown>;
       const id = row.id ?? row.entity_id ?? row.ref;
-      if (!meaningful(id)) return [];
+      if (!holdsAnything(id)) return [];
       return [{
         id: String(id),
-        role: meaningful(row.role ?? row.relationship ?? row.kind)
+        role: holdsAnything(row.role ?? row.relationship ?? row.kind)
           ? String(row.role ?? row.relationship ?? row.kind)
           : '',
       }];
     }
-    return meaningful(item) ? [{ id: String(item), role: '' }] : [];
+    return holdsAnything(item) ? [{ id: String(item), role: '' }] : [];
   });
 }
 
@@ -165,7 +152,7 @@ function detailRows(
     return item.details.flatMap((entry) => {
       if (!entry || typeof entry !== 'object') return [];
       const detail = entry as Record<string, unknown>;
-      return meaningful(detail.value)
+      return holdsAnything(detail.value)
         ? [{ label: String(detail.label ?? 'Detail'), value: detail.value }]
         : [];
     });
@@ -174,16 +161,16 @@ function detailRows(
     .filter(([key, value]) => (
       !PRIMARY_FIELDS.has(key)
       && !(timeline && TIMELINE_METADATA_FIELDS.has(key))
-      && meaningful(value)
+      && holdsAnything(value)
     ))
-    .map(([key, value]) => ({ label: humanize(key), value }));
+    .map(([key, value]) => ({ label: humanizeId(key), value }));
 }
 
 function readableRecordValue(value: unknown): string {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     return Object.entries(value as Record<string, unknown>)
-      .filter(([, item]) => meaningful(item))
-      .map(([key, item]) => `${humanize(key)}: ${readableStructuredValue(item)}`)
+      .filter(([, item]) => holdsAnything(item))
+      .map(([key, item]) => `${humanizeId(key)}: ${readableStructuredValue(item)}`)
       .join(' · ');
   }
   return typeof value === 'string' ? value : formatAuthoringValue(value);
@@ -243,7 +230,7 @@ function MetaChips({ values }: { values: unknown[] }) {
   return values.length ? (
     <div className="rpg-authoring-record-badges">
       {values.map((value, index) => {
-        const label = typeof value === 'string' ? humanize(value) : formatAuthoringValue(value);
+        const label = typeof value === 'string' ? humanizeId(value) : formatAuthoringValue(value);
         return <span key={`${label}:${index}`}>{label}</span>;
       })}
     </div>
@@ -278,7 +265,7 @@ function StructuredRecord({
           <div className="rpg-authoring-card-chip-list">
             {references.map((reference) => (
               <span key={`${reference.id}:${reference.role}`}>
-                {humanize(reference.id)}{reference.role ? ` · ${humanize(reference.role)}` : ''}
+                {humanizeId(reference.id)}{reference.role ? ` · ${humanizeId(reference.role)}` : ''}
               </span>
             ))}
           </div>
@@ -298,7 +285,7 @@ function StructuredRecord({
 function timelineMarker(item: Record<string, unknown>, index: number): string {
   const start = item.start_year;
   const end = item.end_year;
-  if (meaningful(start) && meaningful(end)) return `${String(start)}–${String(end)}`;
+  if (holdsAnything(start) && holdsAnything(end)) return `${String(start)}–${String(end)}`;
   const value = item.date_label
     ?? item.date
     ?? item.year
@@ -308,7 +295,7 @@ function timelineMarker(item: Record<string, unknown>, index: number): string {
     ?? item.range
     ?? item.season
     ?? item.month;
-  return meaningful(value) ? String(value) : `Entry ${index + 1}`;
+  return holdsAnything(value) ? String(value) : `Entry ${index + 1}`;
 }
 
 function timelineOrder(item: Record<string, unknown>, index: number): number {
@@ -366,7 +353,7 @@ function RecordBlock({ block }: { block: RpgAuthoringDocumentBlock }) {
 }
 
 function SectionBlock({ block }: { block: RpgAuthoringDocumentBlock }) {
-  const metadata = (block.items ?? []).filter((item) => meaningful(item.value));
+  const metadata = (block.items ?? []).filter((item) => holdsAnything(item.value));
   const realmSummary = block.kind === 'realm-summary';
   return (
     <section className={`rpg-authoring-document-block is-prose${realmSummary ? ' is-realm-summary' : ''}`}>

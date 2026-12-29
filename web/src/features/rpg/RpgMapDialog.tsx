@@ -6,7 +6,7 @@ import './RpgMapDialog.css';
 
 interface RpgMapDialogProps {
   locationLabel: string;
-  /** The region's illustrated map, when the session has one. */
+  /** The session's map (its region's, or its drawn maps' start when the world has them). */
   mapId: string;
   /** The local map's tactical grid (a session launched from a published world), when there is one. */
   mapInstanceId?: string;
@@ -65,7 +65,7 @@ export function RpgMapDialog({ locationLabel, mapId, mapInstanceId = '', playerA
           {hasLocal && hasRegion ? (
             <div className="rpg-map-dialog-tabs" role="tablist" aria-label="Map">
               <button aria-selected={view === 'local'} className={view === 'local' ? 'is-active' : undefined} onClick={() => setView('local')} role="tab" type="button">Local map</button>
-              <button aria-selected={view === 'region'} className={view === 'region' ? 'is-active' : undefined} onClick={() => setView('region')} role="tab" type="button">Region map</button>
+              <button aria-selected={view === 'region'} className={view === 'region' ? 'is-active' : undefined} onClick={() => setView('region')} role="tab" type="button">World map</button>
             </div>
           ) : null}
           <button aria-label="Close map" className="rpg-map-dialog-close" onClick={onClose} ref={closeButtonRef} type="button">
@@ -73,7 +73,7 @@ export function RpgMapDialog({ locationLabel, mapId, mapInstanceId = '', playerA
           </button>
         </header>
         {view === 'local' && hasLocal
-          ? <RpgTacticalGrid heroName={heroName} mapInstanceId={mapInstanceId} playerActorId={playerActorId} />
+          ? <RpgTacticalGrid heroName={heroName} mapInstanceId={mapInstanceId} playerActorId={playerActorId} sessionId={sessionId} />
           : <RpgMapSurface mapId={mapId} sessionId={sessionId} />}
       </section>
     </div>,

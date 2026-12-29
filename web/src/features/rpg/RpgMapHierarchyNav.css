@@ -6,6 +6,17 @@
     gap: 0.45rem;
   }
 
+  .rpg-map-breadcrumbs ol,
+  .rpg-map-breadcrumbs li {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
   .rpg-map-breadcrumbs button {
     background: transparent;
     border: 0;
@@ -29,7 +40,24 @@
 
   .rpg-map-breadcrumbs [aria-current='page'] {
     color: inherit;
+    font-size: 0.86rem;
     font-weight: 700;
+  }
+
+  /* Up a level, or down toward where the hero is: buttons, not the wheel, which zooms the picture. */
+  .rpg-map-level-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .rpg-map-breadcrumbs .rpg-map-level-buttons button {
+    border: 1px solid color-mix(in srgb, var(--c-yellow-870) 30%, transparent);
+  }
+
+  .rpg-map-breadcrumbs .rpg-map-level-buttons button:disabled {
+    cursor: default;
+    opacity: 0.45;
   }
 
   .rpg-map-child-controls {

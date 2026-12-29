@@ -1,0 +1,56 @@
+/* The Fantasy table theme (play-screen-look.md, 6.4): its tokens and nothing else (6.6). Its art is set
+   on the workspace from its kit manifest in rpgTableThemes.ts; it has one brightness and never reads the app's. */
+@layer themes {
+  [data-rpg-theme="fantasy"] {
+    --rpg-surface: #efe2c4;
+    --rpg-surface-raised: #f6ecd4;
+    --rpg-surface-sunken: #e4d3ae;
+    --rpg-ink: #2b1d10;
+    --rpg-ink-muted: #5a4228;
+    --rpg-rule: #c9b48a;
+    --rpg-edge: #8a6a3e;
+    --rpg-accent: #7a2e1a;
+    --rpg-accent-text: #7a2e1a;
+    --rpg-accent-ink: #fbf3e0;
+    --rpg-highlight: #5f3f08;
+    --rpg-focus: #1f4f8f;
+    --rpg-hover-surface: #e8d8b2;
+    --rpg-pressed-surface: #dcc89c;
+    --rpg-disabled-ink: #8b7b63;
+    --rpg-disabled-surface: #e6dcc6;
+    --rpg-danger: #8f1d14;
+    --rpg-success: #28531a;
+    --rpg-warning: #5f3f08;
+    --rpg-meter-health: #a3271b;
+    --rpg-meter-stamina: #2f6d3a;
+    --rpg-meter-mana: #2f5f9a;
+    --rpg-meter-needs: #8a5a12;
+    --rpg-meter-xp: #6a3f8f;
+    --rpg-meter-track: #d9c7a0;
+    --rpg-icon-colour: #e8c46a;
+    --rpg-shadow: #1a1008;
+    --rpg-glare: #fffaf0;
+    --rpg-frame-fill: #3a2414;
+    --rpg-frame-ink: #f1e2c0;
+    --rpg-frame-focus: #e8c46a;
+    --rpg-frame-danger: #ffb3a3;
+    --rpg-frame-success: #a9d68a;
+    --rpg-frame-warning: #f0b95a;
+    --rpg-speech: #5a2238;
+    --rpg-speech-ink: #ffeeda;
+
+    --rpg-accent-fill: linear-gradient(180deg, color-mix(in srgb, var(--rpg-accent) 88%, var(--rpg-danger)), color-mix(in srgb, var(--rpg-accent) 80%, var(--rpg-shadow)));
+    --rpg-glow: 0 0.15rem 0.5rem color-mix(in srgb, var(--rpg-shadow) 45%, transparent), inset 0 1px 0 color-mix(in srgb, var(--rpg-glare) 35%, transparent);
+    --rpg-surface-fill: linear-gradient(180deg, var(--rpg-surface-raised), var(--rpg-surface));
+    --rpg-surface-shadow: inset 0 0 1.5rem color-mix(in srgb, var(--rpg-edge) 60%, transparent), inset 0 0 5rem color-mix(in srgb, var(--rpg-edge) 26%, transparent), 0 0.5rem 1.4rem color-mix(in srgb, var(--rpg-shadow) 60%, transparent);
+    --rpg-frame-slice: 76;
+    --rpg-frame-width: 12px;
+    --rpg-frame-reach: 34px;
+    --rpg-radius: 2px;
+    --rpg-backdrop-scrim: color-mix(in srgb, var(--rpg-frame-fill) 70%, transparent);
+
+    --rpg-story-font: Georgia, 'Times New Roman', serif;
+    --rpg-heading-font: 'Omnix Cinzel', Georgia, serif;
+    --rpg-story-size: 1rem;
+  }
+}

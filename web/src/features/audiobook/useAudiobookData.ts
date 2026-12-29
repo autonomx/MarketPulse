@@ -10,7 +10,7 @@ import type { useAudiobookState } from './useAudiobookState';
 export function useAudiobookProjectData(ws: { module: OmnixModuleDefinition } & ReturnType<typeof useAudiobookState>) {
   const queryClient = useQueryClient();
   const {
-    busy, ebookLibraryOpen, projectId, projectSettingsOpen, selectedVoiceId, setProjectSettingsOpen,
+    busy, ebookLibraryOpen, projectId, projectSettingsOpen, selectedVoiceId, setProjectSettingsOpen, voiceTargetSpeakerId,
     setSelectedVoiceId, setSourceLibraryOpen, setSourceUploadProjectId, sourceUploadProjectId,
   } = ws;
 
@@ -145,6 +145,11 @@ export function useAudiobookProjectData(ws: { module: OmnixModuleDefinition } & 
             : 'Waiting';
 
   const selectedVoice = voicesQuery.data?.voices.find((voice) => voice.id === selectedVoiceId) ?? voicesQuery.data?.voices[0];
+  // The speaker voices go to, only while it is one of the open book's: a dismissed speaker, or one of the book
+  // open before, is no target, so nothing is assigned to a speaker that is gone.
+  const voiceTarget = castableSpeakers.some((speaker) => speaker.id === voiceTargetSpeakerId) ? voiceTargetSpeakerId : '';
+  /** The character picked on the Cast page (or for a voice), the first one until the writer picks. */
+  const selectedSpeaker = castableSpeakers.find((speaker) => speaker.id === voiceTarget) ?? castableSpeakers[0];
   const modelRevision = modelQuery.data?.model_revision ?? '';
 
   async function getInstalledModelRevision(): Promise<string> {
@@ -163,8 +168,8 @@ export function useAudiobookProjectData(ws: { module: OmnixModuleDefinition } & 
     openSourceLibrary, project, openSourceUpload, renderJobs, renderChapterIds, renderChapterCount,
     skippedRenderChapterCount, completedRenderChapters, renderProgressPercent, isPolicySkippedChapter,
     queuedRenderJobs, runningRenderJobs, pausedRenderJobs, failedRenderJobs, retryableRenderJobs, cacheHits,
-    proposedSpeakers, castableSpeakers, assignedVoiceCount, castLabel, renderStateLabel, selectedVoice,
-    modelRevision, getInstalledModelRevision, libraryProjects,
+    proposedSpeakers, castableSpeakers, assignedVoiceCount, castLabel, renderStateLabel, selectedVoice, selectedSpeaker,
+    modelRevision, getInstalledModelRevision, libraryProjects, voiceTargetSpeakerId: voiceTarget,
   };
 }
 
@@ -279,13 +284,13 @@ export function useAudiobookLibraryData(ws: { module: OmnixModuleDefinition } & 
   );
 
   const classificationBlockedReason = extractionRunning
-    ? 'Wait for quote extraction to finish, then open Span review and review the quotes before classifying.'
+    ? 'Wait for the quotes to be extracted, then review them on the Quotes page before finding speakers.'
     : reclassificationRunning
-      ? 'Classification is already in progress. Check its progress controls; resume it if paused or cancel it before starting again.'
+      ? 'Already finding speakers. Use the progress controls above to pause, resume or cancel.'
       : !project?.current_source_revision_id
-        ? 'Open Book source and add a book, then review the extracted quote spans before classifying.'
+        ? 'Add a book first (step 1), then review its quotes before finding speakers.'
         : rulesNeedExtraction
-          ? 'Rules changed. Open Book source, click Extract quotes, and review the new spans before classifying.'
+          ? 'The rules changed. Extract the quotes again and review them on the Quotes page before finding speakers.'
           : null;
 
   const reclassificationProgress = pipelineJobProgress(reclassificationJob);

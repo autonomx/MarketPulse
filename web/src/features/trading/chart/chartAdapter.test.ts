@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignIndicatorPoints, alignSeriesToTimes, backgroundLabelMarkers, candlestickData, constrainZoomOutRange, drawingLogicalIndexForTime, drawingTimeForLogicalIndex, DrawingTimeIndex, heikinAshiBars, indicatorBarColors, indicatorLineData, indicatorMarkers, indicatorOutputOnBars, lineData, normalizeChartBars, renkoBars, TradingChartAdapter, opaqueColor, TRADING_CHART_TYPE_OPTIONS, upsertChartBar, visibleAverageClose, volumeData } from './chartAdapter';
+import { alignIndicatorPoints, alignSeriesToTimes, backgroundLabelMarkers, candlestickData, constrainZoomOutRange, drawingLogicalIndexForTime, drawingTimeForLogicalIndex, DrawingTimeIndex, fractionalLogicalAtCoordinate, heikinAshiBars, indicatorBarColors, indicatorLineData, indicatorMarkers, indicatorOutputOnBars, lineData, normalizeChartBars, renkoBars, TradingChartAdapter, opaqueColor, TRADING_CHART_TYPE_OPTIONS, upsertChartBar, visibleAverageClose, volumeData, wheelDeltaPixels } from './chartAdapter';
 import type { IndicatorOutput } from '../indicators/coreIndicators';
 import type { UTCTimestamp } from 'lightweight-charts';
 import type { MarketBar } from '../tradingTypes';
@@ -94,8 +94,8 @@ describe('Trading chart adapter normalization', () => {
 
   it('uses epoch seconds and deterministic volume direction colors', () => {
     expect(candlestickData(bar).time).toBe(Date.parse(bar.start_time) / 1_000);
-    expect(volumeData(bar).color).toContain('32,201,151');
-    expect(volumeData({ ...bar, close: '99' }).color).toContain('255,107,107');
+    expect(volumeData(bar).color).toBe('#04998166');
+    expect(volumeData({ ...bar, close: '99' }).color).toBe('#f2364566');
   });
 
   it('normalizes chart bars to strictly increasing epoch seconds', () => {
@@ -438,5 +438,64 @@ describe('pattern markers (TVP-6.3)', () => {
     expect(indicatorMarkers(pattern, 100)).toEqual([{ time: Date.parse(bar.start_time) / 1000, position: 'belowBar', shape: 'arrowUp', color: '#089981', size: 1, text: 'H' }]);
     const atPrice: IndicatorOutput = { ...pattern, markerPosition: undefined, markerText: undefined };
     expect(indicatorMarkers(atPrice, 100)[0]).toMatchObject({ position: 'atPriceMiddle', price: 9950 });
+  });
+});
+
+describe('wheel zoom', () => {
+  // The time scale as lightweight-charts maps it: whole bars to coordinates, and coordinates rounded up to bars.
+  function lightweightTimeScale(width: number, initial: { from: number; to: number }) {
+    let range = { ...initial };
+    const spacing = () => width / (range.to - range.from + 1);
+    const floatAt = (x: number) => range.to + 0.5 - (width - 1 - x) / spacing();
+    return {
+      floatAt,
+      timeScale: {
+        getVisibleLogicalRange: () => ({ ...range }),
+        setVisibleLogicalRange: (next: { from: number; to: number }) => { range = { ...next }; },
+        logicalToCoordinate: (logical: number) => (Number.isInteger(logical) ? width - (range.to - logical + 0.5) * spacing() - 1 : 0),
+        coordinateToLogical: (x: number) => Math.ceil(floatAt(x)),
+      },
+    };
+  }
+
+  it('finds the exact position under the pointer, not the bar it rounds up to', () => {
+    const { floatAt, timeScale } = lightweightTimeScale(800, { from: 10.3, to: 49.7 });
+    const range = timeScale.getVisibleLogicalRange();
+    for (const x of [0, 137, 402.5, 799]) {
+      expect(fractionalLogicalAtCoordinate(timeScale as never, range, x)).toBeCloseTo(floatAt(x), 9);
+    }
+    expect(fractionalLogicalAtCoordinate(timeScale as never, range, Number.NaN)).toBeNull();
+  });
+
+  it('keeps the point under the pointer still while zooming in and out', () => {
+    const { floatAt, timeScale } = lightweightTimeScale(800, { from: 10.3, to: 49.7 });
+    const adapter = Object.create(TradingChartAdapter.prototype) as TradingChartAdapter;
+    Object.assign(adapter, { chart: { timeScale: () => timeScale }, destroyed: false, maxZoomOutRange: null });
+    const x = 333;
+    const under = floatAt(x);
+    for (const deltaY of [-100, -100, 53, -7, 100, -100]) {
+      adapter.zoomAtCoordinate(x, deltaY);
+      expect(floatAt(x)).toBeCloseTo(under, 9);
+    }
+  });
+
+  it('holds still when zooming out past the widest view', () => {
+    const { floatAt, timeScale } = lightweightTimeScale(800, { from: 10.3, to: 49.7 });
+    const adapter = Object.create(TradingChartAdapter.prototype) as TradingChartAdapter;
+    Object.assign(adapter, { chart: { timeScale: () => timeScale }, destroyed: false, maxZoomOutRange: { from: -0.5, to: 99.5 } });
+    const x = 520;
+    for (let step = 0; step < 12; step += 1) adapter.zoomAtCoordinate(x, 100);
+    const widest = timeScale.getVisibleLogicalRange();
+    const under = floatAt(x);
+    expect(widest.to - widest.from).toBeCloseTo(100, 9);
+    adapter.zoomAtCoordinate(x, 100);
+    expect(timeScale.getVisibleLogicalRange().from).toBeCloseTo(widest.from, 9);
+    expect(floatAt(x)).toBeCloseTo(under, 9);
+  });
+
+  it('reads line and page wheel steps as pixels', () => {
+    expect(wheelDeltaPixels(100, 0, 600)).toBe(100);
+    expect(wheelDeltaPixels(3, 1, 600)).toBe(99);
+    expect(wheelDeltaPixels(-1, 2, 600)).toBe(-600);
   });
 });

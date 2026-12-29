@@ -130,7 +130,8 @@ export function indicatorPaneScale(id: CoreIndicatorId): IndicatorPaneScale | nu
     return {
       min: 0,
       max: 100,
-      band: { from: 30, to: 70, color: '#74c0fc' },
+      // FirstChartView's RSI levels colour (FCV-4).
+      band: { from: 30, to: 70, color: '#b7a9ce' },
       levels: [
         { value: 30, lineStyle: 'dashed' },
         { value: 50, lineStyle: 'dotted' },

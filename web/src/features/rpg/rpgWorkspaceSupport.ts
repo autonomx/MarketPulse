@@ -2,12 +2,20 @@ import type { CreateJobRequest, JobRecord } from '../../api/client';
 import type { HermesRpgSuggestion } from './api/hermesClient';
 import { rpgTurnOutputText } from './rpgStoryState';
 import type { RpgQuickActionPreview, RpgStoryMessagePreview } from './rpgUiTypes';
+import type { RpgJoinedChatter } from './useRpgAddressee';
+import { asList, asRecord } from './rpgValues';
 
 export interface RpgFormValues {
   sessionId: string;
   command: string;
   /** A card clicked (EV-9): played as it is, not read from the command. */
   card?: Record<string, unknown>;
+  /** The person here the typed line is said to (their id), when the player picked one. */
+  addressee?: string;
+  /** An overheard conversation the line joins (ambient-talk.md, 6), said to ``addressee``. */
+  joining?: string;
+  /** Small talk the line joins (npc-chatter.md, 6), as far as it was shown. */
+  chatter?: RpgJoinedChatter;
 }
 
 export interface PendingRpgTurnSubmission {
@@ -16,8 +24,6 @@ export interface PendingRpgTurnSubmission {
   submittedAt: number;
 }
 
-
-const RPG_SELECTED_SESSION_STORAGE_KEY = 'omnix:rpg:selected-session-id';
 
 const RPG_DEVELOPER_TOOLS_STORAGE_KEY = 'omnix:rpg:developer-tools';
 
@@ -31,18 +37,6 @@ export function formatQueryError(error: unknown) {
   }
 
   return 'Request failed before the RPG workspace could read this source.';
-}
-
-export function readStoredRpgSessionId(): string {
-  if (typeof window === 'undefined') {
-    return '';
-  }
-
-  try {
-    return window.localStorage.getItem(RPG_SELECTED_SESSION_STORAGE_KEY)?.trim() ?? '';
-  } catch {
-    return '';
-  }
 }
 
 export function readStoredDeveloperTools(): boolean {
@@ -69,33 +63,9 @@ export function writeStoredDeveloperTools(enabled: boolean): void {
   }
 }
 
-export function writeStoredRpgSessionId(sessionId: string | null): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  try {
-    if (sessionId?.trim()) {
-      window.localStorage.setItem(RPG_SELECTED_SESSION_STORAGE_KEY, sessionId.trim());
-    } else {
-      window.localStorage.removeItem(RPG_SELECTED_SESSION_STORAGE_KEY);
-    }
-  } catch {
-    // Storage can be unavailable in private or embedded contexts; the live selection still works in memory.
-  }
-}
-
 export function timestampMs(value?: string | null): number {
   const parsed = Date.parse(value ?? '');
   return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function recordValue(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
-
-function arrayValue(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
 }
 
 function firstString(...values: unknown[]): string | null {
@@ -122,18 +92,18 @@ function cleanSubmittedTurnResponse(response: string | null): string | null {
 }
 
 function submittedTurnResponseContent(job: JobRecord | undefined): string | null {
-  const output = arrayValue(job?.output_refs)
-    .map(recordValue)
+  const output = asList(job?.output_refs)
+    .map(asRecord)
     .find((candidate) => firstString(candidate.type, candidate.kind) === 'rpg_turn_response');
   return cleanSubmittedTurnResponse(rpgTurnOutputText(output) ?? null);
 }
 
 function submittedTurnCommand(job: JobRecord | undefined): string | null {
-  return firstString(recordValue(job?.input_payload).command);
+  return firstString(asRecord(job?.input_payload).command);
 }
 
 function submittedTurnSessionId(job: JobRecord | undefined): string | null {
-  return firstString(recordValue(job?.input_ref).session_id);
+  return firstString(asRecord(job?.input_ref).session_id);
 }
 
 function inferSubmittedResponseSpeaker(response: string): string {
@@ -170,8 +140,8 @@ export function isRpgTurnJobType(type: string): boolean {
 
 function submittedTurnInteractionId(job: JobRecord): string | undefined {
   for (const output of job.output_refs ?? []) {
-    const record = recordValue(output);
-    const turnResponse = recordValue(record.turn_response);
+    const record = asRecord(output);
+    const turnResponse = asRecord(record.turn_response);
     const interactionId = firstString(turnResponse.interaction_id, record.interaction_id);
     if (interactionId) return interactionId;
   }
@@ -232,6 +202,9 @@ export function rpgTurnJobRequest(sessionId: string | null, values: RpgFormValue
     input_payload: {
       command: values.command,
       ...(values.card ? { card: values.card } : {}),
+      ...(values.addressee && !values.card ? { addressee: values.addressee } : {}),
+      ...(values.addressee && values.joining && !values.card ? { joining: values.joining } : {}),
+      ...(values.addressee && values.chatter && !values.card ? { chatter: values.chatter } : {}),
       determinism_policy: 'replay_preserving',
     },
     stages: [

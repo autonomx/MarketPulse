@@ -36,6 +36,33 @@
     color: var(--omnix-muted-text, var(--fg-blue-710));
   }
 
+  /* Rarity's colour (gear-and-items.md section 9): the card's edge and its word. */
+  .rpg-item-rarity-uncommon { --rpg-item-rarity: var(--c-green-650); }
+  .rpg-item-rarity-rare { --rpg-item-rarity: var(--c-blue-560); }
+  .rpg-item-rarity-epic { --rpg-item-rarity: var(--c-violet-570); }
+  .rpg-item-rarity-legendary { --rpg-item-rarity: var(--c-orange-580); }
+
+  .rpg-item-detail-card[class*='rpg-item-rarity-'] {
+    border-color: color-mix(in srgb, var(--rpg-item-rarity, var(--c-sky-830)) 55%, transparent);
+  }
+
+  .rpg-item-rarity {
+    color: var(--rpg-item-rarity, inherit);
+    font-weight: 700;
+  }
+
+  .rpg-item-compare ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.6rem;
+    margin: 0 0 0.2rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rpg-item-gain { color: var(--c-green-650); }
+  .rpg-item-loss { color: var(--c-orange-580); }
+
   .rpg-item-detail-icon {
     display: inline-grid;
     width: 2.35rem;

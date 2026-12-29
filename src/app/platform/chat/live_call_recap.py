@@ -12,6 +12,7 @@ nothing is written.
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import logging
 import threading
@@ -226,7 +227,11 @@ def _start_inline(job_store: Any, job: Any, chat_store: Any) -> Any:
             with _THREADS_LOCK:
                 _THREAD_JOB_IDS.discard(job.id)
 
-    thread = threading.Thread(target=run, name=f"omnix-call-recap-{job.id.removeprefix('job:')[:8]}", daemon=True)
+    # The recap reads the call's chat and spends its workspace's key: it runs in the caller's tenant context.
+    thread = threading.Thread(
+        target=contextvars.copy_context().run, args=(run,),
+        name=f"omnix-call-recap-{job.id.removeprefix('job:')[:8]}", daemon=True,
+    )
     try:
         running = job_store.mark_running(job.id) or current
         thread.start()

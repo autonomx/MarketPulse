@@ -1,0 +1,136 @@
+/* The table theme row (play-screen-look.md, 6.7). */
+@layer features {
+  .rpg-table-theme-picker {
+    border: 0;
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .rpg-table-theme-picker legend {
+    font-weight: 700;
+    padding: 0;
+  }
+
+  .rpg-table-theme-hint {
+    color: var(--omnix-muted);
+    font-size: 0.85rem;
+    margin: 0;
+  }
+
+  .rpg-table-theme-options {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  }
+
+  .rpg-table-theme-option {
+    align-items: center;
+    border: 1px solid var(--omnix-border);
+    border-radius: 0.6rem;
+    cursor: pointer;
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 0.5rem 0.6rem;
+  }
+
+  .rpg-table-theme-option[data-on="true"] {
+    border-color: var(--color-focus, var(--omnix-strong-border));
+    outline: 2px solid var(--color-focus, var(--omnix-strong-border));
+    outline-offset: -1px;
+  }
+
+  .rpg-table-theme-option:focus-within {
+    outline: 2px solid var(--color-focus, var(--omnix-strong-border));
+    outline-offset: 1px;
+  }
+
+  /* The radio itself is visually the card: it stays in the page for keyboard and screen reader. */
+  .rpg-table-theme-option input {
+    height: 1px;
+    opacity: 0;
+    position: absolute;
+    width: 1px;
+  }
+
+  .rpg-table-theme-text {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .rpg-table-theme-text small {
+    color: var(--omnix-muted);
+    line-height: 1.3;
+  }
+
+  /* In a narrow panel the cards stand two abreast and only Follow the world says more. */
+  @container rpg-panel (max-width: 34rem) {
+    .rpg-table-theme-options {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rpg-table-theme-option:first-child {
+      grid-column: 1 / -1;
+    }
+
+    .rpg-table-theme-option:not(:first-child) small {
+      display: none;
+    }
+
+    .rpg-table-theme-option .rpg-table-theme-swatch {
+      height: 1.9rem;
+      padding: 0.2rem;
+      width: 2.5rem;
+    }
+  }
+
+  .rpg-table-theme-swatch {
+    background: var(--swatch-frame);
+    border-radius: 0.35rem;
+    display: block;
+    height: 2.6rem;
+    padding: 0.3rem;
+    width: 3.4rem;
+  }
+
+  .rpg-table-theme-swatch-page {
+    background: var(--swatch-surface);
+    border-radius: 0.2rem;
+    display: grid;
+    gap: 0.25rem;
+    height: 100%;
+    padding: 0.35rem;
+  }
+
+  .rpg-table-theme-swatch-page span {
+    background: var(--swatch-ink);
+    border-radius: 1px;
+    display: block;
+    height: 0.2rem;
+  }
+
+  .rpg-table-theme-swatch-page span + span {
+    background: var(--swatch-accent);
+    width: 60%;
+  }
+
+  /* The notice a player sees once, when Follow the world first shows a theme of its own (6.4). */
+  .rpg-table-theme-notice {
+    align-items: center;
+    border: 1px solid var(--omnix-border);
+    border-radius: 0.6rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    margin: 0 0 0.5rem;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .rpg-table-theme-notice p {
+    margin: 0;
+  }
+}

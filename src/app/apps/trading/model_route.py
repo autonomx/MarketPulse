@@ -176,6 +176,20 @@ def no_thinking_options(provider: Any) -> dict[str, bool]:
     return {}
 
 
+def thinking_options(provider: Any, effort: str) -> dict[str, Any]:
+    """Call options for a reasoning effort: "off" is no_thinking_options; others go only where thinking can be set.
+
+    A hosted model keeps its own behaviour; a local model without the option is not sent one. The effort is a
+    request, not a budget: a model with only on and off (Gemma 4 12B in LM Studio, 2026-11-13) thinks fully at
+    any effort, and LM Studio logs the fallback.
+    """
+    if effort == "off":
+        return no_thinking_options(provider)
+    if provider_supports(provider, LOCAL_DEVICE) and provider_supports(provider, THINKING_OFF):
+        return {"reasoning_effort": effort}
+    return {}
+
+
 __all__ = [
     "LOCAL_BATCH_STOCKS",
     "LOCAL_MODEL_LANE",
@@ -192,6 +206,7 @@ __all__ = [
     "local_model_readiness",
     "local_output_limit",
     "no_thinking_options",
+    "thinking_options",
     "trading_model",
     "trading_provider",
     "trading_provider_is_local",

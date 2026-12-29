@@ -18,6 +18,7 @@ import { commitAppearanceSettings, DEFAULT_OMNIX_TEXT_SCALE, loadStoredAppearanc
 import { ModuleWorkspace } from '../features/ModuleWorkspace';
 import { defaultModuleId, moduleManifests, omnixModules, type OmnixModuleDefinition, type OmnixModuleId } from './modules';
 import { devToolPages } from './devToolsManifest';
+import { crossfadeSupported, rpgViewTransitionTypes } from '../design/motion/crossfade';
 import { NotFoundView } from './NotFoundView';
 import { LoginPage } from './LoginPage';
 import { RouteErrorFallback } from './RouteErrorBoundary';
@@ -194,7 +195,13 @@ export const moduleRoutePaths = omnixModules.map((module) => module.route);
 
 const routeTree = rootRoute.addChildren([indexRoute, loginRoute, ...moduleRoutes, ...devRoutes]);
 
-export const router = createRouter({ routeTree });
+// A crossfade only into and out of the RPG (play-screen-look.md, 2.5); every other navigation gets `false` and stays
+// as it was.
+// Without typed transitions the router would ignore `types` and crossfade every navigation, so it is given none.
+export const router = createRouter({
+  routeTree,
+  defaultViewTransition: crossfadeSupported() ? { types: rpgViewTransitionTypes } : undefined,
+});
 
 declare module '@tanstack/react-router' {
   interface Register {

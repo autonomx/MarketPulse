@@ -1,0 +1,114 @@
+@layer features {
+  /* The grid every kind of picture is shown in; a list or a row of articles. */
+  .rpg-picture-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-picture-grid-small {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  }
+
+  .rpg-picture-grid > * {
+    align-content: start;
+    background: color-mix(in srgb, var(--bg-indigo-210) 54%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-blue-710) 18%, transparent);
+    border-radius: 14px;
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .rpg-picture-tile-frame {
+    align-items: center;
+    aspect-ratio: 16 / 10;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--bg-blue-280-2) 95%, transparent), color-mix(in srgb, var(--bg-indigo-210) 95%, transparent));
+    display: flex;
+    justify-content: center;
+    position: relative;
+  }
+
+  .rpg-picture-grid-small .rpg-picture-tile-frame {
+    aspect-ratio: 1;
+  }
+
+  .rpg-picture-tile-frame > a,
+  .rpg-picture-tile-frame img {
+    display: block;
+    height: 100%;
+    inset: 0;
+    position: absolute;
+    width: 100%;
+  }
+
+  .rpg-picture-tile-frame img {
+    object-fit: cover;
+  }
+
+  .rpg-picture-tile-frame > a:focus-visible {
+    outline: 3px solid var(--fg-sky-830);
+    outline-offset: -3px;
+  }
+
+  .rpg-picture-tile-frame > span {
+    color: var(--fg-slate-830);
+    font-size: 13px;
+    padding: 0 12px;
+    text-align: center;
+  }
+
+  .rpg-picture-tile-copy {
+    align-content: start;
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .rpg-picture-tile-copy h4,
+  .rpg-picture-tile-copy p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-picture-tile-copy h4 {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .rpg-picture-tile-copy p {
+    color: var(--fg-slate-730);
+    font-size: 13px;
+  }
+
+  .rpg-picture-tile-copy .rpg-picture-tile-status {
+    color: var(--fg-slate-870);
+    font-weight: 700;
+  }
+
+  .rpg-picture-tile-copy .rpg-picture-tile-status[data-status='ready'] {
+    color: var(--fg-green-870);
+  }
+
+  .rpg-picture-tile-copy .rpg-picture-tile-status[data-status='stale'] {
+    color: var(--fg-yellow-870);
+  }
+
+  .rpg-picture-tile-copy .rpg-picture-tile-status:is([data-status='queued'], [data-status='generating']) {
+    color: var(--fg-cyan-910-2);
+  }
+
+  .rpg-picture-tile-copy .rpg-picture-tile-status[data-status='failed'],
+  .rpg-picture-tile-copy .rpg-picture-tile-reason {
+    color: var(--fg-red-810);
+  }
+
+  .rpg-picture-tile-copy .rpg-secondary-button {
+    justify-self: start;
+    padding: 0.45rem 0.7rem;
+  }
+}

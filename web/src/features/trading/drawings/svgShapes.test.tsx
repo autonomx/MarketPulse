@@ -25,4 +25,16 @@ describe('SVG drawing shapes', () => {
     );
     expect(container.querySelector('text')!.style.stroke).toBe('none');
   });
+
+  it('draws a picture into its box, keeping its proportions (FCV-5)', () => {
+    const { container } = render(
+      <svg>
+        <ShapeElement shape={{ kind: 'image', x: 10, y: 20, width: 100, height: 50, href: 'data:image/png;base64,AAAA', hit: 'none' }} index={0} />
+      </svg>,
+    );
+    const image = container.querySelector('image')!;
+    expect(image.getAttribute('href')).toBe('data:image/png;base64,AAAA');
+    expect([image.getAttribute('x'), image.getAttribute('y'), image.getAttribute('width'), image.getAttribute('height')]).toEqual(['10', '20', '100', '50']);
+    expect(image.getAttribute('preserveAspectRatio')).toBe('xMidYMid meet');
+  });
 });

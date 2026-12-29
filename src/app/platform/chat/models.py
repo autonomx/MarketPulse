@@ -272,6 +272,38 @@ class ChatUiAction(BaseModel):
     )
 
 
+class ScreenFrames(BaseModel):
+    """The shared screen now and the seconds before it (screen burst, 2026-11-28): the current frame, and at most
+    three earlier frames on one contact sheet labelled with their ages. Never kept: a glance's vision call or the
+    call's own reply sees them, and only a description, if any, is stored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    image: str = Field(max_length=_MAX_CAMERA_IMAGE_DATA_URL_CHARS)
+    history_image: str | None = Field(default=None, max_length=_MAX_CAMERA_IMAGE_DATA_URL_CHARS)
+    # Each earlier frame's age in seconds, oldest first, negative (``-2.5`` is two and a half seconds ago).
+    history_timestamps: list[Annotated[float, Field(ge=-60.0, le=0.0)]] = Field(default_factory=list, max_length=4)
+
+    @field_validator("image")
+    @classmethod
+    def validate_image(cls, value: str) -> str:
+        image = _normalize_chat_image_data_url(value)
+        if image is None:
+            raise ValueError("image must be a JPEG, PNG or WebP data URL")
+        return image
+
+    @field_validator("history_image")
+    @classmethod
+    def validate_history_image(cls, value: str | None) -> str | None:
+        return _normalize_chat_image_data_url(value)
+
+    @model_validator(mode="after")
+    def timestamps_need_a_sheet(self) -> "ScreenFrames":
+        if self.history_image is None:
+            self.history_timestamps = []
+        return self
+
+
 class SendChatMessageRequest(BaseModel):
     content: str = Field(min_length=1)
     image_data_url: str | None = Field(default=None, max_length=_MAX_CHAT_IMAGE_DATA_URL_CHARS)
@@ -303,6 +335,10 @@ class SendChatMessageRequest(BaseModel):
     # The person shares their screen in a live call (D2, 2026-11-23): the turn takes the newest screen glance's
     # description (``chat.screen_glance``). It carries no image and grants nothing.
     screen_shared: bool = False
+    # The shared screen itself, sent with a call's turn when the call's own model can see pictures (screen burst,
+    # 2026-11-28): the reply is shown the frames instead of a description. Never serialised (``exclude``), so it is
+    # not in the job's payload, the message or a later prompt.
+    screen_frames: ScreenFrames | None = Field(default=None, exclude=True)
     # Set by admission, never by the client (companion 6.5): the person's words mostly repeat a character's line
     # the microphone heard. The turn is still answered; memory and conversation readings skip it.
     _suspected_echo: bool = PrivateAttr(default=False)

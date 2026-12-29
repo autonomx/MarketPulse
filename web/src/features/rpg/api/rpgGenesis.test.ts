@@ -29,7 +29,7 @@ describe('RPG genesis request helper', () => {
       companions_enabled: true,
       permadeath: false,
       seed: 9137,
-      initial_stats: { strength: 8, agility: 9, endurance: 8, intellect: 8, charisma: 8, perception: 11, archery: 8, survival: 8 },
+      initial_stats: { strength: 8, agility: 9, endurance: 8, intellect: 8, charisma: 8, perception: 11 },
       opening_hook: 'bandit_trail',
       opening_pace: 'immediate_action',
       relationship_preset: 'known_contact_nearby',
@@ -65,7 +65,7 @@ describe('RPG genesis request helper', () => {
     expect(promoted.generated_class_summary).toBe('Presentation text only.');
     expect(promoted.genesis.contract_version).toBe('rpg_genesis_v2');
     expect(promoted.genesis.identity).toMatchObject({ name: 'Mira', origin: 'wanderer', power_source: 'magic' });
-    expect(promoted.genesis.initial_stats).toMatchObject({ perception: 11, archery: 8 });
+    expect(promoted.genesis.initial_stats).toEqual({ strength: 8, agility: 9, endurance: 8, intellect: 8, charisma: 8, perception: 11 });
     expect(promoted.genesis.story_options).toMatchObject({ opening_hook: 'bandit_trail', opening_pace: 'immediate_action' });
     expect(promoted.genesis.world_options).toMatchObject({ starting_location: 'northern_watch_post', difficulty: 'harsh', seed: 9137 });
     expect(promoted.genesis.system_options).toMatchObject({ companions: true, stt: true, tts: true });

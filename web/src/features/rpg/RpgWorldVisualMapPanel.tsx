@@ -3,14 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpgWorldLibraryClient } from './api/rpgWorldLibraryClient';
 import { rpgWorldImageClient } from './api/rpgWorldImageClient';
 import { RpgWorldMapAuthoringPanel } from './RpgWorldMapAuthoringPanel';
-import { array, record, text, worldLocationOptions } from './rpgWorldAuthoringData';
+import { worldLocationOptions } from './rpgWorldAuthoringData';
+import { asList, asRecord, assetFileUrl, asText } from './rpgValues';
 
 interface RpgWorldVisualMapPanelProps {
   worldId: string;
-}
-
-function assetUrl(assetId: string): string {
-  return `/api/assets/${encodeURIComponent(assetId)}/file`;
 }
 
 const ATLAS_WIDTH = 1600;
@@ -44,9 +41,9 @@ function stableHash(value: string): number {
 
 function mapPosition(entity: Record<string, unknown>, locationId: string, index: number, total: number): AtlasPoint {
   const candidates = [
-    record(entity.map_position),
-    record(entity.coordinates),
-    record(record(entity.metadata).map_position),
+    asRecord(entity.map_position),
+    asRecord(entity.coordinates),
+    asRecord(asRecord(entity.metadata).map_position),
   ];
   for (const candidate of candidates) {
     const x = numeric(candidate.x ?? candidate.column);
@@ -69,21 +66,21 @@ function mapPosition(entity: Record<string, unknown>, locationId: string, index:
 }
 
 function locationEntities(detail: unknown): Map<string, Record<string, unknown>> {
-  const response = record(detail);
+  const response = asRecord(detail);
   const entities = new Map<string, Record<string, unknown>>();
   const merge = (id: unknown, value: unknown) => {
-    const entityId = text(id);
+    const entityId = asText(id);
     if (!entityId) return;
-    entities.set(entityId, { ...entities.get(entityId), ...record(value) });
+    entities.set(entityId, { ...entities.get(entityId), ...asRecord(value) });
   };
   const topics = Array.isArray(response.topics) ? response.topics : [];
   for (const rawTopic of topics) {
-    const topic = record(rawTopic);
-    if (!['locations', 'places', 'regions'].includes(text(topic.topic_id))) continue;
-    const values = record(topic.content).entities;
+    const topic = asRecord(rawTopic);
+    if (!['locations', 'places', 'regions'].includes(asText(topic.topic_id))) continue;
+    const values = asRecord(topic.content).entities;
     if (!Array.isArray(values)) continue;
     for (const rawEntity of values) {
-      const entity = record(rawEntity);
+      const entity = asRecord(rawEntity);
       merge(entity.location_id ?? entity.id ?? entity.entity_id, entity);
     }
   }
@@ -91,11 +88,11 @@ function locationEntities(detail: unknown): Map<string, Record<string, unknown>>
   // Topic rows are often deliberately lightweight. Layer the generated topic
   // data beneath the canonical record, which carries the authored location
   // description and other durable entity fields.
-  const revision = record(array(response.revisions)[0]);
-  const document = record(revision.document);
+  const revision = asRecord(asList(response.revisions)[0]);
+  const document = asRecord(revision.document);
   for (const source of [
-    record(record(document.entity_manifest).entities),
-    record(record(document.canon).entities),
+    asRecord(asRecord(document.entity_manifest).entities),
+    asRecord(asRecord(document.canon).entities),
   ]) {
     for (const [entityId, entity] of Object.entries(source)) merge(entityId, entity);
   }
@@ -104,9 +101,9 @@ function locationEntities(detail: unknown): Map<string, Record<string, unknown>>
 
 function locationDescription(entity: Record<string, unknown> | undefined): string {
   const row = entity ?? {};
-  const dossier = record(row.dossier);
-  const metadata = record(row.metadata);
-  const metadataDossier = record(metadata.dossier);
+  const dossier = asRecord(row.dossier);
+  const metadata = asRecord(row.metadata);
+  const metadataDossier = asRecord(metadata.dossier);
   const values = [
     row.description,
     row.short_summary,
@@ -121,19 +118,19 @@ function locationDescription(entity: Record<string, unknown> | undefined): strin
     metadataDossier.description,
     metadataDossier.sensory_profile,
   ];
-  return values.map((value) => text(value)).find(Boolean)
+  return values.map((value) => asText(value)).find(Boolean)
     ?? 'This Area has a generated semantic baseline and is ready for further authoring.';
 }
 
 function localMapOverlays(blueprint: unknown): LocalMapOverlay[] {
-  const document = record(record(blueprint).document);
+  const document = asRecord(asRecord(blueprint).document);
   const groups: Array<[string, unknown]> = [
     ['Zone', document.required_zone_ids],
     ['Portal', document.required_portal_ids],
     ['Route', document.required_route_ids],
     ['Spawn', document.required_spawn_point_ids],
   ];
-  return groups.flatMap(([kind, values]) => array(values).map((value) => ({ kind, id: text(value) })))
+  return groups.flatMap(([kind, values]) => asList(values).map((value) => ({ kind, id: asText(value) })))
     .filter((overlay) => overlay.id)
     .slice(0, 12)
     .map((overlay) => {
@@ -188,13 +185,13 @@ export function RpgWorldVisualMapPanel({ worldId }: RpgWorldVisualMapPanelProps)
   const selected = atlasLocations.find((location) => location.id === selectedLocationId) ?? atlasLocations[0];
   const selectedLabel = selected ? mapLabel(selected) : '';
   const blueprints = detail?.map_blueprints ?? [];
-  const selectedBlueprint = blueprints.find((blueprint) => text(record(blueprint.document).location_id) === selected?.id);
+  const selectedBlueprint = blueprints.find((blueprint) => asText(asRecord(blueprint.document).location_id) === selected?.id);
   const mapTarget = imagesQuery.data?.targets.find((target) => target.target_id === 'world:map');
   // A blueprint change makes the map target stale while the regenerated image
   // is queued. Keep the last approved artwork on the atlas during that gap.
   const mapAssetId = mapTarget?.review_state !== 'rejected' ? mapTarget?.active_asset_id : undefined;
   const isLocationArtworkTarget = (target: { metadata: Record<string, unknown>; role: string }) => (
-    ['locations', 'places', 'regions'].includes(text(target.metadata.topic_id))
+    ['locations', 'places', 'regions'].includes(asText(target.metadata.topic_id))
     && target.role !== 'map'
   );
   const locationArtwork = useMemo(() => new Map(
@@ -221,7 +218,7 @@ export function RpgWorldVisualMapPanel({ worldId }: RpgWorldVisualMapPanelProps)
   const queuedAreaArtwork = missingLocationArtwork.filter((target) => ['queued', 'generating'].includes(target.status)).length;
   const areaArtworkPercent = areaArtworkTotal ? Math.round((locationArtwork.size / areaArtworkTotal) * 100) : 0;
   const missingBlueprints = locations.filter((location) => !blueprints.some(
-    (blueprint) => text(record(blueprint.document).location_id) === location.id,
+    (blueprint) => asText(asRecord(blueprint.document).location_id) === location.id,
   ));
   const regenerateMap = useMutation({
     mutationFn: () => rpgWorldImageClient.regenerate(worldId, 'world:map', {
@@ -291,7 +288,7 @@ export function RpgWorldVisualMapPanel({ worldId }: RpgWorldVisualMapPanelProps)
   const activeMapAssetId = detailMapAssetId ?? mapAssetId;
   const displayZoom = zoom;
   const canvasStyle = activeMapAssetId ? {
-    backgroundImage: `linear-gradient(color-mix(in srgb, var(--c-blue-130) 32%, transparent), color-mix(in srgb, var(--c-blue-130) 68%, transparent)), url(${JSON.stringify(assetUrl(activeMapAssetId))})`,
+    backgroundImage: `linear-gradient(color-mix(in srgb, var(--c-blue-130) 32%, transparent), color-mix(in srgb, var(--c-blue-130) 68%, transparent)), url(${JSON.stringify(assetFileUrl(activeMapAssetId))})`,
   } : undefined;
   const selectedDescription = locationDescription(selected?.entity);
   const handleZoom = (event: WheelEvent<HTMLDivElement>) => {
@@ -389,7 +386,7 @@ export function RpgWorldVisualMapPanel({ worldId }: RpgWorldVisualMapPanelProps)
               >
                 <div className="rpg-atlas-world-title"><strong>{isLocationMap ? selectedLabel : detail?.world.title}</strong><small>{isLocationMap ? 'Local detail map' : 'World atlas'}</small></div>
                 {!isLocationMap && atlasLocations.map((location) => {
-                  const blueprint = blueprints.find((row) => text(record(row.document).location_id) === location.id);
+                  const blueprint = blueprints.find((row) => asText(asRecord(row.document).location_id) === location.id);
                   const locationAssetId = locationArtwork.get(location.id);
                   return (
                     <button
@@ -400,7 +397,7 @@ export function RpgWorldVisualMapPanel({ worldId }: RpgWorldVisualMapPanelProps)
                       style={{
                         left: location.point.x,
                         top: location.point.y,
-                        ...(locationAssetId ? { backgroundImage: `url(${JSON.stringify(assetUrl(locationAssetId))})` } : {}),
+                        ...(locationAssetId ? { backgroundImage: `url(${JSON.stringify(assetFileUrl(locationAssetId))})` } : {}),
                       }}
                       type="button"
                       onClick={() => setSelectedLocationId(location.id)}
@@ -428,7 +425,7 @@ export function RpgWorldVisualMapPanel({ worldId }: RpgWorldVisualMapPanelProps)
             <aside className="rpg-visual-map-inspector">
               <p className="eyebrow">Selected area</p>
               <h3>{selectedLabel}</h3>
-              {selected && locationArtwork.get(selected.id) ? <img alt="" src={assetUrl(locationArtwork.get(selected.id) ?? '')} /> : null}
+              {selected && locationArtwork.get(selected.id) ? <img alt="" src={assetFileUrl(locationArtwork.get(selected.id) ?? '')} /> : null}
               <p className="rpg-atlas-location-description">{selectedDescription}</p>
               {selected ? <div className="rpg-atlas-map-entry">{isLocationMap ? <button type="button" onClick={returnToWorldMap}>Return to World Map</button> : locationMapArtwork.has(selected.id) ? <button type="button" onClick={enterLocationMap}>Enter {selectedLabel} Map</button> : <p>Generate this location's detailed map to open its local view.</p>}</div> : null}
               {selected ? <p className="rpg-atlas-zoom-hint">{locationMapArtwork.has(selected.id) ? `Zoom past ${Math.round(LOCATION_MAP_ZOOM * 100)}% to inspect this location in detail.` : 'Generate this location’s detailed map to enable deep zoom.'}</p> : null}

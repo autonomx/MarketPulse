@@ -102,16 +102,17 @@ CATALOG: tuple[ProviderSpec, ...] = (
     ),
     _llm(
         "claude_cli", "claude_cli_provider", "ClaudeCliProvider",
-        STREAMING, MODELS, NATIVE_JSON_SCHEMA, LIVE_TURNS, THINKING_OFF, DESKTOP_VISION,
+        STREAMING, MODELS, TOOLS, NATIVE_JSON_SCHEMA, LIVE_TURNS, THINKING_OFF, DESKTOP_VISION,
     ),
-    _llm("llamacpp", "llamacpp_provider", "LlamaCppProvider", STREAMING, MODELS, LOCAL_DEVICE),
+    _llm("llamacpp", "llamacpp_provider", "LlamaCppProvider", STREAMING, MODELS, TOOLS, LOCAL_DEVICE),
     _llm(
         "lmstudio", "lmstudio_provider", "LMStudioProvider",
-        STREAMING, MODELS, CANCELLATION, LOCAL_DEVICE, RUNTIME_STATS, THINKING_TOGGLE, THINKING_OFF, LOADED_MODEL,
-        NATIVE_JSON_SCHEMA,
+        STREAMING, MODELS, TOOLS, CANCELLATION, LOCAL_DEVICE, RUNTIME_STATS, THINKING_TOGGLE, THINKING_OFF,
+        LOADED_MODEL, NATIVE_JSON_SCHEMA,
     ),
-    _llm("openai_compatible", "openai_compatible_provider", "OpenAICompatibleProvider", STREAMING, MODELS),
-    _llm("openrouter", "openrouter_provider", "OpenRouterProvider", STREAMING, MODELS, API_KEY),
+    _llm("openai_compatible", "openai_compatible_provider", "OpenAICompatibleProvider", STREAMING, MODELS, TOOLS),
+    # Tools and structured output depend on the model; the adapter reads them from OpenRouter's list (plan 5.2).
+    _llm("openrouter", "openrouter_provider", "OpenRouterProvider", STREAMING, MODELS, API_KEY, TOOLS),
     ProviderSpec(
         "faster-qwen3-tts", "tts", "app.providers.faster_qwen3_tts_provider", "FasterQwen3TTSProvider",
         frozenset({SYNTHESIS, STREAMING, VOICE_CLONE, LOCAL_ARTIFACTS, LOCAL_DEVICE, VOICE_BLEND}),
@@ -130,6 +131,11 @@ CATALOG: tuple[ProviderSpec, ...] = (
     ),
     ProviderSpec("parakeet", "stt", "app.providers.audio_plugins", "ParakeetSTT",
                  frozenset({TRANSCRIPTION, WORD_TIMESTAMPS, DIARIZATION})),
+    # Hosted speech with the workspace's own key (cloud hosting plan 5.3): no LOCAL_DEVICE, so any replica may call it.
+    ProviderSpec("openrouter-tts", "tts", "app.providers.openrouter_speech", "OpenRouterTTSProvider",
+                 frozenset({SYNTHESIS, STREAMING, VOICE_CLONE, API_KEY})),
+    ProviderSpec("openrouter-stt", "stt", "app.providers.openrouter_speech", "OpenRouterSTTProvider",
+                 frozenset({TRANSCRIPTION, WORD_TIMESTAMPS, API_KEY})),
 )
 
 

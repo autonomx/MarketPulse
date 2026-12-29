@@ -6,12 +6,14 @@ from typing import Any, Iterator
 from app.conversation.contracts import LiveVoiceChatPort
 
 from .llm.routing import ROUTE_METADATA_KEY
+from .prompt.spoken_style import LIVE_VOICE_SPOKEN_STYLE
 
 
 class LiveVoiceChatIntegration:
     """Bind voice prompt and provider stages without patching Chat classes."""
 
     route_metadata_key = ROUTE_METADATA_KEY
+    spoken_style = LIVE_VOICE_SPOKEN_STYLE
 
     def build_live_voice_prompt(
         self,
@@ -119,6 +121,26 @@ class LiveVoiceChatIntegration:
         from .llm.policy import lmstudio_live_voice_options
 
         return lmstudio_live_voice_options(user_message)
+
+    def reply_sees_images(self, provider: Any, model_id: str | None) -> bool:
+        from .llm.screen_frames import reply_sees_images
+
+        return reply_sees_images(provider, model_id)
+
+    def screen_reply_cap(self, user_message: Any, context_items: Any) -> int | None:
+        from .llm.reply_cap import screen_reply_cap
+
+        return screen_reply_cap(user_message, context_items)
+
+    def screen_reply_options(self, cap: int | None) -> dict[str, Any]:
+        from .llm.reply_cap import screen_reply_options
+
+        return screen_reply_options(cap)
+
+    def capped_reply_stream(self, response: Any, cap: int | None) -> Iterator[Any]:
+        from .llm.reply_cap import capped_provider_stream
+
+        yield from capped_provider_stream(response, cap)
 
     def observe_live_voice_provider_stream(self, response: Any) -> Iterator[Any]:
         from .llm.stream import observe_live_voice_provider_stream

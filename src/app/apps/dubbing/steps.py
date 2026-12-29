@@ -24,6 +24,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from app.gpu.lock import gpu_job
+
 
 STEPS = ("ingest", "separate", "transcribe", "translate", "cast", "synthesize", "mux")
 # Steps that chain on by themselves; review sits between synthesize and mux.
@@ -201,7 +203,8 @@ def separate(run: StepRun) -> dict[str, Any]:
     from app.platform.voice.contracts import AudioServiceClient
 
     audio_id = run.project["assets"].get("audio", "")
-    stems = AudioServiceClient().isolate(run.asset_bytes("audio"), "audio.wav", model="roformer")
+    with gpu_job("separation"):
+        stems = AudioServiceClient().isolate(run.asset_bytes("audio"), "audio.wav", model="roformer")
     vocals = run.store(name="vocals.wav", data=stems.vocals, kind="dub_vocals", mime="audio/wav",
                        title=f"{run.project['title']} (voices)", parents=[audio_id], metadata={"model": stems.model})
     background = run.store(name="background.wav", data=stems.background, kind="dub_background", mime="audio/wav",
@@ -214,9 +217,10 @@ def transcribe(run: StepRun) -> dict[str, Any]:
     """A timed, speaker-labelled transcript of the voices, and the lines to dub."""
     from app.platform.voice.contracts import transcribe_timed_audio
 
-    document = transcribe_timed_audio(run.asset_bytes("vocals"), "vocals.wav",
-                                      language=run.project["source_language"], diarize=True,
-                                      speakers=int(run.project.get("speakers") or 0))
+    with gpu_job("transcription"):
+        document = transcribe_timed_audio(run.asset_bytes("vocals"), "vocals.wav",
+                                          language=run.project["source_language"], diarize=True,
+                                          speakers=int(run.project.get("speakers") or 0))
     lines = [{"source_key": source_key(segment.speaker, segment.start, segment.text), "speaker": segment.speaker,
               "start_seconds": round(segment.start, 3), "end_seconds": round(max(segment.end, segment.start + 0.2), 3),
               "source_text": segment.text}

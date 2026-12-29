@@ -1,0 +1,49 @@
+@layer features {
+  /* A drawn map replaces the placeholder shapes of the objects it draws; their hit areas and names stay. */
+  .rpg-map-canvas-illustrated .rpg-map-object-building .rpg-map-object-vector-fallback,
+  .rpg-map-canvas-illustrated .rpg-map-object-gate .rpg-map-object-vector-fallback,
+  .rpg-map-canvas-illustrated .rpg-map-object-landmark .rpg-map-object-vector-fallback,
+  .rpg-map-canvas-illustrated .rpg-map-object-building .rpg-map-object-sprite,
+  .rpg-map-canvas-illustrated .rpg-map-object-gate .rpg-map-object-sprite,
+  .rpg-map-canvas-illustrated .rpg-map-object-landmark .rpg-map-object-sprite,
+  .rpg-map-canvas-illustrated .rpg-map-object-footprint,
+  .rpg-map-canvas-illustrated .rpg-map-object-prop .rpg-map-object-vector-fallback,
+  .rpg-map-canvas-illustrated .rpg-map-object-entrance .rpg-map-object-vector-fallback {
+    display: none;
+  }
+
+  /* A room's furniture and door, and a world map's regions, are named by the drawing (and the tooltip), not by a
+     label on every piece. */
+  .rpg-map-canvas-illustrated .rpg-map-object-prop text,
+  .rpg-map-canvas-illustrated .rpg-map-object-entrance text,
+  .rpg-map-canvas-illustrated [data-map-object-id^='region:'] text {
+    display: none;
+  }
+
+  .rpg-map-canvas-illustrated .rpg-map-object > g {
+    filter: none;
+  }
+
+  /* Roads are drawn as roads; only a road's trouble (blocked, locked, dangerous) stays marked over them. */
+  .rpg-map-canvas-illustrated .rpg-map-route-open:not(.rpg-map-route-dangerous),
+  .rpg-map-canvas-illustrated .rpg-map-route-unknown:not(.rpg-map-route-dangerous) {
+    stroke: transparent;
+  }
+
+  .rpg-map-canvas-illustrated .rpg-map-object-active .rpg-map-object-hitbox,
+  .rpg-map-canvas-illustrated .rpg-map-object:focus-visible .rpg-map-object-hitbox {
+    stroke: var(--c-yellow-840);
+  }
+
+  .rpg-map-canvas-illustrated .rpg-map-object-selected .rpg-map-object-hitbox {
+    stroke: var(--c-yellow-950);
+    stroke-width: 22;
+  }
+
+  /* A night city: names light up against the dark instead of sitting on parchment. */
+  .rpg-map-canvas-pack-cyber .rpg-map-object text,
+  .rpg-map-canvas-pack-cyber .rpg-map-label {
+    fill: var(--c-neutral-1000);
+    stroke: color-mix(in srgb, var(--c-neutral-0) 82%, transparent);
+  }
+}

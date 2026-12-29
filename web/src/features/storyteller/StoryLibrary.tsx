@@ -1,38 +1,83 @@
-/** The library sidebar: drafts, stories and trash. */
-import { StoryLibraryItem, StoryLibrarySection, TrashedStoryLibraryItem, librarySectionLabel, librarySections } from './storyModel';
+/**
+ * The library sidebar: writing projects, interactive ones, and the server's trash (ST-1.2). Like the story panel on
+ * the other side, it folds into a rail to give the manuscript the room, and the choice lasts between visits.
+ */
+import type { ReactNode } from 'react';
+import { StoryLibrarySection, librarySectionLabel, librarySections } from './storyModel';
+import type { StoryLibraryEntry } from './storyProjectModel';
+import { useFolded } from './useFolded';
 
 export function StoryLibrary({
-  items,
-  activeItemId,
+  entries,
+  activeId,
   activeSection,
-  trashItems,
+  trashEntries,
   onNewDraft,
   onSectionChange,
   onSelect,
-  onTrashActiveItem,
+  onShowTrash,
+  onRestore,
+  onPurge,
+  libraryView,
 }: {
-  items: StoryLibraryItem[];
-  activeItemId: string | null;
+  /** Whether the library view is open, and how to open it. */
+  libraryView: { open: boolean; show: () => void };
+  entries: StoryLibraryEntry[];
+  activeId: string | null;
   activeSection: StoryLibrarySection;
-  trashItems: TrashedStoryLibraryItem[];
+  trashEntries: StoryLibraryEntry[];
   onNewDraft: () => void;
   onSectionChange: (section: StoryLibrarySection) => void;
-  onSelect: (itemId: string) => void;
-  onTrashActiveItem: () => void;
+  onSelect: (projectId: string) => void;
+  onShowTrash: () => void;
+  onRestore: (entry: StoryLibraryEntry) => void;
+  onPurge: (entry: StoryLibraryEntry) => void;
 }) {
-  const sectionItems = activeSection === 'drafts'
-    ? items.filter((item) => item.source === 'draft')
-    : activeSection === 'stories'
-      ? items.filter((item) => item.source !== 'draft')
-      : activeSection === 'trash'
-        ? trashItems
-        : [];
+  const [collapsed, fold] = useFolded('omnix.storyteller.libraryCollapsed');
+  const sectionEntries = activeSection === 'interactive'
+    ? entries.filter((entry) => entry.mode === 'interactive')
+    : entries.filter((entry) => entry.mode !== 'interactive');
+  const foldButton = (
+    <button
+      aria-expanded={!collapsed}
+      aria-label={collapsed ? 'Show the story library' : 'Hide the story library'}
+      className="storyteller-library-fold"
+      title={collapsed ? 'Show the story library' : 'Hide the story library'}
+      type="button"
+      onClick={() => fold(!collapsed)}
+    >
+      <span aria-hidden="true">{collapsed ? '»' : '«'}</span>
+    </button>
+  );
+  if (collapsed) {
+    return (
+      <LibraryRail
+        activeSection={activeSection}
+        foldButton={foldButton}
+        onNewDraft={onNewDraft}
+        open={(choose) => { choose(); fold(false); }}
+        onSectionChange={onSectionChange}
+        onShowTrash={onShowTrash}
+      />
+    );
+  }
   return (
     <aside className="storyteller-library" aria-label="Story library">
       <div className="storyteller-panel-heading compact">
-        <p className="eyebrow">Library</p>
+        <div className="storyteller-library-title">
+          {foldButton}
+          <p className="eyebrow">Library</p>
+        </div>
         <button aria-label="New story draft" type="button" onClick={onNewDraft}>+</button>
       </div>
+      <button
+        aria-pressed={libraryView.open}
+        className={`storyteller-library-view-toggle${libraryView.open ? ' active' : ''}`}
+        type="button"
+        onClick={libraryView.show}
+      >
+        All stories
+      </button>
       <nav aria-label="Story library sections">
         {librarySections.map((section) => (
           <button
@@ -48,10 +93,25 @@ export function StoryLibrary({
       </nav>
       <section className="storyteller-library-section" aria-label={`${librarySectionLabel(activeSection)} library pane`}>
         <p className="eyebrow">{librarySectionLabel(activeSection)}</p>
-        {sectionItems.length ? (
+        {activeSection === 'trash' ? (
+          trashEntries.length ? (
+            <div className="storyteller-recent-list">
+              {trashEntries.map((entry) => (
+                <article className="storyteller-trash-entry" key={entry.id}>
+                  <span className="storyteller-thumb muted" />
+                  <div><strong>{entry.title}</strong><small>{entry.subtitle}</small></div>
+                  <div className="storyteller-trash-actions">
+                    <button aria-label={`Restore ${entry.title}`} type="button" onClick={() => onRestore(entry)}>Restore</button>
+                    <button aria-label={`Delete ${entry.title} forever`} type="button" onClick={() => onPurge(entry)}>Delete forever</button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : <LibrarySectionEmpty section="trash" onNewDraft={onNewDraft} />
+        ) : sectionEntries.length ? (
           <div className="storyteller-recent-list">
-            {sectionItems.map((item) => (
-              <LibraryItemButton activeItemId={activeItemId} item={item} key={item.id} onSelect={onSelect} />
+            {sectionEntries.map((entry) => (
+              <LibraryEntryButton activeId={activeId} entry={entry} key={entry.id} onSelect={onSelect} />
             ))}
           </div>
         ) : (
@@ -61,14 +121,14 @@ export function StoryLibrary({
       <section>
         <p className="eyebrow">Recent stories</p>
         <div className="storyteller-recent-list">
-          {items.length ? (
-            items.slice(0, 6).map((item) => (
-              <LibraryItemButton activeItemId={activeItemId} item={item} key={item.id} onSelect={onSelect} />
+          {entries.length ? (
+            entries.slice(0, 6).map((entry) => (
+              <LibraryEntryButton activeId={activeId} entry={entry} key={entry.id} onSelect={onSelect} />
             ))
           ) : (
             <article>
               <span className="storyteller-thumb muted" />
-              <div><strong>No stories yet</strong><small>Generate or save a story</small></div>
+              <div><strong>No stories yet</strong><small>Generate a story to begin</small></div>
             </article>
           )}
         </div>
@@ -77,8 +137,8 @@ export function StoryLibrary({
         aria-pressed={activeSection === 'trash'}
         className={`storyteller-trash ${activeSection === 'trash' ? 'active' : ''}`}
         type="button"
-        title={activeSection === 'trash' ? 'Trash' : 'Move selected story to Trash'}
-        onClick={onTrashActiveItem}
+        title="Stories in Trash"
+        onClick={onShowTrash}
       >
         Trash
       </button>
@@ -86,38 +146,70 @@ export function StoryLibrary({
   );
 }
 
-export function LibraryItemButton({ item, activeItemId, onSelect }: {
-  item: StoryLibraryItem;
-  activeItemId: string | null;
-  onSelect: (itemId: string) => void;
+/** The library folded away: a rail of its sections; choosing one opens the library on it. */
+function LibraryRail({ activeSection, foldButton, onNewDraft, open, onSectionChange, onShowTrash }: {
+  activeSection: StoryLibrarySection;
+  foldButton: ReactNode;
+  onNewDraft: () => void;
+  /** Runs the choice, then opens the library. */
+  open: (choose: () => void) => void;
+  onSectionChange: (section: StoryLibrarySection) => void;
+  onShowTrash: () => void;
+}) {
+  const sections = [
+    ...librarySections.map((section) => ({ ...section, choose: () => onSectionChange(section.id) })),
+    { id: 'trash' as const, label: 'Trash', choose: onShowTrash },
+  ];
+  return (
+    <aside className="storyteller-library collapsed" aria-label="Story library">
+      {foldButton}
+      <button aria-label="New story draft" className="storyteller-library-rail-new" type="button" onClick={onNewDraft}>+</button>
+      <nav aria-label="Story library sections">
+        {sections.map((section) => (
+          <button
+            aria-pressed={activeSection === section.id}
+            className={activeSection === section.id ? 'active' : ''}
+            key={section.id}
+            type="button"
+            onClick={() => open(section.choose)}
+          >
+            {section.label}
+          </button>
+        ))}
+      </nav>
+    </aside>
+  );
+}
+
+export function LibraryEntryButton({ entry, activeId, onSelect }: {
+  entry: StoryLibraryEntry;
+  activeId: string | null;
+  onSelect: (projectId: string) => void;
 }) {
   return (
     <button
-      aria-pressed={item.id === activeItemId}
-      className={item.id === activeItemId ? 'active' : ''}
+      aria-pressed={entry.id === activeId}
+      className={entry.id === activeId ? 'active' : ''}
       type="button"
-      onClick={() => onSelect(item.id)}
+      onClick={() => onSelect(entry.id)}
     >
-      <span className={`storyteller-thumb ${item.source === 'asset' ? 'muted' : ''}`} />
-      <div><strong>{item.title}</strong><small>{item.subtitle}</small></div>
+      <span className="storyteller-thumb" />
+      <div><strong>{entry.title}</strong><small>{entry.subtitle}</small></div>
     </button>
   );
 }
 
 export function LibrarySectionEmpty({ section, onNewDraft }: { section: StoryLibrarySection; onNewDraft: () => void }) {
   const copy: Record<StoryLibrarySection, { title: string; body: string }> = {
-    drafts: { title: 'No saved drafts', body: 'Start a blank draft or save the active manuscript.' },
-    stories: { title: 'No story assets yet', body: 'Generated and saved stories will appear here.' },
-    characters: { title: 'Characters not created yet', body: 'Character cards will attach cast details to future generations.' },
-    'world-notes': { title: 'World notes not created yet', body: 'World notes will collect lore, places, factions, and rules.' },
-    prompts: { title: 'Prompt presets not created yet', body: 'Prompt presets will save reusable Storyteller instructions.' },
-    trash: { title: 'Trash is empty', body: 'Stories moved to Trash will be hidden from recent stories.' },
+    stories: { title: 'No stories yet', body: 'Stories you write appear here.' },
+    interactive: { title: 'No interactive stories yet', body: 'Stories you play in Interactive mode appear here.' },
+    trash: { title: 'Trash is empty', body: 'Stories moved to Trash can be restored from here.' },
   };
   return (
     <article className="storyteller-library-empty" role="status">
       <strong>{copy[section].title}</strong>
       <small>{copy[section].body}</small>
-      {section === 'drafts' ? <button type="button" onClick={onNewDraft}>Start blank draft</button> : null}
+      {section === 'stories' ? <button type="button" onClick={onNewDraft}>Start blank draft</button> : null}
     </article>
   );
 }

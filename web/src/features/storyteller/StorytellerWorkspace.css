@@ -2,7 +2,7 @@
   .storyteller-workspace {
     display: grid;
     gap: 1rem;
-    grid-template-columns: 14.5rem minmax(0, 1fr) 15.25rem;
+    grid-template-columns: var(--storyteller-library-width, 14.5rem) minmax(0, 1fr) var(--storyteller-side-width, 22rem);
     min-height: calc(100vh - 8rem);
   }
 
@@ -18,8 +18,7 @@
   .storyteller-outline,
   .storyteller-project-header,
   .storyteller-manuscript,
-  .storyteller-action-bar,
-  .storyteller-versions {
+  .storyteller-action-bar {
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--bg-slate-190-3) 88%, transparent), color-mix(in srgb, var(--bg-slate-150-2) 88%, transparent)),
       color-mix(in srgb, var(--bg-slate-150-2) 90%, transparent);
@@ -77,7 +76,6 @@
   .storyteller-panel-heading.compact button,
   .storyteller-project-actions button,
   .storyteller-action-bar button,
-  .storyteller-versions button,
   .storyteller-trash,
   .storyteller-outline button,
   .storyteller-chip-row button,
@@ -93,7 +91,6 @@
   .storyteller-panel-heading.compact button:hover,
   .storyteller-project-actions button:hover,
   .storyteller-action-bar button:hover,
-  .storyteller-versions button:hover,
   .storyteller-trash:hover,
   .storyteller-outline button:hover,
   .storyteller-chip-row button:hover,
@@ -102,7 +99,6 @@
   .storyteller-panel-heading.compact button:focus-visible,
   .storyteller-project-actions button:focus-visible,
   .storyteller-action-bar button:focus-visible,
-  .storyteller-versions button:focus-visible,
   .storyteller-trash:focus-visible,
   .storyteller-outline button:focus-visible,
   .storyteller-chip-row button:focus-visible,
@@ -171,7 +167,6 @@
   .storyteller-outline span,
   .storyteller-output-card small,
   .storyteller-action-bar span,
-  .storyteller-versions span,
   .storyteller-empty-small {
     color: var(--fg-slate-730);
     font-size: 0.8rem;
@@ -207,13 +202,13 @@
     align-items: center;
     display: grid;
     gap: 1rem;
-    grid-template-columns: 4.8rem minmax(16rem, 1fr) minmax(16rem, auto) auto;
-    padding: 0.85rem 1rem;
+    grid-template-columns: 3.4rem minmax(min(16rem, 100%), 1fr) auto;
+    padding: 0.75rem 1rem;
   }
 
   .storyteller-cover {
-    height: 4.8rem;
-    width: 4.8rem;
+    height: 3.4rem;
+    width: 3.4rem;
   }
 
   .storyteller-project-copy h1 {
@@ -226,7 +221,6 @@
     margin-top: 0.2rem;
   }
 
-  .storyteller-tags,
   .storyteller-chip-row {
     display: flex;
     flex-wrap: wrap;
@@ -234,7 +228,6 @@
     margin-top: 0.55rem;
   }
 
-  .storyteller-tags span,
   .storyteller-chip-row button {
     background: color-mix(in srgb, var(--accent-violet-540) 16%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent-violet-660) 28%, transparent);
@@ -244,38 +237,98 @@
     padding: 0.32rem 0.55rem;
   }
 
+  .storyteller-generate-target {
+    color: var(--fg-slate-730);
+    font-size: 0.82rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  .storyteller-custom-tone {
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-top: 0.45rem;
+  }
+
+  .storyteller-custom-tone input {
+    font-size: 0.82rem;
+    padding: 0.45rem 0.6rem;
+  }
+
+  .storyteller-custom-tone button {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 3.5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.5rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    padding: 0.45rem 0.7rem;
+  }
+
+  .storyteller-page-length small {
+    color: var(--fg-slate-730);
+    font-size: 0.78rem;
+  }
+
+  .storyteller-page-length input[aria-invalid='true'] {
+    border-color: color-mix(in srgb, var(--c-red-640) 60%, transparent);
+  }
+
+  .storyteller-custom-tone button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
   .storyteller-chip-row button.active {
     background: linear-gradient(135deg, color-mix(in srgb, var(--c-cyan-720) 82%, transparent), color-mix(in srgb, var(--accent-violet-540) 42%, transparent));
     border-color: color-mix(in srgb, var(--c-sky-800) 64%, transparent);
   }
 
-  .storyteller-project-stats {
-    align-items: center;
-    display: flex;
-    gap: 1rem;
+  /* The premise folds to two lines; More opens the rest. */
+  .storyteller-project-copy .storyteller-project-premise {
+    -webkit-box-orient: vertical;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
 
-  .storyteller-project-stats div {
-    border-left: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
-    display: grid;
-    min-width: 4rem;
-    padding-left: 1rem;
+  .storyteller-project-copy .storyteller-project-premise[data-expanded='true'] {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: none;
   }
 
-  .storyteller-project-stats strong {
-    color: var(--fg-slate-970-2);
-    font-size: 0.95rem;
+  .storyteller-project-copy .storyteller-premise-toggle {
+    background: none;
+    border: 0;
+    color: var(--fg-violet-920);
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.1rem 0;
   }
 
-  .storyteller-project-stats span {
+  .storyteller-project-copy .storyteller-premise-toggle:hover,
+  .storyteller-project-copy .storyteller-premise-toggle:focus-visible {
+    text-decoration: underline;
+  }
+
+  .storyteller-project-copy .storyteller-project-stats {
     color: var(--fg-slate-730);
-    font-size: 0.68rem;
-    text-transform: uppercase;
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    gap: 0.35rem 0.9rem;
+    margin-top: 0.3rem;
   }
 
+  /* The actions wrap before they squeeze the title and premise into a narrow column. */
   .storyteller-project-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.6rem;
+    justify-content: flex-end;
   }
 
   .storyteller-project-actions button {
@@ -283,10 +336,55 @@
     padding: 0.7rem 1rem;
   }
 
-  .storyteller-compose-grid {
+  /* Saved versions of the story, newest first, each restorable (ST-1.4). */
+  .storyteller-versions {
     display: grid;
-    gap: 1rem;
-    grid-template-columns: minmax(0, 1fr) 19.5rem;
+    gap: 0.4rem;
+  }
+
+  .storyteller-versions ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .storyteller-versions li {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-130) 52%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
+    border-radius: 0.5rem;
+    color: var(--fg-slate-970-2);
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .storyteller-versions small {
+    color: var(--fg-slate-730);
+    font-size: 0.8rem;
+  }
+
+  .storyteller-versions button {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 3.5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.45rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .storyteller-versions button:hover,
+  .storyteller-versions button:focus-visible {
+    border-color: color-mix(in srgb, var(--c-sky-800) 48%, transparent);
+    outline: none;
+  }
+
+  .storyteller-versions button:disabled {
+    cursor: default;
+    opacity: 0.55;
   }
 
   .storyteller-manuscript {
@@ -296,6 +394,46 @@
       linear-gradient(180deg, color-mix(in srgb, var(--bg-slate-170-2) 94%, transparent), color-mix(in srgb, var(--bg-slate-130) 92%, transparent));
     min-height: 34rem;
     padding: clamp(1.25rem, 3vw, 3rem);
+  }
+
+  /* A link to each chapter, kept at the top of the manuscript while the writer reads. */
+  .storyteller-chapter-nav {
+    background: color-mix(in srgb, var(--bg-slate-150-2) 92%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.625rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    justify-content: center;
+    margin-bottom: 1rem;
+    padding: 0.35rem;
+    position: sticky;
+    top: 6.5rem;
+    z-index: 2;
+  }
+
+  .storyteller-chapter-nav button {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 0.4rem;
+    color: var(--fg-slate-830);
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 0.35rem 0.7rem;
+  }
+
+  .storyteller-chapter-nav button.active,
+  .storyteller-chapter-nav button:hover,
+  .storyteller-chapter-nav button:focus-visible {
+    background: color-mix(in srgb, var(--accent-violet-540) 22%, transparent);
+    border-color: color-mix(in srgb, var(--accent-violet-660) 34%, transparent);
+    color: var(--fg-slate-970-2);
+    outline: none;
+  }
+
+  /* A chapter or scene jumped to lands below the chapter links rather than under them. */
+  .storyteller-manuscript :is(h3, h4)[id] {
+    scroll-margin-top: 10rem;
   }
 
   .storyteller-manuscript-meta {
@@ -343,6 +481,47 @@
 
   .storyteller-prose p {
     margin: 0 0 1.35rem;
+  }
+
+  /* A spoken line: the speaker sits in the margin, flagged when the cast does not have them (ST-2.4). */
+  .storyteller-line {
+    display: grid;
+    gap: 0 1rem;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+  }
+
+  .storyteller-line-speaker {
+    color: var(--fg-violet-830);
+    display: grid;
+    font-family: system-ui, sans-serif;
+    font-size: 0.78rem;
+    justify-items: end;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+    padding-top: 0.35rem;
+    text-align: right;
+  }
+
+  .storyteller-line-speaker small {
+    color: var(--fg-amber-770);
+    font-size: 0.7rem;
+  }
+
+  .storyteller-line-unverified .storyteller-line-text {
+    border-left: 2px dashed color-mix(in srgb, var(--c-amber-770) 60%, transparent);
+    padding-left: 0.6rem;
+  }
+
+  @media (max-width: 40rem) {
+    .storyteller-line {
+      grid-template-columns: 1fr;
+    }
+
+    .storyteller-line-speaker {
+      justify-items: start;
+      padding-top: 0;
+      text-align: left;
+    }
   }
 
   .storyteller-empty-manuscript {
@@ -397,9 +576,18 @@
     resize: vertical;
   }
 
+  /* The label on its own line keeps the row narrow enough for the side panel. */
   .storyteller-chapter-controls {
     align-items: center;
-    grid-template-columns: 1fr auto auto auto auto;
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+  }
+
+  .storyteller-chapter-controls > span {
+    grid-column: 1 / -1;
+  }
+
+  .storyteller-chapter-controls > button:last-child {
+    justify-self: end;
   }
 
   .storyteller-chapter-controls button {
@@ -448,27 +636,6 @@
     gap: 0.25rem;
     padding: 0.75rem;
     text-align: left;
-  }
-
-  .storyteller-versions {
-    align-items: center;
-    display: grid;
-    gap: 0.6rem;
-    grid-template-columns: auto repeat(5, minmax(4.5rem, 1fr)) auto;
-    padding: 0.65rem;
-  }
-
-  .storyteller-versions button {
-    display: grid;
-    gap: 0.2rem;
-    min-height: 3rem;
-    padding: 0.5rem 0.65rem;
-    text-align: left;
-  }
-
-  .storyteller-versions button.active {
-    border-color: color-mix(in srgb, var(--c-sky-800) 48%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-sky-800) 18%, transparent);
   }
 
   .storyteller-outline article {
@@ -538,29 +705,82 @@
     padding: 0.7rem;
   }
 
+  /* While a story job is on its way: where the new text will appear, dots pulsing while the model writes. */
+  .storyteller-writing {
+    align-items: center;
+    border-top: 1px dashed color-mix(in srgb, var(--accent-violet-660) 30%, transparent);
+    color: var(--fg-violet-830);
+    display: flex;
+    font-family: system-ui, sans-serif;
+    font-size: 0.9rem;
+    gap: 0.65rem;
+    margin: 1.5rem auto 0;
+    max-width: 44rem;
+    padding-top: 1.25rem;
+  }
+
+  .storyteller-writing-dots {
+    display: inline-flex;
+    gap: 0.3rem;
+  }
+
+  .storyteller-writing-dots i {
+    animation: storyteller-writing-pulse 1.2s ease-in-out infinite;
+    background: var(--c-sky-800);
+    border-radius: 999px;
+    height: 0.45rem;
+    width: 0.45rem;
+  }
+
+  .storyteller-writing-dots i:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .storyteller-writing-dots i:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  @keyframes storyteller-writing-pulse {
+    0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+    40% { opacity: 1; transform: scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .storyteller-writing-dots i {
+      animation: none;
+      opacity: 0.7;
+    }
+  }
+
+  /* The library or the story panel folded into a rail gives the manuscript its width. */
+  @media (width > 1400px) {
+    .storyteller-workspace:has(> .storyteller-library.collapsed) {
+      --storyteller-library-width: 3rem;
+    }
+
+    .storyteller-workspace:has(> .storyteller-side-panel.collapsed) {
+      --storyteller-side-width: 3rem;
+    }
+  }
+
   @media (max-width: 1400px) {
     .storyteller-workspace {
       grid-template-columns: minmax(0, 1fr);
     }
 
     .storyteller-library,
-    .storyteller-outline {
+    .storyteller-side-panel {
+      max-height: none;
       position: static;
-    }
-
-    .storyteller-compose-grid {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 
   @media (max-width: 900px) {
     .storyteller-project-header,
-    .storyteller-action-bar,
-    .storyteller-versions {
+    .storyteller-action-bar {
       grid-template-columns: 1fr;
     }
 
-    .storyteller-project-stats,
     .storyteller-project-actions {
       flex-wrap: wrap;
     }
@@ -569,7 +789,7 @@
 
 /* Declarations that must win over every other layer. */
 @layer overrides {
-  .storyteller-project-actions button:last-child,
+  .storyteller-project-actions .storyteller-primary-action,
   .storyteller-generate {
     background: linear-gradient(135deg, var(--c-cyan-720), var(--accent-violet-540));
     border-color: color-mix(in srgb, var(--accent-violet-810) 32%, transparent);

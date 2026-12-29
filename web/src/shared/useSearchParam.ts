@@ -9,6 +9,11 @@ import { useCallback, useSyncExternalStore } from 'react';
  * Inside the app it navigates through the router (replacing the history
  * entry); rendered without a router (tests, embedded views) it edits the
  * browser history directly.
+ *
+ * The router tells its listeners before it writes the browser's address (that
+ * follows in a microtask), so with a router the value is read from the
+ * router's own location: `window.location` would still give the old one, and
+ * nothing would be drawn again.
  */
 export function useSearchParam(name: string): [string | null, (value: string | null) => void] {
   const router = useRouter({ warn: false }) as AnyRouter | undefined;
@@ -21,9 +26,10 @@ export function useSearchParam(name: string): [string | null, (value: string | n
       localListeners.delete(onChange);
     };
   }, [router]);
-  const value = useSyncExternalStore(subscribe, () => readSearchParam(name), () => null);
+  const read = useCallback(() => readSearchParam(name, router?.history.location.search), [name, router]);
+  const value = useSyncExternalStore(subscribe, read, () => null);
   const setValue = useCallback((next: string | null) => {
-    if (readSearchParam(name) === next) return;
+    if (read() === next) return;
     if (router) {
       void router.navigate({
         to: '.',
@@ -37,16 +43,16 @@ export function useSearchParam(name: string): [string | null, (value: string | n
     else url.searchParams.delete(name);
     window.history.replaceState(window.history.state, '', url);
     localListeners.forEach((listener) => listener());
-  }, [name, router]);
+  }, [name, read, router]);
   return [value, setValue];
 }
 
 const localListeners = new Set<() => void>();
 
 /** The router writes strings that look like JSON (`"123"`) quoted; this reads them back as written. */
-export function readSearchParam(name: string): string | null {
+export function readSearchParam(name: string, search?: string): string | null {
   if (typeof window === 'undefined') return null;
-  const raw = new URLSearchParams(window.location.search).get(name);
+  const raw = new URLSearchParams(search ?? window.location.search).get(name);
   if (!raw) return null;
   if (raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')) {
     try {

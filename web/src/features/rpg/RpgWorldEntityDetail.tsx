@@ -6,6 +6,7 @@ import { RpgWorldEntityEditor } from './RpgWorldEntityEditor';
 import { formatAuthoringValue } from './RpgWorldEntityCard';
 import './RpgWorldRichPresentation.css';
 import './RpgWorldDossierDesign.css';
+import { assetFileUrl, holdsAnything, humanizeId } from './rpgValues';
 
 interface RpgWorldEntityDetailProps {
   entity: RpgAuthoringEntityCard;
@@ -33,24 +34,6 @@ const RESERVED_FIELDS = new Set([
   'schema_version',
 ]);
 
-function humanize(value: string): string {
-  const candidate = value.includes(':') ? value.split(':').slice(1).join(':') : value;
-  return candidate
-    .replace(/[_-]+/g, ' ')
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function assetUrl(assetId: string): string {
-  return `/api/assets/${encodeURIComponent(assetId)}/file`;
-}
-
-function meaningful(value: unknown): boolean {
-  if (value == null || value === '') return false;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === 'object') return Object.keys(value as Record<string, unknown>).length > 0;
-  return true;
-}
-
 function fieldStyle(key: string, value: unknown): 'chips' | 'list' | 'facts' {
   if (!Array.isArray(value)) return 'facts';
   if (/(^|_)(ids?|refs?|tags?|languages?|regions?|locations?|factions?|classes?|schools?)$/.test(key)) {
@@ -73,7 +56,7 @@ function DetailValue({ value }: { value: unknown }) {
     return (
       <dl className="rpg-authoring-detail-nested-facts">
         {Object.entries(value as Record<string, unknown>).map(([key, item]) => (
-          <div key={key}><dt>{humanize(key)}</dt><dd>{formatAuthoringValue(item)}</dd></div>
+          <div key={key}><dt>{humanizeId(key)}</dt><dd>{formatAuthoringValue(item)}</dd></div>
         ))}
       </dl>
     );
@@ -104,7 +87,7 @@ export function RpgWorldEntityDetail({
   for (const group of presentation.groups) representedFields.add(group.label.toLowerCase().replace(/\s+/g, '_'));
 
   const remainingFields = Object.entries(entity.metadata)
-    .filter(([key, value]) => !RESERVED_FIELDS.has(key) && meaningful(value))
+    .filter(([key, value]) => !RESERVED_FIELDS.has(key) && holdsAnything(value))
     .filter(([key]) => !representedFields.has(key))
     .sort(([left], [right]) => left.localeCompare(right));
 
@@ -116,7 +99,7 @@ export function RpgWorldEntityDetail({
       >
         <header className="rpg-authoring-entity-detail-header">
           <div>
-            <button className="rpg-authoring-detail-breadcrumb" type="button" onClick={onClose}>← Back to {humanize(entity.card_type || entity.kind)}</button>
+            <button className="rpg-authoring-detail-breadcrumb" type="button" onClick={onClose}>← Back to {humanizeId(entity.card_type || entity.kind)}</button>
             <p className="rpg-authoring-card-eyebrow">{presentation.eyebrow}</p>
             <h2>{entity.title}</h2>
             {!dossierNeedsLlmLore && dossier?.subtitle ? <p className="rpg-authoring-dossier-subtitle">{dossier.subtitle}</p> : null}
@@ -129,7 +112,7 @@ export function RpgWorldEntityDetail({
             className={`rpg-authoring-entity-detail-art${imageAssetId ? ' has-image' : ''}`}
             aria-hidden="true"
             style={imageAssetId ? {
-              backgroundImage: `url(${JSON.stringify(assetUrl(imageAssetId))})`,
+              backgroundImage: `url(${JSON.stringify(assetFileUrl(imageAssetId))})`,
               backgroundPosition: 'center',
               backgroundRepeat: 'no-repeat',
               backgroundSize: 'cover',
@@ -146,7 +129,7 @@ export function RpgWorldEntityDetail({
               </div>
             ) : null}
             {!dossierNeedsLlmLore ? <p>{entity.short_summary || entity.summary || 'No overview has been written yet.'}</p> : null}
-            <small>{humanize(entity.kind)} · {entity.id}</small>
+            <small>{humanizeId(entity.kind)} · {entity.id}</small>
           </div>
         </div>
 
@@ -215,8 +198,8 @@ export function RpgWorldEntityDetail({
                 <h3>Related Entries</h3>
                 <div className="rpg-authoring-card-chip-list">
                   {dossier.related_entity_ids.map((entityId) => onOpenRelated ? (
-                    <button key={entityId} type="button" onClick={() => onOpenRelated(entityId)}>{humanize(entityId)} →</button>
-                  ) : <span key={entityId}>{humanize(entityId)}</span>)}
+                    <button key={entityId} type="button" onClick={() => onOpenRelated(entityId)}>{humanizeId(entityId)} →</button>
+                  ) : <span key={entityId}>{humanizeId(entityId)}</span>)}
                 </div>
               </section>
             ) : null}
@@ -227,7 +210,7 @@ export function RpgWorldEntityDetail({
                 <div className="rpg-authoring-detail-field-grid">
                   {remainingFields.map(([key, value]) => (
                     <article className={`is-${fieldStyle(key, value)}`} key={key}>
-                      <h4>{humanize(key)}</h4>
+                      <h4>{humanizeId(key)}</h4>
                       {fieldStyle(key, value) === 'chips' && Array.isArray(value) ? (
                         <div className="rpg-authoring-card-chip-list">
                           {value.map((item, index) => (

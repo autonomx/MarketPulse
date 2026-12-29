@@ -1,0 +1,259 @@
+/*
+ * FirstChartView's alerts panel, adapted from FirstChartView Community (Apache-2.0) `src/app/globals.css`
+ * (.alerts-panel, .alerts-status, .alert-row, .event-row, .empty-state) and `src/app/reference-match.css`
+ * (.watchlist-heading): flat rows on the panel, hairlines between them, thin-stroke icon buttons. Omnix keeps its
+ * Alerts and Log tabs, search, sort and menus; they take FirstChartView's underline tabs and type.
+ */
+@layer overrides {
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-panel {
+    background: var(--fcv-surface);
+    color: var(--fcv-text);
+    font-family: var(--fcv-font);
+  }
+
+  /* Tabs: FirstChartView's underline tabs, the count a quiet pill. */
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-panel-header {
+    padding: 0 13px;
+    border-bottom: 1px solid var(--fcv-line);
+    background: transparent;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-panel-header nav[role='tablist'] {
+    display: flex;
+    gap: 18px;
+    height: 44px;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-panel-header [role='tab'] {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    margin-bottom: -1px;
+    padding: 0 1px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fcv-muted);
+    font: 500 14px/1 var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-panel-header [role='tab']:hover {
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-panel-header [role='tab'][aria-selected='true'] {
+    border-bottom-color: var(--fcv-text);
+    background: transparent;
+    box-shadow: none;
+    color: var(--fcv-text);
+    font-weight: 600;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-log-count {
+    min-width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--fcv-hover);
+    color: var(--fcv-muted);
+    font: 500 11px/18px var(--fcv-font);
+  }
+
+  /* The toolbar: FirstChartView's heading buttons, 28px with 19px icons. */
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-toolbar {
+    gap: 2px;
+    min-height: 40px;
+    padding: 4px 9px;
+    border-bottom: 1px solid var(--fcv-line);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace :is(.trading-alert-icon-button, .trading-alert-row-options-button) {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace :is(.trading-alert-icon-button, .trading-alert-row-options-button) .trading-icon {
+    stroke-width: 1.25;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace :is(.trading-alert-icon-button, .trading-alert-row-options-button):is(:hover, [aria-pressed='true'], [aria-expanded='true']) {
+    background: var(--fcv-hover);
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-search {
+    width: calc(100% - 26px);
+    margin: 8px 13px;
+    padding: 0 10px;
+    height: 32px;
+    border: 1px solid var(--fcv-line);
+    border-radius: 6px;
+    background: var(--fcv-surface);
+    color: var(--fcv-text);
+    font: 400 13px/1 var(--fcv-font);
+  }
+
+  /* Rows: FirstChartView's .alert-row, flat with a hairline; the active chart's alerts carry the watchlist's edge. */
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-panel .trading-alert-list > li,
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-log-group li {
+    min-height: 0;
+    padding: 10px 9px 10px 13px;
+    border: 0;
+    border-bottom: 1px solid var(--fcv-line);
+    border-left: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-panel .trading-alert-list > li:hover {
+    background: var(--fcv-hover);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-panel .trading-alert-list > li.current {
+    border-left-color: var(--fcv-accent);
+    background: transparent;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-panel .trading-alert-list > li.current:hover {
+    background: var(--fcv-hover);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-main {
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-symbol-badge {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border: 0;
+    background: transparent;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-symbol-badge .trading-watchlist-asset-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-copy {
+    gap: 2px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-heading {
+    gap: 6px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-copy .trading-alert-row-symbol {
+    color: var(--fcv-text);
+    font: 600 14px/20px var(--fcv-font);
+    letter-spacing: 0;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-copy strong {
+    color: var(--fcv-text);
+    font: 400 14px/20px var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-copy > span:not(.trading-alert-row-heading) {
+    gap: 4px;
+    color: var(--fcv-muted);
+    font: 400 12px/18px var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-copy :is(b, small) {
+    color: var(--fcv-muted);
+    font: inherit;
+    line-height: inherit;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-copy i {
+    color: var(--fcv-faint);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-copy .state-active {
+    color: var(--fcv-gain);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-copy .state-triggered {
+    color: #c77c02;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-copy :is(.state-expired, .state-stopped) {
+    color: var(--fcv-loss);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-row-options-button {
+    color: var(--fcv-muted);
+  }
+
+  /* Menus: FirstChartView's choice menu. */
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-options-menu {
+    padding: 6px 0;
+    border: 1px solid var(--fcv-line);
+    border-radius: 6px;
+    background: var(--fcv-surface);
+    box-shadow: 0 3px 16px color-mix(in srgb, #131722 15%, transparent);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-options-menu button {
+    padding: 7px 16px;
+    border-radius: 0;
+    color: var(--fcv-text);
+    font: 400 14px/18px var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-options-menu button:hover {
+    background: var(--fcv-hover);
+    color: var(--fcv-text);
+  }
+
+  /* Log groups and the empty state: FirstChartView's .event-row heading and .empty-state. */
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-log-group {
+    padding-top: 12px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alert-log-group h3 {
+    padding: 0 13px 6px;
+    color: var(--fcv-faint);
+    font: 500 11px/16px var(--fcv-font);
+    letter-spacing: 0;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-empty {
+    gap: 8px;
+    min-height: 200px;
+    padding: 28px 24px;
+    color: var(--fcv-muted);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-empty .trading-icon {
+    color: var(--fcv-faint);
+    stroke-width: 1.25;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-empty strong {
+    color: var(--fcv-text);
+    font: 600 14px/20px var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-alerts-empty span {
+    max-width: 230px;
+    font: 400 12px/18px var(--fcv-font);
+  }
+}

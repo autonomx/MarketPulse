@@ -1,0 +1,30 @@
+/* RpgAnimalCard's own styles: the hero's animal beside their companions (living-nature.md, 8). */
+@layer features {
+  .rpg-animal-card {
+    color: var(--fg-slate-730);
+    display: grid;
+    font-size: 0.8rem;
+    gap: 0.25rem;
+  }
+
+  .rpg-animal-card p {
+    margin: 0;
+  }
+
+  .rpg-animal-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .rpg-animal-heading strong {
+    color: var(--fg-slate-970-2);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-animal-state {
+    font-size: 0.75rem;
+  }
+}

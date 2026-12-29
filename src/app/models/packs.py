@@ -611,6 +611,22 @@ def runtime_for_service(service: str, platform: str | None = None, catalog: Cata
     return None
 
 
+def capability_installed(capability: str, catalog: Catalog | None = None) -> bool:
+    """What a capability's bundle needs is on this computer. Always true outside the desktop app, where the services are
+    set up separately."""
+    if not desktop_mode():
+        return True
+    found = catalog or model_catalog.load()
+    platform = model_catalog.current_platform()
+    runtimes, models = runtime_store(found), model_store(found)
+    for bundle in found.bundles.values():
+        variant = bundle.variant(platform) if bundle.capability == capability else None
+        if variant is not None and variant.satisfied(models.installed) and all(
+                runtimes.runnable(pack.id) for pack in found.runtime_closure(variant.runtimes)):
+            return True
+    return False
+
+
 def service_python_path(runtime_id: str, catalog: Catalog | None = None) -> list[Path]:
     """The package folders a service process imports from, overlay first, then its Torch layer."""
     found = catalog or model_catalog.load()
@@ -622,8 +638,8 @@ def service_python_path(runtime_id: str, catalog: Catalog | None = None) -> list
     return folders
 
 
-
 __all__ = [
-    "ModelStore", "PackCancelled", "PackError", "RuntimeStore", "check_disk", "desktop_mode", "download_file",
-    "model_store", "packs_root", "runtime_for_service", "runtime_store", "service_python_path", "wheelhouse",
+    "ModelStore", "PackCancelled", "PackError", "RuntimeStore", "capability_installed", "check_disk", "desktop_mode",
+    "download_file", "model_store", "packs_root", "runtime_for_service", "runtime_store", "service_python_path",
+    "wheelhouse",
 ]

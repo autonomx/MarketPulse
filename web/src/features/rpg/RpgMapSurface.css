@@ -5,6 +5,25 @@
     min-width: 0;
   }
 
+  /* The map's trail on the left, a designed building's Redesign on the right; an open note form takes its own line. */
+  .rpg-map-surface-bar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    justify-content: space-between;
+  }
+
+  .rpg-map-surface-bar .rpg-interior-redesign {
+    justify-items: end;
+    margin-left: auto;
+  }
+
+  .rpg-map-surface-bar .rpg-interior-redesign:has(form) {
+    flex-basis: 100%;
+    justify-items: stretch;
+  }
+
   .rpg-map-canvas-frame {
     aspect-ratio: 16 / 10;
     background: var(--bg-neutral-180);
@@ -35,7 +54,12 @@
 
   .rpg-map-object {
     color: var(--c-neutral-230);
-    transition: opacity 160ms ease;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-map-object {
+      transition: opacity var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-map-object rect {
@@ -110,6 +134,18 @@
   .rpg-map-state-compact {
     min-height: auto;
     padding: 0.7rem 0.85rem;
+  }
+
+  .rpg-map-supplies {
+    min-height: auto;
+    padding: 0.7rem 0.85rem;
+  }
+
+  .rpg-map-supplies-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
   }
 
   .rpg-map-state-warning {

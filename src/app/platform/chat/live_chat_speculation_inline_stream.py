@@ -7,6 +7,8 @@ fallback.
 """
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import re
 import threading
 import time
@@ -101,6 +103,7 @@ def register_live_chat_speculation_inline_stream_routes(router: APIRouter,
         if session is None:
             raise HTTPException(status_code=404, detail="chat session not found")
         scene_possible = await speculation_runtime.refuse_speculation_in_scene(session)
+        await speculation_runtime.refuse_speculation_seeing_screen(store, request)
 
         provider_id, model_id, execution_lane = _effective_speculation_route(
             session_id,
@@ -145,8 +148,8 @@ def register_live_chat_speculation_inline_stream_routes(router: APIRouter,
             session=session,
         )
         worker = threading.Thread(
-            target=handshake_runtime._run_generation,
-            args=(pending, generation),
+            target=copy_context().run,
+            args=(handshake_runtime._run_generation, pending, generation),
             name=f"omnix-live-speculation-{generation_id[-8:]}",
             daemon=True,
         )

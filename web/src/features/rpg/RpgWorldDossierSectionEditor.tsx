@@ -4,16 +4,12 @@ import type {
   RpgAuthoringEntityDossier,
 } from './api/rpgWorldAuthoringClient';
 import './RpgWorldDossierSectionEditor.css';
+import { slug } from './rpgValues';
 
 interface RpgWorldDossierSectionEditorProps {
   dossier: RpgAuthoringEntityDossier;
   entityTitle: string;
   onChange: (dossier: RpgAuthoringEntityDossier) => void;
-}
-
-function slug(value: string, fallback: string): string {
-  const normalized = value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  return normalized || fallback;
 }
 
 export function RpgWorldDossierSectionEditor({

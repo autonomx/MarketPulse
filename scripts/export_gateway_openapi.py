@@ -302,19 +302,25 @@ def route_owners(schema: dict[str, object], owners: dict[tuple[str, str], str]) 
     return result
 
 
-def _gateway_app() -> object:
+def contract_app() -> object:
+    """The gateway with every feature, the unreleased ones too: the web is built against all of their routes."""
     src_dir = _repo_root() / "src"
     if str(src_dir) not in sys.path:
         sys.path.insert(0, str(src_dir))
 
-    from app.composition.gateway.main import create_gateway_app
+    from dataclasses import replace
 
-    return create_gateway_app()
+    from app.composition.gateway.main import create_gateway_app
+    from app.runtime.config import get_runtime_config
+    from app.runtime.feature_catalog import UNRELEASED_FEATURES
+
+    features = ("all", *sorted(UNRELEASED_FEATURES))
+    return create_gateway_app(runtime_config=replace(get_runtime_config(), enabled_features=features))
 
 
 def export_contract() -> tuple[dict[str, object], dict[str, str]]:
     """The gateway OpenAPI document as the web contract stores it, and its route owners."""
-    app = _gateway_app()
+    app = contract_app()
     schema = normalize_contract(app.openapi(), app)
     return schema, route_owners(schema, dict(getattr(app.state, "route_owners", {}) or {}))
 

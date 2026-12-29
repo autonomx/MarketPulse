@@ -4,37 +4,28 @@
   .trading-indicator-legend{pointer-events:none}.trading-indicator-legend>*{pointer-events:auto}
   .trading-indicator-legend-toggle{gap:2px;width:44px;white-space:nowrap}.trading-indicator-legend-count{display:inline-block;font-size:12px;line-height:1}
   .trading-indicator-pane-resize-handle{position:absolute;left:0;right:0;z-index:100;height:8px;transform:translateY(-50%);cursor:ns-resize;touch-action:none;pointer-events:auto}.trading-indicator-pane-resize-handle::after{position:absolute;top:50%;right:0;left:0;height:2px;transform:translateY(-50%);background:transparent;content:""}.trading-indicator-pane-resize-handle:hover::after,.trading-indicator-pane-resize-handle.is-resizing::after{background:color-mix(in srgb, var(--c-blue-630) 72%, transparent);box-shadow:0 0 5px color-mix(in srgb, var(--c-blue-630) 36%, transparent)}
-  .trading-chart-canvas.is-pan-ready{cursor:grab}.trading-chart-canvas.is-grabbing{cursor:grabbing}
+  .trading-chart-canvas.is-grabbing{cursor:grabbing}
   .trading-chart-panel.is-immersive-fullscreen{position:fixed;z-index:1500;inset:0;width:100vw;height:100vh;min-height:100vh;border:0;background:var(--bg-slate-170-2);box-shadow:0 0 0 1px color-mix(in srgb, var(--c-blue-630) 35%, transparent)}.trading-chart-panel.is-immersive-fullscreen .trading-chart-stage{min-height:0}
 
-  /* Keep the legend compact while giving every action a stable, easy-to-scan column. */
-  .trading-overlay-indicator-controls.trading-indicator-legend{box-sizing:border-box;width:min(252px,calc(100% - 16px));min-width:220px;padding:6px 6px 5px;gap:1px;border:1px solid transparent;border-radius:8px;background:transparent;box-shadow:none;backdrop-filter:none}
-  .trading-indicator-legend .trading-overlay-indicator{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,24px);align-items:center;min-height:24px;padding:1px 2px;border-radius:5px;background:transparent;color:var(--fg-slate-910);font-size:10px;line-height:1;pointer-events:none}
-  .trading-indicator-legend .trading-overlay-indicator+.trading-overlay-indicator{border-top:1px solid color-mix(in srgb, var(--c-blue-710) 11%, transparent);border-radius:0}
-  .trading-indicator-legend .trading-overlay-indicator-label{min-width:0;overflow:hidden;padding:0 4px;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.01em}
-  .trading-indicator-legend .trading-overlay-indicator-label::before{display:inline-block;width:6px;height:6px;margin:0 6px 1px 0;border-radius:50%;background:var(--c-blue-770);box-shadow:0 0 5px color-mix(in srgb, var(--c-blue-770) 40%, transparent);content:""}
-  .trading-indicator-legend .trading-overlay-indicator.hidden .trading-overlay-indicator-label::before{background:var(--c-slate-600);box-shadow:none}
-  .trading-indicator-legend .trading-overlay-indicator button{display:grid;place-items:center;width:22px;height:22px;border:1px solid transparent;border-radius:5px;background:transparent;padding:0;color:var(--fg-blue-710);font-size:12px;line-height:1;pointer-events:auto}
-  .trading-indicator-legend .trading-overlay-indicator button:hover,.trading-indicator-legend .trading-overlay-indicator button:focus-visible{border-color:color-mix(in srgb, var(--c-blue-770) 38%, transparent);background:color-mix(in srgb, var(--c-blue-630) 16%, transparent);color:var(--fg-sky-900)}
-  .trading-indicator-legend .trading-overlay-indicator.hidden button:first-of-type{color:var(--c-slate-600)}
-  .trading-indicator-legend .trading-overlay-indicator .trading-overlay-indicator-delete{color:var(--fg-red-710);font-size:15px}
-  .trading-indicator-legend .trading-overlay-indicator .trading-overlay-indicator-delete:hover,.trading-indicator-legend .trading-overlay-indicator .trading-overlay-indicator-delete:focus-visible{border-color:color-mix(in srgb, var(--c-red-720) 35%, transparent);background:color-mix(in srgb, var(--c-red-720) 14%, transparent);color:var(--fg-red-810)}
-  .trading-indicator-legend .trading-indicator-legend-toggle{margin:4px auto 0;width:48px;height:24px;border-color:color-mix(in srgb, var(--c-blue-710) 28%, transparent);border-radius:6px;background:color-mix(in srgb, var(--c-blue-660) 10%, transparent);color:var(--fg-slate-790);font-size:13px;pointer-events:auto}
-  .trading-indicator-legend .trading-indicator-legend-toggle:hover,.trading-indicator-legend .trading-indicator-legend-toggle:focus-visible{border-color:color-mix(in srgb, var(--c-blue-770) 58%, transparent);background:color-mix(in srgb, var(--c-blue-630) 16%, transparent);color:var(--fg-blue-930)}
-  .trading-indicator-legend .trading-indicator-legend-count{font-size:11px;font-weight:700;line-height:1}
-  .trading-overlay-indicator-controls.trading-indicator-legend.is-collapsed{width:48px;min-width:48px;padding:4px;margin-left:0;background:transparent}
+  /* FirstChartView's indicator legend (FCV-4): a row per indicator in its own colour, its name and inputs, then its buttons. */
+  .trading-overlay-indicator-controls.trading-indicator-legend{box-sizing:border-box;width:auto;max-width:calc(100% - 16px);min-width:0;padding:0 6px 2px;gap:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+  .trading-indicator-legend .trading-overlay-indicator{display:flex;align-items:center;gap:1px;min-height:24px;padding:0 2px;border:0;border-radius:0;background:transparent;color:var(--trading-legend-color,var(--fcv-text));font-size:12px;line-height:1;pointer-events:none}
+  .trading-indicator-legend .trading-overlay-indicator.hidden{color:var(--fcv-faint)}
+  .trading-indicator-legend .trading-overlay-indicator-label{min-width:0;overflow:hidden;padding:0 5px 0 0;text-overflow:ellipsis;white-space:nowrap}
+  .trading-indicator-legend .trading-overlay-indicator button{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:4px;background:transparent;padding:0;color:var(--fcv-muted);font-size:12px;line-height:1;pointer-events:auto}
+  .trading-indicator-legend .trading-overlay-indicator button:hover,.trading-indicator-legend .trading-overlay-indicator button:focus-visible{background:var(--fcv-hover);color:var(--fcv-text)}
+  .trading-indicator-legend .trading-overlay-indicator .trading-overlay-indicator-delete{font-size:15px}
+  /* As in FirstChartView, settings and remove stay; hiding and the source show while the row is hovered or focused. */
+  .trading-indicator-legend .trading-overlay-indicator:not(:hover,:focus-within,.hidden) .trading-overlay-indicator-optional{opacity:0}
+  .trading-indicator-legend .trading-overlay-indicator .trading-overlay-indicator-optional{order:1}
+  .trading-indicator-legend .trading-overlay-indicator-values{display:inline-flex;gap:6px;order:2;padding:0 4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .trading-indicator-legend .trading-overlay-indicator .trading-overlay-indicator-delete:hover,.trading-indicator-legend .trading-overlay-indicator .trading-overlay-indicator-delete:focus-visible{color:var(--fcv-loss)}
+  .trading-indicator-legend .trading-indicator-legend-toggle{justify-self:start;display:inline-flex;align-items:center;gap:3px;margin:2px 0 0;width:auto;min-width:24px;height:22px;border:0;border-radius:4px;background:transparent;padding:0 4px;color:var(--fcv-muted);font-size:12px;pointer-events:auto}
+  .trading-indicator-legend .trading-indicator-legend-toggle:hover,.trading-indicator-legend .trading-indicator-legend-toggle:focus-visible{background:var(--fcv-hover);color:var(--fcv-text)}
+  .trading-indicator-legend .trading-indicator-legend-count{font-size:11px;font-weight:600;line-height:1}
+  .trading-overlay-indicator-controls.trading-indicator-legend.is-collapsed{width:auto;min-width:0;padding:0 6px;margin-left:0;background:transparent}
   .trading-indicator-legend.is-collapsed .trading-indicator-legend-toggle{margin:0}
-  :root[data-omnix-appearance='light'] .trading-overlay-indicator-controls.trading-indicator-legend{border-color:transparent;background:transparent;box-shadow:none}
-  :root[data-omnix-appearance='light'] .trading-indicator-legend .trading-overlay-indicator{color:var(--c-slate-310)}
-  :root[data-omnix-appearance='light'] .trading-indicator-legend .trading-overlay-indicator+.trading-overlay-indicator{border-color:color-mix(in srgb, var(--c-slate-600) 16%, transparent)}
-  :root[data-omnix-appearance='light'] .trading-indicator-legend .trading-overlay-indicator-label::before{background:var(--c-blue-580);box-shadow:0 0 5px color-mix(in srgb, var(--c-blue-580) 30%, transparent)}
-  :root[data-omnix-appearance='light'] .trading-indicator-legend .trading-overlay-indicator.hidden .trading-overlay-indicator-label::before{background:var(--c-blue-710);box-shadow:none}
-  :root[data-omnix-appearance='light'] .trading-indicator-legend .trading-overlay-indicator button{color:var(--c-slate-510)}
-  :root[data-omnix-appearance='light'] .trading-indicator-legend .trading-overlay-indicator button:hover,:root[data-omnix-appearance='light'] .trading-indicator-legend .trading-overlay-indicator button:focus-visible{border-color:color-mix(in srgb, var(--c-blue-630) 42%, transparent);background:var(--accent-slate-970-2);color:var(--c-blue-460-2)}
-  :root[data-omnix-appearance='light'] .trading-indicator-legend .trading-overlay-indicator .trading-overlay-indicator-delete{color:var(--c-red-560)}
-  :root[data-omnix-appearance='light'] .trading-indicator-legend .trading-indicator-legend-toggle{border-color:color-mix(in srgb, var(--c-slate-600) 30%, transparent);background:var(--accent-slate-970-2);color:var(--c-slate-510)}
-  :root[data-omnix-appearance='light'] .trading-indicator-legend .trading-indicator-legend-toggle:hover,:root[data-omnix-appearance='light'] .trading-indicator-legend .trading-indicator-legend-toggle:focus-visible{border-color:color-mix(in srgb, var(--c-blue-630) 56%, transparent);background:var(--accent-slate-970-2);color:var(--c-blue-460-2)}
-  @media(max-width:700px){.trading-overlay-indicator-controls.trading-indicator-legend{min-width:196px;width:min(228px,calc(100% - 10px))}.trading-indicator-legend .trading-overlay-indicator{grid-template-columns:minmax(0,1fr) repeat(4,22px)}}
+  @media(max-width:700px){.trading-overlay-indicator-controls.trading-indicator-legend{max-width:calc(100% - 10px)}}
 
   .trading-indicator-object-toolbar{position:absolute;z-index:15;display:flex;align-items:center;gap:3px;max-width:calc(100% - 16px);padding:4px 5px;border:1px solid color-mix(in srgb, var(--c-blue-660) 32%, transparent);border-radius:7px;background:color-mix(in srgb, var(--bg-slate-170-2) 96%, transparent);box-shadow:0 8px 24px color-mix(in srgb, var(--c-neutral-0) 34%, transparent);color:var(--fg-slate-910);pointer-events:auto;white-space:nowrap}
   .trading-indicator-object-toolbar-drag{padding:0 4px;color:var(--c-slate-660);font-size:13px;letter-spacing:-3px;cursor:grab}

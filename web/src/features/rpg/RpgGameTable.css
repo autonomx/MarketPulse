@@ -1,0 +1,45 @@
+/* RpgGameTable's own styles: "Ask for a game" on a person here, and the fair's contest (leisure.md, 5). */
+@layer features {
+  .rpg-game-table p,
+  .rpg-contest p {
+    font-size: 0.78rem;
+    margin: 0.3rem 0;
+  }
+
+  .rpg-game-table small,
+  .rpg-game-cheat p,
+  .rpg-contest small {
+    color: var(--fg-slate-730);
+  }
+
+  .rpg-game-table .rpg-game-cheat {
+    margin-top: 0.25rem;
+  }
+
+  .rpg-contest {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .rpg-contest p {
+    margin: 0;
+  }
+
+  .rpg-contest table {
+    border-collapse: collapse;
+    font-size: 0.75rem;
+    width: 100%;
+  }
+
+  .rpg-contest th,
+  .rpg-contest td {
+    padding: 0.15rem 0.3rem 0.15rem 0;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .rpg-contest thead th {
+    color: var(--fg-slate-730);
+    font-weight: 500;
+  }
+}

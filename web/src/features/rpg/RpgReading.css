@@ -1,0 +1,62 @@
+/* What the hero reads (finds-and-old-stories.md, 9), drawn by its form: paper, a bound page, stone, a screen. */
+@layer features {
+  .rpg-reading {
+    border-radius: 6px;
+    margin: 0.35rem 0 0;
+    max-width: 42rem;
+    padding: 0.9rem 1.1rem;
+  }
+
+  .rpg-reading blockquote {
+    line-height: 1.55;
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .rpg-reading-paper,
+  .rpg-reading-page {
+    background: #f1e6cd;
+    border: 1px solid #cdb98c;
+    color: #33270f;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .rpg-reading-page {
+    border-inline-start: 4px double #a98b50;
+    font-style: italic;
+  }
+
+  .rpg-reading-stone {
+    background: #4a4d50;
+    border: 1px solid #6d7175;
+    color: #f0f0ee;
+    font-variant-caps: small-caps;
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+
+  .rpg-reading-screen {
+    background: #0c1712;
+    border: 1px solid #2c5a44;
+    color: #a8f0c8;
+    font-family: ui-monospace, Consolas, monospace;
+  }
+
+  .rpg-papers {
+    display: grid;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-papers summary {
+    cursor: pointer;
+  }
+
+  .rpg-papers summary small {
+    margin-inline-start: 0.5rem;
+    opacity: 0.8;
+  }
+}

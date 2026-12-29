@@ -9,6 +9,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from app.gpu.lock import gpu_job
+
 from .audio_service import AudioServiceClient, AudioToolRequestError
 
 _MAX_SOURCE_BYTES = 500 * 1024 * 1024
@@ -88,7 +90,8 @@ def execute_isolate_job(job: Any, *, job_store: Any = None, client: Any = None) 
         raise AudioToolRequestError(f"model must be one of {', '.join(SEPARATION_MODELS)}")
     source = _source(job)
     audio, name = _read(source)
-    stems = (client or AudioServiceClient()).isolate(audio, name, model=model)
+    with gpu_job("separation"):
+        stems = (client or AudioServiceClient()).isolate(audio, name, model=model)
     extra = {"model": stems.model, "sample_rate": stems.sample_rate}
     vocals = _store(job, job_store, source, suffix="vocals", wav=stems.vocals, kind="stem_vocals",
                     title=f"{_title(source)} (vocals)", extra=extra)

@@ -78,6 +78,7 @@ _TARGET_PROFILE: dict[str, str] = {
     "email": "personal-assistant",
     "calendar": "personal-assistant",
     "contacts": "personal-assistant",
+    "music": "personal-assistant",
     "market": "trading-research",
     "market_quote": "trading-research",
     "market_filing": "trading-research",
@@ -95,6 +96,7 @@ _MUTATING_ACTIONS = {
     "email_send",
     "email_draft",
     "calendar_create",
+    "music_create",
 }
 
 
@@ -106,6 +108,7 @@ _TERMINAL_PERSONAL_ACTIONS = {
     "email_draft",
     "email_send",
     "calendar_create",
+    "music_create",
 }
 
 

@@ -1,0 +1,56 @@
+/* The Medieval table theme (play-screen-look.md, 6.4): its tokens and nothing else (6.6). Its art is set
+   on the workspace from its kit manifest in rpgTableThemes.ts; it has one brightness and never reads the app's. */
+@layer themes {
+  [data-rpg-theme="medieval"] {
+    --rpg-surface: #ddcda8;
+    --rpg-surface-raised: #e9dcbf;
+    --rpg-surface-sunken: #cdbb93;
+    --rpg-ink: #241b12;
+    --rpg-ink-muted: #4b3d2b;
+    --rpg-rule: #b7a47c;
+    --rpg-edge: #6d5b3c;
+    --rpg-accent: #5d4310;
+    --rpg-accent-text: #5a3f0c;
+    --rpg-accent-ink: #fff4da;
+    --rpg-highlight: #5a3f0c;
+    --rpg-focus: #1f4f8f;
+    --rpg-hover-surface: #d3c297;
+    --rpg-pressed-surface: #c9b689;
+    --rpg-disabled-ink: #85775c;
+    --rpg-disabled-surface: #d6c8a6;
+    --rpg-danger: #861a10;
+    --rpg-success: #224716;
+    --rpg-warning: #5a3f0c;
+    --rpg-meter-health: #9c2a1c;
+    --rpg-meter-stamina: #3c6a2c;
+    --rpg-meter-mana: #33608f;
+    --rpg-meter-needs: #85560f;
+    --rpg-meter-xp: #664091;
+    --rpg-meter-track: #cbb98f;
+    --rpg-icon-colour: #d4b062;
+    --rpg-shadow: #14100a;
+    --rpg-glare: #fffaf0;
+    --rpg-frame-fill: #1b1a19;
+    --rpg-frame-ink: #e8dfca;
+    --rpg-frame-focus: #e6c46e;
+    --rpg-frame-danger: #ffab9a;
+    --rpg-frame-success: #a9d08c;
+    --rpg-frame-warning: #e9b552;
+    --rpg-speech: #33302c;
+    --rpg-speech-ink: #f2e8d2;
+
+    --rpg-accent-fill: linear-gradient(180deg, var(--rpg-accent), color-mix(in srgb, var(--rpg-accent) 78%, var(--rpg-shadow)));
+    --rpg-glow: 0 0.15rem 0.5rem color-mix(in srgb, var(--rpg-shadow) 55%, transparent), inset 0 1px 0 color-mix(in srgb, var(--rpg-glare) 30%, transparent);
+    --rpg-surface-fill: linear-gradient(180deg, var(--rpg-surface-raised), var(--rpg-surface));
+    --rpg-surface-shadow: inset 0 0 1.5rem color-mix(in srgb, var(--rpg-edge) 60%, transparent), inset 0 0 5rem color-mix(in srgb, var(--rpg-edge) 28%, transparent), 0 0.5rem 1.4rem color-mix(in srgb, var(--rpg-shadow) 70%, transparent);
+    --rpg-frame-slice: 76;
+    --rpg-frame-width: 11px;
+    --rpg-frame-reach: 34px;
+    --rpg-radius: 0;
+    --rpg-backdrop-scrim: color-mix(in srgb, var(--rpg-frame-fill) 80%, transparent);
+
+    --rpg-story-font: Georgia, 'Times New Roman', serif;
+    --rpg-heading-font: 'Omnix IM Fell English SC', Georgia, serif;
+    --rpg-story-size: 1rem;
+  }
+}

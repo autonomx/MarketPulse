@@ -35,14 +35,14 @@ const MODE_VALUES: Record<TradingPriceScaleMode, PriceScaleMode> = {
 type ChartCommandModel = Pick<
   TradingChartPanelModel,
   | 'active' | 'adapter' | 'chartId' | 'priceScaleSettings' | 'setPriceScaleSettings' | 'selectedRangeRef' | 'setSelectedRangeLabel'
-  | 'openGoToDate' | 'replayMode' | 'setAlertPlacement' | 'latest' | 'copySnapshotLink'
+  | 'openGoToDate' | 'replayMode' | 'setAlertPlacement' | 'latest' | 'copySnapshotLink' | 'setSettingsVisible'
 >;
 
 /** The active chart's keyboard commands (TVP-2.1): move, zoom, reset, price scale, snapshot and go to date (TVP-2.5). */
 export function useTradingChartPanelCommands(ws: ChartCommandModel): void {
   const {
     active, adapter, chartId, openGoToDate, priceScaleSettings, replayMode, setPriceScaleSettings, selectedRangeRef, setSelectedRangeLabel,
-    setAlertPlacement, latest, copySnapshotLink,
+    setAlertPlacement, latest, copySnapshotLink, setSettingsVisible,
   } = ws;
   const ready = () => active && adapter !== null;
   const withAdapter = (action: (target: TradingChartAdapter) => void) => () => {
@@ -79,6 +79,8 @@ export function useTradingChartPanelCommands(ws: ChartCommandModel): void {
   useTradingCommand('chart.snapshotDownload', withAdapter((target) => downloadUrl(target.snapshotDataUrl(), `${chartId}.png`)), ready);
   // Like the toolbar button, go to date is off during replay.
   useTradingCommand('chart.goToDate', openGoToDate, () => ready() && !replayMode);
+  // FirstChartView's top-bar settings button opens the active chart's settings.
+  useTradingCommand('chart.settings', () => setSettingsVisible(true), () => active);
   // Alt+A: the alert dialog at the last price, as TradingView's "Add alert".
   useTradingCommand('chart.addAlert', withAdapter((target) => {
     const price = Number(latest?.close);

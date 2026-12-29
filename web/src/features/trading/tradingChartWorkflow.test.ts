@@ -15,6 +15,8 @@ import {
   formatBarCountdown,
   hasExtendedHoursBars,
   hasSessionTaggedBars,
+  feedStatusLabel,
+  marketStatusChipLabel,
   marketStatusLabel,
   paneDoubleClickAction,
   parseChartTemplate,
@@ -261,6 +263,17 @@ describe('market status and data delay', () => {
     expect(marketStatusLabel('post_market', false)).toBe('Post-market');
     expect(marketStatusLabel('closed', false)).toBe('Market closed');
     expect(marketStatusLabel('unknown', false)).toBeNull();
+  });
+
+  it("gives the legend FirstChartView's short chips", () => {
+    expect(marketStatusChipLabel('open')).toBe('Open');
+    expect(marketStatusChipLabel('closed')).toBe('Closed');
+    expect(marketStatusChipLabel('pre_market')).toBe('Pre-market');
+    expect(marketStatusChipLabel('unknown')).toBeNull();
+    expect(feedStatusLabel('live')).toBe('Real-time');
+    expect(feedStatusLabel('polling')).toBe('Polling');
+    expect(feedStatusLabel('replay')).toBe('Replay');
+    expect(feedStatusLabel('closed')).toBe('Offline');
   });
 
   it('shows a delayed-data badge from the binding or the dataset', () => {

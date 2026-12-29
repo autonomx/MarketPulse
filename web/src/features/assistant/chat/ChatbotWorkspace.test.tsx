@@ -660,9 +660,30 @@ describe('ChatbotWorkspace', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Open Characters view' }));
 
     expect(await screen.findByRole('heading', { name: 'Characters' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Profiles and relationship data' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'System Assistant and character profiles' })).toBeInTheDocument();
     expect(await screen.findByText('No characters have been created.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Memory' })).not.toBeInTheDocument();
+  });
+
+  it('opens a browser that last used Settings on the System Assistant in Characters', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const path = requestPath(input);
+      if (path === '/api/providers') return Response.json(providerPayload());
+      if (path === '/api/assets') return Response.json(assetPayload());
+      if (path === '/api/chat/sessions') return Response.json({ sessions: [] });
+      if (path === '/api/characters') return Response.json({ characters: [] });
+      return new Response('not found', { status: 404 });
+    }));
+    window.localStorage.setItem('omnix.chatbot.activeView', 'settings');
+
+    renderChatbot();
+
+    expect(await screen.findByRole('heading', { name: 'Characters' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'System Assistant' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Personality' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('combobox', { name: 'Personality' })).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'System' }));
+    expect(screen.getByRole('button', { name: 'Reset assistant settings' })).toBeVisible();
   });
 
   it('opens an existing chat scrolled to the latest message', async () => {
@@ -838,11 +859,16 @@ describe('ChatbotWorkspace', () => {
     expect(screen.getByLabelText('System voice')).toHaveValue('ari-clone');
     expect(JSON.parse(window.localStorage.getItem('omnix.chatbot.assistantSettings') ?? '{}')).toMatchObject({ voiceId: 'ari-clone' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open Settings view' }));
-    expect(screen.getByLabelText('Live mic sensitivity')).toHaveValue('55');
+    // Settings live in Characters, on the System Assistant's tabs; the composer's Permissions chip opens its agents tab.
+    expect(screen.queryByRole('button', { name: 'Open Settings view' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Permissions/ }));
+    expect(screen.getByRole('tab', { name: 'System Assistant' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Agents & replies' })).toHaveAttribute('aria-selected', 'true');
     fireEvent.change(screen.getByLabelText('Coding agent permissions'), { target: { value: 'always_ask' } });
     expect(screen.getByLabelText('Coding agent permissions')).toHaveValue('always_ask');
     expect(JSON.parse(window.localStorage.getItem('omnix.chatbot.assistantSettings') ?? '{}')).toMatchObject({ codingApprovalPolicy: 'always_ask' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Voice' }));
+    expect(screen.getByLabelText('Live mic sensitivity')).toHaveValue('55');
     fireEvent.change(screen.getByLabelText('Live mic sensitivity'), { target: { value: '35' } });
     expect(JSON.parse(window.localStorage.getItem('omnix.chatbot.assistantSettings') ?? '{}')).toMatchObject({ liveVoiceSensitivity: 35 });
     fireEvent.click(screen.getByRole('button', { name: 'Open Chats view' }));

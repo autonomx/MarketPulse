@@ -8,6 +8,9 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.runtime.ports import Port
 
+# The module of a picture a user uploaded, by which every feature tells it from one that was made.
+REFERENCE_ASSET_MODULE = "image-reference"
+
 
 ImageJobErrorCode = Literal[
     "image_generation_disabled",
@@ -16,6 +19,10 @@ ImageJobErrorCode = Literal[
     "image_generation_failed",
     "image_output_missing",
     "image_asset_store_failed",
+    # Why a job that may load its own model (``load_if_needed``) didn't paint.
+    "image_memory_short",
+    "image_model_not_downloaded",
+    "image_service_unreachable",
 ]
 
 
@@ -33,6 +40,8 @@ class ImageGenerateInput(BaseModel):
     steps: int | None = Field(default=None, ge=1, le=200)
     guidance_scale: float | None = Field(default=None, ge=0, le=100)
     unload_after_generation: bool = False
+    # Load the model if it isn't, and free it again afterwards; such a job isn't tried a second time.
+    load_if_needed: bool = False
     no_cache: bool = False
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -78,6 +87,7 @@ class ImageGenerateInput(BaseModel):
             "steps": self.steps,
             "guidance_scale": self.guidance_scale,
             "unload_after_generation": self.unload_after_generation,
+            **({"load_if_needed": True} if self.load_if_needed else {}),
             "no_cache": self.no_cache or bool(self.reference_asset_ids),
             "metadata": dict(self.metadata),
         }
@@ -149,6 +159,7 @@ _ENTRY_POINTS = {
     "ImageReferenceError": "reference_assets",
     "close_image_references": "reference_assets",
     "load_image_reference_assets": "reference_assets",
+    "save_image_reference_upload": "reference_assets",
 }
 
 if TYPE_CHECKING:
@@ -158,6 +169,7 @@ if TYPE_CHECKING:
         ImageReferenceError as ImageReferenceError,
         close_image_references as close_image_references,
         load_image_reference_assets as load_image_reference_assets,
+        save_image_reference_upload as save_image_reference_upload,
     )
 
 

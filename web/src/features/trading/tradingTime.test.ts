@@ -33,8 +33,10 @@ describe('TradingView-style timezone formatting', () => {
     // A daily bar at the 9:30 ET open on the first session of 2025.
     const open = Date.parse('2025-01-02T14:30:00.000Z') / 1_000 as Time;
     const tick = (kind: number, time: Time = open) => formatTradingChartTick(time, 'America/New_York', kind as TickMarkType);
-    expect([tick(0), tick(1), tick(2), tick(3), tick(4)]).toEqual(['2025', 'Jan', '2', '9:30 AM', '9:30:00 AM']);
-    expect(formatTradingChartTick(open, 'America/New_York')).toBe('Jan 2, 9:30 AM');
+    expect([tick(0), tick(1), tick(2), tick(3), tick(4)]).toEqual(['2025', 'Jan', '2', '09:30', '09:30:00']);
+    expect(formatTradingChartTick(open, 'America/New_York')).toBe('Jan 2, 09:30');
+    // Afternoon ticks read on the 24-hour clock.
+    expect(tick(3, Date.parse('2025-01-02T19:05:00.000Z') / 1_000 as Time)).toBe('14:05');
     // A business day keeps its own date, even in a zone west of UTC.
     expect(tick(2, '2025-03-12')).toBe('12');
     expect(tick(0, { year: 2024, month: 1, day: 1 })).toBe('2024');

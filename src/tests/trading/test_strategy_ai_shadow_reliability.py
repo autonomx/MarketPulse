@@ -7,7 +7,7 @@ import pytest
 
 from app.providers import ConnectionError, ProviderConfig
 from app.apps.trading import strategy_ai_shadow_provider as reliability
-from app.apps.trading.strategy_ai_shadow import AIShadowPolicyAnalyzer
+from app.apps.trading.strategy_ai_shadow import AIShadowPolicyAnalyzer, AIShadowSampling
 
 
 INSTRUMENT = "equity:NASDAQ:TEST"
@@ -363,3 +363,61 @@ def test_transport_recovery_retries_once_then_succeeds(monkeypatch):
     assert provider.calls == 2
     assert len(result.decisions) == 1
     assert reliability._CIRCUIT.failure_count == 0
+
+
+def _decision_json(action: str) -> str:
+    return VALID.replace('"action":"skip"', f'"action":"{action}"')
+
+
+def test_samples_are_asked_at_their_temperature_and_voted_on():
+    provider = SequenceProvider([_decision_json("enter"), _decision_json("skip"), _decision_json("enter")])
+    analyzer = AIShadowPolicyAnalyzer(
+        provider_factory=lambda: provider, sampling=AIShadowSampling(samples=3, temperature=0.7)
+    )
+
+    result = analyzer.assess(policy="minute", rows=[_row()])
+
+    assert provider.calls == 3
+    assert {kwargs["temperature"] for kwargs in provider.kwargs} == {0.7}
+    assert result.decisions[0].action == "enter"
+    assert sorted(result.sample_actions[INSTRUMENT]) == ["enter", "enter", "skip"]
+    assert result.total_tokens == 45
+
+
+def test_a_failed_sample_leaves_the_vote_to_the_rest():
+    provider = SequenceProvider([_decision_json("enter"), _decision_json("enter"), "not json", "still not json"])
+    analyzer = AIShadowPolicyAnalyzer(
+        provider_factory=lambda: provider, sampling=AIShadowSampling(samples=3, temperature=0.7)
+    )
+
+    result = analyzer.assess(policy="minute", rows=[_row()])
+
+    assert result.decisions[0].action == "enter"
+    assert len(result.sample_actions[INSTRUMENT]) in (2, 3)
+
+
+def test_one_sample_keeps_temperature_zero_and_thinking_off():
+    provider = SequenceProvider([VALID])
+    AIShadowPolicyAnalyzer(provider_factory=lambda: provider).assess(policy="minute", rows=[_row()])
+
+    assert provider.kwargs[0]["temperature"] == 0
+    assert "reasoning_effort" not in provider.kwargs[0]
+    assert provider.kwargs[0]["request_timeout_seconds"] <= reliability.AI_SHADOW_PRIMARY_ATTEMPT_SECONDS
+
+
+def test_thinking_asks_a_local_model_for_an_effort_with_room_and_time_to_think(monkeypatch):
+    provider = SequenceProvider([VALID])
+    monkeypatch.setattr(
+        reliability, "thinking_options", lambda _provider, effort: {} if effort == "off" else {"reasoning_effort": effort}
+    )
+    analyzer = AIShadowPolicyAnalyzer(
+        provider_factory=lambda: provider, sampling=AIShadowSampling(thinking="low", call_budget_seconds=120)
+    )
+
+    analyzer.assess(policy="minute", rows=[_row()])
+
+    kwargs = provider.kwargs[0]
+    assert kwargs["reasoning_effort"] == "low"
+    assert "thinking" not in kwargs
+    assert kwargs["max_tokens"] >= 900 + reliability.AI_SHADOW_THINKING_OUTPUT_TOKENS
+    assert kwargs["request_timeout_seconds"] > reliability.AI_SHADOW_PRIMARY_ATTEMPT_SECONDS

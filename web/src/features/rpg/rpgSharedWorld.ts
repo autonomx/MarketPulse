@@ -1,4 +1,5 @@
 import type { RpgWorldSummary } from './api/rpgWorldLibraryClient';
+import { asRecord } from './rpgValues';
 
 export interface RpgSharedWorldInfo {
   /** Made in someone else's Omnix and imported here (a download from the catalog, or a bundle file). */
@@ -10,19 +11,15 @@ export interface RpgSharedWorldInfo {
   author: string;
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
-
 /** A world's sharing state, from the metadata that import and adoption write. */
 export function sharedWorldInfo(world: Pick<RpgWorldSummary, 'metadata'>): RpgSharedWorldInfo {
-  const metadata = record(world.metadata);
-  const imported = record(metadata.world_bundle_import);
+  const metadata = asRecord(world.metadata);
+  const imported = asRecord(metadata.world_bundle_import);
   const bundleSha256 = typeof imported.bundle_sha256 === 'string' ? imported.bundle_sha256 : '';
-  const author = record(imported.catalog).author;
+  const author = asRecord(imported.catalog).author;
   return {
     shared: Boolean(bundleSha256),
-    adopted: Object.keys(record(metadata.world_adoption)).length > 0,
+    adopted: Object.keys(asRecord(metadata.world_adoption)).length > 0,
     bundleSha256,
     author: typeof author === 'string' ? author : '',
   };

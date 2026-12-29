@@ -100,6 +100,14 @@ export function revokeInvite(id: string): Promise<void> {
   return postJson<void>(`/api/auth/invites/${encodeURIComponent(id)}/revoke`);
 }
 
+/** Uses a one-time reset link the operator issued: a new password; every session of the account is signed out. */
+export async function resetPassword(token: string, newPassword: string): Promise<number> {
+  return (await postJson<{ signed_out_sessions: number }>('/api/auth/password/reset', {
+    token,
+    new_password: newPassword,
+  })).signed_out_sessions;
+}
+
 export async function inviteUsable(invite: string): Promise<boolean> {
   return (await getJson<{ usable: boolean }>(`/api/auth/invites/check?invite=${encodeURIComponent(invite)}`)).usable;
 }

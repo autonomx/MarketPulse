@@ -1,6 +1,8 @@
 """Core typed Settings Control Center profile models."""
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 SETTINGS_PROFILE_KEY = "settings_control_center"
@@ -50,6 +52,9 @@ class OpenRouterProviderConfig(BaseModel):
     model: str = "openai/gpt-4o-mini"
     context_size: int = Field(128000, alias="contextSize")
     thinking_budget: int = Field(0, alias="thinkingBudget")
+    # "deny" or "allow" is sent as provider.data_collection; "" leaves OpenRouter's account setting (CH-3).
+    # Left out of the stored document until chosen, so documents stored before it stay byte-identical.
+    data_collection: Literal["", "deny", "allow"] = Field("", alias="dataCollection", exclude_if=lambda value: not value)
 
 
 class CerebrasProviderConfig(BaseModel):

@@ -14,6 +14,8 @@ No approval is recorded by the job: no one has approved anything yet.
 """
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import logging
 import threading
 from datetime import datetime
@@ -102,7 +104,7 @@ def _start_inline(job_store: Any, job: Any, chat_store: Any) -> Any:
             with _THREADS_LOCK:
                 _THREAD_JOB_IDS.discard(job.id)
 
-    thread = threading.Thread(target=run, name=f"omnix-call-action-{job.id.removeprefix('job:')[:8]}", daemon=True)
+    thread = threading.Thread(target=copy_context().run, args=(run,), name=f"omnix-call-action-{job.id.removeprefix('job:')[:8]}", daemon=True)
     try:
         running = job_store.mark_running(job.id) or current
         thread.start()

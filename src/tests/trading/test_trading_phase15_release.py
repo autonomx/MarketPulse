@@ -211,10 +211,13 @@ def test_ui_controls_accessibility_and_attribution_are_structural_invariants() -
     side_panel = Path(
         "web/src/features/trading/TradingSidePanel.tsx"
     ).read_text(encoding="utf-8")
-    assert 'role="tablist"' in side_panel
-    assert 'role="tab"' in side_panel
-    assert 'aria-selected=' in side_panel
-    assert "onClick={() => setActiveTab" in side_panel
+    # The rail switches the panels (FCV-7); each panel is a region with its own name.
+    assert "aria-label={panelLabels[activeTab]}" in side_panel
+    side_rail = Path("web/src/features/trading/TradingSideRail.tsx").read_text(encoding="utf-8")
+    assert '<nav aria-label="Trading side panel shortcuts">' in side_rail
+    assert "aria-label={tab.label}" in side_rail
+    assert "aria-pressed={activeTab === tab.id}" in side_rail
+    assert "onSelectTab(tab.id)" in side_rail
     # The Research tab holds Copilot, Filings and the market research report.
     assert "TradingAiResearchTabs" in side_panel
     research_tabs = Path("web/src/features/trading/TradingAiResearchTabs.tsx").read_text(encoding="utf-8")

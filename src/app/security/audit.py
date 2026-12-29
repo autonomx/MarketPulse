@@ -40,6 +40,9 @@ ACTIONS = frozenset({
     "feature.toggle",
     "admin.workspace.update",
     "admin.membership.update",
+    # RPG's prompt inspector: the switch, and every look at what a campaign's model calls were sent (Q-558).
+    "rpg.prompts.switch",
+    "rpg.prompts.view",
     # Voice Studio API clients (Phase 7): issuing and revoking credentials, and every call (denials too).
     "voice.client.issue",
     "voice.client.revoke",

@@ -1,13 +1,15 @@
 """Process and request tenant context primitives for the runtime kernel."""
 from __future__ import annotations
 
-from contextvars import ContextVar, Token
+from contextvars import Context, ContextVar, Token
 from dataclasses import dataclass
 from typing import Any, Iterable
 
 LOCAL_USER_ID = "user:local"
 LOCAL_WORKSPACE_ID = "workspace:local"
 LOCAL_MEMBERSHIP_ID = "membership:local-owner"
+# The role of a request an agent run makes with its run token; its user id names the run, not a person.
+AGENT_RUN_ROLE = "agent_run"
 
 
 class TenantAccessDenied(PermissionError):
@@ -34,6 +36,11 @@ class TenantContext:
 
     def has_role(self, *roles: str) -> bool:
         return bool(self.roles.intersection(role for role in roles if role))
+
+    @property
+    def owner_user_id(self) -> str | None:
+        """The person a written row belongs to; none for an agent run, which records no owning user."""
+        return None if AGENT_RUN_ROLE in self.roles else self.user_id
 
     def require_role(self, *roles: str) -> None:
         if not self.has_role(*roles):
@@ -111,6 +118,16 @@ def current_tenant() -> TenantContext:
     return _PROCESS_DEFAULT
 
 
+def pushed_tenant() -> TenantContext | None:
+    """The tenant a request or job pushed, never the process default.
+
+    On a shared server (the ``cloud`` profile) the process default is the
+    installation's own workspace; work that runs outside any request must not
+    act as it, so anything that spends a workspace's credentials asks here.
+    """
+    return _CURRENT_TENANT.get()
+
+
 def current_tenant_for(_scope: object) -> TenantContext:
     """Adapt the installed tenant context to legacy database-scoped ports."""
     return current_tenant()
@@ -122,6 +139,21 @@ def push_tenant(context: TenantContext) -> Token:
 
 def pop_tenant(token: Token) -> None:
     _CURRENT_TENANT.reset(token)
+
+
+def tenant_only_context() -> Context:
+    """A fresh context carrying only the calling tenant, for long-lived work a request starts.
+
+    A copy of the request's context would also carry its principal, request id and job markers into work that outlives
+    it and serves the workspace's later jobs too; this carries the workspace alone.
+    """
+    context = Context()
+    try:
+        tenant = current_tenant()
+    except RuntimeError:
+        return context
+    context.run(push_tenant, tenant)
+    return context
 
 
 class RequestTenant:
@@ -167,6 +199,8 @@ __all__ = [
     "local_tenant_context",
     "pop_tenant",
     "push_tenant",
+    "pushed_tenant",
     "reset_process_tenant_for_tests",
     "tenant_context",
+    "tenant_only_context",
 ]

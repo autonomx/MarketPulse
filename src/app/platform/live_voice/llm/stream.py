@@ -211,15 +211,22 @@ def stream_low_latency_reply(
 
                 raise ProviderTimeout("chat turn deadline has expired")
             completion_kwargs["request_timeout_seconds"] = remaining
+        from app.platform.live_voice.llm.reply_cap import capped_provider_stream, screen_reply_cap, screen_reply_options
+
+        cap = screen_reply_cap(user_message, context_items)
         if provider_supports(provider_name, THINKING_TOGGLE):
             from app.platform.live_voice.llm.policy import lmstudio_live_voice_options
 
             completion_kwargs.update(lmstudio_live_voice_options(user_message))
-        response = provider.chat_completion(
-            messages=messages,
-            model=model_name,
-            stream=True,
-            **completion_kwargs,
+            completion_kwargs.update(screen_reply_options(cap))
+        response = capped_provider_stream(
+            provider.chat_completion(
+                messages=messages,
+                model=model_name,
+                stream=True,
+                **completion_kwargs,
+            ),
+            cap,
         )
         chunker = LowLatencyTextChunker(
             emit_initial_fragment=not is_live_voice_message(user_message),

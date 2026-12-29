@@ -16,6 +16,8 @@ export type OverlapAssessment = {
 };
 
 const HARD_STOP_PATTERN = /^(?:stop|wait|hold on|cancel|pause|quiet|be quiet|no|nope|that's wrong|that is wrong)[.!?\s-]*$/i;
+// Said to the assistant whatever else is going on, a game included.
+const ADDRESSED_STOP_PATTERN = /^(?:stop|wait|hold on|cancel|pause|quiet|be quiet)[.!?\s-]*$/i;
 const CORRECTION_PATTERN = /\b(?:no|not|wrong|actually|correction|I meant|you said|that's not|that is not)\b/i;
 const QUESTION_OPENING_PATTERN = /^(?:what|why|when|where|who|how|can|could|would|should|did|do|does|is|are)\b/i;
 const NON_SPEECH_PATTERN = /^(?:\[?(?:noise|cough|breath|music|silence|background)\]?|[.!,…\s-]*)$/i;
@@ -25,15 +27,24 @@ const NON_SPEECH_PATTERN = /^(?:\[?(?:noise|cough|breath|music|silence|backgroun
  * question, or a remark too long to be a reaction. People react in any words, so nothing here tries to list them:
  * what remains is `uncertain`, and the call's model judges it once its final transcript is in
  * (`live-voice-overlap-judge.ts`, `live-voice-final-routing.ts`).
+ *
+ * While the person shares their screen (`screenShared`), often playing a game, "No no no!", "What was that?" or "Come
+ * on, get him" are mostly said at the game: only an explicit stop acts at once, and the model judges the rest, told
+ * what they are busy with (owner's game call 2026-11-28).
  */
 export function classifyOverlap(
   transcript: string,
   assistantText = '',
+  { screenShared = false }: { screenShared?: boolean } = {},
 ): OverlapAssessment {
   const text = normalize(transcript);
   if (!text) return { intent: 'uncertain', confidence: 0.1, reason: 'no_stable_text' };
   if (NON_SPEECH_PATTERN.test(text)) return { intent: 'noise', confidence: 0.96, reason: 'non_speech_marker' };
   if (isLikelyEcho(text, assistantText)) return { intent: 'noise', confidence: 0.9, reason: 'assistant_echo' };
+  if (screenShared) {
+    if (ADDRESSED_STOP_PATTERN.test(text)) return { intent: 'hard_stop', confidence: 0.99, reason: 'explicit_stop' };
+    return { intent: 'uncertain', confidence: 0.45, reason: 'overlap_while_screen_shared' };
+  }
   if (HARD_STOP_PATTERN.test(text)) return { intent: 'hard_stop', confidence: 0.99, reason: 'explicit_stop' };
   if (CORRECTION_PATTERN.test(text)) return { intent: 'interrupt', confidence: 0.9, reason: 'correction' };
   const words = text.split(/\s+/).filter(Boolean);

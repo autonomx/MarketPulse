@@ -1,65 +1,280 @@
 @layer features {
-  .rpg-campaign-setup-layout {
-    display: grid;
-    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
-    gap: 1rem;
+  .rpg-campaign-new-panel .rpg-authoring-empty > button {
+    min-height: 40px;
+    padding: 0.55rem 1.1rem;
+    border: 1px solid var(--c-yellow-770);
+    border-radius: 7px;
+    background: linear-gradient(180deg, var(--c-yellow-870), var(--c-yellow-770));
+    color: var(--c-yellow-220);
+    cursor: pointer;
+    font-weight: 800;
   }
 
-  .rpg-campaign-continue-panel,
-  .rpg-campaign-new-panel {
+  .rpg-campaign-new-panel .rpg-authoring-empty > button:focus-visible {
+    outline: 2px solid var(--c-yellow-870);
+    outline-offset: 2px;
+  }
+
+  .rpg-campaign-new-panel .rpg-authoring-empty > button:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  :where(.rpg-authoring-campaign-setup) .rpg-secondary-button {
+    border: 1px solid color-mix(in srgb, var(--c-yellow-770) 32%, transparent);
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--bg-indigo-190-2) 80%, transparent);
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    padding: 0.5rem 0.9rem;
+  }
+
+  .rpg-campaign-setup-refusal {
+    display: grid;
+    justify-items: start;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--fg-red-810) 45%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--bg-indigo-210) 56%, transparent);
+  }
+
+  .rpg-campaign-setup-refusal strong {
+    color: var(--fg-red-810);
+  }
+
+  .rpg-campaign-setup-refusal ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-campaign-continue-panel {
+    margin-bottom: 1rem;
     border: 1px solid color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
     border-radius: 16px;
     background: color-mix(in srgb, var(--bg-slate-150-2) 76%, transparent);
     padding: 1rem;
   }
 
-  .rpg-campaign-continue-panel h3,
-  .rpg-campaign-new-panel h3,
-  .rpg-campaign-new-panel h4 {
-    margin-top: 0;
+  .rpg-campaign-continue-panel h3 {
+    margin: 0 0 0.6rem;
+    font-size: 1rem;
   }
 
-  .rpg-campaign-continue-panel article {
+  .rpg-campaign-continue-panel ul {
     display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rpg-campaign-continue-panel li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 0.65rem;
-    margin-top: 0.75rem;
-    padding: 0.8rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.8rem;
     border: 1px solid color-mix(in srgb, var(--accent-violet-710) 16%, transparent);
     border-radius: 12px;
     background: color-mix(in srgb, var(--bg-indigo-210) 54%, transparent);
   }
 
-  .rpg-campaign-continue-panel article p {
-    margin: 0.25rem 0 0;
-    color: var(--omnix-muted, var(--fg-slate-730));
-    font-size: 0.8rem;
+  .rpg-campaign-continue-panel strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
-  .rpg-campaign-setup-section-heading {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+  .rpg-setup-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+    align-items: start;
     gap: 1rem;
-    margin-bottom: 1rem;
   }
 
-  .rpg-campaign-setup-section-heading p,
-  .rpg-campaign-setup-section-heading h3 {
+  .rpg-setup-steps {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .rpg-setup-step {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--bg-slate-150-2) 76%, transparent);
+    padding: 1.1rem;
+  }
+
+  .rpg-setup-step[hidden] {
+    display: none;
+  }
+
+  .rpg-setup-tabs {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    padding: 3px;
+  }
+
+  .rpg-setup-tabs button {
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--bg-slate-150-2) 76%, transparent);
+    color: var(--omnix-muted, var(--fg-slate-730));
+    cursor: pointer;
+    font-weight: 700;
+    padding: 0.4rem 0.8rem;
+    white-space: nowrap;
+  }
+
+  .rpg-setup-tabs button:hover {
+    color: var(--fg-neutral-1000);
+  }
+
+  .rpg-setup-tabs button[aria-selected='true'] {
+    border-color: var(--c-yellow-770);
+    background: color-mix(in srgb, var(--c-yellow-770) 12%, transparent);
+    color: var(--fg-neutral-1000);
+  }
+
+  .rpg-setup-tabs button:focus-visible {
+    outline: 2px solid var(--c-yellow-870);
+    outline-offset: 1px;
+  }
+
+  .rpg-setup-tabs button > span {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--c-yellow-770) 18%, transparent);
+    color: var(--fg-yellow-870);
+    font-size: 0.82rem;
+  }
+
+  .rpg-setup-step-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .rpg-setup-step-foot > button:last-child:not(:first-child) {
+    margin-left: auto;
+  }
+
+  .rpg-setup-step:first-of-type .rpg-setup-step-foot > button {
+    margin-left: auto;
+  }
+
+  .rpg-setup-step h4,
+  .rpg-setup-step p {
     margin: 0;
   }
 
-  .rpg-campaign-setup-section-heading > span {
-    padding: 0.35rem 0.65rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--c-teal-700) 12%, transparent);
-    color: var(--fg-teal-900);
-    font-size: 0.75rem;
-    font-weight: 800;
+  .rpg-setup-step > p,
+  .rpg-setup-stats > p {
+    color: var(--omnix-muted, var(--fg-slate-730));
+    font-size: 0.88rem;
   }
 
-  .rpg-campaign-new-panel form {
+  .rpg-setup-stats {
     display: grid;
-    gap: 1rem;
+    gap: 0.6rem;
+  }
+
+  .rpg-setup-cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  }
+
+  .rpg-campaign-launch-review summary {
+    min-height: 32px;
+    padding-block: 0.4rem;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .rpg-setup-family {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+    min-width: 0;
+    margin: 0;
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
+    border-radius: 12px;
+    padding: 0.8rem 0.9rem;
+  }
+
+  .rpg-setup-family .rpg-create-kin-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .rpg-setup-family :is(input:not([type='checkbox']), select) {
+    width: auto;
+    max-width: 100%;
+  }
+
+  .rpg-setup-family button {
+    min-height: 36px;
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 28%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--accent-violet-540) 16%, transparent);
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    padding: 0.4rem 0.8rem;
+  }
+
+  .rpg-setup-family button:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  .rpg-setup-summary {
+    display: grid;
+    gap: 0.75rem;
+    position: sticky;
+    top: 1rem;
+    min-width: 0;
+  }
+
+  .rpg-setup-launch {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .rpg-setup-launch p {
+    margin: 0 0 0.5rem;
+  }
+
+  .rpg-setup-launch .rpg-setup-launch-error {
+    margin: 0;
+    color: var(--fg-red-810);
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-setup-launch > button {
+    min-height: 48px;
+    font-size: 1rem;
+  }
+
+  .rpg-setup-launch > button:disabled {
+    cursor: default;
+    opacity: 0.55;
   }
 
   .rpg-campaign-generation-progress {
@@ -98,22 +313,18 @@
     font-size: 0.84rem;
   }
 
-  .rpg-campaign-form-grid {
+  .rpg-campaign-openings {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
+    gap: 0.6rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 
-  .rpg-campaign-form-grid label,
-  .rpg-campaign-feature-grid label,
-  .rpg-campaign-toggle-row label {
-    display: grid;
-    gap: 0.35rem;
-  }
-
-  .rpg-campaign-form-grid label > span,
-  .rpg-campaign-feature-grid label > span,
-  .rpg-campaign-toggle-row label > span {
+  .rpg-campaign-openings legend {
+    margin-bottom: 0.45rem;
+    padding: 0;
     color: var(--fg-violet-810);
     font-size: 0.72rem;
     font-weight: 800;
@@ -121,8 +332,104 @@
     text-transform: uppercase;
   }
 
-  .rpg-campaign-form-grid input,
-  .rpg-campaign-form-grid select {
+  .rpg-campaign-openings label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.7rem;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--bg-indigo-210) 50%, transparent);
+    cursor: pointer;
+  }
+
+  .rpg-campaign-openings label:has(input:checked) {
+    border-color: var(--c-yellow-770);
+    background: color-mix(in srgb, var(--c-yellow-770) 10%, transparent);
+  }
+
+  .rpg-campaign-openings label:focus-within {
+    outline: 2px solid var(--c-yellow-870);
+    outline-offset: 2px;
+  }
+
+  .rpg-campaign-openings input {
+    margin: 0.2rem 0 0;
+    accent-color: var(--c-yellow-770);
+  }
+
+  .rpg-campaign-openings label > span {
+    display: grid;
+    gap: 0.3rem;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-campaign-openings em {
+    color: var(--fg-violet-810);
+    font-size: 0.86rem;
+  }
+
+  .rpg-campaign-openings label > span > span {
+    line-height: 1.45;
+  }
+
+  .rpg-campaign-openings small {
+    color: var(--omnix-muted, var(--fg-slate-730));
+    font-size: 0.8rem;
+  }
+
+  .rpg-campaign-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .rpg-campaign-form-grid label {
+    display: grid;
+    align-content: start;
+    gap: 0.35rem;
+  }
+
+  .rpg-campaign-form-grid label > span {
+    color: var(--fg-violet-810);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .rpg-campaign-form-grid small {
+    color: var(--omnix-muted, var(--fg-slate-730));
+    font-size: 0.8rem;
+  }
+
+  .rpg-campaign-form-grid label.is-check,
+  .rpg-setup-family label:has(> input[type='checkbox']) {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+  }
+
+  .rpg-campaign-form-grid label.is-check > span {
+    color: inherit;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .rpg-campaign-form-grid input[type='checkbox'] {
+    width: 1.15rem;
+    height: 1.15rem;
+    padding: 0;
+    accent-color: var(--c-yellow-770);
+  }
+
+  .rpg-campaign-form-grid input:not([type='checkbox']),
+  .rpg-campaign-form-grid select,
+  .rpg-campaign-form-grid textarea {
     width: 100%;
     box-sizing: border-box;
     border: 1px solid color-mix(in srgb, var(--accent-violet-710) 24%, transparent);
@@ -132,58 +439,69 @@
     padding: 0.7rem 0.8rem;
   }
 
-  .rpg-campaign-toggle-row,
-  .rpg-campaign-feature-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
+  .rpg-campaign-form-grid textarea {
+    font: inherit;
+    resize: vertical;
   }
 
-  .rpg-campaign-toggle-row label,
-  .rpg-campaign-feature-grid label {
-    display: flex;
-    align-items: center;
-    grid-template-columns: auto 1fr;
-    padding: 0.55rem 0.7rem;
-    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 16%, transparent);
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--bg-indigo-210) 50%, transparent);
+  .rpg-campaign-form-grid .rpg-campaign-field-wide {
+    grid-column: 1 / -1;
   }
 
   .rpg-campaign-launch-review {
-    border: 1px solid color-mix(in srgb, var(--c-blue-710-2) 24%, transparent);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--bg-indigo-210) 66%, transparent);
-    padding: 0.9rem;
+    border: 1px solid color-mix(in srgb, var(--c-yellow-770) 30%, transparent);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--bg-slate-150-2) 88%, transparent);
+    padding: 1rem;
+  }
+
+  .rpg-campaign-launch-review h3 {
+    margin: 0 0 0.75rem;
   }
 
   .rpg-campaign-launch-review dl {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.65rem;
+    gap: 0.7rem;
     margin: 0;
-  }
-
-  .rpg-campaign-launch-review dl > div {
-    padding: 0.7rem;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--bg-blue-130) 54%, transparent);
   }
 
   .rpg-campaign-launch-review dt {
     color: var(--omnix-muted, var(--fg-slate-730));
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .rpg-campaign-launch-review dd {
-    margin: 0.25rem 0 0;
+    margin: 0.1rem 0 0;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-campaign-launch-review details {
+    margin-top: 0.75rem;
+    color: var(--omnix-muted, var(--fg-slate-730));
+    font-size: 0.8rem;
+  }
+
+  .rpg-campaign-launch-review details p {
+    margin: 0;
   }
 
   @media (max-width: 920px) {
-    .rpg-campaign-setup-layout,
-    .rpg-campaign-form-grid,
-    .rpg-campaign-launch-review dl {
-      grid-template-columns: 1fr;
+    .rpg-setup-form,
+    .rpg-campaign-form-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* One column: the review comes last, and the button stays in reach all the way down. */
+    .rpg-setup-summary {
+      display: contents;
+    }
+
+    .rpg-setup-launch {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      padding: 0.75rem 0;
+      background: linear-gradient(transparent, var(--bg-indigo-170) 30%);
     }
   }
 }

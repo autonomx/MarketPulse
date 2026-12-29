@@ -2,19 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { AssetListResponse, JobListResponse, ReportListResponse } from '../../api/client';
 import { rpgTurnOutputText } from './rpgStoryState';
 import { createRpgWorkspaceState, progressPercent, safeSessionId } from './rpgUiState';
-import { speakerLabel } from './rpgUiRecords';
 import { fixture } from '../../test/fixture';
 
 describe('rpg UI state', () => {
-  it('keeps preview data until live RPG sessions are available', () => {
-    const state = createRpgWorkspaceState({});
+  it('shows nothing invented before a campaign has been read', () => {
+    const state = createRpgWorkspaceState({ selectedSessionId: 'session:one', selectedSessionTitle: 'The Salt Road' });
 
-    expect(state.jobCards).toHaveLength(3);
-    expect(state.jobCards[0]).toMatchObject({ source: 'preview', title: 'rpg.turn' });
-    expect(state.selectedSessionSummary).toMatchObject({ source: 'preview', title: 'Preview campaign' });
-    expect(state.heroSummary).toMatchObject({ source: 'preview', name: 'Alyndra' });
-    expect(state.worldStateRows.map((row) => row.label)).toContain('Calendar / Season');
-    expect(state.worldStateRows.map((row) => row.label)).toContain('Hazards');
+    expect(state.selectedSessionSummary).toMatchObject({ id: 'session:one', title: 'The Salt Road' });
+    expect(state.heroSummary).toMatchObject({ avatar: '?', name: 'Loading your hero' });
+    expect(state.here).toEqual({ people: [], exits: [] });
+    for (const list of [state.jobCards, state.partyMembers, state.activeQuests, state.inventoryItems, state.quickActions,
+      state.hotbarAbilities, state.npcRelationships]) expect(list).toEqual([]);
   });
 
   it('reads a listed campaign turn count from its manifest, and shows none for a fresh one', () => {
@@ -83,7 +81,7 @@ describe('rpg UI state', () => {
     expect(state.rpgJobs).toHaveLength(1);
     expect(state.rpgAssets).toHaveLength(1);
     expect(state.rpgReports).toHaveLength(1);
-    expect(state.jobCards[0]).toMatchObject({ id: 'job:rpg', progress: 25, source: 'live', title: 'rpg.turn' });
+    expect(state.jobCards[0]).toMatchObject({ id: 'job:rpg', progress: 25, title: 'rpg.turn' });
   });
 
   it('binds a live session to its published World Forge world', () => {
@@ -229,7 +227,7 @@ describe('rpg UI state', () => {
               context: { location_label: 'Rusty Flagon Tavern' },
             },
             player: { name: 'Mira Vale', reputation: { label: 'Trusted', score: 61 } },
-            relationships: [{ name: 'Bran', stance: 'Ally', score: 82 }],
+            relationships: [{ name: 'Bran', stance: 'Ally', score: 82 }, { name: 'Dov', stance: 'Friend', member: true }, { name: 'Lio', stance: 'Dead', dead: true }],
             encounter: { status: 'active', title: 'Road encounter', enemies: [{ name: 'Lookout' }] },
           },
         },
@@ -246,6 +244,8 @@ describe('rpg UI state', () => {
     expect(rows.Temperature).toBe('7C');
     expect(rows.Reputation).toBeUndefined();
     expect(state.npcRelationships[0]).toEqual({ name: 'Bran', stance: 'Ally', score: 82 });
+    expect(state.npcRelationships[1]).toMatchObject({ name: 'Dov', stance: 'Friend', member: true });  // a member's number is not shown (party.md, 2)
+    expect(state.npcRelationships[2]).toMatchObject({ name: 'Lio', stance: 'Dead', dead: true });  // finished (Q-182)
   });
 
   it('derives player rail content from live session state when available', () => {
@@ -266,12 +266,19 @@ describe('rpg UI state', () => {
               mana: { current: 8, max: 20 },
               xp: 350,
               xp_to_next: 500,
+              unspent_points: 3,
+              stats: { strength: 12, dexterity: 15, constitution: 9, intelligence: 10, wisdom: 11, charisma: 8 },
               currency: { gold: 17, silver: 5, copper: 2 },
               reputation: { label: 'Trusted', score: 18 },
               equipment: [{ name: 'Shortbow', slot: 'weapon' }],
               inventory: { items: [{ name: 'Ration', quantity: 3 }] },
             },
-            party: [{ name: 'Bran', role: 'Innkeeper', level: 2, hp: 18, max_hp: 22 }],
+            party: [{ name: 'Bran', role: 'Innkeeper', level: 2, hp: 18, max_hp: 22 },
+              { name: 'Dov', role: 'guide', hp: 20, max_hp: 20, kind: 'hireling', wage: 30, bond: 'friend', offer: true, waiting: 'Mill', romance: 'Courting you. They\'d want to be the only one.' },
+              { name: 'Kit', role: 'scout', hp: 0, max_hp: 12, body: ['hungry', 'weary'], learn: 1,
+                conditions: [{ kind: 'illness', label: 'feverish and weak', stage: 'grave' }, { kind: 'injury', label: 'scarred' }],
+                powers: [{ ability_id: 'mend', name: 'Mend', description: 'Closes a wound.', told: {}, used_today: true }],
+                can_learn: [{ ability_id: 'spark', name: 'Spark', description: '', told: { source: 'Magic', shape: 'one foe' } }] }],
             quests: [{ title: 'Find the Quarry Trail', objective: 'Ask Bran about the old quarry road.', status: 'active' }],
           },
           // The needs as the view carries them; an older climate copy beside them is not read.
@@ -288,22 +295,65 @@ describe('rpg UI state', () => {
 
     const state = createRpgWorkspaceState({ inventory, selectedSessionId: 'player-live' });
 
-    expect(state.heroSummary).toMatchObject({ source: 'live', avatar: 'M', name: 'Mira Vale', subtitle: 'Level 4 • Scout', origin: 'Caravan outrider', xpLabel: '350 / 500', xpPercent: 70, gold: '17g 5s 2c' });
+    expect(state.heroSummary).toMatchObject({ avatar: 'M', name: 'Mira Vale', subtitle: 'Level 4 • Scout', origin: 'Caravan outrider', xpLabel: '350 / 500', xpPercent: 70, gold: '17g 5s 2c' });
+    // The sheet's attributes with their modifiers, and the growth points waiting (ability-trees.md).
+    expect(state.heroSummary.pointsWaiting).toBe(3);
+    expect(state.heroSummary.attributes.map(({ id, value, modifier }) => [id, value, modifier])).toEqual([
+      ['strength', 12, '+1'], ['dexterity', 15, '+2'], ['constitution', 9, '-1'],
+      ['intelligence', 10, '+0'], ['wisdom', 11, '+0'], ['charisma', 8, '-1'],
+    ]);
     expect(state.heroStats).toEqual([
       { label: 'HP', value: '42 / 50', percent: 84, tone: 'danger' },
       { label: 'Stamina', value: '31 / 40', percent: 78, tone: 'success' },
       { label: 'Mana', value: '8 / 20', percent: 40, tone: 'mana' },
     ]);
     expect(state.partyMembers[0]).toMatchObject({ avatar: 'B', name: 'Bran', role: 'Lv. 2 Innkeeper', hp: '18 / 22', percent: 82 });
+    expect(state.partyMembers[0].wage).toBeUndefined();
+    expect(state.partyMembers[1]).toMatchObject({ name: 'Dov', wage: '3 silver a day', bond: 'Friend', offer: true, waiting: 'Mill', romance: 'Courting you. They\'d want to be the only one.' });
+    expect(state.partyMembers[2]).toMatchObject({ name: 'Kit', down: true, body: 'Hungry, weary' });  // party.md, 4
+    expect(state.partyMembers[2].conditions).toEqual([{ label: 'feverish and weak', grave: true }, { label: 'scarred' }]);
+    expect(state.partyMembers[2].powers).toEqual([{ id: 'mend', name: 'Mend', lines: ['Closes a wound.'], usedToday: true }]);  // powers.md, 8
+    expect(state.partyMembers[2].canLearn).toEqual([{ id: 'spark', name: 'Spark', lines: ['Magic · one foe'], usedToday: false }]);
+    expect(state.partyMembers[1].down).toBeUndefined();
+    expect(state.partyMembers[0].bond).toBeUndefined();
     expect(state.activeQuests[0]).toMatchObject({ title: 'Find the Quarry Trail', detail: 'Ask Bran about the old quarry road.' });
     expect(state.inventoryItems[0]).toMatchObject({ label: 'Ration', count: '3' });
-    expect(state.survival).toMatchObject({ source: 'live', status: 'Critical', warnings: [] });
+    expect(state.survival).toMatchObject({ status: 'Critical', warnings: [] });
     expect(state.survival.needs).toEqual([
       { id: 'hunger', label: 'Hunger', percent: 72, severity: 'warning', value: '72 / 100' },
       { id: 'thirst', label: 'Thirst', percent: 41, severity: 'stable', value: '41 / 100' },
       { id: 'fatigue', label: 'Fatigue', percent: 86, severity: 'critical', value: '86 / 100' },
     ]);
-    expect(state.survival.actions.map((action) => action.command)).toEqual(['I eat rations', 'I drink water', 'I rest']);
+    expect(state.survival.actions.map((action) => action.command)).toEqual([
+      'I eat a ration', 'I drink from my waterskin', 'I look for water nearby', 'I forage for food', 'I rest']);
+  });
+
+  it('words the body over time the player view gives (needs.md): effects, the waterskin, worn points, the penalty', () => {
+    const state = createRpgWorkspaceState({ selectedSessionId: 'body-live', inventory: { sessions: [{
+      session_id: 'body-live',
+      title: 'Body campaign',
+      needs: {
+          hunger: { value: 90, level: 'critical' }, thirst: { value: 20, level: 'stable' },
+          fatigue: { value: 88, level: 'critical' }, level: 'critical',
+          waterskin: { draughts: 3, holds: 5, quality: 'foul', carried: 1 },
+          effects: [{ kind: 'sick', label: 'Sick', minutes_left: 320 }],
+          worn: { strength: 2 }, fatigue_penalty: 1, going_without: { hunger: 'weakening', thirst: '' },
+      },
+    }] } });
+    expect(state.survival.waterskin).toBe('3 of 5 draughts, foul');
+    expect(state.survival.effects).toEqual([{ kind: 'sick', label: 'Sick', timeLeft: '5 h 20 min' }]);
+    expect(state.survival.warnings).toEqual([
+      'Without food: weakening', 'Weakened: strength −2', 'Exhausted: −1 to every check and attack']);
+  });
+
+  it('says the purse in the world money and the trade goods carried (world-economy.md, 3 and 20)', () => {
+    const session = { manifest: { session_id: 'trader', title: 'Trader' }, state: { world: {}, scene: {}, player: { name: 'Ana' } },
+      purse: { total: 250, said: '250 credits', load: { bulk: 3, capacity: 10 } } };
+    const state = createRpgWorkspaceState({
+      inventory: { sessions: [session] }, jobs: fixture({ jobs: [], has_more: false }),
+      selectedSessionId: 'trader', selectedSession: session,
+    } as unknown as Parameters<typeof createRpgWorkspaceState>[0]);
+    expect(state.heroSummary).toMatchObject({ gold: '250 credits', load: '3 / 10' });
   });
 
   it('hydrates a bounded session summary from the selected session detail', () => {
@@ -350,7 +400,7 @@ describe('rpg UI state', () => {
       },
     });
 
-    expect(state.heroSummary).toMatchObject({ source: 'live', name: 'Elara', subtitle: 'Level 1 • Frontier Scout', xpLabel: '0 / 100', gold: '0g' });
+    expect(state.heroSummary).toMatchObject({ name: 'Elara', subtitle: 'Level 1 • Frontier Scout', xpLabel: '0 / 100', gold: '0g' });
     expect(state.heroStats.map((stat) => stat.value)).toEqual(['92 / 92', '91 / 91', '30 / 30']);
     expect(state.partyMembers).toEqual([]);
     expect(state.activeQuests[0]).toMatchObject({ title: 'Rumor at the Rusty Flagon', detail: 'Ask Bran which rumor is true.' });
@@ -378,8 +428,17 @@ describe('rpg UI state', () => {
               { id: 'ration', name: 'Trail rations', quantity: 3, category: 'food', actions: ['use', 'drop', 'sell'], worn: false },
               { id: 'cloak', name: 'Travel Cloak', quantity: 1, category: 'clothing', description: 'keeps the rain off',
                 actions: ['unequip', 'drop', 'sell'], worn: true },
+              { id: 'bow', name: 'Ash Longbow', quantity: 1, category: 'weapon', actions: ['equip', 'drop', 'sell'], worn: false,
+                card: { kind: 'bow', rarity: 'epic', now: ['damage 1-4', 'range 4'], full: ['damage 5-16', 'range 4'],
+                  full_level: 10, price: '4 points a shot', ammunition: 'Arrows · 14', made_for: 'Brenna', handling: ['two-handed', 'ranged'], properties: [{ name: 'keen', gives: 'accuracy +1' }],
+                  compare: { against: 'your Iron Dagger', changes: ['+1 damage', '-1 accuracy'],
+                    text: '+1 damage, -1 accuracy against your Iron Dagger' } } },
             ],
           },
+        },
+        gear_sheet: {
+          fights: [{ label: 'armour', total: '3', from: [{ name: 'Iron Hauberk', amount: '+3' }] }],
+          checks: [{ label: 'sneak checks', total: '+1', from: [{ name: 'Cloak of the Owl', amount: '+2' }, { name: 'armour', amount: '-1' }] }],
         },
         simulation_state: {
           player_state: {
@@ -395,8 +454,20 @@ describe('rpg UI state', () => {
     expect(state.inventoryItems.map(({ count, label, actions, worn }) => ({ count, label, actions, worn }))).toEqual([
       { count: '3', label: 'Trail rations', actions: ['use', 'drop', 'sell'], worn: false },
       { count: '1', label: 'Travel Cloak', actions: ['unequip', 'drop', 'sell'], worn: true },
+      { count: '1', label: 'Ash Longbow', actions: ['equip', 'drop', 'sell'], worn: false },
     ]);
     expect(state.inventoryItems[1]).toMatchObject({ category: 'clothing', description: 'keeps the rain off' });
+    // Its card as the rules make it (gear-and-items.md section 9).
+    expect(state.inventoryItems[2].card).toEqual({
+      kind: 'bow', rarity: 'epic', now: ['damage 1-4', 'range 4'], full: ['damage 5-16', 'range 4'], fullLevel: 10,
+      price: '4 points a shot', ammunition: 'Arrows · 14',
+      madeFor: 'Brenna', handling: ['two-handed', 'ranged'], properties: [{ name: 'keen', gives: 'accuracy +1' }],
+      compare: { against: 'your Iron Dagger', changes: ['+1 damage', '-1 accuracy'],
+        text: '+1 damage, -1 accuracy against your Iron Dagger' },
+    });
+    expect(state.inventoryItems[0].card).toBeUndefined();
+    expect(state.heroSummary.gearSheet?.checks[0]).toEqual({ label: 'sneak checks', total: '+1',
+      from: [{ name: 'Cloak of the Owl', amount: '+2' }, { name: 'armour', amount: '-1' }] });
   });
 
   it('projects registered service offers from the latest turn contract', () => {
@@ -542,7 +613,8 @@ describe('rpg UI state', () => {
       speaker,
       visible_response: {
         narration: `${speaker} considers the question.`,
-        messages: [{ kind: 'npc_dialogue', speaker, text: line }],
+        voices: { narration: [{ speaker_id: 'npc:bran', start: 0, end: speaker.length }] },
+        messages: [{ kind: 'npc_dialogue', speaker, speaker_id: 'npc:bran', text: line }],
       },
     });
     const state = createRpgWorkspaceState({
@@ -570,6 +642,12 @@ describe('rpg UI state', () => {
       'Bran',
     ]);
     expect(state.storyMessages.map((message) => message.interactionId)).toContain('interaction:79');
+    // Read aloud after a reload as on the turn: each line in its speaker's voice, a quote in narration in its own.
+    const npc = state.storyMessages.find((message) => message.tone === 'npc');
+    const narration = state.storyMessages.find((message) => message.messageKind === 'narration');
+    expect(npc?.speakerId).toBe('npc:bran');
+    expect(narration?.speakerId).toBe('narrator');
+    expect(narration?.voices).toEqual([{ speaker_id: 'npc:bran', start: 0, end: 4 }]);
   });
 
   it('merges canonical mechanic fields without hiding projected player identity', () => {
@@ -755,62 +833,5 @@ describe('rpgTurnOutputText', () => {
   it('still reads outputs that carry the text', () => {
     expect(rpgTurnOutputText({ type: 'rpg_turn_response', content: 'You see a door.' })).toBe('You see a door.');
     expect(rpgTurnOutputText(undefined)).toBeUndefined();
-  });
-});
-
-describe('createRpgWorkspaceState and the campaign as loaded', () => {
-  const listed = { manifest: { session_id: 'session:played', title: 'Played', updated_at: '2026-06-16T00:00:00Z', turn_count: 0 }, state: { location: 'Old Town' } };
-
-  it('takes the place and the turn from the loaded campaign, not the list row that lags behind it', () => {
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: { manifest: listed.manifest, state: { location: 'Night Market', turn_count: 7 } },
-    });
-    expect(state.selectedSessionSummary).toMatchObject({ title: 'Played', location: 'Night Market', turnLabel: 'Turn 7' });
-    expect(state.journalDetail.bullets).toContain('Turn 7');
-  });
-
-  it('counts the turns the story holds when the count has not caught up', () => {
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: {
-        manifest: listed.manifest,
-        state: { location: 'Old Town' },
-        runtime_state: { recent_interactions: [{ player_input: 'I ask Helix' }, { player_input: 'I look' }] },
-      },
-    });
-    expect(state.selectedSessionSummary.turnLabel).toBe('Turn 2');
-  });
-
-  it('reads who is here and where the paths lead from the player view', () => {
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: { manifest: listed.manifest, state: {}, here: { people: ['Helix', 7, ''], exits: ['Night Market'] } },
-    });
-    expect(state.here).toEqual({ people: ['Helix'], exits: ['Night Market'] });
-  });
-
-  it('keeps every quest with how it stands', () => {
-    const quests = Array.from({ length: 6 }, (_, index) => ({ title: `Quest ${index}`, status: index ? 'available' : 'completed' }));
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: { manifest: listed.manifest, state: { quests } },
-    });
-    expect(state.activeQuests).toHaveLength(6);
-    expect(state.activeQuests[0]).toMatchObject({ title: 'Quest 0', status: 'completed', detail: '' });
-  });
-});
-
-describe('speakerLabel', () => {
-  it('never shows the player a raw person id', () => {
-    expect(speakerLabel('npc:helix')).toBe('Helix');
-    expect(speakerLabel('npc:old_harbor-master')).toBe('Old harbor master');
-    expect(speakerLabel('npc:')).toBe('Someone');
-    expect(speakerLabel('Captain Rhea')).toBe('Captain Rhea');
-    expect(speakerLabel('Omnix (Narrator)')).toBe('Omnix (Narrator)');
   });
 });

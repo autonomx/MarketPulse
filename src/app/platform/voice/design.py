@@ -235,6 +235,45 @@ def _save_designed(job: Any, job_store: Any, *, name: str, language: str, descri
     return save(job, clone_payload, wav, job_store=job_store)
 
 
+def design_castable_voice(job: Any, job_store: Any, *, name: str, label: str, description: str, casting: str,
+                          language: str = "en") -> dict[str, str]:
+    """A character's own voice (docs/rpg/design/designed-voices.md, Q-153): one render of the language's reference
+    passage from ``description``, saved to the library like any designed voice and listed as castable under ``label``
+    with ``casting`` to be matched by. Returns its ``voice_id`` and ``revision``.
+
+    One render, no candidates (Q-154). The library name carries a token of the job and the name, so designing a
+    character again makes a new voice rather than overwriting the one campaigns hear now. Raises
+    ``TtsEngineNotLoaded`` while the design engine is not swapped in: the caller's job waits for it
+    (``jobs.wait_for_engine``)."""
+    import hashlib
+
+    from app.providers.qwen3_voice_design_provider import DESIGN_DEFAULTS, design_model_revision
+    from app.providers.tts_priority import generation_class
+
+    from .jobs import execute_clone_profile
+    from .voice_casting import castable_voices, list_castable
+    from .watermarking import mark
+
+    description = _description({"description": description})
+    language = _language(language)
+    language = language if language in REFERENCE_PASSAGES else "en"
+    passage = REFERENCE_PASSAGES[language]
+    seed = _seeds({})[0]
+    engine = _design_engine()
+    with generation_class("offline"):
+        wav, duration = _render(engine, passage, description=description, seed=seed, language=language)
+    wav, _watermark = mark(wav)
+    token = hashlib.sha256(f"{getattr(job, 'id', '')}:{name}:{label}".encode("utf-8")).hexdigest()[:6]
+    profile = f"{_text(name, 48)} {_text(label, 24)} {token}".strip()
+    result = _save_designed(job, job_store, name=profile, language=language, description=description, seed=seed,
+                            wav=wav, passage=passage, duration=duration, notes=f"Designed for {_text(name, 80)}",
+                            defaults=DESIGN_DEFAULTS, revision=design_model_revision(), save=execute_clone_profile)
+    voice_id = str(result["output_refs"][0]["asset_id"]).removeprefix("voice-cloning:")
+    list_castable(voice_id, name=_text(f"{name} ({label})" if label else name, 120), description=_text(casting, 160))
+    revision = next((row["revision"] for row in castable_voices() if row["voice_id"] == voice_id), "")
+    return {"voice_id": voice_id, "revision": revision}
+
+
 def blend_engine_id() -> str:
     """The first catalogued engine that blends speaker embeddings (``VOICE_BLEND``), or empty."""
     from app.providers.catalog import VOICE_BLEND, specs

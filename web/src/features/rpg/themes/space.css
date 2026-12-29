@@ -1,0 +1,56 @@
+/* The Space table theme (play-screen-look.md, 6.4): its tokens and nothing else (6.6). Its art is set
+   on the workspace from its kit manifest in rpgTableThemes.ts; it has one brightness and never reads the app's. */
+@layer themes {
+  [data-rpg-theme="space"] {
+    --rpg-surface: #0c1424;
+    --rpg-surface-raised: #111c31;
+    --rpg-surface-sunken: #080e1a;
+    --rpg-ink: #e4efff;
+    --rpg-ink-muted: #a3b8d8;
+    --rpg-rule: #1d2b45;
+    --rpg-edge: #4f7fc4;
+    --rpg-accent: #5ab0ff;
+    --rpg-accent-text: #7cc4ff;
+    --rpg-accent-ink: #04101f;
+    --rpg-highlight: #9fd8ff;
+    --rpg-focus: #7cc4ff;
+    --rpg-hover-surface: #16243d;
+    --rpg-pressed-surface: #1c2d4b;
+    --rpg-disabled-ink: #5f7294;
+    --rpg-disabled-surface: #0f1828;
+    --rpg-danger: #ff9090;
+    --rpg-success: #6fe0a8;
+    --rpg-warning: #ffd27a;
+    --rpg-meter-health: #ff6b6b;
+    --rpg-meter-stamina: #5fd39b;
+    --rpg-meter-mana: #5ab0ff;
+    --rpg-meter-needs: #f4c35e;
+    --rpg-meter-xp: #a58bff;
+    --rpg-meter-track: #1d2a44;
+    --rpg-icon-colour: #7cc4ff;
+    --rpg-shadow: #000000;
+    --rpg-glare: #eaf4ff;
+    --rpg-frame-fill: #050912;
+    --rpg-frame-ink: #dceaff;
+    --rpg-frame-focus: #7cc4ff;
+    --rpg-frame-danger: #ffa3a3;
+    --rpg-frame-success: #6fe0a8;
+    --rpg-frame-warning: #ffd27a;
+    --rpg-speech: #1c3a66;
+    --rpg-speech-ink: #eaf4ff;
+
+    --rpg-accent-fill: linear-gradient(120deg, var(--rpg-accent), var(--rpg-highlight));
+    --rpg-glow: 0 0 0.9rem color-mix(in srgb, var(--rpg-accent) 55%, transparent);
+    --rpg-surface-fill: linear-gradient(180deg, var(--rpg-surface-raised), var(--rpg-surface));
+    --rpg-surface-shadow: inset 0 0 2.5rem color-mix(in srgb, var(--rpg-accent) 20%, transparent), 0 0 1.1rem color-mix(in srgb, var(--rpg-accent) 18%, transparent);
+    --rpg-frame-slice: 76;
+    --rpg-frame-width: 10px;
+    --rpg-frame-reach: 36px;
+    --rpg-radius: 11px;
+    --rpg-backdrop-scrim: color-mix(in srgb, var(--rpg-frame-fill) 35%, transparent);
+
+    --rpg-story-font: 'Segoe UI', system-ui, sans-serif;
+    --rpg-heading-font: 'Omnix Exo 2', 'Segoe UI', sans-serif;
+    --rpg-story-size: 1rem;
+  }
+}

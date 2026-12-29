@@ -9,10 +9,12 @@ from types import SimpleNamespace
 from typing import Any
 
 from app.assets import AssetRecord, AssetType, default_asset_store
+from app.gpu.lock import MUSIC_HAS_GPU, gpu_job
 from app.jobs.models import JobStatus
 from app.runtime.ports import optional
 
 from app.jobs.errors import JobClaimConflict
+from app.jobs.gpu_turns import step_back, step_back_for
 from app.jobs.handlers import JobRun, PermanentJobError, RetryableJobError
 from app.jobs.inline_execution import require_execution_authority
 from app.jobs.models import (
@@ -78,10 +80,14 @@ def run_image_job(
 ) -> JobRecord:
     """Generate one image, index its file and complete the job; a failure raises under its own code.
 
+    While a song is being made the job goes back to its queue instead (``app.jobs.gpu_turns``).
     The run completes the job itself, because the avatar finisher reconciles a character's avatars only once
     its job reads as completed.
     """
     job_store, job, request = run.store, run.job, run.input
+    if request.load_if_needed and run.attempt > 1:
+        # The worker before this one died with it. Loading the model again is the player's to ask for.
+        raise _final_failure("")
     _update_progress(
         job_store,
         job.id,
@@ -120,11 +126,22 @@ def run_image_job(
     )
     provider_payload["_progress_callback"] = _generation_progress(job_store, job.id)
     try:
-        result = generate_fn(provider_payload)
+        with gpu_job("image"):
+            result = generate_fn(provider_payload)
     except Exception as exc:
+        waiting = step_back_for(job_store, job, exc)
+        if waiting is not None:
+            return waiting
+        if request.load_if_needed:
+            raise _final_failure(str(exc)) from exc
         raise RetryableJobError("image_generation_failed", str(exc) or "Image generation failed") from exc
 
     if not bool(getattr(result, "ok", False)):
+        waiting = step_back(job_store, job) if getattr(result, "error", "") == MUSIC_HAS_GPU else None
+        if waiting is not None:
+            return waiting
+        if request.load_if_needed:
+            raise _final_failure(str(getattr(result, "error", "") or ""), getattr(result, "metadata", None))
         raise RetryableJobError(
             "image_generation_failed",
             str(getattr(result, "error", "") or "Image generation failed"),
@@ -157,10 +174,14 @@ def run_image_job(
             asset_store or default_asset_store(),
         )
     except FileNotFoundError as exc:
+        if request.load_if_needed:
+            raise _final_failure(str(exc)) from exc
         raise RetryableJobError("image_output_missing", str(exc)) from exc
     except JobClaimConflict:
         raise
     except Exception as exc:
+        if request.load_if_needed:
+            raise _final_failure(str(exc)) from exc
         message = str(exc) or "Image asset could not be stored"
         code = (
             "avatar_frame_quality_rejected"
@@ -186,6 +207,16 @@ def run_image_job(
     if finisher is not None:
         finisher.completed(job)
     return completed or job
+
+
+def _final_failure(error: str, metadata: Any = None) -> PermanentJobError:
+    """Why a job that loads its own model ended. What stopped it won't be better a second later: it isn't retried."""
+    if error in {"image_memory_short", "image_model_not_downloaded", "image_generation_disabled"}:
+        reason = str(metadata.get("reason") or "") if isinstance(metadata, dict) else ""
+        return PermanentJobError(error, reason)
+    if error.startswith(("image_service_unreachable", "image_service_not_configured")):
+        return PermanentJobError("image_service_unreachable")
+    return PermanentJobError("image_generation_failed", "The picture couldn't be painted")
 
 
 def _shared_output_path(result: Any) -> str:

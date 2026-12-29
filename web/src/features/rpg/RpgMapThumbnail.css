@@ -1,0 +1,48 @@
+@layer features {
+  /* The map of where the hero stands, over the card's placeholder art and pin. */
+  .rpg-map-thumbnail {
+    background: var(--bg-indigo-210);
+    display: block;
+    height: 100%;
+    inset: 0;
+    position: absolute;
+    width: 100%;
+    z-index: 2;
+  }
+
+  /* The minimap's frame fills the card, over its placeholder art; the map and its zoom controls inside it. */
+  .rpg-grid-minimap.rpg-map-thumbnail-frame {
+    inset: 0;
+    position: absolute;
+    z-index: 2;
+  }
+
+  /* A place on the map is named under it when the pointer is over it; drawn by the art, only lit here. */
+  .rpg-map-thumbnail-place {
+    fill: transparent;
+    pointer-events: all;
+    stroke: transparent;
+  }
+
+  .rpg-map-thumbnail-place:hover {
+    fill: color-mix(in srgb, var(--accent-indigo-600) 16%, transparent);
+    stroke: color-mix(in srgb, var(--accent-indigo-600) 60%, transparent);
+    stroke-width: 0.3%;
+  }
+
+  .rpg-map-thumbnail-hero-halo {
+    fill: color-mix(in srgb, var(--accent-indigo-600) 35%, transparent);
+  }
+
+  .rpg-map-thumbnail-person {
+    fill: var(--c-green-650);
+    stroke: var(--accent-slate-940);
+    stroke-width: 0.3%;
+  }
+
+  .rpg-map-thumbnail-hero-dot {
+    fill: var(--accent-indigo-600);
+    stroke: var(--accent-slate-940);
+    stroke-width: 0.35%;
+  }
+}

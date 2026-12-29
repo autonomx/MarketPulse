@@ -80,6 +80,27 @@
     background: linear-gradient(90deg, var(--c-orange-580), var(--c-red-720));
   }
 
+  .rpg-survival-water {
+    display: flex;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    margin: 0;
+  }
+
+  .rpg-survival-effects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.72rem;
+  }
+
+  .rpg-survival-effects li span {
+    color: var(--mantine-color-dimmed, var(--fg-neutral-730));
+  }
+
   .rpg-survival-warnings {
     display: flex;
     flex-wrap: wrap;

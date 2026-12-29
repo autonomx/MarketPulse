@@ -101,6 +101,24 @@ def maybe_apply_migrations_on_start(
     return True
 
 
+def assert_cloud_database_role(database) -> None:
+    """A shared server keeps accounts apart in the database itself (plan 5.6): refuse a role that skips it.
+
+    Row-level security does not bind a superuser or a ``BYPASSRLS`` role; every tenant table is ``FORCE``d, so
+    the tables' owner is bound. Migrations may run as the owner role; the serving processes may not skip it.
+    """
+    with database.connection() as connection:
+        row = connection.execute(
+            "SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"
+        ).fetchone()
+    if row is None or row[1] or row[2]:
+        name = row[0] if row is not None else "?"
+        raise RuntimeError(
+            f"OMNIX_PROFILE=cloud refuses the database role {name}: it is a superuser or BYPASSRLS, so one account "
+            "could read another's rows. Connect OMNIX_DATABASE_URL as the runtime role (omnix_app, docs/OPERATIONS.md)."
+        )
+
+
 def create_production_app(config: RuntimeConfig | None = None):
     config = config or RuntimeConfig.from_environment(environment())
     maybe_apply_migrations_on_start(config)
@@ -141,6 +159,17 @@ def create_production_app(config: RuntimeConfig | None = None):
     settings_service = SettingsService(database, tenant_provider.current, specs=core_setting_specs())
     from app.settings.access import install_settings_service
     install_settings_service(settings_service)
+    if config.is_cloud:
+        assert_cloud_database_role(database)
+        # Each workspace's own model and search keys (CH-1); a missing or malformed
+        # OMNIX_SECRET_KEY stops startup here rather than at a user's first call.
+        from app.security.workspace_secrets import (
+            SecretKeyring,
+            WorkspaceSecretStore,
+            install_workspace_secret_store,
+        )
+
+        install_workspace_secret_store(WorkspaceSecretStore(database, SecretKeyring.from_environment(environment())))
     from app.platform.live_voice.hardware_policy import apply_live_voice_process_defaults
 
     apply_live_voice_process_defaults()

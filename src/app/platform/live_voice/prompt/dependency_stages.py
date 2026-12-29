@@ -76,7 +76,10 @@ def _settings_cache_key() -> tuple[Any, ...]:
     except RuntimeError:
         service_key = ("unavailable", _MEMORY_SETTINGS_OVERRIDE_REVISION)
     environment_values = tuple((name, environment().get(name)) for name in _SETTINGS_ENV_NAMES)
-    return (*service_key, environment_values)
+    # Settings are each workspace's own: one account's must never answer for another's (cloud hosting plan 5.6).
+    from app.runtime.tenant_context import current_tenant
+
+    return (*service_key, current_tenant().workspace_id, environment_values)
 
 
 def _record_stage(name: str, elapsed_ms: float) -> None:

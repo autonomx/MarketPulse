@@ -40,7 +40,11 @@ export type AssistantContextState = {
 
 type LocalWorkspacePickResponse = components['schemas']['LocalWorkspacePickResponse'];
 type DisplayMediaDevices = MediaDevices & {
-  getDisplayMedia?: (constraints?: { video?: boolean | MediaTrackConstraints; audio?: boolean }) => Promise<MediaStream>;
+  getDisplayMedia?: (constraints?: {
+    video?: boolean | MediaTrackConstraints;
+    audio?: boolean | MediaTrackConstraints;
+    systemAudio?: 'include' | 'exclude';
+  }) => Promise<MediaStream>;
 };
 
 export const DEFAULT_DEEP_RESEARCH_PAGES = 12;
@@ -67,6 +71,12 @@ function initialState(): AssistantContextState {
 }
 
 let state: AssistantContextState = initialState();
+// Whether a new share asks for the screen's sound too: movie mode hears the film (set by Companion Watch).
+let shareAudioWanted: () => boolean = () => false;
+
+export function setDesktopShareAudioWanted(wanted: () => boolean): void {
+  shareAudioWanted = wanted;
+}
 const listeners = new Set<() => void>();
 const knownResearchModes = new Map<string, ResearchMode>();
 const researchModePersistenceQueues = new Map<string, Promise<void>>();
@@ -282,7 +292,13 @@ export async function toggleDesktopShare(): Promise<void> {
   }
   try {
     update({ desktopStatus: 'Choose a screen or window' });
-    const stream = await mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 5, max: 10 } }, audio: false });
+    const audio = shareAudioWanted();
+    const stream = await mediaDevices.getDisplayMedia({
+      video: { frameRate: { ideal: 5, max: 10 } },
+      // The film's own sound, untouched: echo cancellation and noise suppression are for a microphone.
+      audio: audio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false,
+      ...(audio ? { systemAudio: 'include' as const } : {}),
+    });
     const video = document.createElement('video');
     video.muted = true;
     video.playsInline = true;

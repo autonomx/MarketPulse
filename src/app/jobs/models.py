@@ -34,6 +34,7 @@ class ResourceClass(str, Enum):
     # Separation, enhancement and watermark detection (Voice Studio audio tools).
     GPU_AUDIO = "gpu:audio"
     GPU_IMAGE = "gpu:image"
+    GPU_MUSIC = "gpu:music"
     NETWORK = "network"
     RPG_CAMPAIGN_GENESIS = "rpg_campaign_genesis"
     RPG_WORLD_GENERATION = "rpg_world_generation"

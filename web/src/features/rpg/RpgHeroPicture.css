@@ -1,0 +1,112 @@
+/* The hero's portrait as the way to another one, and the dialog it opens (looks.md, "A picture of the player's own"). */
+@layer features {
+  .rpg-hero-portrait-button {
+    cursor: pointer;
+    display: block;
+    padding: 0;
+    width: 100%;
+  }
+
+  .rpg-hero-portrait-button:focus-visible {
+    outline: 2px solid var(--c-yellow-870);
+    outline-offset: 2px;
+  }
+
+  .rpg-hero-portrait-chip {
+    background: color-mix(in srgb, var(--bg-slate-130) 82%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-neutral-1000) 26%, transparent);
+    border-radius: 999px;
+    bottom: 0.4rem;
+    color: var(--fg-neutral-1000);
+    font-size: 0.75rem;
+    padding: 0.15rem 0.6rem;
+    position: absolute;
+    right: 0.4rem;
+    z-index: 1;
+  }
+
+  .rpg-hero-portrait-button:hover .rpg-hero-portrait-chip {
+    border-color: var(--c-yellow-770);
+  }
+
+  /* Out of the picture's way until it is pointed at or reached by keyboard. A touch screen has no pointing, so there it
+   * stays, and so does the word that a painting is on its way. */
+  @media (hover: hover) {
+    .rpg-hero-portrait-chip:not([data-painting]) {
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+
+    .rpg-hero-portrait-button:is(:hover, :focus-visible) .rpg-hero-portrait-chip {
+      opacity: 1;
+    }
+  }
+
+  /* The small face beside the name has no room for words. */
+  :where([data-layout="sheet"]) .rpg-hero-portrait-chip {
+    display: none;
+  }
+
+  .rpg-launcher-dialog.rpg-hero-picture {
+    width: min(44rem, 100%);
+  }
+
+  .rpg-hero-picture h3:focus {
+    outline: none;
+  }
+
+  .rpg-hero-picture-body {
+    align-items: start;
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  }
+
+  .rpg-hero-picture-body > .rpg-hero-portrait {
+    aspect-ratio: 1;
+    height: auto;
+  }
+
+  .rpg-hero-picture-ways {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .rpg-hero-picture-ways > section {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .rpg-hero-picture-ways > section + section {
+    border-top: 1px solid color-mix(in srgb, var(--accent-violet-810) 20%, transparent);
+    padding-top: 0.9rem;
+  }
+
+  .rpg-hero-picture-ways > section > div:not(.rpg-hero-picture-painting) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .rpg-hero-picture-painting {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+  }
+
+  .rpg-hero-picture-ways p {
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  @media (max-width: 620px) {
+    .rpg-hero-picture-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rpg-hero-picture-body > .rpg-hero-portrait {
+      justify-self: center;
+      width: min(12rem, 100%);
+    }
+  }
+}

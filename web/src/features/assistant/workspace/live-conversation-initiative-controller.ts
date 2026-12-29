@@ -919,8 +919,12 @@ function conversationStateSummary(
     `target_words=${timing.typicalTurnWords ?? 'profile'}`,
     `recent=${messages.join(' | ')}`,
     visual ? `desktop=${visual.activity_thread || visual.scene_summary}` : '',
-  ].filter(Boolean).join('; ').slice(0, 900);
+  ].filter(Boolean).join('; ').slice(0, STATE_SUMMARY_MAX_CHARACTERS);
 }
+
+// The server refuses a longer summary (`state_summary` max_length in character_interactions/routes.py): at 900,
+// long recent speech turned every remark into a 422 (2026-11-29).
+const STATE_SUMMARY_MAX_CHARACTERS = 500;
 
 function freshDesktopContext(sessionId: string): DesktopContext | null {
   if (!desktopContext || desktopContextSessionId !== sessionId) return null;

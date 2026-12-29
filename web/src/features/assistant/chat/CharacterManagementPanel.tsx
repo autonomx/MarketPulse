@@ -2,14 +2,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { omnixApiClient } from '../../../api/client';
-import { AssistantAvatarPanel } from './AssistantAvatarPanel';
 import { CharacterAvatarPanel } from './CharacterAvatarPanel';
 import { characterAvatarAssetUrl, characterAvatarClient } from './characterAvatarClient';
 import { characterClient, type CharacterDataExport, type CharacterProfile } from './characterClient';
 import { CharacterHermesPanel } from './CharacterHermesPanel';
-import { CharacterMemoryPanel, SYSTEM_ASSISTANT_MEMORY_OWNER } from './CharacterMemoryPanel';
+import { CharacterMemoryPanel } from './CharacterMemoryPanel';
+import { loadCharacterView, saveCharacterView, type CharacterViewMode } from './chatbotWorkspaceModel';
 import { OwnerAbilitiesPanel } from './OwnerAbilitiesPanel';
 import { CharacterVoiceBackfillButton } from './CharacterVoiceBackfillButton';
+import { SystemAssistantPanel, type SystemAssistantSettingsProps } from './SystemAssistantPanel';
 import { VoiceGovernancePanel } from './VoiceGovernancePanel';
 import './CharacterManagementPanel.css';
 import { downloadJson } from '../../../shared/download';
@@ -20,20 +21,26 @@ const NO_ACTIONS = { delete_memories: false, delete_transcripts: false, unlink_v
 type CharacterDraft = typeof EMPTY_DRAFT;
 type CharacterActions = typeof NO_ACTIONS;
 
-type CharacterSection = 'profile' | 'voice' | 'avatar' | 'backfill' | 'memory' | 'data' | 'danger' | 'assistant';
+type CharacterSection = 'profile' | 'voice' | 'avatar' | 'backfill' | 'memory' | 'data' | 'danger';
 const CHARACTER_SECTIONS: [CharacterSection, string][] = [
   ['profile', 'Profile'], ['voice', 'Voice'], ['avatar', 'Live avatar'], ['backfill', 'Cloned voices'],
-  ['memory', 'Memory'], ['data', 'Data'], ['danger', 'Danger zone'], ['assistant', 'System Assistant'],
+  ['memory', 'Memory'], ['data', 'Data'], ['danger', 'Danger zone'],
 ];
+const VIEW_MODES: [CharacterViewMode, string][] = [['assistant', 'System Assistant'], ['characters', 'Characters']];
 
 export function CharacterManagementPanel({
   sessionId = null,
   onSessionResolved,
+  assistantSettings,
 }: {
   sessionId?: string | null;
   onSessionResolved?: (sessionId: string) => void;
+  /** The System Assistant's settings; without them its tab shows only its avatar and memory. */
+  assistantSettings?: SystemAssistantSettingsProps;
 }) {
   const queryClient = useQueryClient();
+  const [initialView] = useState(loadCharacterView);
+  const [mode, setMode] = useState<CharacterViewMode>(initialView.mode);
   const [selectedId, setSelectedId] = useState(() => window.localStorage.getItem(SELECTED_CHARACTER_STORAGE_KEY) ?? '');
   const [activeSection, setActiveSection] = useState<CharacterSection>('profile');
   const [draft, setDraft] = useState(EMPTY_DRAFT);
@@ -201,6 +208,11 @@ export function CharacterManagementPanel({
     onError: (error) => setStatus(error instanceof Error ? error.message : 'Character data action failed.'),
   });
 
+  function openMode(next: CharacterViewMode): void {
+    setMode(next);
+    saveCharacterView({ ...loadCharacterView(), mode: next });
+  }
+
   function openSection(section: CharacterSection): void {
     setActiveSection(section);
     // A section opens at its top, not partway down because the last one was scrolled.
@@ -221,126 +233,148 @@ export function CharacterManagementPanel({
 
   return (
     <article className="character-management-card" aria-label="Character management" ref={cardRef}>
-      <h3 className="character-management-sr-title">Profiles and relationship data</h3>
-      <div className="character-section-tabs" role="tablist" aria-label="Character sections">
-        {CHARACTER_SECTIONS.map(([section, label]) => <button
-          key={section}
-          type="button"
-          role="tab"
-          id={`character-tab-${section}`}
-          aria-controls={selected || section === 'assistant' ? `character-section-${section}` : undefined}
-          aria-selected={activeSection === section}
-          className={activeSection === section ? 'is-active' : undefined}
-          onClick={() => openSection(section)}
-        >{label}</button>)}
+      <h3 className="character-management-sr-title">System Assistant and character profiles</h3>
+      <CharacterViewSwitch mode={mode} onChange={openMode} />
+      <div role="tabpanel" id="character-view-panel-assistant" aria-labelledby="character-view-assistant" hidden={mode !== 'assistant'}>
+        <SystemAssistantPanel
+          active={mode === 'assistant'}
+          initialSection={initialView.assistantSection}
+          settings={assistantSettings}
+          onOpenSection={(assistantSection) => saveCharacterView({ mode: 'assistant', assistantSection })}
+        />
       </div>
-      {status ? <p className="character-management-status" role="status">{status}</p> : null}
-      <div className="character-management-layout">
-        {activeSection === 'assistant' ? null : <section className="character-selector-bar" aria-label="Character profiles">
-          <label>
-            <span>Character</span>
-            <select aria-label="Select character" value={selected?.id ?? ''} onChange={(event) => setSelectedId(event.currentTarget.value)}>
-              {characters.map((character) => (
-                <option value={character.id} key={character.id}>
-                  {character.display_name} · {character.status} · v{character.active_version}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div>
-            <small>{characters.length} {characters.length === 1 ? 'character' : 'characters'}</small>
-            <button type="button" disabled={createMutation.isPending} onClick={() => createMutation.mutate()}>
-              <span aria-hidden="true">＋</span>
-              New character
-            </button>
-          </div>
-        </section>}
-
-        <div className="character-management-editor" hidden={activeSection === 'assistant'}>
-          {charactersQuery.isPending ? <div className="character-dashboard-empty">Loading characters…</div> : selected ? (
-            <div className="character-dashboard-grid">
-              <header className="character-editor-summary">
-                <CharacterRosterAvatar character={selected} />
-                <div>
-                  <span>Editing character</span>
-                  <h3>{selected.display_name}</h3>
-                  <p>{selected.description || 'Add a short description to make this character easier to identify.'}</p>
-                </div>
-                <dl>
-                  <div><dt>Status</dt><dd>{selected.status}</dd></div>
-                  <div><dt>Version</dt><dd>v{selected.active_version}</dd></div>
-                </dl>
-              </header>
-              <CharacterSectionPanel section="profile" activeSection={activeSection}>
-                <CharacterProfileSection
-                  draft={draft}
-                  saveStatus={profileSaveStatus}
-                  saving={updateMutation.isPending}
-                  archived={selected.status === 'archived'}
-                  onChange={setDraft}
-                  onSave={() => updateMutation.mutate()}
-                />
-              </CharacterSectionPanel>
-
-              <CharacterSectionPanel section="voice" activeSection={activeSection}>
-                <VoiceGovernancePanel
-                  assetId={selected.default_voice_asset_id}
-                  character={selected}
-                  characterIsActive={selectedCharacterIsActive}
-                  activationPending={activateCharacterMutation.isPending}
-                  onActivateCharacter={() => activateCharacterMutation.mutate()}
-                />
-              </CharacterSectionPanel>
-              <CharacterSectionPanel section="avatar" activeSection={activeSection}>
-                <CharacterAvatarPanel character={selected} />
-              </CharacterSectionPanel>
-
-              <CharacterSectionPanel section="backfill" activeSection={activeSection}>
-                <CharacterBackfillSection />
-              </CharacterSectionPanel>
-
-              <CharacterSectionPanel section="memory" activeSection={activeSection}>
-                {activeSection === 'memory' ? <><OwnerAbilitiesPanel ownerId={selected.id} ownerName={selected.display_name} /><CharacterMemoryPanel ownerId={selected.id} ownerName={selected.display_name} /></> : null}
-              </CharacterSectionPanel>
-
-              <CharacterSectionPanel section="data" activeSection={activeSection}>
-                <CharacterDataSummary
-                  characterId={selected.id}
-                  data={dataQuery.data}
-                  loading={dataQuery.isPending}
-                  onExport={() => dataQuery.data && exportData(dataQuery.data)}
-                />
-              </CharacterSectionPanel>
-
-              <CharacterSectionPanel section="danger" activeSection={activeSection}>
-                <CharacterDangerZone
-                  characterId={selected.id}
-                  actions={actions}
-                  confirmation={confirmation}
-                  applying={actionMutation.isPending}
-                  onActionsChange={setActions}
-                  onConfirmationChange={setConfirmation}
-                  onApply={() => actionMutation.mutate()}
-                />
-              </CharacterSectionPanel>
-            </div>
-          ) : (
-            <div className="character-dashboard-empty">
-              <strong>No characters have been created.</strong>
-              <p>Create a blank profile or use cloned-voice discovery to build governed character and avatar records.</p>
-              <button type="button" disabled={createMutation.isPending} onClick={() => createMutation.mutate()}>Create first character</button>
-            </div>
-          )}
+      <div role="tabpanel" id="character-view-panel-characters" aria-labelledby="character-view-characters" hidden={mode !== 'characters'}>
+        <div className="character-section-tabs" role="tablist" aria-label="Character sections">
+          {CHARACTER_SECTIONS.map(([section, label]) => <button
+            key={section}
+            type="button"
+            role="tab"
+            id={`character-tab-${section}`}
+            aria-controls={selected ? `character-section-${section}` : undefined}
+            aria-selected={activeSection === section}
+            className={activeSection === section ? 'is-active' : undefined}
+            onClick={() => openSection(section)}
+          >{label}</button>)}
         </div>
+        {status ? <p className="character-management-status" role="status">{status}</p> : null}
+        <div className="character-management-layout">
+          <section className="character-selector-bar" aria-label="Character profiles">
+            <label>
+              <span>Character</span>
+              <select aria-label="Select character" value={selected?.id ?? ''} onChange={(event) => setSelectedId(event.currentTarget.value)}>
+                {characters.map((character) => (
+                  <option value={character.id} key={character.id}>
+                    {character.display_name} · {character.status} · v{character.active_version}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div>
+              <small>{characters.length} {characters.length === 1 ? 'character' : 'characters'}</small>
+              <button type="button" disabled={createMutation.isPending} onClick={() => createMutation.mutate()}>
+                <span aria-hidden="true">＋</span>
+                New character
+              </button>
+            </div>
+          </section>
 
-        <CharacterSectionPanel section="assistant" activeSection={activeSection}>
-          <div className="character-dashboard-grid">
-            <AssistantAvatarPanel />
-            {activeSection === 'assistant' ? <><OwnerAbilitiesPanel ownerId={SYSTEM_ASSISTANT_MEMORY_OWNER} ownerName="System Assistant" /><CharacterMemoryPanel ownerId={SYSTEM_ASSISTANT_MEMORY_OWNER} ownerName="System Assistant" /></> : null}
+          <div className="character-management-editor">
+            {charactersQuery.isPending ? <div className="character-dashboard-empty">Loading characters…</div> : selected ? (
+              <div className="character-dashboard-grid">
+                <header className="character-editor-summary">
+                  <CharacterRosterAvatar character={selected} />
+                  <div>
+                    <span>Editing character</span>
+                    <h3>{selected.display_name}</h3>
+                    <p>{selected.description || 'Add a short description to make this character easier to identify.'}</p>
+                  </div>
+                  <dl>
+                    <div><dt>Status</dt><dd>{selected.status}</dd></div>
+                    <div><dt>Version</dt><dd>v{selected.active_version}</dd></div>
+                  </dl>
+                </header>
+                <CharacterSectionPanel section="profile" activeSection={activeSection}>
+                  <CharacterProfileSection
+                    draft={draft}
+                    saveStatus={profileSaveStatus}
+                    saving={updateMutation.isPending}
+                    archived={selected.status === 'archived'}
+                    onChange={setDraft}
+                    onSave={() => updateMutation.mutate()}
+                  />
+                </CharacterSectionPanel>
+
+                <CharacterSectionPanel section="voice" activeSection={activeSection}>
+                  <VoiceGovernancePanel
+                    assetId={selected.default_voice_asset_id}
+                    character={selected}
+                    characterIsActive={selectedCharacterIsActive}
+                    activationPending={activateCharacterMutation.isPending}
+                    onActivateCharacter={() => activateCharacterMutation.mutate()}
+                  />
+                </CharacterSectionPanel>
+                <CharacterSectionPanel section="avatar" activeSection={activeSection}>
+                  <CharacterAvatarPanel character={selected} />
+                </CharacterSectionPanel>
+
+                <CharacterSectionPanel section="backfill" activeSection={activeSection}>
+                  <CharacterBackfillSection />
+                </CharacterSectionPanel>
+
+                <CharacterSectionPanel section="memory" activeSection={activeSection}>
+                  {mode === 'characters' && activeSection === 'memory' ? <><OwnerAbilitiesPanel ownerId={selected.id} ownerName={selected.display_name} /><CharacterMemoryPanel ownerId={selected.id} ownerName={selected.display_name} /></> : null}
+                </CharacterSectionPanel>
+
+                <CharacterSectionPanel section="data" activeSection={activeSection}>
+                  <CharacterDataSummary
+                    characterId={selected.id}
+                    data={dataQuery.data}
+                    loading={dataQuery.isPending}
+                    onExport={() => dataQuery.data && exportData(dataQuery.data)}
+                  />
+                </CharacterSectionPanel>
+
+                <CharacterSectionPanel section="danger" activeSection={activeSection}>
+                  <CharacterDangerZone
+                    characterId={selected.id}
+                    actions={actions}
+                    confirmation={confirmation}
+                    applying={actionMutation.isPending}
+                    onActionsChange={setActions}
+                    onConfirmationChange={setConfirmation}
+                    onApply={() => actionMutation.mutate()}
+                  />
+                </CharacterSectionPanel>
+              </div>
+            ) : (
+              <div className="character-dashboard-empty">
+                <strong>No characters have been created.</strong>
+                <p>Create a blank profile or use cloned-voice discovery to build governed character and avatar records.</p>
+                <button type="button" disabled={createMutation.isPending} onClick={() => createMutation.mutate()}>Create first character</button>
+              </div>
+            )}
           </div>
-        </CharacterSectionPanel>
+        </div>
       </div>
     </article>
+  );
+}
+
+/** Who is being set up: the System Assistant or a character. Each side keeps its own tabs. */
+function CharacterViewSwitch({ mode, onChange }: { mode: CharacterViewMode; onChange: (mode: CharacterViewMode) => void }) {
+  return (
+    <div className="character-view-switch" role="tablist" aria-label="Who to set up">
+      {VIEW_MODES.map(([viewMode, label]) => <button
+        key={viewMode}
+        type="button"
+        role="tab"
+        id={`character-view-${viewMode}`}
+        aria-controls={`character-view-panel-${viewMode}`}
+        aria-selected={mode === viewMode}
+        className={mode === viewMode ? 'is-active' : undefined}
+        onClick={() => onChange(viewMode)}
+      >{label}</button>)}
+    </div>
   );
 }
 

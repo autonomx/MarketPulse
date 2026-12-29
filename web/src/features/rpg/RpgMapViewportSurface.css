@@ -59,18 +59,10 @@
     cursor: grabbing;
   }
 
+  /* Pan and zoom are a matrix in the map's own units, about its origin: never about the drawing's corner (fill-box),
+     which moves whenever something is drawn past the map's edge, as an interior's ground is. */
   .rpg-map-canvas [data-map-viewport='true'] {
-    transform-box: fill-box;
+    transform-box: view-box;
     transform-origin: 0 0;
-  }
-}
-
-/* Declarations that must win over every other layer. */
-@layer overrides {
-  @media (prefers-reduced-motion: reduce) {
-  .rpg-map-object,
-    .rpg-map-canvas [data-map-viewport='true'] {
-      transition: none;
-    }
   }
 }

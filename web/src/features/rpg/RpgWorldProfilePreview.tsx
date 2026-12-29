@@ -7,9 +7,12 @@ import {
   type RpgWorldProfileReview,
 } from './api/rpgWorldProfileClient';
 import './RpgWorldProfilePreview.css';
+import { humanize } from './rpgValues';
 
 interface RpgWorldProfilePreviewProps {
   onApprovalChange?: (approved: boolean) => void;
+  /** Whether this page holds edits to the style that nobody saved. */
+  onUnsavedChange?: (unsaved: boolean) => void;
   worldId: string;
 }
 
@@ -24,10 +27,6 @@ const IMAGE_ROLES = [
   'cover',
   'map',
 ];
-
-function statusLabel(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
 
 function profileFromReview(review?: RpgWorldProfileReview): RpgWorldGenreProfile | undefined {
   const candidate = review?.profile;
@@ -44,7 +43,15 @@ function range(domain: RpgWorldProfileDomain, key: 'quick' | 'standard' | 'epic'
   return [Number(values?.[0] ?? 1), Number(values?.[1] ?? values?.[0] ?? 1)];
 }
 
-export function RpgWorldProfilePreview({ onApprovalChange, worldId }: RpgWorldProfilePreviewProps) {
+/** Tells the page around this one about unsaved edits, and that there are none once it is gone. */
+function useUnsavedReport(dirty: boolean, onUnsavedChange?: (unsaved: boolean) => void) {
+  useEffect(() => {
+    onUnsavedChange?.(dirty);
+    return () => onUnsavedChange?.(false);
+  }, [dirty, onUnsavedChange]);
+}
+
+export function RpgWorldProfilePreview({ onApprovalChange, onUnsavedChange, worldId }: RpgWorldProfilePreviewProps) {
   const queryClient = useQueryClient();
   const detailsId = useId();
   const profileQuery = useQuery({
@@ -69,6 +76,7 @@ export function RpgWorldProfilePreview({ onApprovalChange, worldId }: RpgWorldPr
     onApprovalChange?.(review?.status === 'approved');
   }, [onApprovalChange, review?.status]);
 
+  useUnsavedReport(dirty, onUnsavedChange);
   useEffect(() => {
     if (review?.status === 'approved') setCollapsed(true);
   }, [review?.status]);
@@ -187,7 +195,7 @@ export function RpgWorldProfilePreview({ onApprovalChange, worldId }: RpgWorldPr
           </div>
           <p>Review the topic catalogue, presentation type, image role and generation size before any world lore is created.</p>
         </div>
-        <span className="rpg-profile-preview-status">{statusLabel(status)}</span>
+        <span className="rpg-profile-preview-status">{humanize(status)}</span>
       </header>
 
       <div id={detailsId} hidden={collapsed}>
@@ -198,8 +206,7 @@ export function RpgWorldProfilePreview({ onApprovalChange, worldId }: RpgWorldPr
           <button
             className="rpg-secondary-button"
             disabled={retry.isPending}
-            onClick={() => retry.mutate()}
-            type="button"
+            onClick={() => retry.mutate()} type="button"
           >
             {retry.isPending ? 'Retrying Profile…' : 'Retry Profile Generation'}
           </button>
@@ -265,7 +272,7 @@ export function RpgWorldProfilePreview({ onApprovalChange, worldId }: RpgWorldPr
                       value={String(presentation.image_role ?? 'none')}
                       onChange={(event) => updatePresentation(index, { image_role: event.currentTarget.value })}
                     >
-                      {IMAGE_ROLES.map((role) => <option key={role} value={role}>{statusLabel(role)}</option>)}
+                      {IMAGE_ROLES.map((role) => <option key={role} value={role}>{humanize(role)}</option>)}
                     </select>
                   </label>
                   <div role="cell" className="rpg-profile-range-inputs">

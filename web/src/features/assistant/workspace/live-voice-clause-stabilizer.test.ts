@@ -227,6 +227,41 @@ describe('stable live voice clauses', () => {
     )).toBe('The result (after normalization) is stable. That is actually useful.');
   });
 
+  // Spans from a real call's replies (2026-11-29): the actions were read aloud.
+  it.each([
+    ['*leans back on her chair, smirking slightly* Tell me why.', 'Tell me why.'],
+    ['*Snorts*, like I care.', 'like I care.'],
+    ['*grins wickedly while spinning a wrench in my hand* Ohhh.', 'Ohhh.'],
+    ['Either way. *grins, tapping my fingers on the desk* Keep up.', 'Either way. Keep up.'],
+    ['Fine (leans in) okay.', 'Fine okay.'],
+    ['*she slowly turns to the window and waits*', ''],
+  ])('does not speak an action written between asterisks: %s', (written, spoken) => {
+    expect(sanitizeLiveVoiceSpokenText(written)).toBe(spoken);
+  });
+
+  it.each([
+    ['If it’s got *something* in it, fine.', 'If it’s got something in it, fine.'],
+    ['Either way—*kaboom!* —I’m not giving up.', 'Either way—kaboom! —I’m not giving up.'],
+    ['You think someone can just *look at me* like that?', 'You think someone can just look at me like that?'],
+    ['Build *that actually works* first.', 'Build that actually works first.'],
+    ['It costs a lot (which is fine) today.', 'It costs a lot (which is fine) today.'],
+    ['Five * three is fifteen.', 'Five three is fifteen.'],
+  ])('speaks emphasis and asides as words, never an asterisk: %s', (written, spoken) => {
+    expect(sanitizeLiveVoiceSpokenText(written)).toBe(spoken);
+  });
+
+  it('does not cut a clause inside an action, so the whole action is dropped', () => {
+    const accumulator = new StableClauseAccumulator({ minimumClauseCharacters: 12, deadlineMs: 100 });
+
+    expect(accumulator.append('Okay then, so. *leans forward, smirking with a flash of teeth, eyes', 0)).toEqual([
+      { text: 'Okay then, so.', reason: 'strong-boundary' },
+    ]);
+    expect(accumulator.takeReady(101)).toEqual([]);
+    expect(accumulator.append('glinting under the dim light* Let’s see.', 150)).toEqual([
+      { text: 'Let’s see.', reason: 'strong-boundary' },
+    ]);
+  });
+
   it('drops annotation-only clauses before they reach delivery or TTS', () => {
     const accumulator = new StableClauseAccumulator({ minimumClauseCharacters: 4 });
 

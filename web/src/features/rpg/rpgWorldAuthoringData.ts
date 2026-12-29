@@ -2,29 +2,22 @@ import type {
   RpgScenarioRevision,
   RpgWorldDetailResponse,
   RpgWorldRelease,
+  RpgWorldSummary,
 } from './api/rpgWorldLibraryClient';
+import { asList, asNumber, asRecord, asText } from './rpgValues';
 
 export interface WorldLocationOption {
   id: string;
   label: string;
 }
 
-export function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {};
-}
-
-export function array(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
-}
-
-export function text(value: unknown, fallback = ''): string {
-  return typeof value === 'string' && value.trim() ? value.trim() : fallback;
-}
-
-export function number(value: unknown, fallback = 0): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+/** Where a world stands, in a word. */
+export function worldState(world: RpgWorldSummary): string {
+  const generation = world.generation;
+  if (world.status === 'archived') return 'Archived';
+  if (generation?.status === 'running' || generation?.status === 'planned') return 'Generating';
+  if (generation?.status === 'failed') return 'Generation failed';
+  return world.status === 'published' ? 'Published' : 'Draft';
 }
 
 export function pretty(value: unknown): string {
@@ -32,15 +25,22 @@ export function pretty(value: unknown): string {
 }
 
 export function certification(release: RpgWorldRelease | undefined): Record<string, unknown> {
-  return record(record(release?.document).certification);
+  return asRecord(asRecord(release?.document).certification);
 }
 
+/** The newest revision of a scenario. */
+export function latestScenarioRevision(revisions: RpgScenarioRevision[]): RpgScenarioRevision | undefined {
+  return [...revisions].sort((left, right) => right.revision - left.revision)[0];
+}
+
+/** The release a scenario revision plays on: of its world revision, and the one it names if it names one. */
 export function matchingRelease(
-  detail: RpgWorldDetailResponse,
-  scenario: RpgScenarioRevision,
+  releases: RpgWorldRelease[],
+  scenario: RpgScenarioRevision | undefined,
 ): RpgWorldRelease | undefined {
-  const compatibleRelease = number(record(scenario.document).compatible_release);
-  return detail.releases.find((release) => (
+  if (!scenario) return undefined;
+  const compatibleRelease = asNumber(asRecord(scenario.document).compatible_release);
+  return releases.find((release) => (
     release.world_revision === scenario.world_revision
     && (!compatibleRelease || release.release === compatibleRelease)
   ));
@@ -50,53 +50,53 @@ export function worldLocationOptions(
   detail: RpgWorldDetailResponse | undefined,
 ): WorldLocationOption[] {
   if (!detail) return [];
-  const revision = record(detail.revisions[0]?.document);
-  const canonEntities = record(record(revision.canon).entities);
-  const manifestEntities = record(record(revision.entity_manifest).entities);
+  const revision = asRecord(detail.revisions[0]?.document);
+  const canonEntities = asRecord(asRecord(revision.canon).entities);
+  const manifestEntities = asRecord(asRecord(revision.entity_manifest).entities);
   const entities = { ...manifestEntities, ...canonEntities };
   const ids: string[] = [];
   const seen = new Set<string>();
   const labels = new Map<string, string>();
   const add = (value: unknown, label?: unknown) => {
-    const id = text(value);
+    const id = asText(value);
     if (id && !seen.has(id)) {
       seen.add(id);
       ids.push(id);
     }
-    const resolvedLabel = text(label);
+    const resolvedLabel = asText(label);
     if (id && resolvedLabel && !labels.has(id)) labels.set(id, resolvedLabel);
   };
 
-  for (const value of array(record(revision.topology).locations)) add(value);
+  for (const value of asList(asRecord(revision.topology).locations)) add(value);
   for (const [entityId, entity] of Object.entries(entities)) {
-    const row = record(entity);
-    if (text(row.kind).toLowerCase() === 'location') {
-      add(entityId, text(row.name, text(row.title)));
+    const row = asRecord(entity);
+    if (asText(row.kind).toLowerCase() === 'location') {
+      add(entityId, asText(row.name, asText(row.title)));
     }
   }
-  for (const requirement of array(revision.blueprint_requirements)) {
-    add(record(requirement).location_id);
+  for (const requirement of asList(revision.blueprint_requirements)) {
+    add(asRecord(requirement).location_id);
   }
   for (const blueprint of detail.map_blueprints) {
-    add(record(blueprint.document).location_id);
+    add(asRecord(blueprint.document).location_id);
   }
   for (const topicId of ['locations', 'places', 'regions']) {
     for (const topic of detail.topics.filter((candidate) => candidate.topic_id === topicId)) {
-      const content = record(topic.content);
-      for (const value of [...array(content.entities), ...array(content.locations)]) {
-        const row = record(value);
-        const locationId = text(
+      const content = asRecord(topic.content);
+      for (const value of [...asList(content.entities), ...asList(content.locations)]) {
+        const row = asRecord(value);
+        const locationId = asText(
           row.location_id,
-          text(row.id, text(row.entity_id, typeof value === 'string' ? value : '')),
+          asText(row.id, asText(row.entity_id, typeof value === 'string' ? value : '')),
         );
-        add(locationId, text(row.name, text(row.title)));
+        add(locationId, asText(row.name, asText(row.title)));
       }
     }
   }
 
   return ids.map((id) => {
-    const entity = record(entities[id]);
-    const name = labels.get(id) ?? text(entity.name, text(entity.title));
+    const entity = asRecord(entities[id]);
+    const name = labels.get(id) ?? asText(entity.name, asText(entity.title));
     return { id, label: name ? `${name} (${id})` : id };
   });
 }

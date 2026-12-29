@@ -1,0 +1,412 @@
+/* How a genre table theme dresses the play screen (play-screen-look.md, 6.2, 6.5): the materials read from the
+   theme's tokens and the kit's art tokens, which the workspace root carries. The Omnix table theme is untouched by
+   it: today's look is the app theme's own. No file is named here, and no theme's value either. */
+@layer themes {
+  .rpg-workstation[data-rpg-theme]:not([data-rpg-theme="omnix"]) {
+    accent-color: var(--rpg-accent);
+    color: var(--rpg-ink);
+    scrollbar-color: var(--rpg-edge) transparent;
+  }
+
+  /* Fields, which the app theme leaves alone here (data-own-theme): the theme's raised surface, edge and ink. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    select,
+    textarea
+  ) {
+    background: var(--rpg-surface-raised);
+    border-color: var(--rpg-edge);
+    color: var(--rpg-ink);
+  }
+
+  /* Mantine's veil over a button that is working: it follows the app's brightness by itself. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .mantine-Button-root::before {
+    background-color: color-mix(in srgb, var(--rpg-ink) 15%, transparent);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) ::placeholder {
+    color: var(--rpg-ink-muted);
+    opacity: 1;
+  }
+
+  /* Every surface with text: the theme's painted material over its fill, at one size everywhere so a small card and
+     the tall story show the same grain, shaded towards its edges by the theme's shadow. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(
+    .rpg-card,
+    .rpg-panel,
+    .rpg-player-rail,
+    .rpg-world-rail,
+    .rpg-story-card,
+    .rpg-play-panel,
+    .rpg-item-panel,
+    .rpg-table-theme-notice
+  ) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background:
+      var(--rpg-material-image, none) center top / 768px repeat,
+      var(--rpg-surface-fill);
+    border-color: var(--rpg-edge);
+    border-radius: var(--rpg-radius);
+    box-shadow: var(--rpg-surface-shadow);
+    color: var(--rpg-ink);
+  }
+
+  /* The frame, where the kit has one: a nine-slice image drawn in the border of the play screen's own panels. A card
+     inside a framed panel keeps a plain edge, so frames never nest. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]):where(:not([data-rpg-theme="modern"])) :where(
+    .rpg-left-rail > .rpg-card,
+    .rpg-story-card,
+    .rpg-play-panel,
+    .rpg-unified-header,
+    .rpg-panel-rail
+  ) {
+    /* The frame reaches further in than the border it stands in, so its corners lie over the padding. */
+    border-image: var(--rpg-frame-image) var(--rpg-frame-slice) / var(--rpg-frame-reach) stretch;
+    border-style: solid;
+    border-width: var(--rpg-frame-width);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]):where(:not([data-rpg-theme="modern"])) :where(.rpg-unified-header, .rpg-panel-rail) {
+    border-image-width: calc(var(--rpg-frame-reach) * 0.7);
+    border-width: calc(var(--rpg-frame-width) * 0.5);
+  }
+
+  /* A phone's frames are slimmer: the room is the story's. */
+  @media (max-width: 760px) {
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]):where(:not([data-rpg-theme="modern"])) :where(
+      .rpg-left-rail > .rpg-card,
+      .rpg-story-card,
+      .rpg-play-panel
+    ) {
+      border-image-width: calc(var(--rpg-frame-reach) * 0.7);
+      border-width: calc(var(--rpg-frame-width) * 0.35);
+    }
+  }
+
+  /* A card inside a panel: the panel's own material, sunk a little into it. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-play-panel :where(.rpg-card, .rpg-panel, .rpg-item-panel) {
+    background: color-mix(in srgb, var(--rpg-surface-sunken) 55%, transparent);
+    box-shadow: inset 0 0 1.2rem color-mix(in srgb, var(--rpg-edge) 18%, transparent);
+  }
+
+  /* The header and the rail are the frame's wood, iron, glass or steel, with the frame's ink on them. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-unified-header, .rpg-panel-rail, .rpg-play-bar) {
+    --rpg-accent-text: var(--rpg-frame-ink);
+    --rpg-edge: color-mix(in srgb, var(--rpg-frame-ink) 45%, var(--rpg-frame-fill));
+    --rpg-focus: var(--rpg-frame-focus);
+    --rpg-hover-surface: color-mix(in srgb, var(--rpg-frame-ink) 16%, var(--rpg-frame-fill));
+    --rpg-ink: var(--rpg-frame-ink);
+    --rpg-ink-muted: color-mix(in srgb, var(--rpg-frame-ink) 80%, var(--rpg-frame-fill));
+    --rpg-rule: color-mix(in srgb, var(--rpg-frame-ink) 25%, var(--rpg-frame-fill));
+    --rpg-surface: var(--rpg-frame-fill);
+    --rpg-surface-raised: color-mix(in srgb, var(--rpg-frame-ink) 8%, var(--rpg-frame-fill));
+    --rpg-surface-sunken: var(--rpg-frame-fill);
+    background:
+      var(--rpg-frame-material-image, none) center top / 768px repeat,
+      var(--rpg-frame-fill);
+    border-color: var(--rpg-edge);
+    color: var(--rpg-ink);
+  }
+
+  /* A side panel of the frame's material, beside a light page: every colour it needs, made for the dark. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"])[data-rpg-panel="frame"] .rpg-play-panel {
+    --rpg-accent-text: var(--rpg-icon-colour);
+    --rpg-danger: var(--rpg-frame-danger);
+    --rpg-disabled-ink: color-mix(in srgb, var(--rpg-frame-ink) 55%, var(--rpg-frame-fill));
+    --rpg-disabled-surface: color-mix(in srgb, var(--rpg-frame-ink) 10%, var(--rpg-frame-fill));
+    --rpg-edge: color-mix(in srgb, var(--rpg-icon-colour) 60%, var(--rpg-frame-fill));
+    --rpg-focus: var(--rpg-frame-focus);
+    --rpg-highlight: var(--rpg-icon-colour);
+    --rpg-hover-surface: color-mix(in srgb, var(--rpg-frame-ink) 14%, var(--rpg-frame-fill));
+    --rpg-ink: var(--rpg-frame-ink);
+    --rpg-ink-muted: color-mix(in srgb, var(--rpg-frame-ink) 86%, var(--rpg-frame-fill));
+    --rpg-meter-track: color-mix(in srgb, var(--rpg-shadow) 60%, var(--rpg-frame-fill));
+    --rpg-pressed-surface: color-mix(in srgb, var(--rpg-frame-ink) 20%, var(--rpg-frame-fill));
+    --rpg-rule: color-mix(in srgb, var(--rpg-icon-colour) 28%, var(--rpg-frame-fill));
+    --rpg-success: var(--rpg-frame-success);
+    --rpg-surface: var(--rpg-frame-fill);
+    --rpg-surface-raised: color-mix(in srgb, var(--rpg-frame-ink) 8%, var(--rpg-frame-fill));
+    --rpg-surface-sunken: color-mix(in srgb, var(--rpg-shadow) 45%, var(--rpg-frame-fill));
+    --rpg-warning: var(--rpg-frame-warning);
+    background:
+      var(--rpg-frame-material-image, none) center top / 768px repeat,
+      var(--rpg-frame-fill);
+    color: var(--rpg-ink);
+    color-scheme: dark;
+  }
+
+  /* What is chosen is lit in the theme's accent: the open tab, the open panel's button. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-tabs button:is(.active, [aria-selected="true"]) {
+    background: var(--rpg-accent-fill), var(--rpg-accent);
+    border-color: transparent;
+    box-shadow: var(--rpg-glow);
+    color: var(--rpg-accent-ink);
+  }
+
+  /* What the player says, in the theme's own ink for speech. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-dialogue-stack article[data-tone="player"] > div > p {
+    background: var(--rpg-speech);
+    border-color: color-mix(in srgb, var(--rpg-speech-ink) 35%, var(--rpg-speech));
+    box-shadow: var(--rpg-glow);
+    color: var(--rpg-speech-ink);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-unified-header {
+    background:
+      var(--rpg-emblem-image, none) 0.9rem center / 1.6rem no-repeat,
+      var(--rpg-frame-material-image, none) center top / 768px repeat,
+      var(--rpg-frame-fill);
+    border-radius: var(--rpg-radius);
+    padding-inline-start: 2.9rem;
+  }
+
+  /* A phone's header has room for its controls only. */
+  @media (max-width: 760px) {
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-unified-header {
+      background: var(--rpg-frame-material-image, none) center top / 768px repeat, var(--rpg-frame-fill);
+      padding-inline-start: 0.5rem;
+    }
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-unified-header > * button {
+    background: var(--rpg-hover-surface);
+    border: 1px solid var(--rpg-edge);
+    color: var(--rpg-ink);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-panel-rail, .rpg-play-bar) button.is-open {
+    --rpg-icon-colour: var(--rpg-accent-ink);
+    background: var(--rpg-accent-fill), var(--rpg-accent);
+    box-shadow: var(--rpg-glow);
+    color: var(--rpg-accent-ink);
+  }
+
+  /* An icon on a panel's own surface is in that surface's accent: the kit's icon colour is made for the frame. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-play-panel) .rpg-panel-icon {
+    --rpg-icon-colour: var(--rpg-accent-text);
+  }
+
+  /* Rarity is told by hue as well as by its word, each kind one the theme's text colours keep readable. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-item-rarity-rare {
+    --rpg-item-rarity: color-mix(in srgb, var(--rpg-meter-mana) 60%, var(--rpg-ink));
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-item-rarity-epic {
+    --rpg-item-rarity: var(--rpg-accent-text);
+  }
+
+  /* Text whose app colour is a fill's, or sits on a fill: at the table it takes the ink made for where it is. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-goal-label, .rpg-quest-next-label, .rpg-world-readiness li.is-written small) {
+    color: var(--rpg-accent-text);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-quest-action[data-danger] {
+    color: var(--rpg-danger);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-quest-action[data-confirming],
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-growth-points-waiting strong {
+    color: var(--rpg-surface);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-growth-points-waiting strong {
+    background: var(--rpg-highlight);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-growth-owned, .rpg-growth-paths) small {
+    color: var(--rpg-ink);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-avatar {
+    color: var(--rpg-accent-ink);
+  }
+
+  /* Type: the headings in the theme's display face, the story in its system stack. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(h1, h2, h3, .rpg-play-panel-heading) {
+    color: inherit;
+    font-family: var(--rpg-heading-font);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-dialogue-stack p, .rpg-scene-copy) {
+    font-family: var(--rpg-story-font);
+    font-size: var(--rpg-story-size);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-meter) {
+    background: var(--rpg-meter-track);
+  }
+
+  /* A bar is lit along its length, whatever its colour. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-meter > span {
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--rpg-shadow) 28%, transparent), transparent 45%, color-mix(in srgb, var(--rpg-glare) 32%, transparent));
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-meter-danger > span {
+    background-color: var(--rpg-meter-health);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-meter-success > span {
+    background-color: var(--rpg-meter-stamina);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-meter-mana > span {
+    background-color: var(--rpg-meter-mana);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-meter-xp > span {
+    background-color: var(--rpg-meter-xp);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :focus-visible {
+    outline-color: var(--rpg-focus);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-unified-header, .rpg-panel-rail, .rpg-play-bar) :focus-visible {
+    outline-color: var(--rpg-frame-focus);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(button, input, select, textarea):disabled {
+    background-color: var(--rpg-disabled-surface);
+    color: var(--rpg-disabled-ink);
+  }
+
+  /* Windows high contrast (6.6): the theme gives up its materials as well as its colours. */
+  @media (forced-colors: active) {
+    .rpg-workstation[data-rpg-theme]:not([data-rpg-theme="omnix"]),
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-unified-header, .rpg-panel-rail, .rpg-play-bar) {
+      background: Canvas;
+      color: CanvasText;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(
+      .rpg-card,
+      .rpg-panel,
+      .rpg-player-rail,
+      .rpg-world-rail,
+      .rpg-story-card,
+      .rpg-play-panel,
+      .rpg-item-panel,
+      .rpg-table-theme-notice
+    ) {
+      background: Canvas;
+      border: 1px solid CanvasText;
+      border-image: none;
+      box-shadow: none;
+      color: CanvasText;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-unified-header {
+      background: Canvas;
+      border-image: none;
+      padding-inline-start: revert-layer;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]):where(:not([data-rpg-theme="modern"])) :where(.rpg-unified-header, .rpg-panel-rail) {
+      border: 1px solid CanvasText;
+      border-image: none;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"])[data-rpg-panel="frame"] .rpg-play-panel,
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-play-panel :where(.rpg-card, .rpg-panel, .rpg-item-panel) {
+      background: Canvas;
+      box-shadow: none;
+      color: CanvasText;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-tabs button:is(.active, [aria-selected="true"]) {
+      background: Highlight;
+      box-shadow: none;
+      color: HighlightText;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-dialogue-stack article[data-tone="player"] > div > p {
+      background: Canvas;
+      border: 1px solid CanvasText;
+      box-shadow: none;
+      color: CanvasText;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-meter > span {
+      background-image: none;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-panel-rail, .rpg-play-bar) button.is-open {
+      background: Highlight;
+      box-shadow: none;
+      color: HighlightText;
+      outline: none;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-panel-icon {
+      --rpg-icon-colour: ButtonText;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) :focus-visible {
+      outline: 2px solid Highlight;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-column-separator {
+      border: 1px solid CanvasText;
+    }
+  }
+}
+
+/* Above the app theme's own rules for the workspace card, which the play screen's root also is. */
+@layer overrides {
+  :root .rpg-workstation.workspace-card[data-rpg-theme]:not([data-rpg-theme="omnix"]) {
+    background:
+      linear-gradient(var(--rpg-backdrop-scrim), var(--rpg-backdrop-scrim)),
+      var(--rpg-backdrop-image, none) center repeat,
+      var(--rpg-frame-fill);
+    border-color: var(--rpg-edge);
+    box-shadow: none;
+    color: var(--rpg-ink);
+  }
+
+  /* The turn's own button, whose app look is in this layer: the theme's accent with the ink made for it. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-submit-button {
+    background: var(--rpg-accent-fill), var(--rpg-accent);
+    border-color: var(--rpg-edge);
+    box-shadow: var(--rpg-glow);
+    color: var(--rpg-accent-ink);
+  }
+
+  /* Quiet text is the theme's muted ink, already as light as it may be: never thinned again by opacity. Important,
+     because some of these sheets are in no layer. */
+  [data-own-theme] :is(
+    .rpg-suggest-about,
+    .rpg-suggest-quest,
+    .rpg-broker-card-standing,
+    .rpg-broker-card-previews,
+    .rpg-bestiary-kind,
+    .rpg-bestiary-entry dt,
+    .rpg-die-kind,
+    .rpg-director-draft > small,
+    .rpg-director-story small,
+    .rpg-gm-direction-list li small,
+    .rpg-gm-form-foot small,
+    .rpg-gm-log strong,
+    .rpg-gm-withheld,
+    .rpg-lore-entry-day,
+    .rpg-lore-generation small,
+    .rpg-party-body,
+    .rpg-party-waiting,
+    .rpg-quest-entry small,
+    .rpg-thread-card small,
+  ) {
+    opacity: 1 !important;
+  }
+
+  @media (forced-colors: active) {
+    :root .rpg-workstation.workspace-card[data-rpg-theme]:not([data-rpg-theme="omnix"]) {
+      background: Canvas;
+      color: CanvasText;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-submit-button {
+      background: ButtonFace;
+      color: ButtonText;
+    }
+  }
+}

@@ -345,6 +345,8 @@ class LMStudioProvider(BaseProvider):
                 if kwargs.get("thinking") is False:
                     # catalog.THINKING_OFF. This endpoint ignores enable_thinking for a model such as Qwen 3.8.
                     payload["reasoning_effort"] = "none"
+                elif kwargs.get("reasoning_effort") in {"low", "medium", "high"}:
+                    payload["reasoning_effort"] = kwargs["reasoning_effort"]
                 result = (
                     self._stream_completion(
                         payload,
@@ -683,6 +685,42 @@ class LMStudioProvider(BaseProvider):
                 context = config.get("context_length") if isinstance(config, dict) else None
                 return str(model["key"]), context if isinstance(context, int) else None
         return None
+
+    def downloaded_models(self) -> List[ModelInfo]:
+        """Every chat model LM Studio has downloaded, loaded or not, for a model picker; [] when it cannot be asked.
+
+        Each one's metadata says whether it is loaded and whether it can see pictures, as LM Studio reports them.
+        """
+        try:
+            response = self._make_request("get", "/api/v1/models", timeout=_LOADED_MODEL_TIMEOUT_SECONDS)
+            try:
+                listing = response.json()
+            finally:
+                response.close()
+        except (ConnectionError, OSError, ValueError):
+            return []
+        models = listing.get("models") if isinstance(listing, dict) else None
+        result: List[ModelInfo] = []
+        for model in models if isinstance(models, list) else ():
+            if not isinstance(model, dict) or model.get("type") != "llm" or not str(model.get("key") or "").strip():
+                continue
+            key = str(model["key"]).strip()
+            capabilities = model.get("capabilities")
+            context = model.get("max_context_length")
+            result.append(
+                ModelInfo(
+                    id=key,
+                    name=str(model.get("display_name") or "").strip() or key,
+                    provider=self.provider_name,
+                    context_length=context if isinstance(context, int) else None,
+                    metadata={
+                        "vision": isinstance(capabilities, dict) and capabilities.get("vision") is True,
+                        "loaded": bool(model.get("loaded_instances")),
+                        "params": str(model.get("params_string") or ""),
+                    },
+                )
+            )
+        return result
 
     def get_models(self) -> List[ModelInfo]:
         try:

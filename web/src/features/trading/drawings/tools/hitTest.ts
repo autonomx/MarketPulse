@@ -122,6 +122,8 @@ export function shapeDistance(shape: DrawingShape, point: ScreenPoint): number {
     }
     case 'marker':
       return Math.max(0, Math.hypot(point.x - shape.x, point.y - shape.y) - shape.radius - halfStroke);
+    case 'image':
+      return rectDistance(point, shape);
     case 'text':
       return rectDistance(point, textBounds(shape));
   }
